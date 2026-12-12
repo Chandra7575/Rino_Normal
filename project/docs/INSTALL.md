@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.1
+# Installation — Chain Chronicle MZ Prototype 0.9.9.2
 
 **Source branch:** [`feature/free-enemy-movement`](https://github.com/Chandra7575/Rino_Normal/tree/feature/free-enemy-movement)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.1 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
+This install guide applies to the **0.9.9.2 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
 
 ## Install the stable prototype
 
@@ -26,7 +26,7 @@ This install guide applies to the **0.9.9.1 candidate** in the source branch abo
 
 ### Important: replace these two older plugins
 
-Both files must come from the same 0.9.9.1 candidate branch:
+Both files must come from the same 0.9.9.2 candidate branch:
 
 - **`CC_CharacterInfo.js` v0.4.25** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
 - **`CC_DatabaseBridge.js` v0.8.9** — ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
@@ -63,3 +63,8 @@ After installing the matching files, verify the intended behavior:
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
 Automated checks use simulated RPG Maker APIs. A Playtest in the actual RPG Maker MZ 1.8.0 installation is still required for final visual and input verification.
+
+
+## Archer range balance in 0.9.9.2
+
+The allied Archer's basic attack and VOLLEY range are now 4.5 cells (10% shorter than the previous 5-cell radius). The Mage remains at 4 cells. Enemy Archer / SCOUT range is unchanged at 5 cells. Replace `CC_Prototype.js` with the 0.9.9.2 file to apply this change; no plugin load-order changes are required.
