@@ -1,11 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.5 Equipment-ready ally attack range stats (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.6 Unique ally grid cells during Auto Battle pursuit (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.5 - EQUIPMENT-READY ALLY RANGE
+ * VERSION 0.9.9.6 - UNIQUE ALLY GRID CELLS
+ * - Auto Battle separates each ally's reserved formation cell from its
+ *   temporary melee pursuit lane / position.
+ * - Following an enemy's lane no longer overwrites the ally's grid reservation
+ *   or assigns multiple allies to the same cell.
+ * - Ranged planner fallback chooses an unreserved cell instead of restoring
+ *   a stale destination that may belong to another ally.
  * - Allied Archer / Mage range now stores base cells, equipment bonus cells,
  *   and an effective range used by attack checks, previews, and Auto Battle.
  * - setPlayerRangeBonusCells(unit, bonusCells) updates the shared effective
@@ -915,6 +921,7 @@
                     }
 
                     unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoPursuitSide = null;
@@ -1042,6 +1049,7 @@
                     autoTargetRow: data.row,
                     autoTargetCol: startCol,
                     autoPursuitX: null,
+                    autoPursuitRow: null,
                     autoPursuitEnemy: null,
                     autoPursuitOffset: 0,
                     autoPursuitSide: null,
@@ -2574,6 +2582,7 @@
                     unit.autoTargetRow = cell.row;
                     unit.autoTargetCol = cell.col;
                     unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoOverrideTimer = this._autoBattle ? this._autoOverrideDuration : 0;
@@ -2632,6 +2641,7 @@
             unit.manualReturnToFormation = false;
             unit.autoPursuitEnemy = null;
             unit.autoPursuitX = null;
+            unit.autoPursuitRow = null;
             unit.autoPursuitOffset = 0;
             unit.autoOverrideTimer = 0;
             unit.autoEvading = false;
@@ -2894,6 +2904,7 @@
             unit.x = this._layout.playerGridXs[start.col];
             unit.y = this._layout.laneYs[start.row];
             unit.autoPursuitX = null;
+            unit.autoPursuitRow = null;
             unit.autoPursuitEnemy = null;
             unit.autoPursuitOffset = 0;
         }
@@ -3214,6 +3225,7 @@
                 if (!target.active || !target.alive) {
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoPursuitSide = null;
                     pursuitTargetLost = true;
@@ -3226,7 +3238,7 @@
                     // row remains attackable; after completion this resolves to
                     // the boss's new row and the ally walks there without ever
                     // clearing pursuit or returning to its home cell.
-                    unit.autoTargetRow = this.nearestEnemyFootprintRow(target, unit.y);
+                    unit.autoPursuitRow = this.nearestEnemyFootprintRow(target, unit.y);
                 }
             }
 
@@ -3245,11 +3257,15 @@
             this._autoPlanTimer = Math.max(0, this._autoPlanTimer - dt);
             const targetXFor = unit => Number.isFinite(unit.autoPursuitX)
                 ? unit.autoPursuitX : this._layout.playerGridXs[unit.autoTargetCol];
+            const targetYFor = unit => this._layout.laneYs[
+                Number.isFinite(unit.autoPursuitX) && Number.isInteger(unit.autoPursuitRow)
+                    ? unit.autoPursuitRow : unit.autoTargetRow
+            ];
             const moving = this._players.some(unit => unit.alive &&
                 unit.autoOverrideTimer <= 0 && !(unit === this._selectedPlayer && this._isDraggingPlayer) &&
                 !(unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading) &&
                 (Math.abs(unit.x - targetXFor(unit)) > 3 ||
-                 Math.abs(unit.y - this._layout.laneYs[unit.autoTargetRow]) > 3));
+                 Math.abs(unit.y - targetYFor(unit)) > 3));
             const manualOrderEnded = this._players.some(unit => unit.alive && unit.manualReturnToFormation);
             if (this._autoPlanForced ||
                 (this._autoPlanTimer <= 0 && (!moving || manualOrderEnded)) ||
@@ -3270,8 +3286,10 @@
             for (const unit of this._players) {
                 if (!unit.alive || (unit === this._selectedPlayer && this._isDraggingPlayer) || unit.autoOverrideTimer > 0 ||
                     (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading)) continue;
-                const targetRow = unit.autoTargetRow;
                 const targetCol = unit.autoTargetCol;
+                const pursuing = Number.isFinite(unit.autoPursuitX) &&
+                    Number.isInteger(unit.autoPursuitRow);
+                const targetRow = pursuing ? unit.autoPursuitRow : unit.autoTargetRow;
                 if (targetRow == null || targetCol == null) continue;
                 const targetX = targetXFor(unit);
                 const targetY = this._layout.laneYs[targetRow];
@@ -3281,11 +3299,14 @@
                 if (distance <= step || distance < 0.5) {
                     unit.x = targetX;
                     unit.y = targetY;
-                    unit.row = targetRow;
                     unit.lane = targetRow;
-                    // row/col preserve the ally's legal deployment reservation.
-                    // A pursuit position never becomes a new deployable cell.
-                    unit.col = targetCol;
+                    if (!pursuing) {
+                        // Only a true formation move changes the reserved cell.
+                        // Combat pursuit changes the sprite position / lane but
+                        // keeps row+col as the ally's legal formation reservation.
+                        unit.row = targetRow;
+                        unit.col = targetCol;
+                    }
                 } else {
                     unit.x += dx / distance * step;
                     unit.y += dy / distance * step;
@@ -3352,10 +3373,9 @@
                 // current assignment and alternatives. Other allies' cells stay
                 // reserved, preventing Archer/Mage or a manual ally from being
                 // assigned the same destination.
-                reservations.release(unit.row, unit.col, unit);
-                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol)) {
-                    reservations.release(unit.autoTargetRow, unit.autoTargetCol, unit);
-                }
+                // Keep this unit's current and pending cells reserved while
+                // evaluating candidates. isReservedByOther() ignores this unit's
+                // own reservations; release them only after choosing a new cell.
 
                 // Hysteresis: if the current destination is still a legal cell
                 // and can attack at least one living enemy, keep it. This is the
@@ -3371,6 +3391,7 @@
                     unit.autoTargetRow = previousRow;
                     unit.autoTargetCol = previousCol;
                     unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     reservations.reserve(previousRow, previousCol, unit);
@@ -3434,22 +3455,53 @@
                     }
                 }
 
-                // If every row with a reachable target is occupied by a fixed
-                // manual ally, retain the previous legal cell rather than
-                // stealing a cell or making the ranged unit cross the divider.
+                // If no enemy currently has a reachable vertical band, choose
+                // the closest unreserved legal cell. Never restore a stale
+                // destination that another ally may now own.
                 if (!best) {
-                    const fallbackRow = Math.max(0, Math.min(PLAYER_ROWS - 1, previousRow));
-                    const fallbackCol = Math.max(0, Math.min(this._playerCols - 1, previousCol));
-                    reservations.reserve(fallbackRow, fallbackCol, unit);
-                    unit.autoTargetRow = fallbackRow;
-                    unit.autoTargetCol = fallbackCol;
+                    let fallback = null;
+                    let fallbackScore = -Infinity;
+                    for (let row = 0; row < PLAYER_ROWS; row++) {
+                        for (let col = 0; col < this._playerCols; col++) {
+                            if (reservations.isReservedByOther(row, col, unit)) continue;
+                            const previousShift = Math.abs(row - previousRow) + Math.abs(col - previousCol);
+                            const currentShift = Math.abs(row - unit.row) + Math.abs(col - unit.col);
+                            const score = 100 - previousShift * 28 - currentShift * 6;
+                            if (score > fallbackScore) {
+                                fallbackScore = score;
+                                fallback = { row, col };
+                            }
+                        }
+                    }
+                    if (!fallback) {
+                        // Defensive guard for corrupted reservation state. Never
+                        // claim a cell currently owned by another ally.
+                        assigned.add(unit);
+                        continue;
+                    }
+                    reservations.release(unit.row, unit.col, unit);
+                    if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol)) {
+                        reservations.release(unit.autoTargetRow, unit.autoTargetCol, unit);
+                    }
+                    unit.autoTargetRow = fallback.row;
+                    unit.autoTargetCol = fallback.col;
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    reservations.reserve(fallback.row, fallback.col, unit);
                     assigned.add(unit);
                     continue;
                 }
 
+                reservations.release(unit.row, unit.col, unit);
+                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol)) {
+                    reservations.release(unit.autoTargetRow, unit.autoTargetCol, unit);
+                }
                 unit.autoTargetRow = best.row;
                 unit.autoTargetCol = best.col;
                 unit.autoPursuitX = null;
+                unit.autoPursuitRow = null;
                 unit.autoPursuitEnemy = null;
                 unit.autoPursuitOffset = 0;
                 reservations.reserve(best.row, best.col, unit);
@@ -3505,9 +3557,11 @@
                 const targetX = approachSide === "rear"
                     ? this.meleePursuitRearTargetX(boss, offset)
                     : this.meleePursuitTargetX(boss, offset);
-                unit.autoTargetRow = targetRow;
-                // Keep the ally's existing deployment column; pursuit is a
-                // combat position and must not consume Archer/Mage's firing cell.
+                unit.autoPursuitRow = targetRow;
+                // Keep the legal formation reservation independent from this
+                // combat lane. Pursuit must not overwrite the reserved row or
+                // collide with an Archer / Mage destination.
+                if (!Number.isInteger(unit.autoTargetRow)) unit.autoTargetRow = unit.row;
                 if (!Number.isInteger(unit.autoTargetCol)) unit.autoTargetCol = unit.col;
                 unit.autoPursuitEnemy = boss;
                 unit.autoPursuitOffset = offset;
@@ -3525,6 +3579,7 @@
             if (activeEnemies.length === 0) {
                 for (const unit of this._players) {
                     unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoRangedTargetEnemy = null;
@@ -3724,6 +3779,7 @@
                             const spacingIndex = Math.floor(used / 2);
                             const offset = Math.min(spacingIndex * 118, maxOffset);
                             unit.autoPursuitEnemy = target;
+                            unit.autoPursuitRow = this.nearestEnemyFootprintRow(target, candidateY);
                             unit.autoPursuitOffset = offset;
                             unit.autoPursuitSide = approachSide;
                             unit.autoPursuitX = approachSide === "rear"
@@ -4124,6 +4180,7 @@
                     unit.autoTargetRow = best.row;
                     unit.autoTargetCol = best.col;
                     unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoEvading = true;
