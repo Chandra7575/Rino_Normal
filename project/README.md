@@ -72,6 +72,8 @@ The optional animation plugin reads eight 3240×3200 atlases from `img/actor-ani
 
 The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves the shared center-bottom crop compensation. Skill animations are chosen directly from slots 1–3; no animation rotation is used.
 
+This add-on currently animates the ARCHER / Rino battle role only. Enemy battlers continue to use their existing database graphics; their animation support will need their own atlases and role-specific mapping.
+
 ### Animation performance work
 
 - Loads large source atlases one at a time through MZ `Bitmap.load`; actions not yet used remain unloaded.
