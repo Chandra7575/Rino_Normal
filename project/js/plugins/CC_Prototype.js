@@ -3378,11 +3378,18 @@
             }
 
             const claimedTargets = new Map();
-            const dangerCells = typeof this.activeTelegraphCells === "function"
-                ? this.activeTelegraphCells() : new Map();
-            const isDanger = (row, col) => dangerCells &&
-                typeof dangerCells.has === "function" &&
-                dangerCells.has(keyOf(row, col));
+            let dangerCells = null;
+            const isDanger = (row, col) => {
+                // Resolve telegraph danger only when a conflicting destination
+                // actually needs replacement; the normal no-conflict frame
+                // performs no additional enemy scan.
+                if (dangerCells === null) {
+                    dangerCells = typeof this.activeTelegraphCells === "function"
+                        ? this.activeTelegraphCells() : new Map();
+                }
+                return dangerCells && typeof dangerCells.has === "function" &&
+                    dangerCells.has(keyOf(row, col));
+            };
 
             // Locked/manual units retain their current assignment. Their targets
             // are reserved first so automated allies route around them.
@@ -3409,10 +3416,9 @@
                     .some(other => other !== unit);
                 const anotherTargetOwner = claimedTargets.has(targetKey) &&
                     claimedTargets.get(targetKey) !== unit;
-                const targetDanger = isDanger(targetRow, targetCol);
                 const mustLeaveDuplicateCell = duplicateCurrent && !isCurrentKeeper;
                 const needsRepair = !targetValid || anotherCurrentOwner ||
-                    anotherTargetOwner || targetDanger || mustLeaveDuplicateCell;
+                    anotherTargetOwner || mustLeaveDuplicateCell;
 
                 if (!needsRepair) {
                     claimedTargets.set(targetKey, unit);
