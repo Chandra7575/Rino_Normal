@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.7.1 Stable enemy collision avoidance for unified 2D field (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.7.2 Forward-progress enemy collision steering for unified 2D field (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.7.1 - STABLE ENEMY COLLISION AVOIDANCE
+ * VERSION 0.9.7.2 - FORWARD-PROGRESS COLLISION STEERING
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -3846,33 +3846,31 @@
                             }
                         }
                     }
-                    cluster.sort((a, b) => this._enemies.indexOf(a) - this._enemies.indexOf(b));
+                    // Keep cluster members in their existing left-to-right order,
+                    // but give each one a distinct vertical passing path. Horizontal
+                    // slot targets made enemies brake or reverse while trying to
+                    // arrange themselves into columns.
+                    cluster.sort((a, b) => a.y - b.y ||
+                        this._enemies.indexOf(a) - this._enemies.indexOf(b));
 
-                    const anchorX = cluster.reduce((sum, member) => sum + member.x, 0) / cluster.length;
                     const anchorY = cluster.reduce((sum, member) => sum + member.y, 0) / cluster.length;
-                    const maxWidth = Math.max(...cluster.map(member => this.enemyWidthPx(member)));
                     const maxHeight = Math.max(...cluster.map(member => this.enemyHeightPx(member)));
-                    const minX = this._layout.left + maxWidth * 0.38 + 2;
-                    const maxX = this._layout.baseX - maxWidth * 0.38 - 2;
                     const minY = this._layout.top + maxHeight * 0.40 + 2;
                     const maxY = this._layout.bottom - maxHeight * 0.40 - 2;
-                    const columns = Math.min(2, cluster.length);
-                    const rows = Math.ceil(cluster.length / columns);
-                    const gapX = maxWidth * 0.76 + 12;
-                    const gapY = maxHeight * 0.72 + 12;
-                    const totalWidth = (columns - 1) * gapX;
-                    const totalHeight = (rows - 1) * gapY;
-                    const startX = Math.max(minX, Math.min(maxX - totalWidth, anchorX - totalWidth * 0.5));
-                    const startY = Math.max(minY, Math.min(maxY - totalHeight, anchorY - totalHeight * 0.5));
+                    const nominalGapY = maxHeight * 0.72 + 12;
+                    const gapY = cluster.length > 1
+                        ? Math.min(nominalGapY, (maxY - minY) / (cluster.length - 1))
+                        : nominalGapY;
+                    const totalHeight = (cluster.length - 1) * gapY;
+                    const startY = Math.max(minY,
+                        Math.min(maxY - totalHeight, anchorY - totalHeight * 0.5));
 
                     cluster.forEach((member, index) => {
-                        const col = index % columns;
-                        const row = Math.floor(index / columns);
                         const neighbour = cluster[index === cluster.length - 1 ? index - 1 : index + 1];
                         member.avoidanceEnemy = neighbour;
                         member.avoidanceAnchorY = anchorY;
-                        member.avoidanceTargetX = startX + col * gapX;
-                        member.avoidanceTargetY = startY + row * gapY;
+                        member.avoidanceTargetX = null;
+                        member.avoidanceTargetY = startY + index * gapY;
                         member.avoidanceOffsetY = Math.abs(member.avoidanceTargetY - anchorY);
                         member.avoidanceDirection = Math.sign(member.avoidanceTargetY - member.y);
                     });
@@ -3895,7 +3893,6 @@
                     nextY = moveTowardY(enemy.y, avoidanceY);
                 }
 
-                let destination = { x: nextX, y: nextY };
                 const overlappingAt = (x, y) => this._enemies.filter(other => {
                     if (!other || other === enemy || !other.active || !other.alive) return false;
                     const gapX = this.enemyWidthPx(enemy) * 0.38 +
@@ -3913,22 +3910,64 @@
                     return (Math.abs(x - other.x) / gapX) ** 2 +
                         (Math.abs(y - other.y) / gapY) ** 2;
                 };
+
+                // Try to keep moving forward while sliding toward the assigned
+                // passing height. If that diagonal is still blocked, sidestep at
+                // the current X for a few frames, then resume forward movement.
+                // This avoids the old all-or-nothing destination check that could
+                // leave two touching enemies frozen against each other.
                 const currentOverlaps = overlappingAt(enemy.x, enemy.y);
-                const nextOverlaps = overlappingAt(destination.x, destination.y);
-                if (nextOverlaps.length > 0) {
-                    // Allow a step only when it creates no new overlaps and
-                    // increases separation from the full current neighbour set.
-                    const introducesOverlap = nextOverlaps.some(other =>
-                        !currentOverlaps.includes(other));
-                    const otherEnemies = this._enemies.filter(other =>
-                        other && other !== enemy && other.active && other.alive);
-                    const currentScore = otherEnemies.reduce((sum, other) =>
-                        sum + separationScore(enemy.x, enemy.y, other), 0);
-                    const nextScore = otherEnemies.reduce((sum, other) =>
-                        sum + separationScore(destination.x, destination.y, other), 0);
-                    const isSeparating = currentOverlaps.length > 0 &&
-                        !introducesOverlap && nextScore > currentScore + 0.00000001;
-                    if (!isSeparating) destination = { x: enemy.x, y: enemy.y };
+                const otherEnemies = this._enemies.filter(other =>
+                    other && other !== enemy && other.active && other.alive);
+                const currentScore = otherEnemies.reduce((sum, other) =>
+                    sum + separationScore(enemy.x, enemy.y, other), 0);
+                const passingY = avoidanceEnemy && Number.isFinite(enemy.avoidanceTargetY)
+                    ? enemy.avoidanceTargetY : normalTargetY;
+                const yCandidates = [
+                    nextY,
+                    moveTowardY(enemy.y, passingY),
+                    clampY(enemy, enemy.y - verticalStep),
+                    clampY(enemy, enemy.y + verticalStep),
+                    enemy.y
+                ];
+                const uniqueY = [...new Set(yCandidates.map(value => Math.round(value * 100) / 100))];
+                const xCandidates = [
+                    nextX,
+                    enemy.x + moveX * 0.75,
+                    enemy.x + moveX * 0.5,
+                    enemy.x + moveX * 0.25,
+                    enemy.x
+                ];
+                let destination = { x: enemy.x, y: enemy.y };
+                let bestMoveScore = -Infinity;
+
+                for (const candidateX of xCandidates) {
+                    for (const candidateY of uniqueY) {
+                        const overlaps = overlappingAt(candidateX, candidateY);
+                        if (overlaps.length > 0) {
+                            const introducesOverlap = overlaps.some(other =>
+                                !currentOverlaps.includes(other));
+                            const candidateSeparation = otherEnemies.reduce((sum, other) =>
+                                sum + separationScore(candidateX, candidateY, other), 0);
+                            const isSeparating = currentOverlaps.length > 0 &&
+                                !introducesOverlap &&
+                                candidateSeparation > currentScore + 0.00000001;
+                            if (!isSeparating) continue;
+                        }
+
+                        const forwardRatio = moveX > 0
+                            ? Math.max(0, (candidateX - enemy.x) / moveX) : 0;
+                        const verticalProgress = Math.abs(enemy.y - passingY) -
+                            Math.abs(candidateY - passingY);
+                        const playerAlignment = Math.abs(enemy.y - normalTargetY) -
+                            Math.abs(candidateY - normalTargetY);
+                        const moveScore = forwardRatio * 100 +
+                            verticalProgress * 0.55 + playerAlignment * 0.05;
+                        if (moveScore > bestMoveScore) {
+                            bestMoveScore = moveScore;
+                            destination = { x: candidateX, y: candidateY };
+                        }
+                    }
                 }
 
                 enemy.x = destination.x;
