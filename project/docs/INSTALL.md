@@ -72,7 +72,7 @@ The allied Archer's basic attack and VOLLEY range were reduced to 4.5 cells (10%
 
 ## Ranged vertical reach in 0.9.9.4
 
-Allied Archer / Mage and enemy ranged SCOUT attacks retain their full horizontal reach but are restricted to a vertical band of 0.8 allied lane heights beyond the target's visible body edge. Their attack areas now have rounded corners: horizontal reach tapers near the top and bottom of the band. Actual hit checks, range previews, and Auto Battle firing-position planning use the same shape. Standard enemies, bosses / boss AoE, and melee alignment are unchanged. Replace `CC_Prototype.js` with the 0.9.9.5 file; plugin load order does not change.
+Allied Archer / Mage and enemy ranged SCOUT attacks retain their full horizontal reach but are restricted to a vertical band of 0.8 allied lane heights beyond the target's visible body edge. Their attack areas now have rounded corners: horizontal reach tapers near the top and bottom of the band. Actual hit checks, range previews, and Auto Battle firing-position planning use the same shape. Standard enemies, bosses / boss AoE, and melee alignment are unchanged. Use the current `CC_Prototype.js` v0.9.9.7 file; plugin load order does not change.
 
 
 ## Rounded ranged attack areas in 0.9.9.4
