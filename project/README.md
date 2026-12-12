@@ -1,6 +1,6 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Actor 1 animation add-on.
+This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
 
 > This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
 
@@ -11,7 +11,7 @@ This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Mak
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
-- Optional animation add-on: `CC_ActorAnimation.js` v0.1.0 (Actor ID 1)
+- Optional animation add-on: `CC_ActorAnimation.js` v0.1.4 (ARCHER role; Database Actor ID 3 by default)
 
 Version 0.9.6.5 remains the stable backup snapshot. The optional animation add-on is separate and does not modify the stable eight-plugin set or its existing load order.
 
@@ -28,17 +28,17 @@ Enable the stable plugins in RPG Maker MZ Plugin Manager in exactly this order:
 7. `CC_DatabaseBridge`
 8. `CC_BuffDebuff`
 
-To use the optional animated Actor 1, add `CC_ActorAnimation` as **plugin 9**, immediately after `CC_BuffDebuff`. Do not reorder the stable eight plugins.
+To use Gale's animated Archer battler, add `CC_ActorAnimation` as **plugin 9**, immediately after `CC_BuffDebuff`. The add-on targets the unit with `className: ARCHER`, so it is not restricted to Actor 1. Do not reorder the stable eight plugins.
 
 ## Repository layout
 
 - `js/plugins/` — the eight stable plugin source files plus the optional `CC_ActorAnimation.js` add-on.
-- `img/actor-animations/` — extracted 540x640 transparent PNG frames for the six Actor 1 action sets.
+- `img/actor-animations/` — extracted 540x640 transparent PNG frames for the six Archer action sets.
 - `docs/` — installation instructions, version information, and release notes.
 
-## Actor 1 animation mapping
+## Gale / Archer animation mapping
 
-The optional add-on maps the six uploaded frame sets as follows:
+The optional add-on maps the six uploaded frame sets to Gale's Archer unit as follows:
 
 | State | Frame set |
 |---|---|
