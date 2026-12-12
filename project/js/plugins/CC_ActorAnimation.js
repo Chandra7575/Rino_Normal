@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.1 Uniform-scale 30-frame Rino atlas animation (MZ 1.8.0).
+ * @plugindesc v0.5.0 Configurable High / Medium / Low Rino animation quality (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.4.1
+ * CC_ActorAnimation.js v0.5.0
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -59,7 +59,13 @@
  * Compact atlases are shared by all actors using the same action. Half-scale
  * alpha sampling reduces conversion work; unchanged sprite transforms are
  * skipped to preserve CPU time. Every action sheet reuses the first atlas's
- * scale, preventing per-frame and action-transition zoom changes.
+ * display scale, preventing per-frame and action-transition zoom changes.
+ *
+ * ANIMATION QUALITY
+ * The normal MZ Options menu includes Animation Quality: Low, Medium, High.
+ * Low uses baseline texture resolution, Medium uses 1.5x, and High uses 2x.
+ * Display size, animation FPS and frame count remain identical. The selected
+ * preset is saved with the normal MZ configuration and defaults to Low.
  *
  * This optional add-on targets the battle unit whose className is ARCHER
  * (Gale's slot). The configured ActorId is used only if className is missing.
@@ -106,6 +112,7 @@
     const PENDING_ATLAS_LOADS = new Map();
     const ATLAS_LOAD_QUEUE = [];
     let ACTIVE_ATLAS_LOAD = "";
+    let QUALITY_GENERATION = 0;
 
     // Every action atlas uses one shared pixels-to-screen scale. The first
     // loaded atlas (normally idle) establishes the reference scale; subsequent
@@ -113,6 +120,154 @@
     // own independent zoom factor.
     let GLOBAL_FRAME_SCALE = 0;
     let GLOBAL_FRAME_SCALE_SOURCE = "";
+
+    const QUALITY_SYMBOL = "ccAnimationQuality";
+    const DEFAULT_ANIMATION_QUALITY = "low";
+    const QUALITY_PRESETS = Object.freeze({
+        low: Object.freeze({ label: "Low", resolutionMultiplier: 1 }),
+        medium: Object.freeze({ label: "Medium", resolutionMultiplier: 1.5 }),
+        high: Object.freeze({ label: "High", resolutionMultiplier: 2 })
+    });
+    const QUALITY_ORDER = Object.freeze(["low", "medium", "high"]);
+
+    function normalizeAnimationQuality(value) {
+        const quality = String(value || "").toLowerCase();
+        return Object.prototype.hasOwnProperty.call(QUALITY_PRESETS, quality)
+            ? quality : DEFAULT_ANIMATION_QUALITY;
+    }
+
+    function currentAnimationQuality() {
+        return typeof ConfigManager !== "undefined"
+            ? normalizeAnimationQuality(ConfigManager[QUALITY_SYMBOL])
+            : DEFAULT_ANIMATION_QUALITY;
+    }
+
+    function animationAtlasKey(bitmapName, quality, generation) {
+        return `${generation}:${quality}:${bitmapName}`;
+    }
+
+    function invalidateCompactAtlasCache() {
+        QUALITY_GENERATION += 1;
+        for (const entry of COMPACT_ATLAS_CACHE.values()) {
+            if (entry && entry.bitmap && typeof entry.bitmap.destroy === "function") {
+                entry.bitmap.destroy();
+            }
+        }
+        COMPACT_ATLAS_CACHE.clear();
+
+        // An active source decode cannot be cancelled safely. Let it finish,
+        // but discard its result. Remove all queued requests for the old preset.
+        ATLAS_LOAD_QUEUE.length = 0;
+        for (const [atlasKey, pending] of PENDING_ATLAS_LOADS) {
+            pending.waiters.clear();
+            if (!pending.started) PENDING_ATLAS_LOADS.delete(atlasKey);
+        }
+    }
+
+    function nextAnimationQuality(value, direction) {
+        const current = normalizeAnimationQuality(value);
+        const index = QUALITY_ORDER.indexOf(current);
+        return QUALITY_ORDER[(index + direction + QUALITY_ORDER.length) % QUALITY_ORDER.length];
+    }
+
+    // Persist the player's selection in RPG Maker MZ's normal configuration.
+    if (typeof ConfigManager !== "undefined") {
+        let storedAnimationQuality = DEFAULT_ANIMATION_QUALITY;
+        Object.defineProperty(ConfigManager, QUALITY_SYMBOL, {
+            configurable: true,
+            enumerable: true,
+            get() {
+                return storedAnimationQuality;
+            },
+            set(value) {
+                const next = normalizeAnimationQuality(value);
+                if (next !== storedAnimationQuality) {
+                    storedAnimationQuality = next;
+                    invalidateCompactAtlasCache();
+                }
+            }
+        });
+
+        const originalMakeConfigData = ConfigManager.makeData;
+        if (typeof originalMakeConfigData === "function") {
+            ConfigManager.makeData = function() {
+                const config = originalMakeConfigData.apply(this, arguments);
+                config[QUALITY_SYMBOL] = this[QUALITY_SYMBOL];
+                return config;
+            };
+        }
+
+        const originalApplyConfigData = ConfigManager.applyData;
+        if (typeof originalApplyConfigData === "function") {
+            ConfigManager.applyData = function(config) {
+                const result = originalApplyConfigData.apply(this, arguments);
+                this[QUALITY_SYMBOL] = config && config[QUALITY_SYMBOL] != null
+                    ? config[QUALITY_SYMBOL] : DEFAULT_ANIMATION_QUALITY;
+                return result;
+            };
+        }
+    }
+
+    // Add a three-way selector to RPG Maker MZ's standard Options screen.
+    if (typeof Window_Options !== "undefined" && Window_Options.prototype) {
+        const optionsProto = Window_Options.prototype;
+        const originalAddGeneralOptions = optionsProto.addGeneralOptions;
+        if (typeof originalAddGeneralOptions === "function") {
+            optionsProto.addGeneralOptions = function() {
+                originalAddGeneralOptions.apply(this, arguments);
+                this.addCommand("Animation Quality", QUALITY_SYMBOL);
+            };
+        }
+
+        const originalStatusText = optionsProto.statusText;
+        if (typeof originalStatusText === "function") {
+            optionsProto.statusText = function(index) {
+                if (this.commandSymbol(index) === QUALITY_SYMBOL) {
+                    return QUALITY_PRESETS[currentAnimationQuality()].label;
+                }
+                return originalStatusText.apply(this, arguments);
+            };
+        }
+
+        const originalProcessOk = optionsProto.processOk;
+        if (typeof originalProcessOk === "function") {
+            optionsProto.processOk = function() {
+                if (this.commandSymbol(this.index()) === QUALITY_SYMBOL) {
+                    this.playOkSound();
+                    this.changeValue(QUALITY_SYMBOL,
+                        nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], 1));
+                    return;
+                }
+                return originalProcessOk.apply(this, arguments);
+            };
+        }
+
+        const originalCursorRight = optionsProto.cursorRight;
+        if (typeof originalCursorRight === "function") {
+            optionsProto.cursorRight = function(wrap) {
+                if (this.commandSymbol(this.index()) === QUALITY_SYMBOL) {
+                    this.playCursorSound();
+                    this.changeValue(QUALITY_SYMBOL,
+                        nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], 1));
+                    return;
+                }
+                return originalCursorRight.apply(this, arguments);
+            };
+        }
+
+        const originalCursorLeft = optionsProto.cursorLeft;
+        if (typeof originalCursorLeft === "function") {
+            optionsProto.cursorLeft = function(wrap) {
+                if (this.commandSymbol(this.index()) === QUALITY_SYMBOL) {
+                    this.playCursorSound();
+                    this.changeValue(QUALITY_SYMBOL,
+                        nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], -1));
+                    return;
+                }
+                return originalCursorLeft.apply(this, arguments);
+            };
+        }
+    }
 
     // A shared half-scale readback canvas keeps alpha-bound sampling light:
     // roughly 345 KB per cell instead of 1.38 MB at the source resolution.
@@ -258,7 +413,7 @@
     // The compact cells retain the scaled source-cell dimensions, so even a
     // wider attack pose cannot be clipped when it exceeds the reference pose.
     // Cropped frame bounds and center-bottom anchor compensation are preserved.
-    function buildCompactAtlas(source, bitmapName) {
+    function buildCompactAtlas(source, bitmapName, quality) {
         const frameBounds = new Array(FRAME_COUNT);
         let maxFrameWidth = 0;
         let maxFrameHeight = 0;
@@ -292,12 +447,14 @@
             );
         }
 
-        const scale = GLOBAL_FRAME_SCALE;
-        // Keep the full source-cell footprint at the shared scale. This gives
-        // every sheet identical frame dimensions and leaves room for extended
-        // poses without clipping them to the reference 172x150 visible bounds.
-        const cellWidth = Math.max(1, Math.ceil(FRAME_WIDTH * scale));
-        const cellHeight = Math.max(1, Math.ceil(FRAME_HEIGHT * scale));
+        const normalizedQuality = normalizeAnimationQuality(quality);
+        const qualityMultiplier = QUALITY_PRESETS[normalizedQuality].resolutionMultiplier;
+        const displayScale = GLOBAL_FRAME_SCALE;
+        const textureScale = displayScale * qualityMultiplier;
+        // Higher presets add source pixels but are scaled down by the inverse
+        // sprite factor, so the battler occupies exactly the same screen area.
+        const cellWidth = Math.max(1, Math.ceil(FRAME_WIDTH * textureScale));
+        const cellHeight = Math.max(1, Math.ceil(FRAME_HEIGHT * textureScale));
         const compact = new Bitmap(
             FRAME_COLUMNS * cellWidth,
             FRAME_ROWS * cellHeight
@@ -325,12 +482,14 @@
                 // All poses use the same pixels-to-screen scale. Only their
                 // transparent crop bounds differ; crop alignment never changes
                 // the character's actual zoom.
-                const drawWidth = Math.max(1, Math.round(bounds.width * scale));
-                const drawHeight = Math.max(1, Math.round(bounds.height * scale));
+                const drawWidth = Math.max(1, Math.round(bounds.width * textureScale));
+                const drawHeight = Math.max(1, Math.round(bounds.height * textureScale));
+                // Store crop-anchor offsets in logical screen pixels, not in
+                // high-resolution texture pixels, so positioning is unchanged.
                 const cropCenterOffsetX =
-                    (bounds.x + bounds.width * 0.5 - FRAME_WIDTH * 0.5) * scale;
+                    (bounds.x + bounds.width * 0.5 - FRAME_WIDTH * 0.5) * displayScale;
                 const cropBottomOffsetY =
-                    (bounds.y + bounds.height - FRAME_HEIGHT) * scale;
+                    (bounds.y + bounds.height - FRAME_HEIGHT) * displayScale;
 
                 // Center horizontally and align the crop bottom inside each
                 // identically-sized compact cell. Compensate back to the
@@ -359,136 +518,164 @@
             if (compact.baseTexture && typeof compact.baseTexture.update === "function") {
                 compact.baseTexture.update();
             }
-            return { bitmap: compact, anchors, cellWidth, cellHeight, scale };
+            return {
+                bitmap: compact,
+                anchors,
+                cellWidth,
+                cellHeight,
+                scale: displayScale,
+                quality: normalizedQuality,
+                qualityMultiplier
+            };
         } catch (error) {
             if (typeof compact.destroy === "function") compact.destroy();
             throw error;
         }
     }
 
-    function failCompactAtlasLoad(bitmapName, pending, error = null) {
-        if (PENDING_ATLAS_LOADS.get(bitmapName) !== pending) return;
-        PENDING_ATLAS_LOADS.delete(bitmapName);
-        if (ACTIVE_ATLAS_LOAD === bitmapName) ACTIVE_ATLAS_LOAD = "";
+    function failCompactAtlasLoad(atlasKey, pending, error = null) {
+        if (PENDING_ATLAS_LOADS.get(atlasKey) !== pending) return;
+        PENDING_ATLAS_LOADS.delete(atlasKey);
+        if (ACTIVE_ATLAS_LOAD === atlasKey) ACTIVE_ATLAS_LOAD = "";
         const source = pending && pending.source;
         if (source && typeof source.destroy === "function") source.destroy();
 
         for (const [animation, unit] of pending.waiters) {
             if (unit && unit._ccActorAnimation === animation &&
-                animation.pendingSheetName === bitmapName) {
+                animation.pendingAtlasKey === atlasKey) {
                 animation.pendingSheetName = "";
-                animation.failedSheetName = bitmapName;
+                animation.pendingAtlasKey = "";
+                animation.failedSheetName = atlasKey;
             }
         }
-        if (error) console.error(`[${PLUGIN_NAME}] Atlas load failed: ${bitmapName}.`, error);
+        if (error) console.error(
+            `[${PLUGIN_NAME}] Atlas load failed: ${pending.bitmapName} (${pending.quality}).`, error
+        );
     }
 
     function startNextCompactAtlasLoad() {
         if (ACTIVE_ATLAS_LOAD) return;
 
         while (ATLAS_LOAD_QUEUE.length > 0) {
-            const bitmapName = ATLAS_LOAD_QUEUE.shift();
-            const pending = PENDING_ATLAS_LOADS.get(bitmapName);
+            const atlasKey = ATLAS_LOAD_QUEUE.shift();
+            const pending = PENDING_ATLAS_LOADS.get(atlasKey);
             if (!pending || pending.started) continue;
             if (pending.waiters.size === 0) {
-                PENDING_ATLAS_LOADS.delete(bitmapName);
+                PENDING_ATLAS_LOADS.delete(atlasKey);
                 continue;
             }
 
             if (typeof Bitmap.load !== "function") {
-                failCompactAtlasLoad(bitmapName, pending,
+                failCompactAtlasLoad(atlasKey, pending,
                     new Error("Bitmap.load is unavailable in this RPG Maker MZ runtime."));
                 continue;
             }
 
             pending.started = true;
-            ACTIVE_ATLAS_LOAD = bitmapName;
+            ACTIVE_ATLAS_LOAD = atlasKey;
             try {
-                const source = Bitmap.load(ASSET_FOLDER + bitmapName + ".png");
+                const source = Bitmap.load(ASSET_FOLDER + pending.bitmapName + ".png");
                 if (!source || typeof source.addLoadListener !== "function") {
-                    failCompactAtlasLoad(bitmapName, pending,
+                    failCompactAtlasLoad(atlasKey, pending,
                         new Error("Bitmap.load did not return a loadable Bitmap."));
                     continue;
                 }
                 pending.source = source;
-                source.addLoadListener(() => finishCompactAtlasLoad(bitmapName, pending));
+                source.addLoadListener(() => finishCompactAtlasLoad(atlasKey, pending));
                 return;
             } catch (error) {
-                failCompactAtlasLoad(bitmapName, pending, error);
+                failCompactAtlasLoad(atlasKey, pending, error);
             }
         }
     }
 
-    function finishCompactAtlasLoad(bitmapName, pending) {
-        if (PENDING_ATLAS_LOADS.get(bitmapName) !== pending) return;
+    function finishCompactAtlasLoad(atlasKey, pending) {
+        if (PENDING_ATLAS_LOADS.get(atlasKey) !== pending) return;
         const source = pending.source;
         let compact = null;
-        const hasCurrentWaiter = Array.from(pending.waiters.entries()).some(([animation, unit]) =>
-            unit && unit._ccActorAnimation === animation &&
-            animation.pendingSheetName === bitmapName
-        );
+        const generationIsCurrent = pending.qualityGeneration === QUALITY_GENERATION &&
+            pending.quality === currentAnimationQuality();
+        const hasCurrentWaiter = generationIsCurrent &&
+            Array.from(pending.waiters.entries()).some(([animation, unit]) =>
+                unit && unit._ccActorAnimation === animation &&
+                animation.pendingAtlasKey === atlasKey &&
+                animation.pendingSheetName === pending.bitmapName
+            );
 
         try {
             if (hasCurrentWaiter) {
-                compact = buildCompactAtlas(source, bitmapName);
-                COMPACT_ATLAS_CACHE.set(bitmapName, compact);
+                compact = buildCompactAtlas(source, pending.bitmapName, pending.quality);
+                COMPACT_ATLAS_CACHE.set(atlasKey, compact);
             }
         } catch (error) {
-            console.error(`[${PLUGIN_NAME}] Could not compact atlas ${bitmapName}.`, error);
+            console.error(
+                `[${PLUGIN_NAME}] Could not compact atlas ${pending.bitmapName}.`, error
+            );
         } finally {
-            PENDING_ATLAS_LOADS.delete(bitmapName);
-            if (ACTIVE_ATLAS_LOAD === bitmapName) ACTIVE_ATLAS_LOAD = "";
-            // Keep only the much smaller compact atlas in memory.
+            PENDING_ATLAS_LOADS.delete(atlasKey);
+            if (ACTIVE_ATLAS_LOAD === atlasKey) ACTIVE_ATLAS_LOAD = "";
+            // Keep only the compact, quality-specific atlas in memory.
             if (source && typeof source.destroy === "function") source.destroy();
         }
 
         if (compact) {
             for (const [animation, unit] of pending.waiters) {
                 if (!unit || unit._ccActorAnimation !== animation ||
-                    animation.pendingSheetName !== bitmapName) continue;
+                    animation.pendingAtlasKey !== atlasKey) continue;
                 animation.pendingSheetName = "";
+                animation.pendingAtlasKey = "";
                 animation.failedSheetName = "";
                 applyAnimationFrame(unit, animation);
             }
         } else {
             for (const [animation, unit] of pending.waiters) {
                 if (unit && unit._ccActorAnimation === animation &&
-                    animation.pendingSheetName === bitmapName) {
+                    animation.pendingAtlasKey === atlasKey) {
                     animation.pendingSheetName = "";
-                    animation.failedSheetName = bitmapName;
+                    animation.pendingAtlasKey = "";
+                    animation.failedSheetName = atlasKey;
                 }
             }
         }
 
-        // Start the next large PNG only after the previous source bitmap has
-        // been compacted and destroyed. This caps source-atlas peak memory.
+        // Only one large source PNG is decoded at a time, even when different
+        // quality presets request the same action during a scene transition.
         startNextCompactAtlasLoad();
     }
 
-    function requestCompactAtlas(unit, animation, bitmapName) {
+    function requestCompactAtlas(unit, animation, bitmapName, quality, atlasKey) {
         animation.pendingSheetName = bitmapName;
-        let pending = PENDING_ATLAS_LOADS.get(bitmapName);
+        animation.pendingAtlasKey = atlasKey;
+        let pending = PENDING_ATLAS_LOADS.get(atlasKey);
         if (pending) {
             pending.waiters.set(animation, unit);
             return;
         }
 
-        pending = { source: null, started: false, waiters: new Map([[animation, unit]]) };
-        PENDING_ATLAS_LOADS.set(bitmapName, pending);
-        ATLAS_LOAD_QUEUE.push(bitmapName);
+        pending = {
+            bitmapName,
+            quality,
+            qualityGeneration: QUALITY_GENERATION,
+            source: null,
+            started: false,
+            waiters: new Map([[animation, unit]])
+        };
+        PENDING_ATLAS_LOADS.set(atlasKey, pending);
+        ATLAS_LOAD_QUEUE.push(atlasKey);
         startNextCompactAtlasLoad();
     }
 
     function updateFailedAtlasLoads() {
         if (!ACTIVE_ATLAS_LOAD) return;
-        const bitmapName = ACTIVE_ATLAS_LOAD;
-        const pending = PENDING_ATLAS_LOADS.get(bitmapName);
+        const atlasKey = ACTIVE_ATLAS_LOAD;
+        const pending = PENDING_ATLAS_LOADS.get(atlasKey);
         const source = pending && pending.source;
         if (!source || typeof source.isError !== "function" || !source.isError()) return;
-        failCompactAtlasLoad(bitmapName, pending,
+        failCompactAtlasLoad(atlasKey, pending,
             new Error("The PNG could not be decoded or loaded."));
         startNextCompactAtlasLoad();
     }
+
     function removeChildIfAttached(scene, child) {
         if (child && child.parent && scene && typeof scene.removeChild === "function") {
             scene.removeChild(child);
@@ -555,6 +742,7 @@
             frames: ANIMATIONS.idle.frames,
             skillSlot: 0,
             pendingSheetName: "",
+            pendingAtlasKey: "",
             frame: 0,
             ticks: 0,
             loop: true,
@@ -611,21 +799,26 @@
         animation.backdrop.opacity = alive ? opacity : 0;
         animation.art.x = x + (FLIP_HORIZONTALLY ? -anchorX : anchorX);
         animation.art.y = y + ART_BOTTOM_OFFSET + anchorY;
-        animation.art.scale.x = FLIP_HORIZONTALLY ? -1 : 1;
-        animation.art.scale.y = 1;
+        const qualityMultiplier = animation.qualityMultiplier || 1;
+        animation.art.scale.x = (FLIP_HORIZONTALLY ? -1 : 1) / qualityMultiplier;
+        animation.art.scale.y = 1 / qualityMultiplier;
         animation.art.opacity = 255;
     }
     function applyAnimationFrame(unit, animation) {
         if (!animation) return;
         const bitmapName = frameBitmapName(animation.state, animation);
-        if (animation.failedSheetName === bitmapName) return;
-        const compactEntry = COMPACT_ATLAS_CACHE.get(bitmapName);
+        const quality = currentAnimationQuality();
+        const atlasKey = animationAtlasKey(bitmapName, quality, QUALITY_GENERATION);
+        if (animation.failedSheetName === atlasKey) return;
+        const compactEntry = COMPACT_ATLAS_CACHE.get(atlasKey);
         if (!compactEntry) {
-            requestCompactAtlas(unit, animation, bitmapName);
+            requestCompactAtlas(unit, animation, bitmapName, quality, atlasKey);
             return;
         }
 
         animation.pendingSheetName = "";
+        animation.pendingAtlasKey = "";
+        animation.qualityMultiplier = compactEntry.qualityMultiplier;
         const current = unit && unit._ccActorAnimation;
         const frameIndex = animation.frames[animation.frame];
         if (!current || current !== animation ||
@@ -844,7 +1037,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.4.1",
+        version: "0.5.0",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -855,5 +1048,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.4.1 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.5.0 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
