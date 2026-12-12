@@ -249,6 +249,14 @@
         }
     }
 
+    function removePendingAtlasWaiter(animation) {
+        if (!animation) return;
+        for (const [bitmapName, waiters] of PENDING_ATLAS_WAITERS) {
+            waiters.delete(animation);
+            if (waiters.size === 0) PENDING_ATLAS_WAITERS.delete(bitmapName);
+        }
+    }
+
     // The core moves a selected unit card above the battlefield sprites. Keep
     // the animated replacement directly above that card, not behind it, while
     // leaving later UI / popup layers in their existing order.
@@ -646,8 +654,12 @@
             for (const unit of this._players || []) {
                 const animation = unit && unit._ccActorAnimation;
                 if (!animation) continue;
+                removePendingAtlasWaiter(animation);
                 removeChildIfAttached(this, animation.backdrop);
                 removeChildIfAttached(this, animation.art);
+                animation.cachedBitmap = null;
+                animation.cachedBitmapName = "";
+                animation.art.bitmap = null;
                 delete unit._ccActorAnimation;
             }
             return originalTerminate.apply(this, arguments);
