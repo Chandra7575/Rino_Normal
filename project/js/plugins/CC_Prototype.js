@@ -3479,8 +3479,8 @@
                         assigned.add(unit);
                         continue;
                     }
-                    reservations.release(unit.row, unit.col, unit);
-                    if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol)) {
+                    if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol) &&
+                        (unit.autoTargetRow !== unit.row || unit.autoTargetCol !== unit.col)) {
                         reservations.release(unit.autoTargetRow, unit.autoTargetCol, unit);
                     }
                     unit.autoTargetRow = fallback.row;
@@ -3494,8 +3494,8 @@
                     continue;
                 }
 
-                reservations.release(unit.row, unit.col, unit);
-                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol)) {
+                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol) &&
+                    (unit.autoTargetRow !== unit.row || unit.autoTargetCol !== unit.col)) {
                     reservations.release(unit.autoTargetRow, unit.autoTargetCol, unit);
                 }
                 unit.autoTargetRow = best.row;
@@ -3677,10 +3677,9 @@
                 .sort((a, b) => (priority[a.className] ?? 4) - (priority[b.className] ?? 4));
 
             for (const unit of aiPlayers) {
-                reservations.release(unit.row, unit.col, unit);
-                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol)) {
-                    reservations.release(unit.autoTargetRow, unit.autoTargetCol, unit);
-                }
+                // Keep the current cell reserved while this ally moves. Its own
+                // current / pending reservations are ignored by isReservedByOther(),
+                // so neither needs releasing for the destination search.
                 let best = null;
                 let bestScore = -Infinity;
                 for (let row = 0; row < PLAYER_ROWS; row++) {
@@ -3744,6 +3743,10 @@
                     }
                 }
                 if (best) {
+                    if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol) &&
+                        (unit.autoTargetRow !== unit.row || unit.autoTargetCol !== unit.col)) {
+                        reservations.release(unit.autoTargetRow, unit.autoTargetCol, unit);
+                    }
                     unit.autoTargetRow = best.row;
                     unit.autoTargetCol = best.col;
                     unit.autoPursuitX = null;
