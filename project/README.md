@@ -1,6 +1,6 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
+This folder contains the **current plugin-source snapshot 0.9.6.6** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
 
 > This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
 
@@ -13,7 +13,7 @@ This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Mak
 - Platforms in scope: Windows / Android
 - Optional animation add-on: `CC_ActorAnimation.js` v0.1.8 (ARCHER role; Database Actor ID 3 by default)
 
-Version 0.9.6.5 remains the stable backup snapshot. The optional animation add-on is separate and does not modify the stable eight-plugin set or its existing load order.
+Version 0.9.6.5 remains the previous stable backup checkpoint. Version 0.9.6.6 adds a targeted ranged firing-position lock while preserving the existing eight-plugin load order. The optional animation add-on remains separate.
 
 ## Current behavior fixes
 
