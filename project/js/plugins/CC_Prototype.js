@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.7.7 Restore same-lane regular enemy attacks (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.7.8 Guard empty same-lane enemy targets (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.7.7 - SAME-LANE REGULAR ENEMY TARGETING
+ * VERSION 0.9.7.8 - SAFE EMPTY-LANE TARGET HANDLING
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -3809,14 +3809,22 @@
                             if (enemy.isBoss && a.invading !== b.invading) return a.invading ? -1 : 1;
                             return a.distance - b.distance;
                         });
-                    const best = ranked[0];
-                    const current = enemy.targetPlayer && enemy.targetPlayer.alive
-                        ? ranked.find(entry => entry.player === enemy.targetPlayer) : null;
-                    // A small target-retention margin prevents enemies from
-                    // oscillating between nearby allies as they move around.
-                    target = current && current.distance <= best.distance +
-                        this._layout.laneHeight * 0.35 ? current : best;
-                    enemy.targetPlayer = target.player;
+                    if (ranked.length > 0) {
+                        const best = ranked[0];
+                        const current = enemy.targetPlayer && enemy.targetPlayer.alive
+                            ? ranked.find(entry => entry.player === enemy.targetPlayer) : null;
+                        // A small target-retention margin prevents enemies from
+                        // oscillating between nearby allies as they move around.
+                        target = current && current.distance <= best.distance +
+                            this._layout.laneHeight * 0.35 ? current : best;
+                        enemy.targetPlayer = target.player;
+                    } else {
+                        // No living ally may currently occupy this regular
+                        // enemy's lane. Keep it targetless and let it advance;
+                        // never dereference ranked[0] when the lane is empty.
+                        target = null;
+                        enemy.targetPlayer = null;
+                    }
                 } else {
                     enemy.targetPlayer = null;
                 }
