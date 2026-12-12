@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.9 Centered ally anchors and compact floating enemy HP bars for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.10 Actor 1 Archer Rino mapping with centered ally anchors for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -12,7 +12,7 @@
  * @param WarriorActorId
  * @text Warrior Actor ID
  * @type actor
- * @default 1
+ * @default 3
  * @desc Actor database entry used for the WARRIOR battle role. 0 keeps the prototype unit.
  *
  * @param KnightActorId
@@ -24,7 +24,7 @@
  * @param ArcherActorId
  * @text Archer Actor ID
  * @type actor
- * @default 3
+ * @default 1
  * @desc Actor database entry used for the ARCHER battle role. 0 keeps the prototype unit.
  *
  * @param MageActorId
@@ -91,9 +91,9 @@
  * - No new Actors, Classes, Enemies, Troops, or Maps are created by this plugin.
  *
  * DEFAULT MAPPING
- * - Actor 1 -> WARRIOR
+ * - Actor 3 -> WARRIOR
  * - Actor 2 -> KNIGHT
- * - Actor 3 -> ARCHER
+ * - Actor 1 -> ARCHER (Rino)
  * - Actor 4 -> MAGE
  * - Enemy 1 -> regular enemy
  * - Enemy 2 -> Scout
@@ -188,9 +188,9 @@
 
     const ENABLED = boolParam(params.EnableDatabaseBridge, true);
     const ACTOR_IDS = Object.freeze({
-        WARRIOR: idParam(params.WarriorActorId === undefined ? 1 : params.WarriorActorId),
+        WARRIOR: idParam(params.WarriorActorId === undefined ? 3 : params.WarriorActorId),
         KNIGHT: idParam(params.KnightActorId === undefined ? 2 : params.KnightActorId),
-        ARCHER: idParam(params.ArcherActorId === undefined ? 3 : params.ArcherActorId),
+        ARCHER: idParam(params.ArcherActorId === undefined ? 1 : params.ArcherActorId),
         MAGE: idParam(params.MageActorId === undefined ? 4 : params.MageActorId)
     });
     const ENEMY_IDS = Object.freeze({
@@ -744,7 +744,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.9",
+        version: "0.8.10",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         enemyIds: ENEMY_IDS,
@@ -752,5 +752,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.8. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.10. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();
