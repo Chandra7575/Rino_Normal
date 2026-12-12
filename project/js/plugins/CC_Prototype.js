@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.1 Melee ally pursuit spacing and collision fix (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.2 Archer range balance update (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.1 - ALLY PURSUIT SPACING
+ * VERSION 0.9.9.2 - ARCHER RANGE BALANCE
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -172,9 +172,9 @@
  * - Archer / Mage cannot receive melee focus orders and retain range-based AI.
  * - Ranged-position planning evaluates every fixed allied 3x3 cell against all
  *   active enemies using 2D distance; the selected ally formation remains 3x3.
- * - Allied Archer and enemy Archer / SCOUT basic attacks have 5-cell 2D range;
- *   allied Mage basic attacks have 4-cell 2D range. Attacks can connect across
- *   ally rows when the target is within the actual 2D radius.
+ * - Allied Archer basic attacks and VOLLEY use a 4.5-cell 2D range; enemy
+ *   Archer / SCOUT basic attacks retain their 5-cell range, and allied Mage
+ *   basic attacks retain 4 cells. Attacks connect across rows within 2D range.
  * - Regular enemies and bosses can acquire any living ally in the continuous
  *   field. Enemy movement gradually follows the chosen ally's actual Y position.
  * - Brute / boss AoE telegraphs still resolve against exact cells in the fixed
@@ -956,8 +956,8 @@
             const initial = [
                 {
                     name: "SERA", className: "ARCHER", row: 0, col: 2,
-                    hp: 100, damage: 13, rangeCells: 5,
-                    range: this._layout.cellWidth * 5, interval: 0.92,
+                    hp: 100, damage: 13, rangeCells: 4.5,
+                    range: this._layout.cellWidth * 4.5, interval: 0.92,
                     attackTimer: 0.35, role: "ranged",
                     skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
                     damageBoost: 1
