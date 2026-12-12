@@ -506,7 +506,8 @@
         // Do not restart an in-progress attack/flinch on every closely spaced
         // hit. Let the full one-shot finish instead of snapping to its opening pose.
         if ((state === "attack" || state === "damage") &&
-            animation.state === state && !animation.loop && !animation.finished) return;
+            animation.state === state && !animation.loop && !animation.finished &&
+            animation.frame < Math.max(0, animation.frames.length - 4)) return;
         setAnimation(unit, state, true, skillSlot);
     }
 
