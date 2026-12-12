@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.8 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.9 Centered animated Archer battler overlay for the redesigned CC_Prototype HUD (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.1.8
+ * CC_ActorAnimation.js v0.1.9
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -44,9 +44,10 @@
  *   Damage: 101161_101161_0_41_000..011
  *   Death:  101161_101161_0_116_000..011
  *
- * The add-on draws a larger animated figure over the left side of the actor card.
- * The original card, movement anchor, collision, targeting, HP/status plates,
- * damage popups, buff/debuff indicators, and plugin load order are preserved.
+ * The add-on draws the animated figure centered on the actor's battlefield
+ * anchor. Ally name, HP, status and skill controls are presented in the bottom
+ * party panel; the transparent battlefield anchor preserves movement, collision,
+ * targeting, damage popups, buff/debuff indicators and plugin load order.
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * A defeated actor holds the final death frame until the battle scene closes.
  *
@@ -79,7 +80,7 @@
     // before drawing, then the visible character is fitted into this larger box.
     const ART_WIDTH = 172;
     const ART_HEIGHT = 150;
-    const ART_OFFSET_X = -72;
+    const ART_OFFSET_X = 0;
     const ART_BOTTOM_OFFSET = 36;
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
@@ -487,7 +488,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.8",
+        version: "0.1.9",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
