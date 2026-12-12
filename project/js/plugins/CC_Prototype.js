@@ -3916,33 +3916,40 @@
                 }
 
                 let destination = { x: nextX, y: nextY };
-                blocker = this.enemyBlockingAt(enemy, destination.x, destination.y);
-                if (blocker) {
-                    // If bodies already overlap, permit only a movement that
-                    // increases their normalized separation. This lets the pair
-                    // escape gradually while preventing a new collision from
-                    // getting worse or causing the avoidance side to flip.
-                    const currentBlocker = this.enemyBlockingAt(enemy, enemy.x, enemy.y);
-                    const sameBlocker = blocker === currentBlocker;
-                    let isSeparating = false;
-                    if (sameBlocker) {
-                        const gapX = this.enemyWidthPx(enemy) * 0.38 +
-                            this.enemyWidthPx(blocker) * 0.38 + 8;
-                        const gapY = this.enemyHeightPx(enemy) * 0.36 +
-                            this.enemyHeightPx(blocker) * 0.36 + 8;
-                        const currentScore =
-                            (Math.abs(enemy.x - blocker.x) / gapX) ** 2 +
-                            (Math.abs(enemy.y - blocker.y) / gapY) ** 2;
-                        const nextScore =
-                            (Math.abs(destination.x - blocker.x) / gapX) ** 2 +
-                            (Math.abs(destination.y - blocker.y) / gapY) ** 2;
-                        isSeparating = nextScore > currentScore + 0.00000001;
-                    }
-                    if (!currentBlocker || isSeparating) {
-                        destination = { x: nextX, y: nextY };
-                    } else {
-                        destination = { x: enemy.x, y: enemy.y };
-                    }
+                const overlappingAt = (x, y) => this._enemies.filter(other => {
+                    if (!other || other === enemy || !other.active || !other.alive) return false;
+                    const gapX = this.enemyWidthPx(enemy) * 0.38 +
+                        this.enemyWidthPx(other) * 0.38 + 8;
+                    const gapY = this.enemyHeightPx(enemy) * 0.36 +
+                        this.enemyHeightPx(other) * 0.36 + 8;
+                    return Math.abs(x - other.x) < gapX &&
+                        Math.abs(y - other.y) < gapY;
+                });
+                const separationScore = (x, y, other) => {
+                    const gapX = this.enemyWidthPx(enemy) * 0.38 +
+                        this.enemyWidthPx(other) * 0.38 + 8;
+                    const gapY = this.enemyHeightPx(enemy) * 0.36 +
+                        this.enemyHeightPx(other) * 0.36 + 8;
+                    return (Math.abs(x - other.x) / gapX) ** 2 +
+                        (Math.abs(y - other.y) / gapY) ** 2;
+                };
+                const currentOverlaps = overlappingAt(enemy.x, enemy.y);
+                const nextOverlaps = overlappingAt(destination.x, destination.y);
+                if (nextOverlaps.length > 0) {
+                    // In a group, the closest blocker can change every frame as
+                    // different neighbours move. Compare the complete overlap
+                    // set instead: allow a step only when it creates no new
+                    // overlaps and increases total separation from every body
+                    // that is currently touching this enemy.
+                    const introducesOverlap = nextOverlaps.some(other =>
+                        !currentOverlaps.includes(other));
+                    const currentScore = currentOverlaps.reduce((sum, other) =>
+                        sum + separationScore(enemy.x, enemy.y, other), 0);
+                    const nextScore = nextOverlaps.reduce((sum, other) =>
+                        sum + separationScore(destination.x, destination.y, other), 0);
+                    const isSeparating = currentOverlaps.length > 0 &&
+                        !introducesOverlap && nextScore > currentScore + 0.00000001;
+                    if (!isSeparating) destination = { x: enemy.x, y: enemy.y };
                 }
 
                 enemy.x = destination.x;
