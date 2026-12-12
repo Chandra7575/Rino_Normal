@@ -3802,15 +3802,21 @@
                     return clampY(enemy, fromY + delta);
                 };
 
-                // Keep the avoidance destination fixed for this pair until the
-                // enemy has passed its blocker. This prevents frame-by-frame
-                // up/down re-selection when the two bodies start overlapped.
+                // Keep the avoidance destination fixed while the normal path
+                // is still blocked. Once the pair has separated enough that the
+                // direct pursuit path is clear, release the slot and let the
+                // enemy resume normal movement instead of stopping at the slot.
                 let avoidanceEnemy = enemy.avoidanceEnemy;
+                const normalTargetY = targetPlayer ? targetPlayer.y : enemy.y;
+                let nextY = moveTowardY(enemy.y, normalTargetY);
+                const directPathClear = !this.enemyBlockingAt(enemy, nextX, nextY);
+                const hasPassedBlocker = avoidanceEnemy &&
+                    nextX > avoidanceEnemy.x +
+                        this.enemyWidthPx(enemy) * 0.38 +
+                        this.enemyWidthPx(avoidanceEnemy) * 0.38 + 14;
                 if (avoidanceEnemy &&
                     (!avoidanceEnemy.active || !avoidanceEnemy.alive ||
-                        nextX > avoidanceEnemy.x +
-                            this.enemyWidthPx(enemy) * 0.38 +
-                            this.enemyWidthPx(avoidanceEnemy) * 0.38 + 14)) {
+                        directPathClear || hasPassedBlocker)) {
                     enemy.avoidanceEnemy = null;
                     enemy.avoidanceDirection = 0;
                     enemy.avoidanceAnchorY = null;
@@ -3820,8 +3826,6 @@
                     avoidanceEnemy = null;
                 }
 
-                const normalTargetY = targetPlayer ? targetPlayer.y : enemy.y;
-                let nextY = moveTowardY(enemy.y, normalTargetY);
                 let blocker = this.enemyBlockingAt(enemy, nextX, nextY);
 
                 if (!avoidanceEnemy && blocker) {
