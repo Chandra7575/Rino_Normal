@@ -48,7 +48,9 @@ The add-on uses 12 PNG frames for each state. Its frame mapping and image naming
 
 ## Quick UI verification
 
-- Ally sprites should not overlap while Auto Battle repositions allies or while melee allies approach the same enemy. The movement collision pass does not block deliberate manual dragging.\n
+- Ally sprites should not overlap while Auto Battle repositions allies or while melee allies approach the same enemy. The movement collision pass does not block deliberate manual dragging.
+
+
 After installing the matching files, verify the intended behavior:
 
 - Tapping an ally battler on the battlefield selects it; it does not open the profile.
