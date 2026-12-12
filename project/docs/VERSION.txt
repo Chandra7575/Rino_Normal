@@ -1,7 +1,7 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 Latest user-confirmed MZ 1.8.0 checkpoint: 0.9.9.10
-Current development candidate: 0.9.9.15
+Current development candidate: 0.9.9.16
 Development branch: feature/rino-actor1-skills
 Base checkpoint: backup/confirmed-v0.9.9.10-mz-tested
 Target: RPG Maker MZ 1.8.0
@@ -9,7 +9,7 @@ Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
 CORE PLUGINS (stable eight-plugin order unchanged)
-- CC_Prototype.js v0.9.9.12
+- CC_Prototype.js v0.9.9.13
 - CC_CharacterInfo.js v0.4.26
 - CC_SkillChain.js v0.5.1
 - CC_DamagePopup.js v0.7.2
@@ -19,7 +19,7 @@ CORE PLUGINS (stable eight-plugin order unchanged)
 - CC_BuffDebuff.js v0.9.1.3
 
 OPTIONAL ANIMATION ADD-ON
-- CC_ActorAnimation.js v0.5.1
+- CC_ActorAnimation.js v0.5.2
 - Animation target: ARCHER battle role, mapped to Database Actor ID 1 (Rino)
 - Horizontal flip: enabled by default
 - Player-facing Animation Quality option: Low / Medium / High
@@ -27,7 +27,7 @@ OPTIONAL ANIMATION ADD-ON
 - Low = 1x texture resolution; Medium = 1.5x; High = 2x
 - Inverse Sprite scaling keeps character dimensions, FPS, and frame count identical across presets
 - Quality selection is stored in RPG Maker MZ ConfigManager configuration
-- Death plays the 14-frame requested sequence and holds cell 13 even after the core removes the normal ally sprite
+- Death plays the 14-frame requested sequence, holds cell 13, then fades the Rino overlay over 72 updates (~1.2s); its current and pending cells are released when fading begins
 - Victory plays actor_01_result.png once through all 30 frames at 20 FPS, then holds the last frame
 - Assets: project/img/actor-animations/actor_01/
 - Atlas layout: 6 columns x 5 rows; each frame cell is 540x640
@@ -69,11 +69,11 @@ INHERITED CORE BEHAVIOR FROM 0.9.9.10
 - Character profile opens from a bottom portrait; battlefield ally taps remain for selection/focus/drag.
 
 VALIDATION
-- The updated CC_Prototype.js and CC_ActorAnimation.js candidate files pass source syntax compilation. The animation source uses a serial load queue so only one large source atlas is decoded at a time. CC_ActorAnimation v0.5.1 adds persistent Low / Medium / High quality selection, quality-specific shared compact atlases, reliable death handling, and the one-shot victory result animation.
+- The updated CC_Prototype.js and CC_ActorAnimation.js candidate files pass source syntax compilation. CC_ActorAnimation v0.5.2 retains serial atlas loading, persistent Low / Medium / High quality selection, shared compact atlases, reliable death and victory playback, and adds a 72-update death fade. The core holds an animated Archer's current and pending cell reservations until that fade begins, then forces an immediate Auto Battle replan.
 - Source checks verify the Actor 1 / Archer and Actor 3 / Warrior mapping.
 - Source checks verify three Archer skill configs, independent cooldown slots, pending-slot propagation, Auto Skill selection, and skill-slot argument forwarding through wrappers.
 - Source checks verify the eight Rino atlas assets and that the prior 72 extracted frame PNGs are absent from the candidate folder.
-- These checks are not a live RPG Maker MZ 1.8.0 Playtest.
+- The user reports that the two issues addressed in 0.9.9.15 are fixed. The new 0.9.9.16 death fade and cell-release handoff still require an in-editor RPG Maker MZ 1.8.0 Playtest.
 - 0.9.9.10 remains the last user-confirmed MZ checkpoint. The 0.9.9.15 candidate requires in-editor validation before being called confirmed.
 
-Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, CHANGELOG_0.9.9.13.md for the uniform-scale correction, CHANGELOG_0.9.9.14.md for configurable animation quality, and CHANGELOG_0.9.9.15.md for death and victory result playback.
+Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, CHANGELOG_0.9.9.13.md for the uniform-scale correction, CHANGELOG_0.9.9.14.md for configurable animation quality, and CHANGELOG_0.9.9.15.md for death and victory result playback, and CHANGELOG_0.9.9.16.md for the death fade and cell handoff.
