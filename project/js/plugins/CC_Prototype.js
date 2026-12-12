@@ -2749,6 +2749,7 @@
                     const minY = this._layout.top + halfHeight(unit) + 2;
                     const maxY = this._layout.bottom - halfHeight(unit) - 2;
                     unit.y = Math.max(minY, Math.min(maxY, unit.y));
+                    unit.lane = this.nearestPlayerLane(unit.y);
                     this.positionUnitSprite(unit);
                 }
             }
