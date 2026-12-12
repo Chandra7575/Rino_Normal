@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.7.5 Frame-snapshot enemy collision steering (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.7.6 Monotonic enemy collision separation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.7.5 - FRAME-SNAPSHOT COLLISION STEERING
+ * VERSION 0.9.7.6 - MONOTONIC COLLISION SEPARATION
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -4000,9 +4000,13 @@
                                 !currentOverlaps.includes(other));
                             const candidateSeparation = otherEnemies.reduce((sum, other) =>
                                 sum + separationScore(candidateX, candidateY, other), 0);
+                            const advancesToPassingLane = avoidanceEnemy &&
+                                Math.abs(candidateY - passingY) <
+                                    Math.abs(enemy.y - passingY) - 0.000001;
                             const isSeparating = currentOverlaps.length > 0 &&
                                 !introducesOverlap &&
-                                candidateSeparation > currentScore + 0.00000001;
+                                (candidateSeparation > currentScore + 0.00000001 ||
+                                    advancesToPassingLane);
                             if (!isSeparating) continue;
                         }
 
