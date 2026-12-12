@@ -42,7 +42,7 @@ ARCHER ACTIVE SKILLS (initial balancing values)
 - Slot 3: ARROW STORM — 2 mana, 14s cooldown, 34 damage to enemies clustered near the primary target.
 - Each slot has its own cooldown.
 - Skill chains, damage popups, buffs/debuffs, poison, and animation wrappers preserve the selected skill slot and target.
-- Auto Skill can choose Arrow Storm for dense groups and Volley as its fallback.
+- Auto Skill uses Arrow Storm for dense groups, Piercing Shot for low-HP targets / aggressive boss focus, and Volley for multiple in-range enemies.
 - Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
 
 OPTIMIZATION NOTES
