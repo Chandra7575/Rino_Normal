@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.3 Optional animated Actor 1 battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.3 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
