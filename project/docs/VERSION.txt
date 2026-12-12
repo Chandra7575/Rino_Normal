@@ -140,3 +140,11 @@ Three-second manual Auto Battle override — v0.9.9.10:
 - The ally then resumes automatic positioning and combat pursuit / firing-position selection. It may remain in the same cell when that is still the best valid position.
 - Every returning assignment still passes through the v0.9.9.9 unique-cell integrity guard; manual overrides and active manual focus orders retain priority.
 - JavaScript syntax and targeted timer / reservation simulations passed. Actual RPG Maker MZ 1.8.0 Playtest is required.
+
+
+Three-second manual Auto Battle override — v0.9.9.10:
+- Manually placing an ally while Auto Battle is ON gives that ally exactly 3 seconds of manual position protection. A new manual placement resets that ally's own timer.
+- When the timer reaches zero, Auto Battle immediately forces a fresh formation plan, even if other allies are still moving and the normal plan interval has not elapsed.
+- The ally then resumes automatic positioning and combat pursuit / firing-position selection. It may remain in the same cell when that is still the best valid position.
+- Every returning assignment still passes through the v0.9.9.9 unique-cell integrity guard; manual overrides and active manual focus orders retain priority.
+- JavaScript syntax and targeted timer / reservation simulations passed. Actual RPG Maker MZ 1.8.0 Playtest is required.
