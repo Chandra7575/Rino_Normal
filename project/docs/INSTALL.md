@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.0
+# Installation — Chain Chronicle MZ Prototype 0.9.9.1
 
 **Source branch:** [`feature/free-enemy-movement`](https://github.com/Chandra7575/Rino_Normal/tree/feature/free-enemy-movement)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.0 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
+This install guide applies to the **0.9.9.1 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
 
 ## Install the stable prototype
 
@@ -48,6 +48,7 @@ The add-on uses 12 PNG frames for each state. Its frame mapping and image naming
 
 ## Quick UI verification
 
+- Ally sprites should not overlap while Auto Battle repositions allies or while melee allies approach the same enemy. The movement collision pass does not block deliberate manual dragging.\n
 After installing the matching files, verify the intended behavior:
 
 - Tapping an ally battler on the battlefield selects it; it does not open the profile.
