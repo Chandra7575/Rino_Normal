@@ -54,7 +54,7 @@
  *
  * The source images are 3240x3200 atlases. The full action sequences use all
  * valid cells instead of the old 2-6-frame excerpts. Only the active sheet is
- * loaded on demand. Bounds are sampled through one shared quarter-scale canvas
+ * loaded on demand. Bounds are sampled through one shared half-scale canvas
  * and cached per atlas cell; a unit reuses its current Bitmap between frames.
  * Position / crop transforms are skipped when neither the unit nor frame moved.
  * The shared center-bottom anchor compensation is preserved to prevent drift.
@@ -100,10 +100,10 @@
     const BACKDROP_COLOR = "#142635";
     const FRAME_BOUNDS_CACHE = new Map();
 
-    // A shared quarter-scale readback canvas keeps alpha-bound sampling light:
-    // roughly 86 KB per cell instead of 1.38 MB at the source resolution.
-    const BOUNDS_SAMPLE_WIDTH = Math.ceil(FRAME_WIDTH / 4);
-    const BOUNDS_SAMPLE_HEIGHT = Math.ceil(FRAME_HEIGHT / 4);
+    // A shared half-scale readback canvas keeps alpha-bound sampling light:
+    // roughly 345 KB per cell instead of 1.38 MB at the source resolution.
+    const BOUNDS_SAMPLE_WIDTH = Math.ceil(FRAME_WIDTH / 2);
+    const BOUNDS_SAMPLE_HEIGHT = Math.ceil(FRAME_HEIGHT / 2);
     const FRAME_BOUNDS_CANVAS = typeof document !== "undefined"
         ? document.createElement("canvas") : null;
     if (FRAME_BOUNDS_CANVAS) {
@@ -131,11 +131,11 @@
 
     const ANIMATIONS = Object.freeze({
         idle:   Object.freeze({ base: "actor_01_idle",   frames: ALL_FRAMES, fps: 10, loop: true }),
-        walk:   Object.freeze({ base: "actor_01_run",    frames: ALL_FRAMES, fps: 24, loop: true }),
+        walk:   Object.freeze({ base: "actor_01_run",    frames: ALL_FRAMES, fps: 20, loop: true }),
         attack: Object.freeze({ base: "actor_01_attack", frames: ALL_FRAMES, fps: 30, loop: false }),
-        skill:  Object.freeze({ base: "actor_01_skill0", frames: ALL_FRAMES, fps: 24, loop: false }),
-        damage: Object.freeze({ base: "actor_01_damage", frames: ALL_FRAMES, fps: 24, loop: false }),
-        death:  Object.freeze({ base: "actor_01_die",    frames: DEATH_FRAMES, fps: 18, loop: false })
+        skill:  Object.freeze({ base: "actor_01_skill0", frames: ALL_FRAMES, fps: 20, loop: false }),
+        damage: Object.freeze({ base: "actor_01_damage", frames: ALL_FRAMES, fps: 20, loop: false }),
+        death:  Object.freeze({ base: "actor_01_die",    frames: DEATH_FRAMES, fps: 15, loop: false })
     });
 
     const SceneClass = window.Scene_CCPrototype;
@@ -225,7 +225,7 @@
             if (maxX < minX || maxY < minY) return fallback;
 
             // Convert sampled bounds back to source pixels and pad enough to
-            // preserve fine bow/string details missed by quarter-scale sampling.
+            // preserve fine bow/string details missed by half-scale sampling.
             const padding = 8;
             minX = Math.max(0, Math.floor(minX * scaleX) - padding);
             minY = Math.max(0, Math.floor(minY * scaleY) - padding);
