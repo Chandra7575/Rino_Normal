@@ -2321,44 +2321,36 @@
 
             if (!enemy) return;
 
-            // Enemy threat preview: the red band covers every row in the enemy's
-            // footprint and extends forward by exactly its attack range. Normal
-            // enemies use the same center origin as combat; multi-cell bosses use
-            // their actual leading/front edge.
+            // Enemy threat preview: draw the 2D attack radius around the
+            // enemy's live world position. The vertical reach includes the
+            // enemy's physical half-height; large bosses also extend the
+            // horizontal threat shape across their footprint width.
             const footprintWidth = this.enemyWidthPx(enemy);
             const footprintHeight = this.enemyHeightPx(enemy);
             const footprintLeft = enemy.x - footprintWidth * 0.5;
-            // Use the rendered center, not the logical destination lane. During
-            // lane movement the enemy sprite travels continuously between rows;
-            // deriving the top from enemy.y makes both the footprint rectangle
-            // and its threat band follow the visible boss/enemy every frame.
             const footprintTop = enemyVisualY - footprintHeight * 0.5;
-            // Match enemyDistanceToX exactly: ordinary enemies threaten within
-            // attackRange of their center, while multi-cell enemies threaten
-            // within attackRange of either outside edge (including the footprint).
-            const rangeOriginLeft = this.enemyHasLargeFootprint(enemy)
-                ? this.enemyRearEdge(enemy) : enemy.x;
-            const rangeOriginRight = this.enemyHasLargeFootprint(enemy)
-                ? this.enemyFrontEdge(enemy) : enemy.x;
-            // The enemy Archer / SCOUT fires only forward into the player side
-            // and only along its own row. Its preview therefore starts at its
-            // horizontal firing origin and extends rightward by five cells.
-            const isStraightRowEnemyArcher = !!enemy.isRangedEnemy || !!enemy.attackRangeCells;
-            const bandLeft = isStraightRowEnemyArcher
-                ? Math.max(layout.left, rangeOriginRight)
-                : Math.max(layout.left, rangeOriginLeft - enemy.attackRange);
-            const bandRight = Math.min(layout.baseX, rangeOriginRight + enemy.attackRange);
-            const bandTop = footprintTop + 5;
-            const bandHeight = Math.max(0, Math.min(layout.bottom, footprintTop + footprintHeight) - bandTop - 5);
-            const bandWidth = Math.max(0, bandRight - bandLeft);
-
-            if (bandWidth > 0 && bandHeight > 0) {
-                this._rangeBitmap.fillRect(bandLeft, bandTop, bandWidth, bandHeight, "#b6404d");
-                // Mark the far edge of the threat zone so the range limit is clear.
-                this._rangeBitmap.fillRect(bandRight - 3, bandTop, 6, bandHeight, "#ff9a9a");
+            const bodyHalfWidth = this.enemyHasLargeFootprint(enemy) ? footprintWidth * 0.5 : 0;
+            const bodyHalfHeight = footprintHeight * 0.40;
+            const range = Math.max(0, enemy.attackRange || 0);
+            const threatTop = Math.max(layout.top, enemyVisualY - bodyHalfHeight - range);
+            const threatBottom = Math.min(layout.bottom, enemyVisualY + bodyHalfHeight + range);
+            let bandLeft = layout.baseX;
+            let bandRight = layout.left;
+            // Four-pixel scan strips approximate a smooth capsule / ellipse and
+            // match enemyDistanceToPlayer() rather than projecting a full row.
+            for (let y = threatTop; y <= threatBottom; y += 4) {
+                const verticalGap = Math.max(0, Math.abs(y - enemyVisualY) - bodyHalfHeight);
+                if (verticalGap > range) continue;
+                const horizontalRadius = Math.sqrt(Math.max(0, range * range - verticalGap * verticalGap));
+                const left = Math.max(layout.left, enemy.x - horizontalRadius - bodyHalfWidth);
+                const right = Math.min(layout.baseX, enemy.x + horizontalRadius + bodyHalfWidth);
+                if (right <= left) continue;
+                this._rangeBitmap.fillRect(left, y, right - left, 4, "#b6404d");
+                bandLeft = Math.min(bandLeft, left);
+                bandRight = Math.max(bandRight, right);
             }
 
-            // Outline the entire footprint, not just the boss's center cell.
+            // Outline the complete boss / enemy footprint at its real position.
             const outline = "#ffb0a8";
             const border = 4;
             this._rangeBitmap.fillRect(footprintLeft, footprintTop, footprintWidth, border, outline);
@@ -2368,14 +2360,16 @@
             this._rangeBitmap.fillRect(footprintLeft + footprintWidth - border, footprintTop,
                 border, footprintHeight, outline);
 
+            const bandWidth = Math.max(0, bandRight - bandLeft);
             if (bandWidth >= 80) {
                 this._rangeBitmap.fontSize = 13;
                 this._rangeBitmap.textColor = "#ffffff";
                 this._rangeBitmap.drawText(
                     enemy.attackRangeCells
-                        ? `RANGE ${enemy.attackRangeCells} CELLS | OPEN FIELD | ${this.enemyPatternLabel(enemy)}`
-                        : `RANGE ${Math.round(enemy.attackRange)} PX | ${this.enemyPatternLabel(enemy)}`,
-                    bandLeft + 5, bandTop + 5, Math.max(70, bandWidth - 12), 20, "left"
+                        ? `2D RANGE ${enemy.attackRangeCells} CELLS | ${this.enemyPatternLabel(enemy)}`
+                        : `2D RANGE ${Math.round(enemy.attackRange)} PX | ${this.enemyPatternLabel(enemy)}`,
+                    bandLeft + 5, Math.max(layout.top + 2, footprintTop - 20),
+                    Math.max(70, bandWidth - 12), 20, "left"
                 );
             }
         }
