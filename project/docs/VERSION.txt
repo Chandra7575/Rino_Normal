@@ -1,12 +1,12 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.9.0
+Current test candidate: 0.9.9.1
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.9.0
+Core: CC_Prototype.js v0.9.9.1
 Database bridge: CC_DatabaseBridge.js v0.8.9
 Core plugin load order: unchanged (eight plugins)
 
@@ -16,6 +16,8 @@ Default horizontal flip: enabled
 Animation frame assets: project/img/actor-animations/
 
 Behavior fixes in this candidate:
+- Allied battlefield movement uses a post-movement overlap resolver. It compares allied visual footprints from a shared position snapshot and corrects overlaps in up to three passes; an actively dragged unit is left under direct player control.
+- Melee allies assigned to the same enemy use separated front/rear approaches and 118px stagger increments, with offsets capped by actual melee reach. Rear approach positions are followed for regular enemies as well as bosses.
 - Animated frames keep the last cropped image visible until the next bitmap is loaded; the crop is applied before the frame is rendered.
 - The next animation frame is requested ahead through ImageManager's cache.
 - Ranged allies hold their attack timer while travelling to their reserved free firing cell, then attack after arriving.
@@ -33,7 +35,7 @@ Validation:
 - Ranged ally attacks, manual focus, skills, and firing-cell planning retain 2D behavior across all enemy Y positions.
 - Melee basic attacks, manual focus, and melee-targeted skills preserve horizontal reach but require vertical alignment within 48px beyond the enemy's visible body edge.
 - Melee range preview uses the same narrow vertical band, while enemy target acquisition remains unchanged.
-- The 0.9.9.0 top HUD shows base HP, current wave, remaining enemies and mana; the boss gets a separate top-center HP bar.
+- The 0.9.9.1 top HUD shows base HP, current wave, remaining enemies and mana; the boss gets a separate top-center HP bar.
 - Six ally cards are arranged in one bottom row, each with portrait, name, HP, status indicators and three skill slots. Only the currently implemented class skill in slot 1 can activate; slots 2 and 3 are reserved for future real skills.
 - Passive skill configurations are labeled PASSIVE / ALWAYS ON and cannot be manually activated. Variable mana cost is read from each active skill configuration.
 - Bottom portrait taps open the character information panel. Battlefield ally clicks remain for battlefield selection / drag / focus and do not open the profile.
