@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.2 Optional animated Actor 1 battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.3 Optional animated Actor 1 battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -12,7 +12,7 @@
  * @text RPG Maker Actor ID
  * @type number
  * @min 1
- * @default 1
+ * @default 3
  *
  * @param FlipHorizontally
  * @text Flip Horizontally
@@ -60,7 +60,9 @@
  * ImageManager and Sprite APIs. No third-party libraries or newer MZ APIs are
  * required.
  *
- * This optional add-on affects only the configured RPG Maker Actor ID.
+ * This optional add-on follows the Archer Actor ID configured in
+ * CC_DatabaseBridge (default: Actor 3 / Gale), falling back to ActorId above
+ * when the Database Bridge is unavailable.
  */
 
 (() => {
@@ -69,7 +71,14 @@
     const PLUGIN_NAME = "CC_ActorAnimation";
     const params = PluginManager.parameters(PLUGIN_NAME);
     const ENABLED = String(params.Enabled ?? "true").toLowerCase() !== "false";
-    const ACTOR_ID = Math.max(1, Math.floor(Number(params.ActorId) || 1));
+    // CC_DatabaseBridge is loaded before this optional add-on. Prefer its
+    // Archer mapping so the animation follows Gale's actual database Actor ID
+    // even when an older saved Plugin Manager setting still says Actor 1.
+    const configuredActorId = Math.max(1, Math.floor(Number(params.ActorId) || 3));
+    const bridgeArcherId = window.CC_DatabaseBridge && window.CC_DatabaseBridge.actorIds
+        ? Number(window.CC_DatabaseBridge.actorIds.ARCHER) : 0;
+    const ACTOR_ID = Number.isInteger(bridgeArcherId) && bridgeArcherId > 0
+        ? bridgeArcherId : configuredActorId;
     const FLIP_HORIZONTALLY = String(params.FlipHorizontally ?? "true").toLowerCase() !== "false";
 
     const ASSET_FOLDER = "img/actor-animations/";
@@ -396,7 +405,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.2",
+        version: "0.1.3",
         actorId: ACTOR_ID,
         enabled: ENABLED,
         play(unit, state) {
