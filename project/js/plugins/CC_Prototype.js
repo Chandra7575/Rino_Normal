@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.7.4 One-way enemy passing corrections for stable collisions (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.7.5 Frame-snapshot enemy collision steering (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.7.4 - ONE-WAY PASSING CORRECTIONS
+ * VERSION 0.9.7.5 - FRAME-SNAPSHOT COLLISION STEERING
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -3692,6 +3692,39 @@
         }
 
         updateEnemyAttacksAndMovement(dt) {
+            // Every enemy must evaluate collisions against the same frame-start
+            // positions. Reading live positions while this loop moves enemies
+            // one by one makes later enemies react to already-moved neighbours,
+            // creating order-dependent overcorrection and visible vibration.
+            const enemyFramePositions = new Map(this._enemies.map(other => [
+                other, { x: other.x, y: other.y }
+            ]));
+            const framePosition = other => enemyFramePositions.get(other) || other;
+            const frameBlockingAt = (enemy, candidateX, candidateY) => {
+                if (!enemy) return null;
+                const halfWidth = this.enemyWidthPx(enemy) * 0.38;
+                const halfHeight = this.enemyHeightPx(enemy) * 0.36;
+                let nearest = null;
+                let nearestScore = Infinity;
+                for (const other of this._enemies) {
+                    if (!other || other === enemy || !other.active || !other.alive) continue;
+                    const position = framePosition(other);
+                    const otherHalfWidth = this.enemyWidthPx(other) * 0.38;
+                    const otherHalfHeight = this.enemyHeightPx(other) * 0.36;
+                    const gapX = halfWidth + otherHalfWidth + 2;
+                    const gapY = halfHeight + otherHalfHeight + 2;
+                    const dx = Math.abs(candidateX - position.x);
+                    const dy = Math.abs(candidateY - position.y);
+                    if (dx < gapX && dy < gapY) {
+                        const score = (dx / gapX) ** 2 + (dy / gapY) ** 2;
+                        if (score < nearestScore) {
+                            nearest = other;
+                            nearestScore = score;
+                        }
+                    }
+                }
+                return nearest;
+            };
             const clampY = (enemy, value) => {
                 const halfHeight = this.enemyHeightPx(enemy) * 0.40;
                 return Math.max(this._layout.top + halfHeight + 2,
@@ -3808,7 +3841,7 @@
                 // fallen behind the enemy's full collision footprint.
                 let avoidanceEnemy = enemy.avoidanceEnemy;
                 const hasPassedBlocker = avoidanceEnemy &&
-                    nextX > avoidanceEnemy.x +
+                    nextX > framePosition(avoidanceEnemy).x +
                         this.enemyWidthPx(enemy) * 0.38 +
                         this.enemyWidthPx(avoidanceEnemy) * 0.38 + 14;
                 if (avoidanceEnemy &&
@@ -3822,7 +3855,7 @@
                     avoidanceEnemy = null;
                 }
 
-                let blocker = this.enemyBlockingAt(enemy, nextX, nextY);
+                let blocker = frameBlockingAt(enemy, nextX, nextY);
                 if (!avoidanceEnemy && blocker) {
                     // Form a compact 2-column spread for a crowded wave group.
                     // This keeps the escape paths stable without pushing one
@@ -3839,8 +3872,10 @@
                                     this.enemyWidthPx(member) * 0.38 + 2;
                                 const gapY = this.enemyHeightPx(candidate) * 0.36 +
                                     this.enemyHeightPx(member) * 0.36 + 2;
-                                return Math.abs(candidate.x - member.x) < gapX &&
-                                    Math.abs(candidate.y - member.y) < gapY;
+                                const candidatePosition = framePosition(candidate);
+                                const memberPosition = framePosition(member);
+                                return Math.abs(candidatePosition.x - memberPosition.x) < gapX &&
+                                    Math.abs(candidatePosition.y - memberPosition.y) < gapY;
                             });
                             if (touchesCluster) {
                                 cluster.push(candidate);
@@ -3852,10 +3887,10 @@
                     // but give each one a distinct vertical passing path. Horizontal
                     // slot targets made enemies brake or reverse while trying to
                     // arrange themselves into columns.
-                    cluster.sort((a, b) => a.y - b.y ||
+                    cluster.sort((a, b) => framePosition(a).y - framePosition(b).y ||
                         this._enemies.indexOf(a) - this._enemies.indexOf(b));
 
-                    const anchorY = cluster.reduce((sum, member) => sum + member.y, 0) / cluster.length;
+                    const anchorY = cluster.reduce((sum, member) => sum + framePosition(member).y, 0) / cluster.length;
                     const maxHeight = Math.max(...cluster.map(member => this.enemyHeightPx(member)));
                     const minY = this._layout.top + maxHeight * 0.40 + 2;
                     const maxY = this._layout.bottom - maxHeight * 0.40 - 2;
@@ -3874,7 +3909,7 @@
                         member.avoidanceTargetX = null;
                         member.avoidanceTargetY = startY + index * gapY;
                         member.avoidanceOffsetY = Math.abs(member.avoidanceTargetY - anchorY);
-                        member.avoidanceDirection = Math.sign(member.avoidanceTargetY - member.y);
+                        member.avoidanceDirection = Math.sign(member.avoidanceTargetY - framePosition(member).y);
                     });
                     avoidanceEnemy = enemy.avoidanceEnemy;
                 }
@@ -3901,16 +3936,18 @@
                         this.enemyWidthPx(other) * 0.38 + 2;
                     const gapY = this.enemyHeightPx(enemy) * 0.36 +
                         this.enemyHeightPx(other) * 0.36 + 2;
-                    return Math.abs(x - other.x) < gapX &&
-                        Math.abs(y - other.y) < gapY;
+                    const position = framePosition(other);
+                    return Math.abs(x - position.x) < gapX &&
+                        Math.abs(y - position.y) < gapY;
                 });
                 const separationScore = (x, y, other) => {
                     const gapX = this.enemyWidthPx(enemy) * 0.38 +
                         this.enemyWidthPx(other) * 0.38 + 2;
                     const gapY = this.enemyHeightPx(enemy) * 0.36 +
                         this.enemyHeightPx(other) * 0.36 + 2;
-                    return (Math.abs(x - other.x) / gapX) ** 2 +
-                        (Math.abs(y - other.y) / gapY) ** 2;
+                    const position = framePosition(other);
+                    return (Math.abs(x - position.x) / gapX) ** 2 +
+                        (Math.abs(y - position.y) / gapY) ** 2;
                 };
 
                 // Try to keep moving forward while sliding toward the assigned
