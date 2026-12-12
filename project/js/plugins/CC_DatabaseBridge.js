@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.8 Full-size shared-cell battler rendering for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.9 Full-size shared-cell battler rendering and Warrior ID mapping for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -12,7 +12,7 @@
  * @param WarriorActorId
  * @text Warrior Actor ID
  * @type actor
- * @default 1
+ * @default 3
  * @desc Actor database entry used for the WARRIOR battle role. 0 keeps the prototype unit.
  *
  * @param KnightActorId
@@ -78,7 +78,7 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
- * VERSION 0.8.8 - FULL-SIZE SHARED-CELL BATTLERS
+ * VERSION 0.8.9 - WARRIOR ACTOR ID DEFAULT 3
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
  *
@@ -91,9 +91,9 @@
  * - No new Actors, Classes, Enemies, Troops, or Maps are created by this plugin.
  *
  * DEFAULT MAPPING
- * - Actor 1 -> WARRIOR
+ * - Actor 3 -> WARRIOR (requested Rino integration mapping)
  * - Actor 2 -> KNIGHT
- * - Actor 3 -> ARCHER
+ * - Actor 3 -> ARCHER (existing default; set ArcherActorId separately if needed)
  * - Actor 4 -> MAGE
  * - Enemy 1 -> regular enemy
  * - Enemy 2 -> Scout
@@ -185,7 +185,7 @@
 
     const ENABLED = boolParam(params.EnableDatabaseBridge, true);
     const ACTOR_IDS = Object.freeze({
-        WARRIOR: idParam(params.WarriorActorId === undefined ? 1 : params.WarriorActorId),
+        WARRIOR: idParam(params.WarriorActorId === undefined ? 3 : params.WarriorActorId),
         KNIGHT: idParam(params.KnightActorId === undefined ? 2 : params.KnightActorId),
         ARCHER: idParam(params.ArcherActorId === undefined ? 3 : params.ArcherActorId),
         MAGE: idParam(params.MageActorId === undefined ? 4 : params.MageActorId)
