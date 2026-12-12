@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.7
+# Installation — Chain Chronicle MZ Prototype 0.9.9.8
 
 **Source branch:** [`feature/free-enemy-movement`](https://github.com/Chandra7575/Rino_Normal/tree/feature/free-enemy-movement)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.7 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
+This install guide applies to the **0.9.9.8 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
 
 ## Install the stable prototype
 
@@ -104,3 +104,10 @@ Replace `CC_Prototype.js` with v0.9.9.7. Keep the existing eight-plugin load ord
 A grid cell reserved only as another ally's **pending Auto Battle destination** can now be claimed by manually dragging an ally onto it. A cell currently occupied by another ally remains blocked. When a manual move takes a pending destination, Auto Battle immediately replans the displaced ally around the new occupied cell.
 
 The drag / range preview distinguishes these cases: red means currently occupied and unavailable; amber means reserved as an Auto Battle destination but available for manual takeover. Replace only `CC_Prototype.js` with v0.9.9.7. Plugin load order remains unchanged.
+
+
+## Unique ally cells during AoE evacuation in 0.9.9.8
+
+AoE evacuation now reserves each ally's committed legal formation cell using its stored `row` / `col`, rather than estimating a cell from the sprite's current visual position. This prevents a melee ally pursuing an enemy outside the allied grid from appearing to leave its legal cell available to another ally. Non-evacuating allies' pending destinations are also kept reserved, and each new evacuation destination is reserved before the next ally is processed.
+
+Replace `CC_Prototype.js` with v0.9.9.8. Keep the existing eight-plugin load order unchanged. The actual RPG Maker MZ 1.8.0 Playtest is still required.
