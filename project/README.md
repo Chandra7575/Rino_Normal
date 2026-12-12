@@ -1,28 +1,33 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **current plugin-source snapshot 0.9.8.1** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
+This folder contains the **current plugin-source snapshot 0.9.9.0** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
 
 > This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
 
 ## Release snapshot
 
-- Core prototype: `CC_Prototype.js` v0.9.8.1
-- Database bridge: `CC_DatabaseBridge.js` v0.8.8
+- Core prototype: `CC_Prototype.js` v0.9.9.0
+- Database bridge: `CC_DatabaseBridge.js` v0.8.9
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
-- Optional animation add-on: `CC_ActorAnimation.js` v0.1.8 (ARCHER role; Database Actor ID 3 by default)
+- Optional animation add-on: `CC_ActorAnimation.js` v0.1.9 (ARCHER role; Database Actor ID 3 by default) (ARCHER role; Database Actor ID 3 by default)
 
-Version 0.9.7.9 is preserved unchanged in `backup/pre-free-enemy-movement-v0.9.7.9`. Version 0.9.8.1 continues the free-enemy-movement experiment: enemies move continuously through the full 2D field. Ranged allies retain broad 2D attacks; melee allies keep their horizontal reach but require vertical alignment within 48px beyond the enemy body's visible edge. The allied formation remains a fixed 3x3 grid. The older 0.9.6.7 checkpoint is also preserved in its original backup branch.
+Version 0.9.8.1 is preserved unchanged in `backup/pre-next-change-v0.9.8.1` as the pre-layout rollback point. Version 0.9.9.0 keeps the free-enemy-movement experiment and adds a redesigned battle HUD: centered battlefield ally visuals, a six-slot one-row bottom party panel, a compact top HUD, floating normal-enemy HP bars, and a dedicated boss HP bar. The older 0.9.7.9 and 0.9.6.7 checkpoints remain preserved in their backup branches.
 
 ## Current behavior fixes
 
-- `CC_ActorAnimation.js` v0.1.8 keeps the last cropped frame visible until the next image is fully loaded, then applies the crop before rendering. It also warms the next frame from MZ's image cache to reduce frame-load stalls.
-- `CC_Prototype.js` v0.9.8.1 lets regular enemies spawn throughout the full enemy field and move continuously in X/Y space. Every enemy can pursue any living ally using 2D distance.
+- `CC_ActorAnimation.js` v0.1.9 keeps the last cropped frame visible until the next image is fully loaded, then applies the crop before rendering. It also warms the next frame from MZ's image cache to reduce frame-load stalls. Gale's animated battler is now centered on the battlefield anchor.
+- `CC_Prototype.js` v0.9.9.0 keeps continuous enemy movement and 2D enemy target acquisition from v0.9.8.1. Its new top HUD displays base HP, wave, enemies remaining and mana.
 - Enemy spacing uses world-space collision checks. Enemies at different heights can pass one another, while overlapping positions are blocked.
 - All enemies evaluate collision avoidance against the same frame-start position snapshot, removing movement-order bias. Crowded enemies retain locked vertical passing lanes, and can continue toward those lanes while separating even when the group-wide spacing score temporarily fluctuates.
 - Enemy collision and spacing use continuous 2D geometry. Regular enemies, SCOUTs, and bosses can attack any ally within their 2D attack radius. SCOUT's five-cell range is now measured in 2D space.
 - Ranged allied attacks and firing-cell planning retain broad 2D distance. Melee allies retain their 180–185px horizontal reach but must align vertically within 48px beyond the enemy body's visible edge; their preview shows a narrow horizontal band. The allied 3x3 grid, manual placement, Gale's animation add-on, and ranged attack movement locks are retained.
+- Ally names, HP bars and status markers are shown in one row of six bottom cards. Each card reserves three skill slots; the currently implemented class skill is shown in slot 1 and the other two remain placeholders until real skill actions are implemented. Passive skill configs are labeled and cannot be manually activated.
+- Tap a bottom portrait to open the character profile. Tapping an ally on the battlefield stays dedicated to selection, focus and drag commands.
+- Hold a skill button for about 0.45 seconds to preview its description, damage/effect and mana/cooldown information. Releasing after preview does not activate it or spend mana; a short tap uses the existing active skill.
+- Normal enemies show a compact floating HP bar only after taking damage or when selected. Boss HP is displayed in a dedicated top-center HUD bar. Ally sprites and Gale's animated battler are centered on their battlefield anchors.
+- UI bitmaps redraw only when their data signature changes; portraits and battler frames use RPG Maker MZ's image cache.
 
 ## Plugin load order
 
@@ -66,4 +71,4 @@ Back up your RPG Maker project before installing plugins or assets. Keep the MZ 
 
 The automated checks for this layout candidate are simulated-engine tests covering enemy movement, 2D range, spatial collision, spawn positions, and battlefield grid drawing. Playtesting in the actual RPG Maker MZ 1.8.0 installation is still required for movement feel, target behavior, animation timing, and 1280x720 visual fit.
 
-See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), [CHANGELOG_0.9.8.1.md](docs/CHANGELOG_0.9.8.1.md), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
+See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), [CHANGELOG_0.9.9.0.md](docs/CHANGELOG_0.9.9.0.md), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
