@@ -13,7 +13,7 @@ This folder contains the **current plugin-source snapshot 0.9.9.3** for **RPG Ma
 - Platforms in scope: Windows / Android
 - Optional animation add-on: `CC_ActorAnimation.js` v0.1.9 (ARCHER role; Database Actor ID 3 by default)
 
-Version 0.9.8.1 is preserved unchanged in `backup/pre-next-change-v0.9.8.1` as the pre-layout rollback point. Version 0.9.9.3 keeps the free-enemy-movement experiment, confirmed ally collision separation, and the redesigned battle HUD: centered battlefield ally visuals, a six-slot one-row bottom party panel, a compact top HUD, floating normal-enemy HP bars, and a dedicated boss HP bar. The older 0.9.7.9 and 0.9.6.7 checkpoints remain preserved in their backup branches.
+Version 0.9.8.1 is preserved unchanged in `backup/pre-next-change-v0.9.8.1` as the pre-layout rollback point. Version 0.9.9.3 keeps the free-enemy-movement experiment, confirmed ally collision separation, and the redesigned battle HUD: centered battlefield ally visuals, a six-slot one-row bottom party panel, a compact top HUD, floating normal-enemy HP bars, and a dedicated boss HP bar. The prior 0.9.9.2 candidate is preserved in `backup/pre-ranged-vertical-reach-v0.9.9.2` as the immediate rollback point; older 0.9.7.9 and 0.9.6.7 checkpoints also remain preserved.
 
 ## Current behavior fixes
 
