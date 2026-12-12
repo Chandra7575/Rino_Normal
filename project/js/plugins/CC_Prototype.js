@@ -761,7 +761,12 @@
 
             this._bossHudBitmap = new Bitmap(460, 28);
             this._bossHudSprite = new Sprite(this._bossHudBitmap);
-            this._bossHudSprite.x = Math.floor((Graphics.width - 460) / 2);
+            // Keep the boss bar over the enemy half of the battlefield so it
+            // cannot cover the upper-row allied battler sprites.
+            const enemyFieldWidth = this._layout
+                ? Math.max(0, this._layout.splitX - this._layout.left) : Graphics.width * 0.55;
+            this._bossHudSprite.x = Math.max(8,
+                Math.floor((this._layout ? this._layout.left : 0) + (enemyFieldWidth - 460) / 2));
             this._bossHudSprite.y = 58;
             this._bossHudSprite.visible = false;
             this._bossHudSignature = "";
