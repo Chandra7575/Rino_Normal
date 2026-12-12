@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.10 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
+This install guide applies to the **0.9.9.10 confirmed checkpoint** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
 
 ## Install the stable prototype
 
@@ -124,4 +124,4 @@ Replace `CC_Prototype.js` with v0.9.9.9. Keep the existing eight-plugin load ord
 
 When Auto Battle is ON, manually dragging an ally gives that ally a 3-second override. Repositioning it again resets its own countdown. The timer uses a small floating-point tolerance so the handoff occurs on the intended 180th 60Hz update. When the timer expires, Auto Battle immediately replans and resumes control of that ally, even if other allies are still moving. The unique-cell integrity check from v0.9.9.9 remains active, so the returning ally must use a valid unclaimed destination; it cannot share another ally's cell.
 
-Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin load order unchanged. The actual RPG Maker MZ 1.8.0 Playtest is still required.
+Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin load order unchanged. **This checkpoint has been confirmed working by the user in RPG Maker MZ 1.8.0.**
