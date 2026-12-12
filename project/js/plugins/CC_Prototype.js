@@ -132,7 +132,7 @@
  * - AUTO BATTLE and AUTO SKILL are two independent on-screen touch controls.
  * - AUTO BATTLE is OFF by default. When ON, AI assigns legal cells in the fixed
  *   3x3 player formation. Melee allies may then leave that area temporarily to
- *   pursue a same-row enemy; ranged allies remain in their firing formation.
+ *   pursue any enemy in the open field; ranged allies remain in their firing formation.
  *   This works regardless of whether enemy deployment is 3x3, 4x3, or 5x3.
  * - AUTO SKILL is OFF by default. When ON, the AI activates useful skills
  *   automatically using the same universal mana and skill cooldowns.
@@ -265,21 +265,17 @@
  * - The ranged planner respects manual drag overrides, manual target orders,
  *   and active AoE evacuation. It never moves ranged allies into enemy territory.
  *
- * STRAIGHT-ROW RANGED ATTACKS (0.4.14)
- * - Allied Archer basic attacks have a 5-cell horizontal range.
- * - Allied Mage basic attacks have a 4-cell horizontal range.
- * - Basic ranged attacks can hit ONLY enemies occupying the same row. There
- *   is no adjacent-row or diagonal basic-attack targeting.
- * - Range is measured in battlefield cell widths, so it scales correctly with
- *   Normal 3x3, Wide 4x3, and Extra Wide 5x3 enemy deployment layouts, as well
- *   as the configured 1280x720 display.
- * - The regular SCOUT enemy is the enemy-Archer archetype: it has a 5-cell
- *   horizontal attack range and can target allies only in its own row.
- * - Mage's ARCANE NOVA remains an area skill and may damage enemies in adjacent
- *   rows around its same-row primary target. Archer's VOLLEY only hits enemies
- *   in Archer's current row and within its 5-cell range.
- * - Selecting an Archer, Mage, or enemy Archer shows the straight-row attack
- *   band and the range in cells.
+ * OPEN-FIELD TARGETING (0.9.7.0)
+ * - The enemy side is one continuous 2D field. Enemies are not restricted to
+ *   three discrete rows and can move vertically to any valid field position.
+ * - Ally attacks still originate from fixed allied-grid rows, but enemy
+ *   targeting uses the enemy's live vertical position and footprint.
+ * - Archer retains a 5-cell horizontal reach and Mage retains a 4-cell
+ *   horizontal reach; their targeting also accepts nearby vertical offsets.
+ * - SCOUT enemies retain their long attack reach, now measured in 2D distance.
+ * - Mage's ARCANE NOVA clusters enemies by actual world-space distance.
+ *   Brute and boss telegraphs continue to mark cells in the fixed allied grid.
+ * - Selecting a unit or enemy shows the current attack / threat range preview.
  *
  * COMPATIBILITY
  * - Explicit target: RPG Maker MZ 1.8.0.
@@ -324,14 +320,14 @@
  * @arg battlefieldSize
  * @text Battlefield Size
  * @type select
- * @option Normal (3x3 enemy grid; 3x3 ally grid)
+ * @option Normal (3-column enemy field; 3x3 ally grid)
  * @value normal
- * @option Wide (4x3 enemy grid; 3x3 ally grid)
+ * @option Wide (4-column enemy field; 3x3 ally grid)
  * @value wide
- * @option Extra Wide (5x3 enemy grid; 3x3 ally grid)
+ * @option Extra Wide (5-column enemy field; 3x3 ally grid)
  * @value boss
  * @default normal
- * @desc Select enemy deployment size. The allied formation always remains 3x3.
+ * @desc Select the continuous enemy-field width. The allied formation always remains 3x3.
  *
  * @arg encounterType
  * @text Encounter Type
@@ -341,7 +337,7 @@
  * @option Boss Encounter
  * @value boss
  * @default normal
- * @desc Select whether this encounter ends with a boss. Works with Normal, Wide 4x3, and Extra Wide 5x3 arenas.
+ * @desc Select whether this encounter ends with a boss. Works with all enemy-field widths.
  *
  * @arg bossFootprint
  * @text Boss Footprint
@@ -1941,7 +1937,7 @@
                     this._rangeDisplaySignature = "";
                     this.refreshRangeDisplay();
                     const rangeLabel = enemyHit.attackRangeCells
-                        ? `${enemyHit.attackRangeCells} CELLS / STRAIGHT ROW`
+                        ? `${enemyHit.attackRangeCells} CELLS / OPEN FIELD`
                         : `${Math.round(enemyHit.attackRange)} PX`;
                     this.showStatusMessage(`INSPECT ${enemyHit.name} | RANGE ${rangeLabel} | ${this.enemyPatternLabel(enemyHit)} | FOOTPRINT ${enemyHit.footprintKey}`);
                     return;
@@ -2315,7 +2311,7 @@
                     this._rangeBitmap.textColor = "#ffffff";
                     this._rangeBitmap.drawText(
                         unit.rangeCells
-                            ? `${unit.className} RANGE ${unit.rangeCells} CELLS | STRAIGHT ROW`
+                            ? `${unit.className} RANGE ${unit.rangeCells} CELLS | OPEN FIELD`
                             : `MELEE RANGE ${Math.round(unit.range)} PX`,
                         rangeLeft + 6, rowTop + 5, Math.max(80, rangeWidth - 12), 20, "left"
                     );
@@ -2377,7 +2373,7 @@
                 this._rangeBitmap.textColor = "#ffffff";
                 this._rangeBitmap.drawText(
                     enemy.attackRangeCells
-                        ? `RANGE ${enemy.attackRangeCells} CELLS | STRAIGHT ROW | ${this.enemyPatternLabel(enemy)}`
+                        ? `RANGE ${enemy.attackRangeCells} CELLS | OPEN FIELD | ${this.enemyPatternLabel(enemy)}`
                         : `RANGE ${Math.round(enemy.attackRange)} PX | ${this.enemyPatternLabel(enemy)}`,
                     bandLeft + 5, bandTop + 5, Math.max(70, bandWidth - 12), 20, "left"
                 );
