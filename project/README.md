@@ -53,7 +53,7 @@ Archer has three real active slots, each with its own cooldown. Choosing a skill
 
 These are initial prototype tuning values introduced with this integration, not final balance values. Arrow Storm currently uses the shared 125px area-distance check and one-row vertical reach. Archer poison is evaluated against the actual targets hit by each selected skill.
 
-The other battle classes retain their existing slot-1 skills; their slots 2 and 3 remain unassigned until those abilities are designed. Their existing skill effects and class behavior are otherwise intended to remain unchanged.
+The other battle classes retain their existing slot-1 skills; their slots 2 and 3 remain unassigned until those abilities are designed. Their existing skill effects and class behavior are otherwise intended to remain unchanged. When Auto Skill is enabled, it uses Arrow Storm for dense groups, Piercing Shot against low-HP targets or aggressive boss focus, and Volley as a multi-target fallback. Mage Nova damage-area geometry and its existing burn/slow eligibility rules are preserved.
 
 ## Rino animation atlases
 
