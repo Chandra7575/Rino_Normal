@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.8.1 Free enemy movement with narrow vertical melee reach (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.0 Bottom ally command panel and floating enemy HP (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.8.1 - MELEE VERTICAL REACH TUNING
+ * VERSION 0.9.9.0 - BATTLE UI REDESIGN
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -47,6 +47,12 @@
  * - Enemy attacks and ranged ally attacks use 2D range. Melee allies retain
  *   their horizontal reach but must align within 48px of the enemy body's
  *   vertical edge before attacking; the melee preview shows this narrow band.
+ * - Ally names, HP, status and skill controls live in a six-slot bottom panel;
+ *   battlefield ally anchors contain no name/HP information.
+ * - The first implemented class skill occupies slot 1; slots 2 and 3 remain
+ *   visible placeholders until their actual skill actions are implemented.
+ * - A compact top HUD shows base HP, wave, remaining enemies and mana. Boss HP
+ *   is displayed in a dedicated top-center bar.
  * - Boss footprints remain larger physical rectangles with one HP pool and
  *   one mana drop. They can move vertically within the open enemy field while
  *   respecting the battlefield's top and bottom boundaries.
@@ -523,6 +529,7 @@
             this.createEnemyQueue();
             this.createSkillButtons();
             this.refreshHud();
+            this.refreshBossHud();
             this.refreshSkillButtons();
             this.refreshAutoButtons();
         }
@@ -560,6 +567,7 @@
             }
             this.updateSprites();
             this.refreshHud();
+            this.refreshBossHud();
             this.refreshSkillButtons();
             this.checkBattleResult();
         }
@@ -569,11 +577,11 @@
             const height = Graphics.height;
             const bitmap = new Bitmap(width, height);
             bitmap.fillRect(0, 0, width, height, "#101a29");
-            bitmap.fillRect(0, 0, width, 88, "#17283b");
-            bitmap.fillRect(0, height - 66, width, 66, "#111c2a");
+            bitmap.fillRect(0, 0, width, 92, "#17283b");
+            bitmap.fillRect(0, height - 172, width, 172, "#111c2a");
 
-            const boardTop = 108;
-            const boardBottom = height - 82;
+            const boardTop = 118;
+            const boardBottom = height - 180;
             const boardLeft = 48;
             const boardRight = width - 48;
             const boardWidth = boardRight - boardLeft;
@@ -592,8 +600,6 @@
                 boardLeft + cellWidth * (this._enemyCols + col + 0.5)
             );
 
-            // The entire enemy deployment is one open field. Only the ally
-            // deployment keeps the 3x3 cell boundaries and row separators.
             bitmap.fillRect(boardLeft, boardTop, splitX - boardLeft, boardHeight, "#263744");
             bitmap.fillRect(splitX, boardTop, boardRight - splitX, boardHeight, "#1b303d");
             for (let row = 0; row < PLAYER_ROWS; row++) {
@@ -601,8 +607,6 @@
                 bitmap.fillRect(splitX, y, boardRight - splitX, laneHeight,
                     row % 2 === 0 ? "#24404b" : "#203944");
             }
-
-            // Draw only the divider and the fixed allied grid boundaries.
             bitmap.fillRect(splitX - 2, boardTop, 4, boardHeight, "#78909c");
             for (let col = 1; col <= this._playerCols; col++) {
                 const x = splitX + col * cellWidth;
@@ -612,8 +616,6 @@
                 const y = boardTop + row * laneHeight;
                 bitmap.fillRect(splitX, y - 1, boardRight - splitX, 2, "#3b505d");
             }
-
-            // Subtle cell markers remain on the allied 3x3 only.
             for (let row = 0; row < PLAYER_ROWS; row++) {
                 for (let col = 0; col < this._playerCols; col++) {
                     bitmap.fillRect(playerGridXs[col] - 3, laneYs[row] - 3, 6, 6, "#4d8198");
@@ -633,26 +635,10 @@
             bitmap.drawText("BASE", defenseX - 54, boardTop - 26, 58, 22, "right");
 
             this._layout = {
-                width,
-                height,
-                left: boardLeft,
-                right: boardRight,
-                top: boardTop,
-                bottom: boardBottom,
-                boardWidth,
-                boardHeight,
-                cellWidth,
-                laneHeight,
-                laneYs,
-                enemyGridXs,
-                playerGridXs,
-                playerCols: this._playerCols,
-                enemyCols: this._enemyCols,
-                totalCols,
-                splitX,
-                baseX: defenseX
+                width, height, left: boardLeft, right: boardRight, top: boardTop, bottom: boardBottom,
+                boardWidth, boardHeight, cellWidth, laneHeight, laneYs, enemyGridXs, playerGridXs,
+                playerCols: this._playerCols, enemyCols: this._enemyCols, totalCols, splitX, baseX: defenseX
             };
-
             this.addChild(new Sprite(bitmap));
         }
 
@@ -661,7 +647,7 @@
             bitmap.fontSize = 12;
             bitmap.textColor = "#7894a4";
             bitmap.drawText("ENEMIES ADVANCE →", this._layout.left + 12,
-                this._layout.bottom + 9, 180, 20, "left");
+                this._layout.bottom - 22, 180, 18, "left");
             const sprite = new Sprite(bitmap);
             sprite.opacity = 190;
             this.addChild(sprite);
@@ -758,52 +744,72 @@
         }
 
         createHud() {
-            this._hudBitmap = new Bitmap(Graphics.width, 88);
+            this._hudBitmap = new Bitmap(Graphics.width, 54);
             this._hudSprite = new Sprite(this._hudBitmap);
             this.addChild(this._hudSprite);
 
-            this._footerBitmap = new Bitmap(Graphics.width, 56);
-            this._footerBitmap.fillRect(0, 0, Graphics.width, 56, "#101b29");
-            this._footerBitmap.fontSize = 11;
-            this._footerBitmap.textColor = "#8297a6";
-            this._footerBitmap.drawText(
-                "SKILLS: TAP / 1-4  |  FOCUS: TAP MELEE ALLY, THEN ENEMY  |  DRAG TO MOVE  |  ESC: EXIT",
-                8, 0, Graphics.width - 16, 14, "center"
-            );
-            const footer = new Sprite(this._footerBitmap);
-            footer.y = Graphics.height - 60;
-            this.addChild(footer);
-
-            this._exitRect = {
-                x: Graphics.width - 112,
-                y: 20,
-                width: 88,
-                height: 42
-            };
-            const exitBitmap = new Bitmap(88, 42);
-            exitBitmap.fillRect(0, 0, 88, 42, "#31485b");
-            exitBitmap.fontSize = 18;
+            this._exitRect = { x: Graphics.width - 76, y: 6, width: 64, height: 42 };
+            const exitBitmap = new Bitmap(64, 42);
+            exitBitmap.fillRect(0, 0, 64, 42, "#31485b");
+            exitBitmap.fontSize = 16;
             exitBitmap.textColor = "#ffffff";
-            exitBitmap.drawText("EXIT", 0, 4, 88, 32, "center");
+            exitBitmap.drawText("EXIT", 0, 5, 64, 30, "center");
             this._exitSprite = new Sprite(exitBitmap);
             this._exitSprite.x = this._exitRect.x;
             this._exitSprite.y = this._exitRect.y;
             this.addChild(this._exitSprite);
+
+            this._bossHudBitmap = new Bitmap(460, 28);
+            this._bossHudSprite = new Sprite(this._bossHudBitmap);
+            this._bossHudSprite.x = Math.floor((Graphics.width - 460) / 2);
+            this._bossHudSprite.y = 58;
+            this._bossHudSprite.visible = false;
+            this._bossHudSignature = "";
+            this.addChild(this._bossHudSprite);
             this.createAutoButtons();
+        }
+
+        refreshBossHud() {
+            if (!this._bossHudBitmap || !this._bossHudSprite) return;
+            const boss = this._enemies.find(enemy => enemy && enemy.isBoss && enemy.active && enemy.alive);
+            if (!boss) {
+                this._bossHudSprite.visible = false;
+                this._bossHudSignature = "";
+                return;
+            }
+            const hp = Math.max(0, Math.ceil(boss.hp));
+            const maxHp = Math.max(1, Math.ceil(boss.maxHp));
+            const signature = `${boss.name}:${hp}:${maxHp}:${boss.footprintKey || ""}`;
+            this._bossHudSprite.visible = true;
+            if (signature === this._bossHudSignature) return;
+            this._bossHudSignature = signature;
+            const bitmap = this._bossHudBitmap;
+            bitmap.clear();
+            bitmap.fillRect(0, 0, 460, 28, "#09121d");
+            bitmap.fillRect(2, 2, 456, 24, "#3a2637");
+            bitmap.fontSize = 11;
+            bitmap.textColor = "#ffe3a6";
+            bitmap.drawText(boss.name, 8, 5, 128, 18, "left");
+            const barX = 142, barY = 9, barW = 232;
+            bitmap.fillRect(barX, barY, barW, 10, "#1b1018");
+            bitmap.fillRect(barX, barY, barW * Math.max(0, Math.min(1, hp / maxHp)), 10, "#d35d64");
+            bitmap.fontSize = 10;
+            bitmap.textColor = "#ffffff";
+            bitmap.drawText(`${hp}/${maxHp}`, 379, 5, 74, 18, "right");
         }
 
         createAutoButtons() {
             const height = 42;
-            const modeWidth = 104;
-            const toggleWidth = 82;
-            const gap = 8;
+            const modeWidth = 96;
+            const toggleWidth = 78;
+            const gap = 6;
             const totalWidth = modeWidth + toggleWidth * 2 + gap * 2;
-            const firstX = Math.max(8, this._exitRect.x - totalWidth - gap);
-            const y = 20;
-
+            const firstX = Math.max(8, this._exitRect.x - totalWidth - 8);
+            const y = 6;
             this._autoModeRect = { x: firstX, y, width: modeWidth, height };
             this._autoBattleRect = { x: firstX + modeWidth + gap, y, width: toggleWidth, height };
-            this._autoSkillRect = { x: firstX + modeWidth + gap + toggleWidth + gap, y, width: toggleWidth, height };
+            this._autoSkillRect = { x: firstX + modeWidth + gap + toggleWidth + gap, y,
+                width: toggleWidth, height };
 
             this._autoModeBitmap = new Bitmap(modeWidth, height);
             this._autoBattleBitmap = new Bitmap(toggleWidth, height);
@@ -811,14 +817,12 @@
             this._autoModeSprite = new Sprite(this._autoModeBitmap);
             this._autoBattleSprite = new Sprite(this._autoBattleBitmap);
             this._autoSkillSprite = new Sprite(this._autoSkillBitmap);
-
             this._autoModeSprite.x = this._autoModeRect.x;
             this._autoModeSprite.y = y;
             this._autoBattleSprite.x = this._autoBattleRect.x;
             this._autoBattleSprite.y = y;
             this._autoSkillSprite.x = this._autoSkillRect.x;
             this._autoSkillSprite.y = y;
-
             this.addChild(this._autoModeSprite);
             this.addChild(this._autoBattleSprite);
             this.addChild(this._autoSkillSprite);
@@ -836,29 +840,27 @@
                 bitmap.fillRect(0, 0, width, 42, "#07111b");
                 bitmap.fillRect(2, 2, width - 4, 38, enabled ? onColor : "#35424d");
                 bitmap.fillRect(2, 2, width - 4, 3, enabled ? "#ffe28a" : "#718391");
-                bitmap.fontSize = 11;
+                bitmap.fontSize = 10;
                 bitmap.textColor = "#ffffff";
-                bitmap.drawText(title, 3, 7, width - 6, 15, "center");
-                bitmap.fontSize = 13;
+                bitmap.drawText(title, 3, 7, width - 6, 14, "center");
+                bitmap.fontSize = 12;
                 bitmap.textColor = enabled ? "#fff0bc" : "#d0d9df";
                 bitmap.drawText(enabled ? "ON" : "OFF", 3, 22, width - 6, 15, "center");
             };
-
             const aggressive = this._autoStrategy === "aggressive";
             const modeBitmap = this._autoModeBitmap;
             modeBitmap.clear();
-            modeBitmap.fillRect(0, 0, 104, 42, "#07111b");
-            modeBitmap.fillRect(2, 2, 100, 38, aggressive ? "#87452f" : "#315c70");
-            modeBitmap.fillRect(2, 2, 100, 3, aggressive ? "#ffc47a" : "#9ed5e8");
-            modeBitmap.fontSize = 10;
+            modeBitmap.fillRect(0, 0, 96, 42, "#07111b");
+            modeBitmap.fillRect(2, 2, 92, 38, aggressive ? "#87452f" : "#315c70");
+            modeBitmap.fillRect(2, 2, 92, 3, aggressive ? "#ffc47a" : "#9ed5e8");
+            modeBitmap.fontSize = 9;
             modeBitmap.textColor = "#ffffff";
-            modeBitmap.drawText("AUTO MODE", 4, 6, 96, 14, "center");
-            modeBitmap.fontSize = 12;
+            modeBitmap.drawText("AUTO MODE", 4, 6, 88, 14, "center");
+            modeBitmap.fontSize = 11;
             modeBitmap.textColor = aggressive ? "#ffe0bd" : "#e0f5ff";
-            modeBitmap.drawText(aggressive ? "AGGRESSIVE" : "BALANCED", 4, 21, 96, 16, "center");
-
-            drawToggle(this._autoBattleBitmap, 82, "AUTO BATTLE", this._autoBattle, "#246b45");
-            drawToggle(this._autoSkillBitmap, 82, "AUTO SKILL", this._autoSkill, "#315f91");
+            modeBitmap.drawText(aggressive ? "AGGRESSIVE" : "BALANCED", 4, 21, 88, 15, "center");
+            drawToggle(this._autoBattleBitmap, 78, "AUTO BATTLE", this._autoBattle, "#246b45");
+            drawToggle(this._autoSkillBitmap, 78, "AUTO SKILL", this._autoSkill, "#315f91");
             this._lastHudText = "";
         }
 
@@ -1396,35 +1398,387 @@
 
         createSkillButtons() {
             this._skillButtons = [];
-            const gap = 6;
-            const margin = 10;
-            const buttonWidth = Math.floor((Graphics.width - margin * 2 - gap * 3) / 4);
-            const buttonHeight = 40;
-            const y = Graphics.height - 44;
+            this._allyCards = [];
+            this._allyPortraitPending = {};
+            this._allyPanelRect = { x: 0, y: Graphics.height - 172, width: Graphics.width, height: 172 };
+            this._allyPanelBitmap = new Bitmap(Graphics.width, 172);
+            this._allyPanelBitmap.fillRect(0, 0, Graphics.width, 172, "#101b29");
+            this._allyPanelBitmap.fillRect(0, 0, Graphics.width, 2, "#42596b");
+            this._allyPanelBitmap.fontSize = 11;
+            this._allyPanelBitmap.textColor = "#c8d9e4";
+            this._allyPanelBitmap.drawText("ALLY PARTY", 12, 3, 110, 16, "left");
+            this._allyPanelBitmap.drawText("6 POSITIONS  ·  3 SKILL SLOTS PER ALLY",
+                128, 3, Math.min(360, Graphics.width - 140), 16, "left");
+            this._allyPanelSprite = new Sprite(this._allyPanelBitmap);
+            this._allyPanelSprite.y = this._allyPanelRect.y;
+            this.addChild(this._allyPanelSprite);
 
-            for (let i = 0; i < this._players.length; i++) {
-                const unit = this._players[i];
-                const rect = {
-                    x: margin + i * (buttonWidth + gap),
-                    y,
-                    width: buttonWidth,
-                    height: buttonHeight
+            const margin = 10, gap = 6;
+            const cardWidth = Math.floor((Graphics.width - margin * 2 - gap * 5) / 6);
+            const cardHeight = 142;
+            const cardY = this._allyPanelRect.y + 23;
+            for (let i = 0; i < 6; i++) {
+                const x = margin + i * (cardWidth + gap);
+                const card = {
+                    index: i,
+                    unit: this._players[i] || null,
+                    rect: { x, y: cardY, width: cardWidth, height: cardHeight },
+                    portraitRect: { x: x + 8, y: cardY + 7, width: 48, height: 58 },
+                    bitmap: new Bitmap(cardWidth, cardHeight),
+                    sprite: null,
+                    signature: "",
+                    portraitPending: false,
+                    skillRects: []
                 };
-                const bitmap = new Bitmap(buttonWidth, buttonHeight);
-                const sprite = new Sprite(bitmap);
-                sprite.x = rect.x;
-                sprite.y = rect.y;
-                this.addChild(sprite);
-                this._skillButtons.push({ unit, rect, bitmap, sprite });
+                card.sprite = new Sprite(card.bitmap);
+                card.sprite.x = x;
+                card.sprite.y = cardY;
+                this.addChild(card.sprite);
+
+                const skillGap = 3, skillMargin = 7;
+                const skillWidth = Math.floor((cardWidth - skillMargin * 2 - skillGap * 2) / 3);
+                for (let slot = 0; slot < 3; slot++) {
+                    const rect = { x: x + skillMargin + slot * (skillWidth + skillGap),
+                        y: cardY + 85, width: skillWidth, height: 48 };
+                    card.skillRects.push(rect);
+                    this._skillButtons.push({
+                        unit: card.unit, slotIndex: slot, card, rect,
+                        config: this.getSkillSlotConfig(card.unit, slot)
+                    });
+                }
+                this._allyCards.push(card);
             }
+
+            this._skillPreviewBitmap = new Bitmap(258, 116);
+            this._skillPreviewSprite = new Sprite(this._skillPreviewBitmap);
+            this._skillPreviewSprite.visible = false;
+            this.addChild(this._skillPreviewSprite);
+            this._skillPointerPress = null;
+            this._skillUiSignature = "";
+        }
+
+        getSkillSlotConfig(unit, slotIndex) {
+            if (!unit || !Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex > 2) return null;
+            const slots = Array.isArray(unit.skillSlots) ? unit.skillSlots :
+                (Array.isArray(unit.skills) ? unit.skills : null);
+            if (slots && slots[slotIndex]) return slots[slotIndex];
+            return slotIndex === 0 ? this.skillConfig(unit.className) : null;
+        }
+
+        isPassiveSkillConfig(config) {
+            return !!(config && (config.passive === true || config.type === "passive" || config.active === false));
+        }
+
+        drawAllyPortrait(bitmap, unit, rect, card) {
+            const faceName = unit && unit.databaseFaceName ? String(unit.databaseFaceName) : "";
+            const faceIndex = Math.max(0, Math.min(7, Math.floor(Number(unit && unit.databaseFaceIndex) || 0)));
+            if (faceName && typeof ImageManager !== "undefined" && typeof ImageManager.loadFace === "function") {
+                const source = ImageManager.loadFace(faceName);
+                if (source) {
+                    const ready = typeof source.isReady === "function" ? source.isReady() :
+                        !!(source.width && source.height);
+                    if (!ready && !card.portraitPending && typeof source.addLoadListener === "function") {
+                        card.portraitPending = true;
+                        source.addLoadListener(() => {
+                            card.portraitPending = false;
+                            card.signature = "";
+                            this.refreshSkillButtons();
+                        });
+                    }
+                    if (ready && source.width > 0 && source.height > 0) {
+                        const faceW = Math.max(1, Number(ImageManager.faceWidth) || 144);
+                        const faceH = Math.max(1, Number(ImageManager.faceHeight) || 144);
+                        const columns = Math.max(1, Math.floor(source.width / faceW));
+                        const sx = (faceIndex % columns) * faceW;
+                        const sy = Math.floor(faceIndex / columns) * faceH;
+                        const scale = Math.min(rect.width / faceW, rect.height / faceH);
+                        const dw = Math.max(1, Math.round(faceW * scale));
+                        const dh = Math.max(1, Math.round(faceH * scale));
+                        bitmap.blt(source, sx, sy, faceW, faceH,
+                            rect.x + Math.floor((rect.width - dw) / 2),
+                            rect.y + Math.floor((rect.height - dh) / 2), dw, dh);
+                        return;
+                    }
+                }
+            }
+            const colors = { WARRIOR: "#64404a", KNIGHT: "#62533b", ARCHER: "#31596d", MAGE: "#55416c" };
+            bitmap.fillRect(rect.x, rect.y, rect.width, rect.height, colors[unit.className] || "#30495c");
+            bitmap.fontSize = 20;
+            bitmap.textColor = "#ffffff";
+            bitmap.drawText(String(unit.name || "?").charAt(0), rect.x, rect.y + 11,
+                rect.width, 34, "center");
+        }
+
+        drawAllyCard(card) {
+            const bitmap = card.bitmap;
+            const unit = card.unit;
+            const w = card.rect.width, h = card.rect.height;
+            bitmap.clear();
+            bitmap.fillRect(0, 0, w, h, "#07131e");
+            bitmap.fillRect(1, 1, w - 2, h - 2, unit && unit.alive ? "#263b4c" : "#222d37");
+
+            if (!unit) {
+                bitmap.fillRect(8, 7, 48, 58, "#172635");
+                bitmap.fontSize = 21;
+                bitmap.textColor = "#8fa5b5";
+                bitmap.drawText("+", 8, 20, 48, 30, "center");
+                bitmap.fontSize = 10;
+                bitmap.drawText("EMPTY SLOT", 62, 15, w - 70, 20, "left");
+                bitmap.fontSize = 9;
+                bitmap.textColor = "#718695";
+                bitmap.drawText("AVAILABLE", 62, 35, w - 70, 16, "left");
+                for (let slot = 0; slot < 3; slot++) {
+                    this.drawAllySkillSlot(bitmap, card.skillRects[slot], card, null, null, slot);
+                }
+                return;
+            }
+
+            const selected = this._ccInfoUnit === unit || this._selectedPlayer === unit;
+            const border = selected ? "#ffe28a" : "#506b7e";
+            bitmap.fillRect(0, 0, w, 2, border);
+            bitmap.fillRect(0, h - 2, w, 2, border);
+            bitmap.fillRect(0, 0, 2, h, border);
+            bitmap.fillRect(w - 2, 0, 2, h, border);
+            const localPortrait = { x: 8, y: 7, width: 48, height: 58 };
+            bitmap.fillRect(6, 5, 52, 62, "#101c28");
+            this.drawAllyPortrait(bitmap, unit, localPortrait, card);
+
+            bitmap.fontSize = String(unit.name || "").length > 13 ? 10 : 12;
+            bitmap.textColor = "#ffffff";
+            bitmap.drawText(String(unit.name || "ALLY"), 62, 7, w - 70, 18, "left");
+            bitmap.fontSize = 9;
+            bitmap.textColor = "#a9c2d2";
+            bitmap.drawText(String(unit.className || "ALLY"), 62, 25, w - 70, 14, "left");
+            bitmap.fontSize = 10;
+            bitmap.textColor = "#eaf2f7";
+            bitmap.drawText(`HP ${Math.max(0, Math.ceil(unit.hp))}/${Math.max(1, Math.ceil(unit.maxHp))}`,
+                62, 41, w - 70, 14, "left");
+            const hpRate = Math.max(0, Math.min(1, unit.hp / Math.max(1, unit.maxHp)));
+            bitmap.fillRect(62, 57, w - 72, 6, "#18232d");
+            bitmap.fillRect(62, 57, (w - 72) * hpRate,
+                6, hpRate <= 0.25 ? "#ce6262" : "#62c184");
+
+            const statuses = [];
+            const effects = unit._ccStatusEffects || {};
+            if (effects.poison && effects.poison.remaining > 0) statuses.push({ color: "#b47ce2", label: "P" });
+            if (effects.burn && effects.burn.remaining > 0) statuses.push({ color: "#ed985d", label: "B" });
+            if (unit.guardTimer > 0) statuses.push({ color: "#e0bd69", label: "G" });
+            if (unit.damageBoostTimer > 0) statuses.push({ color: "#69aee0", label: "A" });
+            if (unit.autoEvading) statuses.push({ color: "#d17b7b", label: "E" });
+            let statusX = 63;
+            for (const status of statuses.slice(0, 5)) {
+                bitmap.fillRect(statusX, 69, 13, 11, status.color);
+                bitmap.fontSize = 8;
+                bitmap.textColor = "#101820";
+                bitmap.drawText(status.label, statusX, 68, 13, 12, "center");
+                statusX += 16;
+            }
+            if (statuses.length === 0) {
+                bitmap.fontSize = 8;
+                bitmap.textColor = "#7890a0";
+                bitmap.drawText("NO ACTIVE EFFECTS", 62, 68, w - 72, 12, "left");
+            }
+            for (let slot = 0; slot < 3; slot++) {
+                this.drawAllySkillSlot(bitmap, card.skillRects[slot], card,
+                    unit, this.getSkillSlotConfig(unit, slot), slot);
+            }
+        }
+
+        drawAllySkillSlot(bitmap, rect, card, unit, config, slotIndex) {
+            const x = rect.x - card.rect.x;
+            const y = rect.y - card.rect.y;
+            const w = rect.width, h = rect.height;
+            const passive = this.isPassiveSkillConfig(config);
+            const isReal = !!config;
+            let fill = isReal ? "#34536a" : "#1c2b38";
+            if (!unit || !isReal) fill = "#1c2b38";
+            else if (!unit.alive) fill = "#303943";
+            else if (passive) fill = "#4a4660";
+            else if (this._mana < Math.max(0, Number(config.cost) || 0)) fill = "#37414b";
+            else if (unit.skillCooldown > 0) fill = "#46505b";
+            bitmap.fillRect(x, y, w, h, "#07111b");
+            bitmap.fillRect(x + 1, y + 1, w - 2, h - 2, fill);
+            bitmap.fillRect(x + 2, y + 2, w - 4, 2, passive ? "#c5a5e8" : (isReal ? "#8fc5df" : "#4c5b66"));
+            bitmap.fontSize = 9;
+            bitmap.textColor = isReal ? "#f3f7fa" : "#738390";
+            const label = !isReal ? "EMPTY" : passive ? "PASSIVE" : String(config.name || `SKILL ${slotIndex + 1}`);
+            bitmap.drawText(label, x + 2, y + 7, w - 4, 16, "center");
+            bitmap.fontSize = 9;
+            if (!isReal) {
+                bitmap.textColor = "#687987";
+                bitmap.drawText("—", x + 2, y + 25, w - 4, 14, "center");
+            } else if (passive) {
+                bitmap.textColor = "#e3d7f0";
+                bitmap.drawText("ALWAYS ON", x + 2, y + 25, w - 4, 14, "center");
+            } else {
+                const cd = Math.max(0, Math.ceil((Number(unit.skillCooldown) || 0) * 10) / 10);
+                let state = `MANA ${Math.max(0, Math.floor(Number(config.cost) || 0))}`;
+                if (!unit.alive) state = "DOWN";
+                else if (cd > 0) state = `${cd.toFixed(1)}s`;
+                else if (this._mana < Number(config.cost || 0)) state = "NO MANA";
+                else if (slotIndex === 0 && !this.hasSkillTarget(unit)) state = "NO TARGET";
+                bitmap.textColor = state === "NO MANA" || state === "NO TARGET" || state === "DOWN"
+                    ? "#d18d8d" : "#c9dfeb";
+                bitmap.drawText(state, x + 2, y + 25, w - 4, 14, "center");
+            }
+        }
+
+        refreshSkillButtons() {
+            if (!Array.isArray(this._allyCards) || this._allyCards.length === 0) return;
+            for (const card of this._allyCards) {
+                const unit = card.unit;
+                const slots = [0, 1, 2].map(index => this.getSkillSlotConfig(unit, index));
+                const skillSignature = slots.map(config => config
+                    ? [config.name, config.cost, config.cooldown, config.passive, config.type].join(":")
+                    : "EMPTY").join("|");
+                const cooldown = unit ? Math.max(0, Math.ceil((unit.skillCooldown || 0) * 10) / 10) : 0;
+                const effects = unit && unit._ccStatusEffects || {};
+                const signature = !unit ? "EMPTY" : [
+                    unit.name, unit.className, unit.alive, Math.ceil(unit.hp), Math.ceil(unit.maxHp),
+                    Number(unit.guardTimer || 0).toFixed(1), Number(unit.damageBoostTimer || 0).toFixed(1),
+                    unit.autoEvading, skillSignature, cooldown, this._mana,
+                    effects.poison && effects.poison.remaining > 0 ? Math.ceil(effects.poison.remaining) : 0,
+                    effects.burn && effects.burn.remaining > 0 ? Math.ceil(effects.burn.remaining) : 0
+                ].join(":");
+                if (signature === card.signature) continue;
+                card.signature = signature;
+                this.drawAllyCard(card);
+                for (let slot = 0; slot < 3; slot++) {
+                    const entry = this._skillButtons[card.index * 3 + slot];
+                    if (entry) {
+                        entry.unit = unit;
+                        entry.config = slots[slot];
+                    }
+                }
+            }
+            this._skillUiSignature = this._allyCards.map(card => card.signature).join("|");
+        }
+
+        updateSkillButtonPointerInput() {
+            if (TouchInput.isTriggered()) {
+                const entry = this._skillButtons.find(item =>
+                    this.pointInRect(TouchInput.x, TouchInput.y, item.rect));
+                if (entry) {
+                    this._skillPointerPress = { entry, elapsed: 0, preview: false };
+                    return true;
+                }
+            }
+            const press = this._skillPointerPress;
+            if (!press) return false;
+            if (TouchInput.isPressed()) {
+                if (!this.pointInRect(TouchInput.x, TouchInput.y, press.entry.rect)) {
+                    this.hideSkillPreview();
+                    this._skillPointerPress = null;
+                    return true;
+                }
+                press.elapsed += 1 / 60;
+                if (!press.preview && press.elapsed >= 0.45) {
+                    this.showSkillPreview(press.entry);
+                    press.preview = true;
+                }
+                return true;
+            }
+            if (TouchInput.isReleased()) {
+                this._skillPointerPress = null;
+                if (press.preview) {
+                    this.hideSkillPreview();
+                } else if (this.pointInRect(TouchInput.x, TouchInput.y, press.entry.rect)) {
+                    const config = this.getSkillSlotConfig(press.entry.unit, press.entry.slotIndex);
+                    if (!config) this.showStatusMessage("EMPTY SKILL SLOT");
+                    else if (this.isPassiveSkillConfig(config)) this.showStatusMessage("PASSIVE SKILL - ALWAYS ACTIVE");
+                    else if (press.entry.slotIndex === 0) this.beginSkillTargeting(press.entry.unit, press.entry.slotIndex);
+                    else this.showStatusMessage("THIS SKILL SLOT IS RESERVED FOR A FUTURE ABILITY");
+                }
+                return true;
+            }
+            return false;
+        }
+
+        skillPreviewSummary(unit, config) {
+            if (!unit || !config) return {
+                description: "No skill is assigned to this slot.",
+                result: "EMPTY SLOT",
+                footer: "PREVIEW ONLY · NO RESOURCE SPENT"
+            };
+            if (this.isPassiveSkillConfig(config)) return {
+                description: config.description || "This effect is always active and cannot be manually activated.",
+                result: "PASSIVE · NO MANA COST",
+                footer: "ALWAYS ACTIVE · CANNOT BE CLICK-ACTIVATED"
+            };
+            const cost = Math.max(0, Math.floor(Number(config.cost) || 0));
+            const cooldown = Math.max(0, Number(config.cooldown) || 0);
+            const footer = `MANA ${this._mana}/${this._manaMax} · COST ${cost} · CD ${cooldown}s`;
+            if (unit.className === "WARRIOR") {
+                const target = this.currentSkillTarget(unit, config);
+                return { description: config.description || "A heavy single-target strike.",
+                    result: target ? `ESTIMATED DAMAGE: 52 · ${target.name}` : "NO VALID ENEMY IN RANGE", footer };
+            }
+            if (unit.className === "ARCHER") {
+                const targets = this.enemiesInPlayerRange(unit);
+                return { description: config.description || "Damages every enemy currently in attack range.",
+                    result: targets.length ? `26 DAMAGE × ${targets.length} ENEMY(IES)` : "NO ENEMIES IN RANGE", footer };
+            }
+            if (unit.className === "MAGE") {
+                const primary = this.currentSkillTarget(unit, config);
+                const targets = primary ? this._enemies.filter(enemy => enemy.active && enemy.alive &&
+                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125) : [];
+                return { description: config.description || "An area spell that damages clustered enemies.",
+                    result: targets.length ? `38 DAMAGE × ${targets.length} ENEMY(IES)` : "NO ENEMIES IN AREA", footer };
+            }
+            if (unit.className === "KNIGHT") {
+                const allies = this._players.filter(player => player.alive && player.lane === unit.lane);
+                return { description: config.description || "Protects allies in the Knight's current row.",
+                    result: `50% LESS DAMAGE · ${allies.length} ALLY/IES · 5s`, footer };
+            }
+            return { description: config.description || "Skill effect preview.",
+                result: "TARGET-DEPENDENT", footer };
+        }
+
+        showSkillPreview(entry) {
+            if (!this._skillPreviewBitmap || !entry) return;
+            const config = this.getSkillSlotConfig(entry.unit, entry.slotIndex);
+            const summary = this.skillPreviewSummary(entry.unit, config);
+            const bitmap = this._skillPreviewBitmap;
+            bitmap.clear();
+            bitmap.fillRect(0, 0, 258, 116, "#07121e");
+            bitmap.fillRect(2, 2, 254, 112, "#263e50");
+            bitmap.fillRect(2, 2, 254, 3, "#9ec8df");
+            bitmap.fontSize = 13;
+            bitmap.textColor = "#ffffff";
+            bitmap.drawText(config ? String(config.name || "SKILL") : "EMPTY SKILL SLOT",
+                10, 7, 238, 18, "left");
+            bitmap.fontSize = 10;
+            bitmap.textColor = "#c8d9e4";
+            bitmap.drawText(summary.description, 10, 29, 238, 28, "left");
+            bitmap.fontSize = 11;
+            bitmap.textColor = "#ffe4a0";
+            bitmap.drawText(summary.result, 10, 58, 238, 18, "left");
+            bitmap.fontSize = 10;
+            bitmap.textColor = "#a9c2d2";
+            bitmap.drawText(summary.footer || "PREVIEW ONLY · NO RESOURCE SPENT",
+                10, 84, 238, 18, "left");
+            const card = entry.card;
+            const x = Math.max(6, Math.min(Graphics.width - 264,
+                card.rect.x + Math.floor((card.rect.width - 258) / 2)));
+            this._skillPreviewSprite.x = x;
+            this._skillPreviewSprite.y = Math.max(96, this._allyPanelRect.y - 122);
+            this._skillPreviewSprite.visible = true;
+        }
+
+        hideSkillPreview() {
+            if (this._skillPreviewSprite) this._skillPreviewSprite.visible = false;
         }
 
         skillConfig(className) {
             const configs = {
-                WARRIOR: { name: "POWER SLASH", cost: 1, cooldown: 7, color: "#a94c56", targetType: "singleEnemy" },
-                KNIGHT: { name: "GUARD", cost: 1, cooldown: 12, color: "#a1844e", targetType: "self" },
-                ARCHER: { name: "VOLLEY", cost: 1, cooldown: 8, color: "#397b9b", targetType: "multipleEnemies" },
-                MAGE: { name: "ARCANE NOVA", cost: 1, cooldown: 10, color: "#76549c", targetType: "multipleEnemies" }
+                WARRIOR: { name: "POWER SLASH", cost: 1, cooldown: 7, color: "#a94c56", targetType: "singleEnemy",
+                    description: "A heavy strike against one enemy." },
+                KNIGHT: { name: "GUARD", cost: 1, cooldown: 12, color: "#a1844e", targetType: "self",
+                    description: "Reduces damage taken by allies in the Knight's row for 5 seconds." },
+                ARCHER: { name: "VOLLEY", cost: 1, cooldown: 8, color: "#397b9b", targetType: "multipleEnemies",
+                    description: "Shoots every enemy currently within attack range." },
+                MAGE: { name: "ARCANE NOVA", cost: 1, cooldown: 10, color: "#76549c", targetType: "multipleEnemies",
+                    description: "Damages enemies clustered around the primary target." }
             };
             return configs[className] || null;
         }
@@ -1618,14 +1972,22 @@
             return true;
         }
 
-        beginSkillTargeting(unit) {
+        beginSkillTargeting(unit, skillSlot = 0) {
             if (this._result || !unit || !unit.alive) return false;
             if (this._pendingSkillUnit === unit) {
                 this.cancelSkillTargeting();
                 return true;
             }
-            const config = this.skillConfig(unit.className);
+            const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config) return false;
+            if (this.isPassiveSkillConfig(config)) {
+                this.showStatusMessage("PASSIVE SKILLS CANNOT BE ACTIVATED MANUALLY");
+                return false;
+            }
+            if (skillSlot !== 0) {
+                this.showStatusMessage("THIS SKILL SLOT IS RESERVED FOR A FUTURE ABILITY");
+                return false;
+            }
             if (unit.skillCooldown > 0) {
                 this.showStatusMessage(`${unit.name}: SKILL ON COOLDOWN`);
                 return false;
@@ -1773,45 +2135,48 @@
 
         makeUnitSprite(unit, isPlayer) {
             const bitmap = new Bitmap(112, 74);
-            const isBoss = !isPlayer && !!unit.isBoss;
-            const focusCount = !isPlayer ? this._players.filter(player =>
-                player.alive && player.manualTargetEnemy === unit).length : 0;
-            const isFocusTarget = focusCount > 0;
-            const fill = isPlayer ? "#276c91" : (isBoss ? "#63427d" : "#8c3c45");
-            const titleColor = isPlayer ? "#b8eaff" : (isBoss ? "#ffe3a6" : "#ffe0df");
-            bitmap.fillRect(0, 0, 112, 74, "#0b1520");
-            bitmap.fillRect(2, 2, 108, 70, fill);
-            bitmap.fillRect(6, 5, 100, 21, isBoss ? "#30213f" : "#142635");
-            if (isBoss || isFocusTarget) {
-                const outlineColor = isFocusTarget ? "#ffe28a" : "#f3d17b";
-                const outlineSize = isFocusTarget ? 4 : 3;
-                bitmap.fillRect(0, 0, 112, outlineSize, outlineColor);
-                bitmap.fillRect(0, 74 - outlineSize, 112, outlineSize, outlineColor);
-                bitmap.fillRect(0, 0, outlineSize, 74, outlineColor);
-                bitmap.fillRect(112 - outlineSize, 0, outlineSize, 74, outlineColor);
+            if (isPlayer) {
+                // Ally presentation is handled by the bottom control panel.
+                // Keep only a lightweight ground anchor / selection frame here.
+                bitmap.fillRect(14, 65, 84, 6, "rgba(0,0,0,0.22)");
+                if (unit === this._selectedPlayer) {
+                    bitmap.fillRect(3, 2, 106, 3, "#ffe28a");
+                    bitmap.fillRect(3, 69, 106, 3, "#ffe28a");
+                    bitmap.fillRect(3, 2, 3, 70, "#ffe28a");
+                    bitmap.fillRect(106, 2, 3, 70, "#ffe28a");
+                }
+            } else {
+                const isBoss = !!unit.isBoss;
+                const focusCount = this._players.filter(player =>
+                    player.alive && player.manualTargetEnemy === unit).length;
+                const isFocusTarget = focusCount > 0;
+                const fill = isBoss ? "#63427d" : "#8c3c45";
+                const titleColor = isBoss ? "#ffe3a6" : "#ffe0df";
+                bitmap.fillRect(0, 0, 112, 74, "#0b1520");
+                bitmap.fillRect(2, 2, 108, 70, fill);
+                bitmap.fillRect(6, 5, 100, 21, isBoss ? "#30213f" : "#142635");
+                if (isBoss || isFocusTarget) {
+                    const outlineColor = isFocusTarget ? "#ffe28a" : "#f3d17b";
+                    const outlineSize = isFocusTarget ? 4 : 3;
+                    bitmap.fillRect(0, 0, 112, outlineSize, outlineColor);
+                    bitmap.fillRect(0, 74 - outlineSize, 112, outlineSize, outlineColor);
+                    bitmap.fillRect(0, 0, outlineSize, 74, outlineColor);
+                    bitmap.fillRect(112 - outlineSize, 0, outlineSize, 74, outlineColor);
+                }
+                bitmap.fontSize = 17;
+                bitmap.textColor = titleColor;
+                bitmap.drawText(unit.name, 8, 5, 96, 20, "center");
+                bitmap.fontSize = 10;
+                bitmap.textColor = "#d9e6ee";
+                const status = isFocusTarget ? `TARGET x${focusCount}` :
+                    (isBoss ? `FOOTPRINT ${unit.footprintKey}` : "MANA +1 ON DEFEAT");
+                bitmap.drawText(status, 7, 27, 98, 13, "center");
+                bitmap.fontSize = 13;
+                bitmap.textColor = "#ffffff";
+                bitmap.drawText(`${Math.max(0, Math.ceil(unit.hp))}/${unit.maxHp}`, 4, 40, 104, 16, "center");
+                bitmap.fillRect(8, 59, 96, 8, "#351f26");
+                bitmap.fillRect(8, 59, 96 * Math.max(0, unit.hp / unit.maxHp), 8, "#62d18a");
             }
-            if (isPlayer && unit === this._selectedPlayer) {
-                bitmap.fillRect(0, 0, 112, 3, "#ffe28a");
-                bitmap.fillRect(0, 71, 112, 3, "#ffe28a");
-                bitmap.fillRect(0, 0, 3, 74, "#ffe28a");
-                bitmap.fillRect(109, 0, 3, 74, "#ffe28a");
-            }
-            bitmap.fontSize = 17;
-            bitmap.textColor = titleColor;
-            bitmap.drawText(unit.name, 8, 5, 96, 20, "center");
-            bitmap.fontSize = 10;
-            bitmap.textColor = "#d9e6ee";
-            let unitStatus = isPlayer ? unit.className :
-                (isFocusTarget ? `TARGET x${focusCount}` :
-                    (isBoss ? `FOOTPRINT ${unit.footprintKey}` : "MANA +1 ON DEFEAT"));
-            if (isPlayer && unit.guardTimer > 0) unitStatus = "GUARD ACTIVE";
-            else if (isPlayer && unit.damageBoostTimer > 0) unitStatus = "POWER ACTIVE";
-            bitmap.drawText(unitStatus, 7, 27, 98, 13, "center");
-            bitmap.fontSize = 13;
-            bitmap.textColor = "#ffffff";
-            bitmap.drawText(`${Math.max(0, Math.ceil(unit.hp))}/${unit.maxHp}`, 4, 40, 104, 16, "center");
-            bitmap.fillRect(8, 59, 96, 8, "#351f26");
-            bitmap.fillRect(8, 59, 96 * Math.max(0, unit.hp / unit.maxHp), 8, "#62d18a");
             const sprite = new Sprite(bitmap);
             sprite.anchor.set(0.5, 0.5);
             return sprite;
@@ -1890,6 +2255,7 @@
             enemy._cellVisualSignature = null;
         }
         updatePointerInput() {
+            if (this.updateSkillButtonPointerInput()) return;
             if (Input.isTriggered("cancel") || TouchInput.isCancelled()) {
                 if (this.cancelSkillTargeting()) return;
                 this.leaveBattle();
@@ -1925,13 +2291,7 @@
                     return;
                 }
 
-                const skillButton = this._skillButtons.find(entry =>
-                    this.pointInRect(px, py, entry.rect)
-                );
-                if (skillButton) {
-                    this.beginSkillTargeting(skillButton.unit);
-                    return;
-                }
+                if (this._allyPanelRect && this.pointInRect(px, py, this._allyPanelRect)) return;
 
                 const enemyHit = this._enemies.slice().reverse().find(enemy => {
                     if (!enemy.active || !enemy.alive || enemy.isEntering) return false;
@@ -4158,50 +4518,44 @@
 
         refreshHud() {
             const remaining = this._enemies.filter(enemy => enemy.alive).length;
-            const livingPlayers = this._players.filter(player => player.alive).length;
+            const waveCount = Math.max(1, ...this._enemies.filter(enemy => !enemy.isBoss)
+                .map(enemy => (Number(enemy.waveIndex) || 0) + 1));
+            const baseMax = Math.max(1, Number(this._settings.baseHp) || 100);
             const manaTotal = this.getManaTotal();
-            const gridLabel = `ALLY ${this._playerCols}x${PLAYER_ROWS} / ENEMY OPEN FIELD`;
-            const line1 = `BASE ${this._baseHp}  |  ENEMIES ${remaining}  |  KILLS ${this._kills}/${this._settings.enemyCount}  |  MANA ${manaTotal}/${this._manaMax}`;
-            let line2;
-            if (this._statusMessage) {
-                line2 = this._statusMessage;
-            } else if (this._selectedPlayer) {
-                const unit = this._selectedPlayer;
-                if (this._isDraggingPlayer && this._dragPreviewCell) {
-                    const cell = this._dragPreviewCell;
-                    const occupied = this.isPlayerCellOccupied(cell.row, cell.col, unit);
-                    const reserved = this._autoBattle && this.isAutoCellReserved(cell.row, cell.col, unit);
-                    const destination = occupied ? "OCCUPIED" : (reserved ? "AUTO RESERVED" : "AVAILABLE");
-                    const rangeLabel = unit.rangeCells ? `${unit.rangeCells} CELLS / OPEN FIELD REACH` : `${Math.round(unit.range)} PX`;
-                    line2 = `DRAG ${unit.name}  |  PREVIEW ROW ${cell.row + 1}, COL ${cell.col + 1}  |  RANGE ${rangeLabel}  |  ${destination}`;
-                } else {
-                    line2 = `${unit.name} SELECTED  |  TAP ENEMY TO ASSIGN FOCUS  |  DRAG TO REPOSITION`;
-                }
-            } else if (this._selectedEnemy && this._selectedEnemy.active && this._selectedEnemy.alive) {
-                const enemy = this._selectedEnemy;
-                const rangeLabel = enemy.attackRangeCells ? `${enemy.attackRangeCells} CELLS / 2D FIELD` : `${Math.round(enemy.attackRange)} PX`;
-                line2 = `INSPECT ${enemy.name}  |  RANGE ${rangeLabel}  |  ${this.enemyPatternLabel(enemy)}  |  FOOTPRINT ${enemy.footprintKey}  |  FIELD Y ${Math.round(enemy.y)}`;
-            } else {
-                const arenaLabel = this._settings.battlefieldSize === "boss" ? "EXTRA WIDE ARENA" :
-                    (this._settings.battlefieldSize === "wide" ? "WIDE ARENA" : "NORMAL ARENA");
-                const encounterLabel = this._settings.encounterType === "boss" ? "BOSS ENCOUNTER" : "STANDARD WAVE";
-                const bossSize = this._settings.encounterType === "boss"
-                    ? `  |  BOSS FOOTPRINT ${this._settings.bossFootprint || "2x1"}` : "";
-                const focusCount = this._players.filter(player => player.alive && player.manualTargetEnemy).length;
-                line2 = `${arenaLabel}  |  ${encounterLabel}  |  ${gridLabel}${bossSize}  |  FOCUS ${focusCount}  |  AUTO ${this._autoBattle ? "ON" : "OFF"}/${this._autoSkill ? "ON" : "OFF"}`;
-            }
-            const text = `${line1}\n${line2}`;
+            const status = this._statusMessage ||
+                (this._selectedEnemy && this._selectedEnemy.active && this._selectedEnemy.alive
+                    ? `SELECTED: ${this._selectedEnemy.name} · ${this.enemyPatternLabel(this._selectedEnemy)}`
+                    : (this._selectedPlayer ? `${this._selectedPlayer.name} SELECTED · TAP ENEMY TO FOCUS OR DRAG TO MOVE`
+                        : "TAP ENEMY TO INSPECT · DRAG ALLIES TO REPOSITION"));
+            const text = [
+                this._baseHp, remaining, this._kills, manaTotal, this._currentWaveIndex,
+                waveCount, status, this._autoBattle, this._autoSkill, this._autoStrategy
+            ].join("|");
             if (text === this._lastHudText) return;
             this._lastHudText = text;
-            this._hudBitmap.clear();
-            const panelWidth = Math.max(210, Math.min(480, Graphics.width - 340));
-            this._hudBitmap.fillRect(18, 12, panelWidth, 76, "#0c1724");
-            this._hudBitmap.fillRect(20, 14, panelWidth - 4, 72, "#24394a");
-            this._hudBitmap.fontSize = 14;
-            this._hudBitmap.textColor = "#f4f7fa";
-            this._hudBitmap.drawText(line1, 30, 19, panelWidth - 24, 27, "left");
-            this._hudBitmap.fontSize = 12;            this._hudBitmap.textColor = "#c8d9e4";
-            this._hudBitmap.drawText(line2, 30, 49, panelWidth - 24, 25, "left");
+            const bitmap = this._hudBitmap;
+            bitmap.clear();
+            bitmap.fillRect(0, 0, Graphics.width, 54, "#101d2b");
+            bitmap.fillRect(0, 52, Graphics.width, 2, "#415768");
+
+            const drawMetric = (x, width, label, value, color) => {
+                bitmap.fillRect(x, 6, width, 42, "#1c3040");
+                bitmap.fillRect(x, 6, 2, 42, color);
+                bitmap.fontSize = 9;
+                bitmap.textColor = "#91aabd";
+                bitmap.drawText(label, x + 8, 8, width - 14, 13, "left");
+                bitmap.fontSize = 16;
+                bitmap.textColor = "#f4f7fa";
+                bitmap.drawText(value, x + 8, 23, width - 14, 20, "left");
+            };
+            drawMetric(10, 126, "BASE HP", `${Math.max(0, this._baseHp)}/${baseMax}`, "#d7a56a");
+            drawMetric(146, 126, "WAVE", `${this._currentWaveIndex + 1}/${waveCount}`, "#8ac4df");
+            drawMetric(282, 126, "ENEMIES LEFT", String(remaining), "#d58a82");
+            drawMetric(418, 126, "MANA", `${manaTotal}/${this._manaMax}`, "#6cb8de");
+
+            bitmap.fontSize = 10;
+            bitmap.textColor = this._statusMessage ? "#ffe5a8" : "#b9cbd8";
+            bitmap.drawText(status, 554, 17, Math.max(180, this._autoModeRect.x - 566), 22, "left");
         }
 
         checkBattleResult() {
