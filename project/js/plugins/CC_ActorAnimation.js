@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.1 Optional animated Actor 1 battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.2 Optional animated Actor 1 battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -74,14 +74,13 @@
 
     const ASSET_FOLDER = "img/actor-animations/";
     const FRAME_COUNT = 12;
-    // The extracted 540x640 frames need a larger drawing area than the
-    // original 32x66 card well. Keep the artwork near full card height while
-    // allowing a small left overhang for a readable character silhouette.
-    const ART_WIDTH = 50;
-    const ART_HEIGHT = 68;
-    const ART_OFFSET_X = -38;
-    const BACKDROP_WIDTH = 48;
-    const BACKDROP_HEIGHT = 68;
+    // Render the extracted figure independently of the compressed card width.
+    // The 540x640 source ratio produces an approximately 101x120px character.
+    const ART_WIDTH = 102;
+    const ART_HEIGHT = 120;
+    const ART_OFFSET_X = -62;
+    const BACKDROP_WIDTH = 92;
+    const BACKDROP_HEIGHT = 112;
     const BACKDROP_COLOR = "#142635";
 
     const ANIMATIONS = Object.freeze({
@@ -160,8 +159,10 @@
         scene.addChild(backdrop);
         scene.addChild(art);
 
-        const scaleX = unit.sprite.scale ? Math.abs(Number(unit.sprite.scale.x) || 1) : 1;
-        const scaleY = unit.sprite.scale ? Math.abs(Number(unit.sprite.scale.y) || 1) : 1;
+        // The actor-card width is compressed to fit a battlefield cell. That
+        // compression must not shrink the independent animated character.
+        const scaleX = 1;
+        const scaleY = 1;
         const animation = {
             backdrop,
             art,
@@ -186,8 +187,10 @@
         if (card) {
             animation.lastX = Number(card.x) || 0;
             animation.lastY = Number(card.y) || 0;
-            animation.scaleX = card.scale ? Math.max(0.01, Math.abs(Number(card.scale.x) || 1)) : 1;
-            animation.scaleY = card.scale ? Math.max(0.01, Math.abs(Number(card.scale.y) || 1)) : 1;
+            // Keep the battler at its configured visual size even when the
+            // underlying 112px card is horizontally compressed for the grid.
+            animation.scaleX = 1;
+            animation.scaleY = 1;
         }
 
         const sx = Math.max(0.01, animation.scaleX || 1);
@@ -393,7 +396,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.1",
+        version: "0.1.2",
         actorId: ACTOR_ID,
         enabled: ENABLED,
         play(unit, state) {
