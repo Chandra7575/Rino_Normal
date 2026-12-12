@@ -3874,13 +3874,6 @@
                 const normalTargetY = targetPlayer ? targetPlayer.y : enemy.y;
                 let nextY = moveTowardY(enemy.y, normalTargetY);
                 let nextX = enemy.x + moveX;
-                const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
-                const moveTowardY = (fromY, toY) => {
-                    const delta = Math.max(-verticalStep, Math.min(verticalStep, toY - fromY));
-                    return clampY(enemy, fromY + delta);
-                };
-                const normalTargetY = targetPlayer ? targetPlayer.y : enemy.y;
-                let nextY = moveTowardY(enemy.y, normalTargetY);
 
                 // Keep the chosen passing lane locked for the entire encounter.
                 // Releasing it as soon as one frame's step looks clear makes the
