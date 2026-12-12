@@ -1,12 +1,13 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.9.4
+Current test candidate: 0.9.9.5
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.9.4
+Core: CC_Prototype.js v0.9.9.5
+Character profile: CC_CharacterInfo.js v0.4.26
 Database bridge: CC_DatabaseBridge.js v0.8.9
 Core plugin load order: unchanged (eight plugins)
 
@@ -86,3 +87,12 @@ Rounded ranged attack area update 0.9.9.4:
 - Actual hit checks and range previews use the same rounded geometry; range preview scanlines use 2px rows for smoother edges.
 - Existing 0.8 lane-height vertical cap and configured horizontal ranges remain unchanged. Melee, standard enemy and boss / AoE geometry remain unchanged.
 - This is a syntax-checked candidate. Verify the rounded area appearance and edge hit behavior in the local RPG Maker MZ 1.8.0 Playtest.
+
+
+Equipment-ready ally attack range update 0.9.9.5:
+- Archer and Mage units now store base range, total equipment range bonus, and effective range separately.
+- The existing effective range values remain the values used by attack checks, range previews, and Auto Battle planning.
+- The character profile shows maximum horizontal range as the effective value, with a Base / Gear breakdown. Melee units are labelled MELEE for now.
+- Equipment integration should calculate the total range bonus and call setPlayerRangeBonusCells(unit, bonusCells); it updates both effective range fields and refreshes the affected UI.
+- Rounded ranged-area geometry, horizontal base reach, vertical cap, and plugin load order are unchanged.
+- JavaScript syntax checks passed. An actual RPG Maker MZ 1.8.0 Playtest is still required.
