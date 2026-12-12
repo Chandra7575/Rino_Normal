@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.10
+# Installation — Chain Chronicle MZ Prototype 0.9.9.11 candidate
 
-**Source branch:** [`feature/free-enemy-movement`](https://github.com/Chandra7575/Rino_Normal/tree/feature/free-enemy-movement)  
+**Source branch:** [`feature/rino-actor1-skills`](https://github.com/Chandra7575/Rino_Normal/tree/feature/rino-actor1-skills)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.10 confirmed checkpoint** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
+This install guide applies to the **0.9.9.11 development candidate**, based on the user-confirmed 0.9.9.10 core. The new Rino skills and atlas animation have passed source syntax checks but still require an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
 
 ## Install the stable prototype
 
@@ -26,10 +26,10 @@ This install guide applies to the **0.9.9.10 confirmed checkpoint** in the sourc
 
 ### Important: replace these two older plugins
 
-Both files must come from the same 0.9.9.7 candidate branch:
+Both files must come from the same `feature/rino-actor1-skills` branch:
 
 - **`CC_CharacterInfo.js` v0.4.26** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
-- **`CC_DatabaseBridge.js` v0.8.9** — ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
+- **`CC_DatabaseBridge.js` v0.8.10** — ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
 
 Do not leave an older copy of either plugin enabled. Check Plugin Manager for duplicate entries and make sure each plugin is enabled only once. Keep `CC_CharacterInfo` below `CC_Prototype` and preserve the eight-plugin order above.
 
@@ -41,10 +41,23 @@ The animated actor is a separate add-on. It does not replace or change the stabl
 2. Copy all PNG files from `project/img/actor-animations/` into the matching `img/actor-animations/` folder in your game.
 3. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as plugin number 9.
 4. Keep the stable eight-plugin order unchanged.
-5. Confirm the add-on parameters: Enabled = true, Actor ID = 1, Flip Horizontally = true.
-6. Save and run Playtest. Confirm Actor 1's idle, movement, normal attack, skill, damage, and death animations display correctly.
+5. In Plugin Manager, verify `WarriorActorId = 3` and `ArcherActorId = 1`. Saved Plugin Manager values can override changed source defaults. Keep KnightActorId = 2 and MageActorId = 4.
+6. Confirm the animation parameters: Enabled = true, Flip Horizontally = true. The add-on follows the `ARCHER` battle role, which the Database Bridge maps to Actor 1.
+7. Save and run Playtest. Confirm Rino's idle, run, normal attack, three separate skill animations, damage, and death animations.
 
-The add-on uses 12 PNG frames for each state. Its frame mapping and image naming convention are documented in [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
+Copy the complete `project/img/actor-animations/actor_01/` folder into your game's `img/actor-animations/actor_01/` folder. Keep all eight atlas PNG filenames. Each atlas is 3240×3200, arranged as 6 columns × 5 rows of 540×640 cells. The atlas frame mapping is documented in [CHANGELOG_0.9.9.11.md](CHANGELOG_0.9.9.11.md).
+
+## Three Archer skills in 0.9.9.11
+
+Archer's three bottom-card skill slots are active and have independent cooldowns. The initial candidate values are:
+
+| Slot | Skill | Mana | Cooldown | Effect |
+|---|---|---:|---:|---|
+| 1 | VOLLEY | 1 | 8s | 26 damage to enemies in attack range |
+| 2 | PIERCING SHOT | 1 | 10s | 52 damage to one in-range enemy |
+| 3 | ARROW STORM | 2 | 14s | 34 damage to clustered enemies near the primary target |
+
+These are starter tuning values. Slot 1 plays `actor_01_skill0.png`, slot 2 plays `actor_01_skill1.png`, and slot 3 plays `actor_01_skill2.png`. No animation rotation is used. Other classes retain their existing slot-1 skill; slots 2 and 3 are still reserved for future designs.
 
 ## Quick UI verification
 
@@ -62,7 +75,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-Automated checks use simulated RPG Maker APIs. A Playtest in the actual RPG Maker MZ 1.8.0 installation is still required for final visual and input verification.
+Automated checks for 0.9.9.11 include JavaScript syntax and source-invariant checks; they are not a live RPG Maker MZ 1.8.0 Playtest. Test all three Archer skills, independent cooldowns, skill-chain/popups/status wrappers, atlas loading, pose anchoring, and Auto Skill behavior in the actual editor/runtime before treating this candidate as confirmed.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
