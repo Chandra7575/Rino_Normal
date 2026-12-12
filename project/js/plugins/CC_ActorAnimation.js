@@ -21,7 +21,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.1.3
+ * CC_ActorAnimation.js v0.1.4
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -60,9 +60,8 @@
  * ImageManager and Sprite APIs. No third-party libraries or newer MZ APIs are
  * required.
  *
- * This optional add-on follows the Archer Actor ID configured in
- * CC_DatabaseBridge (default: Actor 3 / Gale), falling back to ActorId above
- * when the Database Bridge is unavailable.
+ * This optional add-on targets the battle unit whose className is ARCHER
+ * (Gale's slot). The configured ActorId is used only if className is missing.
  */
 
 (() => {
@@ -490,5 +489,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.1.1 for Actor ID ${ACTOR_ID}. Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.1.4 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
