@@ -913,5 +913,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.9.1.2. Enabled=${ENABLED}; default duration=${DEFAULT_DURATION}s; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.9.1.3. Enabled=${ENABLED}; default duration=${DEFAULT_DURATION}s; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
 })();
