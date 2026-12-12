@@ -60,6 +60,7 @@ Additional MZ test focus: visually confirm smooth separation and no vibration in
 - Static geometry checks cover aligned melee hits, melee rejection outside the vertical tolerance, full horizontal ranged reach, and the new capped vertical band.
 
 Layout experiment branch: feature/free-enemy-movement
+Immediate pre-vertical-range backup: backup/pre-ranged-vertical-reach-v0.9.9.2
 Pre-layout backup: backup/pre-next-change-v0.9.8.1
 Earlier confirmed rollback: backup/pre-free-enemy-movement-v0.9.7.9
 Backup of previous working build: backup/pre-free-enemy-movement-v0.9.7.9
