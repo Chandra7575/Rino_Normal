@@ -539,9 +539,14 @@
     
 
     function ensureDatabaseEnemyArtwork(scene, unit) {
-        if (!SHOW_ENEMY_GRAPHICS || !unit || !unit.databaseBattlerName ||
-            typeof ImageManager === "undefined" || typeof ImageManager.loadEnemy !== "function" ||
-            !unit.sprite || !scene) return false;
+        if (!unit || !scene || !unit.sprite) return false;
+
+        // Keep normal-enemy HP bars independent of battler artwork availability.
+        drawDatabaseEnemyPlate(scene, unit);
+        if (!SHOW_ENEMY_GRAPHICS || !unit.databaseBattlerName ||
+            typeof ImageManager === "undefined" || typeof ImageManager.loadEnemy !== "function") {
+            return !!unit._ccDatabasePlateSprite;
+        }
 
         let art = unit._ccDatabaseBattlerSprite;
         const assetKey = `${unit.databaseBattlerName}|${Number(unit.databaseBattlerHue) || 0}`;
@@ -650,7 +655,8 @@
             if (isPlayer && unit && unit.databaseActorId && unit.databaseCharacterName) {
                 redrawDatabaseCardText(sprite.bitmap, unit, true, this);
                 drawActorGraphic(sprite, unit);
-            } else if (!isPlayer && unit && unit.databaseEnemyId && unit.databaseBattlerName) {
+            } else if (!isPlayer && unit && unit.databaseEnemyId &&
+                unit.databaseBattlerName && SHOW_ENEMY_GRAPHICS) {
                 // Keep the engine's scaled sprite as a transparent tactical
                 // footprint / hit anchor. Real battler art and the info plaque
                 // are separate, independently-sized sprites added after spawn.
@@ -667,7 +673,7 @@
     if (typeof originalPositionUnitSprite === "function") {
         proto.positionUnitSprite = function(unit) {
             const result = originalPositionUnitSprite.call(this, unit);
-            if (unit && unit.databaseEnemyId && unit.databaseBattlerName && unit.sprite) {
+            if (unit && unit.databaseEnemyId && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
@@ -678,7 +684,7 @@
     if (typeof originalPositionEnemyCellSprite === "function") {
         proto.positionEnemyCellSprite = function(unit) {
             const result = originalPositionEnemyCellSprite.call(this, unit);
-            if (unit && unit.databaseEnemyId && unit.databaseBattlerName && unit.sprite) {
+            if (unit && unit.databaseEnemyId && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
@@ -689,7 +695,7 @@
     if (typeof originalRefreshUnitSprite === "function") {
         proto.refreshUnitSprite = function(unit, isPlayer) {
             const result = originalRefreshUnitSprite.call(this, unit, isPlayer);
-            if (!isPlayer && unit && unit.databaseEnemyId && unit.databaseBattlerName && unit.sprite) {
+            if (!isPlayer && unit && unit.databaseEnemyId && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
