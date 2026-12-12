@@ -1,14 +1,27 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Stable version: 0.9.6.5
+Current test candidate: 0.9.6.6
+Previous stable backup checkpoint: 0.9.6.5
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.6.5
+Core: CC_Prototype.js v0.9.6.6
 Database bridge: CC_DatabaseBridge.js v0.8.8
-Stable plugin set: eight plugins
+Core plugin load order: unchanged (eight plugins)
 
-Optional add-on: CC_ActorAnimation.js v0.1.0
-Default animation target: RPG Maker Actor ID 1
+Optional add-on: CC_ActorAnimation.js v0.1.8
+Animation target: ARCHER battle role (Gale; Database Actor ID 3 by default)
 Default horizontal flip: enabled
 Animation frame assets: project/img/actor-animations/
+
+Behavior fixes in this candidate:
+- Animated frames keep the last cropped image visible until the next bitmap is loaded; the crop is applied before the frame is rendered.
+- The next animation frame is requested ahead through ImageManager's cache.
+- Ranged allies hold their attack timer while travelling to their reserved free firing cell, then attack after arriving.
+- Melee attack behavior and ranged behavior with Auto Battle disabled are unchanged.
+
+Validation:
+- All nine plugin JavaScript files pass syntax compilation.
+- Delayed-image smoke test covers frame preservation, alpha-bound cropping, ARCHER-only targeting, and selection layer order.
+- Extracted core attack-method test confirms ranged attacks are held during repositioning and resume on arrival.
+- This repository does not include a runnable RPG Maker MZ 1.8.0 executable or the user's complete local game project; final in-editor Playtest is still required.
