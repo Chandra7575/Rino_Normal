@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.7.9 Harden enemy target references (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.8.0 Fully free enemy movement and 2D targeting (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.7.9 - DEFENSIVE ENEMY TARGET HANDLING
+ * VERSION 0.9.8.0 - FREE ENEMY FIELD COMBAT
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -1168,14 +1168,15 @@
                 const spawnCol = 0;
                 const spawnX = this._layout.left + footprint.cols * this._layout.cellWidth * 0.5 - 8;
                 const spawnHeight = this._layout.laneHeight * footprint.rows;
+                const spawnMinY = this._layout.top + spawnHeight * 0.42 + 4;
+                const spawnMaxY = this._layout.bottom - spawnHeight * 0.42 - 4;
                 const laneCenterY = this._layout.laneYs[row] +
                     ((footprint.rows - 1) * this._layout.laneHeight / 2);
-                const verticalJitter = isBoss ? 0 :
-                    (Math.random() - 0.5) * this._layout.laneHeight * 0.86;
-                const spawnY = Math.max(
-                    this._layout.top + spawnHeight * 0.42 + 4,
-                    Math.min(this._layout.bottom - spawnHeight * 0.42 - 4, laneCenterY + verticalJitter)
-                );
+                // Regular enemies enter at any valid vertical coordinate across
+                // the continuous field, not in one of three row-shaped bands.
+                // Bosses retain their footprint-safe configured starting row.
+                const spawnY = isBoss ? Math.max(spawnMinY, Math.min(spawnMaxY, laneCenterY))
+                    : spawnMinY + Math.random() * Math.max(0, spawnMaxY - spawnMinY);
                 const group = isBoss ? {
                     waveIndex: -1, groupId: "BOSS", groupIndex: 0, groupSize: 1, groupOffset: 0
                 } : groupSchedule[i];
@@ -1283,11 +1284,10 @@
         }
 
         canPlayerTargetEnemyFromLane(player, enemy, lane = player.lane) {
-            if (!player || !enemy) return false;
-            // Basic attacks still originate from the fixed allied formation row,
-            // but the open enemy field no longer constrains enemies to discrete
-            // lanes. A small vertical envelope lets nearby off-row targets be hit.
-            return this.enemyOccupiesRow(enemy, lane);
+            // Compatibility name retained for existing call sites. Enemy Y is
+            // continuous, so the allied unit's grid row is not a target filter.
+            return !!(player && player.alive && enemy && enemy.active &&
+                enemy.alive && !enemy.isEntering);
         }
 
         enemyOccupiedRowBands(enemy) {
@@ -1334,11 +1334,18 @@
                 Math.abs(enemy.y - player.y) - this.enemyHeightPx(enemy) * 0.40);
         }
 
+        enemyDistanceToPosition(enemy, x, y) {
+            if (!enemy || !Number.isFinite(x) || !Number.isFinite(y)) return Infinity;
+            const dx = this.enemyDistanceToX(enemy, x);
+            // Treat the enemy's visible body as part of the target footprint;
+            // the remaining vertical gap combines with horizontal gap as 2D range.
+            const dy = Math.max(0, Math.abs(enemy.y - y) - this.enemyHeightPx(enemy) * 0.40);
+            return Math.hypot(dx, dy);
+        }
+
         enemyDistanceToPlayer(enemy, player) {
             if (!enemy || !player) return Infinity;
-            const dx = this.enemyDistanceToX(enemy, player.x);
-            const dy = this.enemyVerticalGapToPlayer(enemy, player);
-            return Math.hypot(dx, dy);
+            return this.enemyDistanceToPosition(enemy, player.x, player.y);
         }
 
         enemyHorizontalGap(a, b) {
@@ -1511,8 +1518,8 @@
             return candidates
                 .filter(enemy => enemy && enemy.active && enemy.alive && !enemy.isEntering &&
                     this.canPlayerTargetEnemyFromLane(unit, enemy, unit.lane))
-                .map(enemy => ({ enemy, distance: this.signedEnemyDistanceFromPlayer(enemy, unit.x) }))
-                .filter(entry => entry.distance >= -18 && entry.distance <= unit.range)
+                .map(enemy => ({ enemy, distance: this.enemyDistanceToPlayer(enemy, unit) }))
+                .filter(entry => entry.distance <= unit.range)
                 .sort((a, b) => a.distance - b.distance)
                 .map(entry => entry.enemy);
         }
@@ -1724,8 +1731,7 @@
             } else if (unit.className === "MAGE") {
                 const primary = primaryTarget;
                 const targets = this._enemies.filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
-                    this.enemyAreaDistance(enemy, primary) <= 125 &&
-                    this.enemyRowDistance(enemy, primary) <= 1
+                    this.enemyAreaDistance(enemy, primary) <= 125
                 );
                 for (const target of targets) this.damageEnemy(target, 38);
                 affected = targets.length;
@@ -1943,7 +1949,7 @@
                     this._rangeDisplaySignature = "";
                     this.refreshRangeDisplay();
                     const rangeLabel = enemyHit.attackRangeCells
-                        ? `${enemyHit.attackRangeCells} CELLS / STRAIGHT ROW`
+                        ? `${enemyHit.attackRangeCells} CELLS / 2D FIELD`
                         : `${Math.round(enemyHit.attackRange)} PX`;
                     this.showStatusMessage(`INSPECT ${enemyHit.name} | RANGE ${rangeLabel} | ${this.enemyPatternLabel(enemyHit)} | FOOTPRINT ${enemyHit.footprintKey}`);
                     return;
@@ -2288,17 +2294,23 @@
                     cell.col < 0 || cell.col >= this._playerCols) return;
 
                 const originX = layout.playerGridXs[cell.col];
-                const rowTop = layout.top + cell.row * layout.laneHeight + 4;
-                const rowHeight = layout.laneHeight - 8;
-                const rangeLeft = Math.max(layout.left, originX - unit.range);
-                const rangeWidth = Math.max(0, originX - rangeLeft);
+                const originY = layout.laneYs[cell.row];
+                const bodyHalfHeight = layout.laneHeight * 0.40;
                 const occupied = this.isPlayerCellOccupied(cell.row, cell.col, unit) ||
                     (this._autoBattle && this.isAutoCellReserved(cell.row, cell.col, unit));
                 const rangeColor = occupied ? "#a94c56" :
                     (unit.role === "ranged" ? "#4587a4" : "#a1844e");
-
-                this._rangeBitmap.fillRect(rangeLeft, rowTop, rangeWidth, rowHeight, rangeColor);
-                this._rangeBitmap.fillRect(originX - 3, rowTop, 6, rowHeight,
+                const previewTop = Math.max(layout.top, originY - unit.range - bodyHalfHeight);
+                const previewBottom = Math.min(layout.bottom, originY + unit.range + bodyHalfHeight);
+                for (let y = previewTop; y <= previewBottom; y += 4) {
+                    const verticalGap = Math.max(0, Math.abs(y - originY) - bodyHalfHeight);
+                    if (verticalGap > unit.range) continue;
+                    const radiusX = Math.sqrt(Math.max(0, unit.range * unit.range - verticalGap * verticalGap));
+                    const left = Math.max(layout.left, originX - radiusX);
+                    const right = Math.min(originX, layout.baseX);
+                    if (right > left) this._rangeBitmap.fillRect(left, y, right - left, 4, rangeColor);
+                }
+                this._rangeBitmap.fillRect(originX - 3, originY - 4, 6, 8,
                     occupied ? "#ff7777" : "#ffe28a");
 
                 const cellLeft = originX - layout.cellWidth * 0.5;
@@ -2332,47 +2344,25 @@
             const footprintLeft = enemy.x - footprintWidth * 0.5;
             const footprintTop = enemyVisualY - footprintHeight * 0.5;
             const range = Math.max(0, enemy.attackRange || 0);
+            const bodyHalfWidth = this.enemyHasLargeFootprint(enemy) ? footprintWidth * 0.5 : 0;
+            const bodyHalfHeight = footprintHeight * 0.40;
+            const threatTop = Math.max(layout.top, enemyVisualY - bodyHalfHeight - range);
+            const threatBottom = Math.min(layout.bottom, enemyVisualY + bodyHalfHeight + range);
             let bandLeft = layout.baseX;
             let bandRight = layout.left;
 
-            if (!enemy.isBoss) {
-                // Regular enemies threaten only their current allied lane.
-                // SCOUT is directional: its five-cell range extends forward.
-                // Other regular enemies keep their original horizontal range.
-                const straightRow = !!enemy.isRangedEnemy || !!enemy.attackRangeCells;
-                const rangeOriginLeft = this.enemyHasLargeFootprint(enemy)
-                    ? this.enemyRearEdge(enemy) : enemy.x;
-                const rangeOriginRight = this.enemyHasLargeFootprint(enemy)
-                    ? this.enemyFrontEdge(enemy) : enemy.x;
-                bandLeft = straightRow
-                    ? Math.max(layout.left, rangeOriginRight)
-                    : Math.max(layout.left, rangeOriginLeft - range);
-                bandRight = Math.min(layout.baseX, rangeOriginRight + range);
-                const bandTop = Math.max(layout.top, footprintTop + 5);
-                const bandBottom = Math.min(layout.bottom, footprintTop + footprintHeight - 5);
-                const bandHeight = Math.max(0, bandBottom - bandTop);
-                const bandWidth = Math.max(0, bandRight - bandLeft);
-                if (bandWidth > 0 && bandHeight > 0) {
-                    this._rangeBitmap.fillRect(bandLeft, bandTop, bandWidth, bandHeight, "#b6404d");
-                    this._rangeBitmap.fillRect(bandRight - 3, bandTop, 6, bandHeight, "#ff9a9a");
-                }
-            } else {
-                // Bosses retain their broader footprint-aware 2D threat radius.
-                const bodyHalfWidth = footprintWidth * 0.5;
-                const bodyHalfHeight = footprintHeight * 0.40;
-                const threatTop = Math.max(layout.top, enemyVisualY - bodyHalfHeight - range);
-                const threatBottom = Math.min(layout.bottom, enemyVisualY + bodyHalfHeight + range);
-                for (let y = threatTop; y <= threatBottom; y += 4) {
-                    const verticalGap = Math.max(0, Math.abs(y - enemyVisualY) - bodyHalfHeight);
-                    if (verticalGap > range) continue;
-                    const horizontalRadius = Math.sqrt(Math.max(0, range * range - verticalGap * verticalGap));
-                    const left = Math.max(layout.left, enemy.x - horizontalRadius - bodyHalfWidth);
-                    const right = Math.min(layout.baseX, enemy.x + horizontalRadius + bodyHalfWidth);
-                    if (right <= left) continue;
-                    this._rangeBitmap.fillRect(left, y, right - left, 4, "#b6404d");
-                    bandLeft = Math.min(bandLeft, left);
-                    bandRight = Math.max(bandRight, right);
-                }
+            // All enemy types threaten any ally inside their 2D radius. Bosses
+            // naturally gain extra reach from their larger physical footprint.
+            for (let y = threatTop; y <= threatBottom; y += 4) {
+                const verticalGap = Math.max(0, Math.abs(y - enemyVisualY) - bodyHalfHeight);
+                if (verticalGap > range) continue;
+                const horizontalRadius = Math.sqrt(Math.max(0, range * range - verticalGap * verticalGap));
+                const left = Math.max(layout.left, enemy.x - horizontalRadius - bodyHalfWidth);
+                const right = Math.min(layout.baseX, enemy.x + horizontalRadius + bodyHalfWidth);
+                if (right <= left) continue;
+                this._rangeBitmap.fillRect(left, y, right - left, 4, "#b6404d");
+                bandLeft = Math.min(bandLeft, left);
+                bandRight = Math.max(bandRight, right);
             }
 
             // Outline the complete boss / enemy footprint at its real position.
@@ -2389,11 +2379,9 @@
             if (bandWidth >= 80) {
                 this._rangeBitmap.fontSize = 13;
                 this._rangeBitmap.textColor = "#ffffff";
-                const rangeLabel = enemy.isBoss
-                    ? `2D RANGE ${Math.round(range)} PX`
-                    : (enemy.attackRangeCells
-                        ? `RANGE ${enemy.attackRangeCells} CELLS | STRAIGHT ROW`
-                        : `RANGE ${Math.round(range)} PX | SAME LANE`);
+                const rangeLabel = enemy.attackRangeCells
+                    ? `2D RANGE ${enemy.attackRangeCells} CELLS`
+                    : `2D RANGE ${Math.round(range)} PX`;
                 this._rangeBitmap.drawText(
                     `${rangeLabel} | ${this.enemyPatternLabel(enemy)}`,
                     bandLeft + 5, Math.max(layout.top + 2, footprintTop - 20),
@@ -2685,20 +2673,19 @@
                 if (!Number.isInteger(row) || row < 0 || row >= PLAYER_ROWS ||
                     !Number.isInteger(col) || col < 0 || col >= this._playerCols) return false;
                 const candidateX = this._layout.playerGridXs[col];
-                return unitTargets.some(enemy => {
-                    if (!this.enemyOccupiesRow(enemy, row)) return false;
-                    const gap = this.signedEnemyDistanceFromPlayer(enemy, candidateX);
-                    return gap >= -18 && gap <= unit.range;
-                });
+                const candidateY = this._layout.laneYs[row];
+                return unitTargets.some(enemy =>
+                    this.enemyDistanceToPosition(enemy, candidateX, candidateY) <= unit.range
+                );
             };
 
             const nearestReachableGap = (unit, row, col, unitTargets = targets) => {
                 const candidateX = this._layout.playerGridXs[col];
-                const gaps = unitTargets
-                    .filter(enemy => this.enemyOccupiesRow(enemy, row))
-                    .map(enemy => this.signedEnemyDistanceFromPlayer(enemy, candidateX))
-                    .filter(gap => gap >= -18);
-                return gaps.length > 0 ? Math.min(...gaps.map(gap => Math.max(0, gap))) : Infinity;
+                const candidateY = this._layout.laneYs[row];
+                const gaps = unitTargets.map(enemy =>
+                    this.enemyDistanceToPosition(enemy, candidateX, candidateY)
+                ).filter(Number.isFinite);
+                return gaps.length > 0 ? Math.min(...gaps) : Infinity;
             };
 
             for (const unit of rangedUnits) {
@@ -2743,8 +2730,6 @@
 
                 const candidates = [];
                 for (let row = 0; row < PLAYER_ROWS; row++) {
-                    const rowCanReachAny = unitTargets.some(enemy => this.enemyOccupiesRow(enemy, row));
-                    if (!rowCanReachAny) continue;
                     for (let col = 0; col < this._playerCols; col++) {
                         if (reservations.isReservedByOther(row, col, unit)) continue;
                         const gap = nearestReachableGap(unit, row, col, unitTargets);
@@ -2823,8 +2808,8 @@
             return assigned;
         }
 
-        autoMeleeTargetScore(enemy, unit, candidateX) {
-            const distance = Math.max(0, this.enemyDistanceToX(enemy, candidateX));
+        autoMeleeTargetScore(enemy, unit, candidateX, candidateY = unit.y) {
+            const distance = this.enemyDistanceToPosition(enemy, candidateX, candidateY);
             if (this._autoStrategy !== "aggressive") {
                 // Balanced chooses the nearest relevant enemy, with a modest
                 // bonus for enemies already close to the defense line.
@@ -2968,7 +2953,7 @@
             );
 
             const rowPressure = [0, 1, 2].map(row => {
-                const rowEnemies = activeEnemies.filter(enemy => this.enemyOccupiesRow(enemy, row));
+                const rowEnemies = activeEnemies.filter(enemy => enemy.lane === row);
                 if (rowEnemies.length === 0) return -18;
                 const furthestEnemyX = Math.max(...rowEnemies.map(enemy => this.enemyFrontEdge(enemy)));
                 const progress = (furthestEnemyX - this._layout.left) / this._layout.boardWidth;
@@ -3008,10 +2993,11 @@
                             frontPreference * (aggressive ? 1.48 : 1.0);
 
                         const candidateX = this._layout.playerGridXs[col];
-                        const rowTargets = activeEnemies.filter(enemy => this.enemyOccupiesRow(enemy, row));
+                        const candidateY = this._layout.laneYs[row];
+                        const rowTargets = activeEnemies;
                         const rowDistances = rowTargets
-                            .map(enemy => this.signedEnemyDistanceFromPlayer(enemy, candidateX))
-                            .filter(distance => distance >= -18);
+                            .map(enemy => this.enemyDistanceToPosition(enemy, candidateX, candidateY))
+                            .filter(Number.isFinite);
                         const inRangeDistances = rowDistances.filter(distance => distance <= unit.range);
                         let rangeScore = -28;
                         if (inRangeDistances.length > 0) {
@@ -3067,11 +3053,12 @@
                     // advances to the right/front edge of one assigned target.
                     if (unit.role === "melee") {
                         const candidateX = this._layout.playerGridXs[best.col];
+                        const candidateY = this._layout.laneYs[best.row];
                         const rowTargets = activeEnemies.filter(enemy => enemy.active && enemy.alive &&
-                            !enemy.isEntering && this.enemyOccupiesRow(enemy, best.row));
+                            !enemy.isEntering);
                         const target = rowTargets.slice().sort((a, b) =>
-                            this.autoMeleeTargetScore(b, unit, candidateX) -
-                            this.autoMeleeTargetScore(a, unit, candidateX)
+                            this.autoMeleeTargetScore(b, unit, candidateX, candidateY) -
+                            this.autoMeleeTargetScore(a, unit, candidateX, candidateY)
                         )[0];
                         if (target) {
                             const used = pursuitCounts.get(target) || 0;
@@ -3121,9 +3108,7 @@
 
                 // Retain the existing close-range lane-threat Guard behavior.
                 const rowThreat = this._enemies.some(enemy => enemy.active && enemy.alive &&
-                    this.enemyOccupiesRow(enemy, knight.lane) &&
-                    this.signedEnemyDistanceFromPlayer(enemy, knight.x) <= enemy.attackRange + 42 &&
-                    this.signedEnemyDistanceFromPlayer(enemy, knight.x) >= -18);
+                    this.enemyDistanceToPlayer(enemy, knight) <= enemy.attackRange + 42);
                 if (rowAllies.length > 0 && needsGuard && rowThreat && this.activateSkill(knight)) return;
             }
 
@@ -3134,8 +3119,7 @@
                 if (inRange.length > 0) {
                     const primary = inRange[0];
                     const cluster = this._enemies.filter(enemy => enemy.active && enemy.alive &&
-                        this.enemyAreaDistance(enemy, primary) <= 125 &&
-                        this.enemyRowDistance(enemy, primary) <= 1);
+                        this.enemyAreaDistance(enemy, primary) <= 125);
                     const bossInRange = inRange.some(enemy => enemy.isBoss);
                     const useMageSkill = cluster.length >= 2 || (aggressive && bossInRange);
                     if (useMageSkill && this.activateSkill(mage)) return;
@@ -3218,22 +3202,19 @@
                     // cycle on an enemy until its full entrance movement ends.
                     if (focused.active && focused.alive && !focused.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, focused, player.lane)) {
-                        const distance = this.signedEnemyDistanceFromPlayer(focused, player.x);
-                        if (distance >= -18 && distance <= player.range) target = { enemy: focused, distance };
+                        const distance = this.enemyDistanceToPlayer(focused, player);
+                        if (distance <= player.range) target = { enemy: focused, distance };
                     }
                     // A focus order never silently switches to a different enemy.
                 } else {
-                    // During boss lane changes, ranged allies keep focus on the
-                    // same boss identity. enemyOccupiesRow() treats the origin
-                    // and destination footprint bands as attackable until the
-                    // lane animation ends, so the ally does not drop its target
-                    // and start shooting somewhere else mid-transition.
+                    // Ranged allies retain their assigned enemy identity while
+                    // it remains in 2D range, regardless of the enemy's Y position.
                     const rangedFocus = player.role === "ranged"
                         ? player.autoRangedTargetEnemy : null;
                     if (rangedFocus && rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, rangedFocus, player.lane)) {
-                        const distance = this.signedEnemyDistanceFromPlayer(rangedFocus, player.x);
-                        if (distance >= -18 && distance <= player.range) {
+                        const distance = this.enemyDistanceToPlayer(rangedFocus, player);
+                        if (distance <= player.range) {
                             target = { enemy: rangedFocus, distance };
                         }
                     }
@@ -3241,8 +3222,8 @@
                         target = this._enemies
                             .filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
                                 this.canPlayerTargetEnemyFromLane(player, enemy, player.lane))
-                            .map(enemy => ({ enemy, distance: this.signedEnemyDistanceFromPlayer(enemy, player.x) }))
-                            .filter(entry => entry.distance >= -18 && entry.distance <= player.range)
+                            .map(enemy => ({ enemy, distance: this.enemyDistanceToPlayer(enemy, player) }))
+                            .filter(entry => entry.distance <= player.range)
                             .sort((a, b) => a.distance - b.distance)[0];
                     }
                 }
@@ -3468,10 +3449,11 @@
                         if (isDanger(row, col) || reserved.has(key)) continue;
                         const moveDistance = Math.abs(row - origin.row) + Math.abs(col - origin.col);
                         const candidateX = this._layout.playerGridXs[col];
+                        const candidateY = this._layout.laneYs[row];
                         const validTargets = this._enemies.filter(enemy => enemy.active && enemy.alive &&
-                            this.enemyOccupiesRow(enemy, row))
-                            .map(enemy => this.signedEnemyDistanceFromPlayer(enemy, candidateX))
-                            .some(distance => distance >= -18 && distance <= unit.range);
+                            !enemy.isEntering)
+                            .map(enemy => this.enemyDistanceToPosition(enemy, candidateX, candidateY))
+                            .some(distance => distance <= unit.range);
                         const rearPreference = unit.role === "ranged" ? col * 12 : (2 - col) * 12;
                         const attackPreference = validTargets ? 45 : -12;
                         const score = 120 - moveDistance * 24 + rearPreference + attackPreference;
@@ -3798,12 +3780,11 @@
                 let target = null;
                 if (livingPlayers.length > 0) {
                     const ranked = livingPlayers
-                        .filter(player => this.bossCanAcquirePlayerInLane(enemy, player))
                         .map(player => ({
                             player,
-                            // Within a valid lane, attack distance is horizontal,
-                            // matching the original straight-row enemy behavior.
-                            distance: this.enemyDistanceToX(enemy, player.x),
+                            // Every enemy can acquire any living ally. Target
+                            // selection and attack range use continuous 2D space.
+                            distance: this.enemyDistanceToPlayer(enemy, player),
                             invading: enemy.isBoss && this.isPlayerInsideEnemyDeployment(player)
                         })).filter(entry => entry.player && Number.isFinite(entry.distance))
                         .sort((a, b) => {
@@ -4175,7 +4156,7 @@
                 }
             } else if (this._selectedEnemy && this._selectedEnemy.active && this._selectedEnemy.alive) {
                 const enemy = this._selectedEnemy;
-                const rangeLabel = enemy.attackRangeCells ? `${enemy.attackRangeCells} CELLS / STRAIGHT ROW` : `${Math.round(enemy.attackRange)} PX`;
+                const rangeLabel = enemy.attackRangeCells ? `${enemy.attackRangeCells} CELLS / 2D FIELD` : `${Math.round(enemy.attackRange)} PX`;
                 line2 = `INSPECT ${enemy.name}  |  RANGE ${rangeLabel}  |  ${this.enemyPatternLabel(enemy)}  |  FOOTPRINT ${enemy.footprintKey}  |  FIELD Y ${Math.round(enemy.y)}`;
             } else {
                 const arenaLabel = this._settings.battlefieldSize === "boss" ? "EXTRA WIDE ARENA" :
