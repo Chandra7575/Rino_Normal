@@ -1,5 +1,5 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.9.10
+Latest confirmed MZ-tested checkpoint: 0.9.9.10
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
@@ -140,4 +140,4 @@ Three-second manual Auto Battle override — v0.9.9.10:
 - When the timer reaches zero, Auto Battle immediately forces a fresh formation plan, even if other allies are still moving and the normal plan interval has not elapsed.
 - The ally then resumes automatic positioning and combat pursuit / firing-position selection. It may remain in the same cell when that is still the best valid position.
 - Every returning assignment still passes through the v0.9.9.9 unique-cell integrity guard; manual overrides and active manual focus orders retain priority.
-- JavaScript syntax and a targeted simulation with another ally still moving passed. Actual RPG Maker MZ 1.8.0 Playtest is required.
+- JavaScript syntax and targeted timer / reservation simulations passed. User confirmed v0.9.9.10 works in the actual RPG Maker MZ 1.8.0 project.
