@@ -1,11 +1,13 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.6.5 Manual / Auto Attack Cadence Parity (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.6.6 Ranged firing-position attack lock (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.6.5 - MANUAL / AUTO ATTACK CADENCE PARITY
+ * VERSION 0.9.6.6 - RANGED FIRING-POSITION ATTACK LOCK
+ * - Ranged allies hold their attack timer while moving to an AI-assigned free
+ *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
  *   attack intervals are identical to Auto Battle.
  * - Every regular enemy, including SCOUT, enters from fully outside the left grid edge.
@@ -3246,6 +3248,31 @@
         updatePlayerAttacks(dt) {
             for (const player of this._players) {
                 if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer)) continue;
+
+                // Ranged allies must first reach the free firing cell selected
+                // by planAutoFormation(). Otherwise they can fire from an
+                // arbitrary point along their path, which looks like shooting
+                // while running and makes the firing-position planner pointless.
+                // Pause, rather than reset, the attack timer during repositioning
+                // so the normal cadence resumes as soon as the unit arrives.
+                const hasActiveManualOrder = player.manualTargetEnemy &&
+                    player.manualTargetEnemy.active && player.manualTargetEnemy.alive;
+                const shouldHoldRangedFire = this._autoBattle &&
+                    player.role === "ranged" &&
+                    player.autoOverrideTimer <= 0 &&
+                    !hasActiveManualOrder &&
+                    Number.isInteger(player.autoTargetRow) &&
+                    Number.isInteger(player.autoTargetCol);
+                if (shouldHoldRangedFire) {
+                    const firingX = this._layout.playerGridXs[player.autoTargetCol];
+                    const firingY = this._layout.laneYs[player.autoTargetRow];
+                    const hasValidFiringCell = Number.isFinite(firingX) && Number.isFinite(firingY);
+                    if (hasValidFiringCell &&
+                        (Math.abs(player.x - firingX) > 3 || Math.abs(player.y - firingY) > 3)) {
+                        continue;
+                    }
+                }
+
                 player.attackTimer -= dt;
                 if (player.attackTimer > 0) continue;
 
