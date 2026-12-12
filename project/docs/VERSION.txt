@@ -1,143 +1,72 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Latest confirmed MZ-tested checkpoint: 0.9.9.10
-Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
-Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
+
+Latest user-confirmed MZ 1.8.0 checkpoint: 0.9.9.10
+Current development candidate: 0.9.9.11
+Development branch: feature/rino-actor1-skills
+Base checkpoint: backup/confirmed-v0.9.9.10-mz-tested
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.9.10
-Character profile: CC_CharacterInfo.js v0.4.26
-Database bridge: CC_DatabaseBridge.js v0.8.9
-Core plugin load order: unchanged (eight plugins)
+CORE PLUGINS (stable eight-plugin order unchanged)
+- CC_Prototype.js v0.9.9.11
+- CC_CharacterInfo.js v0.4.26
+- CC_SkillChain.js v0.5.1
+- CC_DamagePopup.js v0.7.2
+- CC_Critical.js v0.6.0
+- CC_StatusEffects.js v0.7.1
+- CC_DatabaseBridge.js v0.8.10
+- CC_BuffDebuff.js v0.9.1.3
 
-Optional add-on: CC_ActorAnimation.js v0.1.9
-Animation target: ARCHER battle role (Gale; Database Actor ID 3 by default)
-Default horizontal flip: enabled
-Animation frame assets: project/img/actor-animations/
+OPTIONAL ANIMATION ADD-ON
+- CC_ActorAnimation.js v0.3.0
+- Animation target: ARCHER battle role, mapped to Database Actor ID 1 (Rino)
+- Horizontal flip: enabled by default
+- Assets: project/img/actor-animations/actor_01/
+- Atlas layout: 6 columns x 5 rows; each frame cell is 540x640
+- Skill slot 1 -> actor_01_skill0.png
+- Skill slot 2 -> actor_01_skill1.png
+- Skill slot 3 -> actor_01_skill2.png
+- No skill animation rotation
 
-Behavior fixes in this candidate:
-- Allied battlefield movement uses a post-movement overlap resolver. It compares allied visual footprints from a shared position snapshot and corrects overlaps in up to three passes; an actively dragged unit is left under direct player control.
-- Melee allies assigned to the same enemy use separated front/rear approaches and 118px stagger increments, with offsets capped by actual melee reach. Rear approach positions are followed for regular enemies as well as bosses.
-- Animated frames keep the last cropped image visible until the next bitmap is loaded; the crop is applied before the frame is rendered.
-- The next animation frame is requested ahead through ImageManager's cache.
-- Ranged allies hold their attack timer while travelling to their reserved free firing cell, then attack after arriving.
-- Ranged allies also hold attacks while returning to formation after Auto Battle is disabled.
-- Lane alignment is checked directly so ranged units cannot fire during a vertical lane transition, even if their assigned target cell changes during movement.
-- Melee keeps its existing horizontal range (180px Knight / 185px Warrior) but can attack only when the enemy's visible body edge is within 48px vertically. The melee preview displays the corresponding horizontal band.
+DATABASE BRIDGE DEFAULTS
+- WarriorActorId = 3
+- KnightActorId = 2
+- ArcherActorId = 1
+- MageActorId = 4
+Note: saved Plugin Manager parameters can override source defaults. Verify these values in the local MZ project.
 
-Validation:
-- All nine plugin JavaScript files pass syntax compilation after the interface changes.
-- Simulated collision-steering tests cover 2-, 3-, and 4-enemy groups in centered and edge collisions, processed in both forward and reverse order; the tested outcomes are order-independent, with no vertical direction reversals and no residual overlaps.
-- All collision checks use a shared frame-start position snapshot, so enemy update order no longer changes their steering decisions.
-- Enemies already overlapping may move monotonically toward their assigned passing lane even when the aggregate spacing score temporarily fluctuates, provided the step creates no new collision.
-- Regular enemies, including ranged SCOUT and bosses, can acquire any living ally using continuous 2D distance.
-- Regular enemy and SCOUT attack checks use 2D range; SCOUT's five-cell range is no longer restricted to a straight row.
-- Allied Archer basic attacks and VOLLEY now use a 4.5-cell 2D range (down from 5); Mage remains at 4 cells.
-- Enemy Archer / SCOUT basic-attack range remains 5 cells. Their behavior is unchanged.
-- Melee basic attacks, manual focus, and melee-targeted skills preserve horizontal reach but require vertical alignment within 48px beyond the enemy's visible body edge.
-- Melee range preview uses the same narrow vertical band, while enemy target acquisition remains unchanged.
-- The 0.9.9.1 top HUD shows base HP, current wave, remaining enemies and mana; the boss gets a separate top-center HP bar.
-- Six ally cards are arranged in one bottom row, each with portrait, name, HP, status indicators and three skill slots. Only the currently implemented class skill in slot 1 can activate; slots 2 and 3 are reserved for future real skills.
-- Passive skill configurations are labeled PASSIVE / ALWAYS ON and cannot be manually activated. Variable mana cost is read from each active skill configuration.
-- Bottom portrait taps open the character information panel. Battlefield ally clicks remain for battlefield selection / drag / focus and do not open the profile.
-- Holding a skill slot for about 0.45 seconds opens a preview; release closes the preview without activation or resource use. A short tap follows the existing skill activation flow.
-- Ally name/HP/status plates are removed from battlefield anchors. Static actor graphics and the optional animated Archer are centered on their battlefield anchors.
-- Normal enemy floating HP bars appear only after damage or when the enemy is selected. Boss HP is shown in the dedicated top bar.
-- Ally panel, skill state and top HUD bitmaps are redrawn only when signature data changes; portraits and battler art use the standard MZ ImageManager cache.
-- Regular enemies spawn at randomized continuous Y positions across the full enemy field rather than three lane-centered bands.
-- Selected allied-unit and enemy threat previews display 2D range areas.
-- Layout rendering test confirms enemy grid dividers are gone and the allied 3x3 dividers remain.
-- Spawn-position test confirms enemies start at varied vertical positions within field bounds.
-- Source checks confirm target acquisition is not filtered by allied lane and both enemy / ally target selection use 2D distance.
-- These are simulated-engine checks, not a live RPG Maker MZ 1.8.0 Playtest. The complete local game project and runnable MZ executable are not available in this repository snapshot.
+ARCHER ACTIVE SKILLS (initial balancing values)
+- Slot 1: VOLLEY — 1 mana, 8s cooldown, 26 damage to every in-range enemy.
+- Slot 2: PIERCING SHOT — 1 mana, 10s cooldown, 52 damage to one in-range enemy.
+- Slot 3: ARROW STORM — 2 mana, 14s cooldown, 34 damage to enemies clustered near the primary target.
+- Each slot has its own cooldown.
+- Skill chains, damage popups, buffs/debuffs, poison, and animation wrappers preserve the selected skill slot and target.
+- Auto Skill can choose Arrow Storm for dense groups and Volley as its fallback.
+- Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
 
-Additional MZ test focus: visually confirm smooth separation and no vibration in the actual RPG Maker MZ Playtest.
+OPTIMIZATION NOTES
+- The Rino animation plug-in loads atlas images on demand through MZ ImageManager.
+- Alpha bounds are scanned only inside the active 540x640 cell and cached per atlas frame.
+- One load listener is registered per pending atlas per actor; changes during loading resolve to the latest pose.
+- The live Sprite bitmap is not reassigned when advancing within the same atlas.
+- The v0.2.0 shared center-bottom anchor compensation is preserved to minimize pose drift.
 
-- Empty-lane regression check confirms a regular enemy with no same-lane ally remains targetless without throwing a TypeError.
+INHERITED CORE BEHAVIOR FROM 0.9.9.10
+- Continuous 2D enemy movement, targeting, spacing and collision avoidance.
+- Ally post-step collision separation and unique 3x3 formation-cell reservations.
+- Melee front/rear pursuit spacing.
+- Ranged firing-position locks and attack-timer preservation during repositioning.
+- Three-second manual Auto Battle override, expiring on the intended 180th 60Hz simulation step.
+- Six bottom party cards, three skill slots per card, compact top HUD, floating normal-enemy HP bars, and dedicated boss HP bar.
+- Character profile opens from a bottom portrait; battlefield ally taps remain for selection/focus/drag.
 
-- Enemy target references are normalized and validated once before attack handling; attack logic uses the safe player reference and safely skips missing grid targets.
+VALIDATION
+- All nine JavaScript plugin files pass source syntax compilation.
+- Source checks verify the Actor 1 / Archer and Actor 3 / Warrior mapping.
+- Source checks verify three Archer skill configs, independent cooldown slots, pending-slot propagation, Auto Skill selection, and skill-slot argument forwarding through wrappers.
+- Source checks verify the eight Rino atlas assets and that the prior 72 extracted frame PNGs are absent from the candidate folder.
+- These checks are not a live RPG Maker MZ 1.8.0 Playtest.
+- 0.9.9.10 remains the last user-confirmed MZ checkpoint. The 0.9.9.11 candidate requires in-editor validation before being called confirmed.
 
-- Static geometry checks cover aligned melee hits, melee rejection outside the vertical tolerance, full horizontal ranged reach, and the new capped vertical band.
-
-Layout experiment branch: feature/free-enemy-movement
-Immediate pre-vertical-range backup: backup/pre-ranged-vertical-reach-v0.9.9.2
-Pre-layout backup: backup/pre-next-change-v0.9.8.1
-Earlier confirmed rollback: backup/pre-free-enemy-movement-v0.9.7.9
-Backup of previous working build: backup/pre-free-enemy-movement-v0.9.7.9
-
-
-Balance update 0.9.9.2:
-- Allied Archer attack radius reduced from 5 to 4.5 allied grid-cell widths (10% reduction).
-- The same radius is used by basic attacks, VOLLEY, attack-range previews, and ranged firing-position planning.
-- Enemy Archer / SCOUT range, Mage range, attack damage, attack interval, and other mechanics are unchanged.
-- This is a source-level update; verify balance feel in the local MZ 1.8.0 Playtest.
-
-
-Ranged vertical reach update 0.9.9.3:
-- Allied Archer / Mage attacks keep their configured horizontal reach (Archer 4.5 cells; Mage 4 cells) but may only connect when the remaining vertical gap beyond the enemy's visible body is at most 0.8 lane heights.
-- Enemy ranged SCOUT keeps its 5-cell horizontal reach with the same 0.8-lane-height vertical cap.
-- Attack previews, SCOUT threat preview, direct attack checks, VOLLEY target selection, and Auto Battle ranged firing-cell planning use the same geometry.
-- Standard enemy attacks, boss attack geometry / AoE, melee alignment, and all attack damage / intervals remain unchanged.
-- This is syntax-checked source only; confirm movement and balance feel in the local RPG Maker MZ 1.8.0 Playtest.
-
-
-Rounded ranged attack area update 0.9.9.4:
-- Allied ranged and enemy ranged SCOUT attack areas now have rounded corners using a quarter-circle taper. Horizontal reach is preserved through the middle of the band and tapers smoothly near its top / bottom edges.
-- Actual hit checks and range previews use the same rounded geometry; range preview scanlines use 2px rows for smoother edges.
-- Existing 0.8 lane-height vertical cap and configured horizontal ranges remain unchanged. Melee, standard enemy and boss / AoE geometry remain unchanged.
-- This is a syntax-checked candidate. Verify the rounded area appearance and edge hit behavior in the local RPG Maker MZ 1.8.0 Playtest.
-
-
-Equipment-ready ally attack range update 0.9.9.5:
-- Archer and Mage units now store base range, total equipment range bonus, and effective range separately.
-- The existing effective range values remain the values used by attack checks, range previews, and Auto Battle planning.
-- The character profile shows maximum horizontal range as the effective value, with a Base / Gear breakdown. Melee units are labelled MELEE for now.
-- Equipment integration should calculate the total range bonus and call setPlayerRangeBonusCells(unit, bonusCells); it updates both effective range fields and refreshes the affected UI.
-- Rounded ranged-area geometry, horizontal base reach, vertical cap, and plugin load order are unchanged.
-- JavaScript syntax checks passed. An actual RPG Maker MZ 1.8.0 Playtest is still required.
-
-
-Single-ally-per-cell update 0.9.9.6:
-- Auto Battle tracks melee combat pursuit lanes separately from reserved formation cells. Following an enemy row no longer changes an ally's legal row/column reservation.
-- Every ally's current cell and pending destination remain reserved during movement; the old cell becomes available only after the ally physically arrives and its row/column are updated.
-- Ranged no-valid-target fallback selects an unreserved legal cell instead of blindly restoring a previous destination.
-- Manual movement, Auto Battle destinations, telegraph evasion, and pursuit clean-up retain the existing single-cell reservation model.
-- Rounded ranged geometry, effective equipment-ready range fields, damage, attack cadence, enemy movement, and plugin load order are preserved.
-- JavaScript syntax and source invariant checks passed. Actual RPG Maker MZ 1.8.0 Playtest is still required.
-
-
-Manual override of pending Auto Battle cells — v0.9.9.7:
-- A manually placed ally may claim a cell that is only reserved as another ally's pending Auto Battle destination.
-- Cells currently occupied by another ally remain blocked.
-- Taking a pending destination forces immediate Auto Battle replanning; the previous owner receives a new available destination.
-- Range / drag preview uses amber for a reassignable Auto Battle destination and red for a truly occupied cell.
-- The single-ally-per-cell reservation lifetime and separate melee pursuit lane from v0.9.9.6 remain in effect.
-- JavaScript syntax and source checks passed. Verify drag placement and Auto Battle reassignment in RPG Maker MZ 1.8.0 Playtest.
-
-
-Unique ally-cell reservations during AoE evacuation — v0.9.9.8:
-- AoE evacuation now reserves every ally's committed legal row/column cell instead of deriving occupancy from the sprite's nearest grid coordinate.
-- This matters for melee allies pursuing enemies outside the formation: their visual position can be near the same grid edge even though each still owns a different legal cell.
-- Non-evacuating allies' pending destinations remain reserved. Evacuating allies are reassigned in priority order, and each chosen destination is reserved before the next ally is planned.
-- An evacuation candidate cannot use another ally's current cell, even when the pursuing sprite is physically outside the formation. A duplicate legacy current-cell claim is moved to an available cell during evacuation.
-- Manual takeover of a pending Auto Battle destination, single-cell planner reservations, and separate melee pursuit lanes remain unchanged.
-- Source-level validation passed; actual RPG Maker MZ 1.8.0 Playtest is still required.
-
-
-Auto Battle destination integrity guard — v0.9.9.9:
-- A final integrity check now runs immediately before Auto Battle movement on every frame, after normal formation planning and AoE evacuation.
-- It reserves each living ally's committed formation cell and each accepted destination. Duplicate destinations and destinations owned by another ally's current cell are reassigned to an available cell.
-- Existing duplicate current-cell claims are detected. One deterministic owner keeps priority; another non-locked ally is directed to a unique formation cell and its conflicting melee pursuit is cleared so it can physically leave the duplicate cell.
-- Manual drag overrides and active manual focus orders keep priority; other automated allies route around their cells / destinations.
-- The check is bounded to the small 3x3 formation and four allies; no per-frame bitmap redraw or extra image loading is introduced.
-- JavaScript syntax and targeted reservation regression simulations passed. Actual RPG Maker MZ 1.8.0 Playtest is still required.
-
-
-Three-second manual Auto Battle override — v0.9.9.10:
-- Manually placing an ally while Auto Battle is ON gives that ally exactly 3 seconds of manual position protection. A new manual placement resets that ally's own timer.
-- The timer uses a tiny floating-point expiry tolerance so the handoff occurs on the intended 180th 60Hz update.
-- When the timer reaches zero, Auto Battle immediately forces a fresh formation plan, even if other allies are still moving and the normal plan interval has not elapsed.
-- The ally then resumes automatic positioning and combat pursuit / firing-position selection. It may remain in the same cell when that is still the best valid position.
-- Every returning assignment still passes through the v0.9.9.9 unique-cell integrity guard; manual overrides and active manual focus orders retain priority.
-- JavaScript syntax and targeted timer / reservation simulations passed. User confirmed v0.9.9.10 works in the actual RPG Maker MZ 1.8.0 project.
+Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline and CHANGELOG_0.9.9.11.md for the Rino integration candidate.
