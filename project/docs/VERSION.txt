@@ -1,12 +1,12 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.8.0
+Current test candidate: 0.9.8.1
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.8.0
+Core: CC_Prototype.js v0.9.8.1
 Database bridge: CC_DatabaseBridge.js v0.8.8
 Core plugin load order: unchanged (eight plugins)
 
@@ -21,7 +21,7 @@ Behavior fixes in this candidate:
 - Ranged allies hold their attack timer while travelling to their reserved free firing cell, then attack after arriving.
 - Ranged allies also hold attacks while returning to formation after Auto Battle is disabled.
 - Lane alignment is checked directly so ranged units cannot fire during a vertical lane transition, even if their assigned target cell changes during movement.
-- Melee attack behavior is unchanged.
+- Melee keeps its existing horizontal range (180px Knight / 185px Warrior) but can attack only when the enemy's visible body edge is within 48px vertically. The melee preview displays the corresponding horizontal band.
 
 Validation:
 - All nine plugin JavaScript files pass syntax compilation.
@@ -30,7 +30,9 @@ Validation:
 - Enemies already overlapping may move monotonically toward their assigned passing lane even when the aggregate spacing score temporarily fluctuates, provided the step creates no new collision.
 - Regular enemies, including ranged SCOUT and bosses, can acquire any living ally using continuous 2D distance.
 - Regular enemy and SCOUT attack checks use 2D range; SCOUT's five-cell range is no longer restricted to a straight row.
-- Allied basic attacks, manual focus, skills, and auto-battle firing-cell planning use 2D distance to enemies at any Y position.
+- Ranged ally attacks, manual focus, skills, and firing-cell planning retain 2D behavior across all enemy Y positions.
+- Melee basic attacks, manual focus, and melee-targeted skills preserve horizontal reach but require vertical alignment within 48px beyond the enemy's visible body edge.
+- Melee range preview uses the same narrow vertical band, while enemy target acquisition remains unchanged.
 - Regular enemies spawn at randomized continuous Y positions across the full enemy field rather than three lane-centered bands.
 - Selected allied-unit and enemy threat previews display 2D range areas.
 - Layout rendering test confirms enemy grid dividers are gone and the allied 3x3 dividers remain.
@@ -43,6 +45,8 @@ Additional MZ test focus: visually confirm smooth separation and no vibration in
 - Empty-lane regression check confirms a regular enemy with no same-lane ally remains targetless without throwing a TypeError.
 
 - Enemy target references are normalized and validated once before attack handling; attack logic uses the safe player reference and safely skips missing grid targets.
+
+- Static geometry checks cover aligned melee hits, melee rejection outside the vertical tolerance, horizontal range limits, and unchanged ranged 2D reach.
 
 Free-movement experiment branch: feature/free-enemy-movement
 Backup of previous working build: backup/pre-free-enemy-movement-v0.9.7.9
