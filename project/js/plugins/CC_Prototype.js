@@ -1813,7 +1813,7 @@
             else if (!unit.alive) fill = "#303943";
             else if (passive) fill = "#4a4660";
             else if (this._mana < Math.max(0, Number(config.cost) || 0)) fill = "#37414b";
-            else if (unit.skillCooldown > 0) fill = "#46505b";
+            else if (this.skillCooldownRemaining(unit, slotIndex) > 0) fill = "#46505b";
             bitmap.fillRect(x, y, w, h, "#07111b");
             bitmap.fillRect(x + 1, y + 1, w - 2, h - 2, fill);
             bitmap.fillRect(x + 2, y + 2, w - 4, 2, passive ? "#c5a5e8" : (isReal ? "#8fc5df" : "#4c5b66"));
