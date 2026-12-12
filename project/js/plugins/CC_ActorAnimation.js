@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.8 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.2.0 Animated Archer battler overlay using Actor 1 sprite sheets for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.1.8
+ * CC_ActorAnimation.js v0.2.0
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -33,16 +33,18 @@
  *   9. CC_ActorAnimation
  *
  * ASSET INSTALLATION
- * Copy the PNG files from project/img/actor-animations/ into the existing
- * game's img/actor-animations/ folder. Keep the filenames unchanged.
+ * Copy the PNG files from project/img/actor-animations/actor_01/ into the existing game's
+ * img/actor-animations/actor_01/ folder. Keep the folder and filenames unchanged.
  *
- * DEFAULT ACTION MAPPING (12 frames each)
- *   Idle:   101161_101161_0_97_000..011
- *   Walk:   101161_101161_0_66_000..011
- *   Attack: 101161_101161_0_125_000..011
- *   Skill:  101161_101161_1_291_000..011
- *   Damage: 101161_101161_0_41_000..011
- *   Death:  101161_101161_0_116_000..011
+ * SPRITE-SHEET ACTION MAPPING
+ *   Idle:   actor_01_idle.png
+ *   Walk:   actor_01_run.png
+ *   Attack: actor_01_attack.png
+ *   Skill:  actor_01_skill0.png / skill1.png / skill2.png (cycled)
+ *   Damage: actor_01_damage.png
+ *   Death:  actor_01_die.png
+ *
+ * Each sheet is 3240x3200: 6 columns x 5 rows, 540x640 per frame cell.
  *
  * The add-on draws a larger animated figure over the left side of the actor card.
  * The original card, movement anchor, collision, targeting, HP/status plates,
@@ -50,12 +52,13 @@
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * A defeated actor holds the final death frame until the battle scene closes.
  *
- * The supplied PNG frames are 540x640. They are loaded through MZ's standard
- * ImageManager and Sprite APIs. No third-party libraries or newer MZ APIs are
- * required.
+ * The sprite sheets are loaded through MZ's standard ImageManager and Sprite
+ * APIs. Each 540x640 cell is alpha-cropped before display. No third-party
+ * libraries or newer MZ APIs are required.
  *
  * This optional add-on targets the battle unit whose className is ARCHER
- * (Gale's slot). The configured ActorId is used only if className is missing.
+ * (Rino's Archer slot). The configured database ActorId is read from
+ * CC_DatabaseBridge's ArcherActorId mapping.
  */
 
 (() => {
@@ -73,8 +76,17 @@
     }
     const FLIP_HORIZONTALLY = String(params.FlipHorizontally ?? "true").toLowerCase() !== "false";
 
-    const ASSET_FOLDER = "img/actor-animations/";
-    const FRAME_COUNT = 12;
+    const ASSET_FOLDER = "img/actor-animations/actor_01/";
+    const FRAME_COLUMNS = 6;
+    const FRAME_ROWS = 5;
+    const FRAME_WIDTH = 540;
+    const FRAME_HEIGHT = 640;
+    const FRAME_COUNT = FRAME_COLUMNS * FRAME_ROWS;
+    const SKILL_SHEETS = Object.freeze([
+        "actor_01_skill0",
+        "actor_01_skill1",
+        "actor_01_skill2"
+    ]);
     // Source PNGs contain large transparent margins. Frames are alpha-trimmed
     // before drawing, then the visible character is fitted into this larger box.
     const ART_WIDTH = 172;
@@ -87,12 +99,12 @@
     const FRAME_BOUNDS_CACHE = new Map();
 
     const ANIMATIONS = Object.freeze({
-        idle:   Object.freeze({ base: "101161_101161_0_97",  fps: 8,  loop: true }),
-        walk:   Object.freeze({ base: "101161_101161_0_66",  fps: 12, loop: true }),
-        attack: Object.freeze({ base: "101161_101161_0_125", fps: 16, loop: false }),
-        skill:  Object.freeze({ base: "101161_101161_1_291", fps: 14, loop: false }),
-        damage: Object.freeze({ base: "101161_101161_0_41",  fps: 16, loop: false }),
-        death:  Object.freeze({ base: "101161_101161_0_116", fps: 12, loop: false })
+        idle:   Object.freeze({ base: "actor_01_idle",   fps: 8,  loop: true }),
+        walk:   Object.freeze({ base: "actor_01_run",    fps: 12, loop: true }),
+        attack: Object.freeze({ base: "actor_01_attack", fps: 16, loop: false }),
+        skill:  Object.freeze({ base: "actor_01_skill0", fps: 14, loop: false }),
+        damage: Object.freeze({ base: "actor_01_damage", fps: 16, loop: false }),
+        death:  Object.freeze({ base: "actor_01_die",    fps: 12, loop: false })
     });
 
     const SceneClass = window.Scene_CCPrototype;
@@ -112,30 +124,30 @@
         return !!unit && String(unit.className || "").trim().toUpperCase() === "ARCHER";
     }
 
-    function frameBitmapName(state, frame) {
+    function frameBitmapName(state, frame, animation) {
         const definition = ANIMATIONS[state] || ANIMATIONS.idle;
-        return `${definition.base}_${String(frame).padStart(3, "0")}`;
+        return animation && animation.sheetName ? animation.sheetName : definition.base;
     }
 
-    function getFrameBounds(source) {
+    function getFrameBounds(source, frame) {
         if (!source || !(source.width > 0) || !(source.height > 0)) {
-            return { x: 0, y: 0, width: 540, height: 640 };
+            return { x: 0, y: 0, width: FRAME_WIDTH, height: FRAME_HEIGHT };
         }
+        const cellWidth = Math.floor(source.width / FRAME_COLUMNS) || FRAME_WIDTH;
+        const cellHeight = Math.floor(source.height / FRAME_ROWS) || FRAME_HEIGHT;
+        const cellX = (frame % FRAME_COLUMNS) * cellWidth;
+        const cellY = Math.floor(frame / FRAME_COLUMNS) * cellHeight;
         try {
             const context = source.context || source._context ||
                 (source._canvas && source._canvas.getContext ? source._canvas.getContext("2d") : null);
             if (!context || typeof context.getImageData !== "function") {
-                return { x: 0, y: 0, width: source.width, height: source.height };
+                return { x: cellX, y: cellY, width: cellWidth, height: cellHeight };
             }
-            const width = Math.floor(source.width);
-            const height = Math.floor(source.height);
-            const pixels = context.getImageData(0, 0, width, height).data;
-            let minX = width, minY = height, maxX = -1, maxY = -1;
-            // Scan every second pixel; the 5px safety margin below restores
-            // the small edge detail while keeping the first-use cost low.
-            for (let y = 0; y < height; y += 2) {
-                for (let x = 0; x < width; x += 2) {
-                    if (pixels[(y * width + x) * 4 + 3] > 8) {
+            const pixels = context.getImageData(cellX, cellY, cellWidth, cellHeight).data;
+            let minX = cellWidth, minY = cellHeight, maxX = -1, maxY = -1;
+            for (let y = 0; y < cellHeight; y += 2) {
+                for (let x = 0; x < cellWidth; x += 2) {
+                    if (pixels[(y * cellWidth + x) * 4 + 3] > 8) {
                         if (x < minX) minX = x;
                         if (x > maxX) maxX = x;
                         if (y < minY) minY = y;
@@ -144,40 +156,44 @@
                 }
             }
             if (maxX < minX || maxY < minY) {
-                return { x: 0, y: 0, width, height };
+                return { x: cellX, y: cellY, width: cellWidth, height: cellHeight };
             }
             const padding = 5;
             minX = Math.max(0, minX - padding);
             minY = Math.max(0, minY - padding);
-            maxX = Math.min(width - 1, maxX + padding);
-            maxY = Math.min(height - 1, maxY + padding);
-            return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+            maxX = Math.min(cellWidth - 1, maxX + padding);
+            maxY = Math.min(cellHeight - 1, maxY + padding);
+            return {
+                x: cellX + minX,
+                y: cellY + minY,
+                width: maxX - minX + 1,
+                height: maxY - minY + 1
+            };
         } catch (error) {
-            console.warn(`[${PLUGIN_NAME}] Could not inspect transparent frame margins; using full frame.`, error);
-            return { x: 0, y: 0, width: source.width, height: source.height };
+            console.warn(`[${PLUGIN_NAME}] Could not inspect sprite-sheet frame margins; using full cell.`, error);
+            return { x: cellX, y: cellY, width: cellWidth, height: cellHeight };
         }
     }
 
-    function loadFrameBounds(bitmapName, callback) {
-        // Do not assign an unloaded Bitmap to the live Sprite. In MZ, changing
-        // Sprite.bitmap resets its frame to the full image when the load event
-        // fires; assigning it before setFrame() can briefly flash the uncropped
-        // canvas. Keep the previous frame visible until the next one is ready.
+    function loadFrameBounds(bitmapName, frame, callback) {
+        const cacheKey = `${bitmapName}:${frame}`;
         const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
         const finish = () => {
-            let bounds = FRAME_BOUNDS_CACHE.get(bitmapName);
+            let bounds = FRAME_BOUNDS_CACHE.get(cacheKey);
             if (!bounds) {
-                bounds = getFrameBounds(source);
-                FRAME_BOUNDS_CACHE.set(bitmapName, bounds);
+                bounds = getFrameBounds(source, frame);
+                FRAME_BOUNDS_CACHE.set(cacheKey, bounds);
             }
             callback(source, bounds);
         };
         if (source && typeof source.isReady === "function" && source.isReady()) finish();
         else if (source && typeof source.addLoadListener === "function") source.addLoadListener(finish);
-        else callback(source, { x: 0, y: 0, width: 540, height: 640 });
+        else callback(source, getFrameBounds(source, frame));
     }
 
-    function removeChildIfAttached(scene, child) {
+    function 
+
+        function removeChildIfAttached(scene, child) {
         if (child && child.parent && scene && typeof scene.removeChild === "function") {
             scene.removeChild(child);
         }
@@ -213,7 +229,7 @@
         }
         backdrop._ccActorAnimationBackdrop = true;
 
-        const art = new Sprite(ImageManager.loadBitmap(ASSET_FOLDER, frameBitmapName("idle", 0)));
+        const art = new Sprite(ImageManager.loadBitmap(ASSET_FOLDER, ANIMATIONS.idle.base));
         if (art.anchor && typeof art.anchor.set === "function") {
             // Bottom-center anchoring keeps feet on a consistent baseline when
             // transparent margins differ slightly between animation frames.
@@ -232,6 +248,7 @@
             backdrop,
             art,
             state: "idle",
+            sheetName: ANIMATIONS.idle.base,
             frame: 0,
             ticks: 0,
             loop: true,
@@ -288,8 +305,8 @@
 
     function applyAnimationFrame(unit, animation) {
         if (!animation) return;
-        const bitmapName = frameBitmapName(animation.state, animation.frame);
-        loadFrameBounds(bitmapName, (source, bounds) => {
+        const bitmapName = frameBitmapName(animation.state, animation.frame, animation);
+        loadFrameBounds(bitmapName, animation.frame, (source, bounds) => {
             const current = unit && unit._ccActorAnimation;
             if (!current || current !== animation ||
                 frameBitmapName(current.state, current.frame) !== bitmapName) return;
@@ -304,14 +321,8 @@
             }
             syncAnimationPosition(unit, animation);
 
-            // Warm one frame ahead. ImageManager caches it, so the next animation
-            // tick is less likely to wait on disk/network decoding.
-            const definition = ANIMATIONS[animation.state] || ANIMATIONS.idle;
-            let nextFrame = animation.frame + 1;
-            if (nextFrame >= FRAME_COUNT) nextFrame = definition.loop ? 0 : -1;
-            if (nextFrame >= 0) {
-                ImageManager.loadBitmap(ASSET_FOLDER, frameBitmapName(animation.state, nextFrame));
-            }
+            // All frames for this state share one already-loaded sprite sheet;
+            // changing frame only adjusts the Sprite source rectangle.
         });
     }
 
@@ -323,6 +334,20 @@
         if (!forceRestart && animation.state === state && animation.loop === definition.loop) return;
 
         animation.state = state;
+        if (state === "skill") {
+            const requestedIndex = Number(unit.skillAnimationIndex);
+            let skillIndex;
+            if (Number.isInteger(requestedIndex) && requestedIndex >= 0 && requestedIndex < SKILL_SHEETS.length) {
+                skillIndex = requestedIndex;
+            } else {
+                skillIndex = Number(unit._ccActorAnimationSkillCycle) || 0;
+                skillIndex = ((skillIndex % SKILL_SHEETS.length) + SKILL_SHEETS.length) % SKILL_SHEETS.length;
+                unit._ccActorAnimationSkillCycle = (skillIndex + 1) % SKILL_SHEETS.length;
+            }
+            animation.sheetName = SKILL_SHEETS[skillIndex];
+        } else {
+            animation.sheetName = definition.base;
+        }
         animation.frame = 0;
         animation.ticks = 0;
         animation.loop = definition.loop;
@@ -487,7 +512,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.8",
+        version: "0.2.0",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -498,5 +523,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.1.8 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.2.0 for ARCHER (Database Actor ID ${targetActorId()}) using actor_01 sprite sheets. Flip=${FLIP_HORIZONTALLY}.`);
 })();
