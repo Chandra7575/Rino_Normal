@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.8.0 Fully free enemy movement and 2D targeting (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.8.1 Free enemy movement with narrow vertical melee reach (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.8.0 - FREE ENEMY FIELD COMBAT
+ * VERSION 0.9.8.1 - MELEE VERTICAL REACH TUNING
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -44,9 +44,9 @@
  * - Enemy spacing uses continuous world-space collision checks. Enemies can
  *   pass one another at different heights but cannot occupy the same physical
  *   space or pile into one another.
- * - Enemy attack range is measured in 2D space. Allied attacks still originate
- *   from the fixed allied formation, and target selection accounts for an
- *   enemy's actual vertical position rather than a discrete enemy row.
+ * - Enemy attacks and ranged ally attacks use 2D range. Melee allies retain
+ *   their horizontal reach but must align within 48px of the enemy body's
+ *   vertical edge before attacking; the melee preview shows this narrow band.
  * - Boss footprints remain larger physical rectangles with one HP pool and
  *   one mana drop. They can move vertically within the open enemy field while
  *   respecting the battlefield's top and bottom boundaries.
@@ -1349,6 +1349,22 @@
             return this.enemyDistanceToPosition(enemy, player.x, player.y);
         }
 
+        meleeVerticalReachPx() {
+            // Extra vertical tolerance beyond the enemy's visible body edge.
+            // This keeps melee attacks aligned without forcing pixel-perfect overlap.
+            return 48;
+        }
+
+        playerAttackDistanceToEnemy(enemy, player) {
+            if (!enemy || !player) return Infinity;
+            if (player.role !== "melee") return this.enemyDistanceToPlayer(enemy, player);
+
+            const verticalGap = this.enemyVerticalGapToPlayer(enemy, player);
+            if (verticalGap > this.meleeVerticalReachPx()) return Infinity;
+            // Once vertically aligned, melee keeps its full horizontal reach.
+            return this.enemyDistanceToX(enemy, player.x);
+        }
+
         enemyHorizontalGap(a, b) {
             // Lane changes use the actual normal display footprint (88% of the
             // logical cell width), while cell occupancy separately prevents two
@@ -1519,7 +1535,7 @@
             return candidates
                 .filter(enemy => enemy && enemy.active && enemy.alive && !enemy.isEntering &&
                     this.canPlayerTargetEnemyFromLane(unit, enemy, unit.lane))
-                .map(enemy => ({ enemy, distance: this.enemyDistanceToPlayer(enemy, unit) }))
+                .map(enemy => ({ enemy, distance: this.playerAttackDistanceToEnemy(enemy, unit) }))
                 .filter(entry => entry.distance <= unit.range)
                 .sort((a, b) => a.distance - b.distance)
                 .map(entry => entry.enemy);
@@ -2301,12 +2317,15 @@
                     (this._autoBattle && this.isAutoCellReserved(cell.row, cell.col, unit));
                 const rangeColor = occupied ? "#a94c56" :
                     (unit.role === "ranged" ? "#4587a4" : "#a1844e");
-                const previewTop = Math.max(layout.top, originY - unit.range - bodyHalfHeight);
-                const previewBottom = Math.min(layout.bottom, originY + unit.range + bodyHalfHeight);
+                const isMelee = unit.role === "melee";
+                const verticalReach = isMelee ? this.meleeVerticalReachPx() : unit.range;
+                const previewTop = Math.max(layout.top, originY - verticalReach - bodyHalfHeight);
+                const previewBottom = Math.min(layout.bottom, originY + verticalReach + bodyHalfHeight);
                 for (let y = previewTop; y <= previewBottom; y += 4) {
                     const verticalGap = Math.max(0, Math.abs(y - originY) - bodyHalfHeight);
-                    if (verticalGap > unit.range) continue;
-                    const radiusX = Math.sqrt(Math.max(0, unit.range * unit.range - verticalGap * verticalGap));
+                    if (verticalGap > verticalReach) continue;
+                    const radiusX = isMelee ? unit.range :
+                        Math.sqrt(Math.max(0, unit.range * unit.range - verticalGap * verticalGap));
                     const left = Math.max(layout.left, originX - radiusX);
                     const right = Math.min(originX, layout.baseX);
                     if (right > left) this._rangeBitmap.fillRect(left, y, right - left, 4, rangeColor);
@@ -2332,7 +2351,9 @@
                     this._rangeBitmap.drawText(
                         unit.rangeCells
                             ? `${unit.className} RANGE ${unit.rangeCells} CELLS | 2D FIELD`
-                            : `2D RANGE ${Math.round(unit.range)} PX`,
+                            : (unit.role === "melee"
+                                ? `MELEE ${Math.round(unit.range)} PX | VERTICAL ALIGNMENT`
+                                : `2D RANGE ${Math.round(unit.range)} PX`),
                         layout.left + 6, Math.max(layout.top + 2, originY - 20),
                         Math.max(80, rangeLabelWidth), 20, "left"
                     );
@@ -3205,7 +3226,7 @@
                     // cycle on an enemy until its full entrance movement ends.
                     if (focused.active && focused.alive && !focused.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, focused, player.lane)) {
-                        const distance = this.enemyDistanceToPlayer(focused, player);
+                        const distance = this.playerAttackDistanceToEnemy(focused, player);
                         if (distance <= player.range) target = { enemy: focused, distance };
                     }
                     // A focus order never silently switches to a different enemy.
@@ -3216,7 +3237,7 @@
                         ? player.autoRangedTargetEnemy : null;
                     if (rangedFocus && rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, rangedFocus, player.lane)) {
-                        const distance = this.enemyDistanceToPlayer(rangedFocus, player);
+                        const distance = this.playerAttackDistanceToEnemy(rangedFocus, player);
                         if (distance <= player.range) {
                             target = { enemy: rangedFocus, distance };
                         }
@@ -3225,7 +3246,7 @@
                         target = this._enemies
                             .filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
                                 this.canPlayerTargetEnemyFromLane(player, enemy, player.lane))
-                            .map(enemy => ({ enemy, distance: this.enemyDistanceToPlayer(enemy, player) }))
+                            .map(enemy => ({ enemy, distance: this.playerAttackDistanceToEnemy(enemy, player) }))
                             .filter(entry => entry.distance <= player.range)
                             .sort((a, b) => a.distance - b.distance)[0];
                     }
