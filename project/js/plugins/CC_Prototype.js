@@ -1217,6 +1217,7 @@
                     avoidanceDirection: 0,
                     avoidanceAnchorY: null,
                     avoidanceOffsetY: 0,
+                    avoidanceTargetY: null,
                     spawnDelay,
                     waveIndex: group.waveIndex,
                     groupId: group.groupId,
@@ -3800,10 +3801,9 @@
                     return clampY(enemy, fromY + delta);
                 };
 
-                // Collision avoidance must retain its chosen side while the
-                // pair passes. Choosing "up first" / "down second" afresh every
-                // frame made neighbours reverse their vertical direction and
-                // visibly push each other up and down.
+                // Keep the avoidance destination fixed for this pair until the
+                // enemy has passed its blocker. This prevents frame-by-frame
+                // up/down re-selection when the two bodies start overlapped.
                 let avoidanceEnemy = enemy.avoidanceEnemy;
                 if (avoidanceEnemy &&
                     (!avoidanceEnemy.active || !avoidanceEnemy.alive ||
@@ -3814,6 +3814,7 @@
                     enemy.avoidanceDirection = 0;
                     enemy.avoidanceAnchorY = null;
                     enemy.avoidanceOffsetY = 0;
+                    enemy.avoidanceTargetY = null;
                     avoidanceEnemy = null;
                 }
 
@@ -3824,33 +3825,67 @@
                 if (!avoidanceEnemy && blocker) {
                     const ownIndex = this._enemies.indexOf(enemy);
                     const blockerIndex = this._enemies.indexOf(blocker);
-                    let direction = ownIndex < blockerIndex ? -1 : 1;
-                    const anchorY = (enemy.y + blocker.y) * 0.5;
-                    const combinedHalfHeight =
+                    const separation =
                         this.enemyHeightPx(enemy) * 0.36 +
                         this.enemyHeightPx(blocker) * 0.36 + 8;
-                    const offsetY = combinedHalfHeight * 0.5;
-                    const minY = this._layout.top + this.enemyHeightPx(enemy) * 0.40 + 2;
-                    const maxY = this._layout.bottom - this.enemyHeightPx(enemy) * 0.40 - 2;
-                    // At the top / bottom edge, choose the available side once
-                    // rather than repeatedly trying an impossible direction.
-                    if (anchorY + direction * offsetY < minY + 2 ||
-                        anchorY + direction * offsetY > maxY - 2) {
-                        direction *= -1;
+                    const anchorY = (enemy.y + blocker.y) * 0.5;
+                    const minY = this._layout.top +
+                        Math.max(this.enemyHeightPx(enemy), this.enemyHeightPx(blocker)) * 0.40 + 2;
+                    const maxY = this._layout.bottom -
+                        Math.max(this.enemyHeightPx(enemy), this.enemyHeightPx(blocker)) * 0.40 - 2;
+                    const availableAbove = Math.max(0, anchorY - minY);
+                    const availableBelow = Math.max(0, maxY - anchorY);
+                    let firstTargetY;
+                    let secondTargetY;
+
+                    // Usually the pair splits around their midpoint. Near an
+                    // edge, leave one unit near the anchor and send the other
+                    // far enough toward the open side to create full clearance.
+                    if (availableAbove >= separation * 0.5 &&
+                        availableBelow >= separation * 0.5) {
+                        firstTargetY = anchorY - separation * 0.5;
+                        secondTargetY = anchorY + separation * 0.5;
+                    } else if (availableBelow >= separation) {
+                        firstTargetY = anchorY;
+                        secondTargetY = anchorY + separation;
+                    } else if (availableAbove >= separation) {
+                        firstTargetY = anchorY - separation;
+                        secondTargetY = anchorY;
+                    } else {
+                        firstTargetY = Math.max(minY, Math.min(maxY, anchorY - separation * 0.5));
+                        secondTargetY = Math.max(minY, Math.min(maxY, anchorY + separation * 0.5));
+                        // A very crowded edge can leave less than the ideal gap.
+                        // Keep the larger available separation and do not reverse it.
+                        if (Math.abs(firstTargetY - secondTargetY) < separation) {
+                            if (availableBelow >= availableAbove) {
+                                firstTargetY = anchorY;
+                                secondTargetY = maxY;
+                            } else {
+                                firstTargetY = minY;
+                                secondTargetY = anchorY;
+                            }
+                        }
                     }
-                    enemy.avoidanceEnemy = blocker;
-                    enemy.avoidanceDirection = direction;
-                    enemy.avoidanceAnchorY = anchorY;
-                    enemy.avoidanceOffsetY = offsetY;
-                    avoidanceEnemy = blocker;
+
+                    const first = ownIndex < blockerIndex ? enemy : blocker;
+                    const second = ownIndex < blockerIndex ? blocker : enemy;
+                    first.avoidanceEnemy = second;
+                    first.avoidanceAnchorY = anchorY;
+                    first.avoidanceTargetY = firstTargetY;
+                    first.avoidanceOffsetY = Math.abs(firstTargetY - anchorY);
+                    first.avoidanceDirection = Math.sign(firstTargetY - first.y);
+                    second.avoidanceEnemy = first;
+                    second.avoidanceAnchorY = anchorY;
+                    second.avoidanceTargetY = secondTargetY;
+                    second.avoidanceOffsetY = Math.abs(secondTargetY - anchorY);
+                    second.avoidanceDirection = Math.sign(secondTargetY - second.y);
+                    avoidanceEnemy = enemy.avoidanceEnemy;
                 }
 
                 if (avoidanceEnemy) {
-                    const direction = enemy.avoidanceDirection || 1;
-                    const anchorY = Number.isFinite(enemy.avoidanceAnchorY)
-                        ? enemy.avoidanceAnchorY : enemy.y;
-                    const offsetY = Math.max(0, enemy.avoidanceOffsetY || 0);
-                    nextY = moveTowardY(enemy.y, anchorY + direction * offsetY);
+                    const avoidanceY = Number.isFinite(enemy.avoidanceTargetY)
+                        ? enemy.avoidanceTargetY : enemy.y;
+                    nextY = moveTowardY(enemy.y, avoidanceY);
                 }
 
                 let destination = { x: nextX, y: nextY };
@@ -3859,8 +3894,7 @@
                     // Hold the horizontal step while taking the stable sidestep.
                     // If the sprites already overlap, allow a small movement that
                     // increases separation from that same blocker. Otherwise the
-                    // collision test would prevent either enemy from escaping
-                    // the overlap that triggered avoidance in the first place.
+                    // collision test would prevent either enemy from escaping.
                     const sidestep = { x: enemy.x, y: nextY };
                     const sidestepBlocker = this.enemyBlockingAt(enemy, sidestep.x, sidestep.y);
                     const currentBlocker = this.enemyBlockingAt(enemy, enemy.x, enemy.y);
