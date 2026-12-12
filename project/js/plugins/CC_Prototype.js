@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.0 Bottom ally command panel and floating enemy HP (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.1 Melee ally pursuit spacing and collision fix (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.0 - BATTLE UI REDESIGN
+ * VERSION 0.9.9.1 - ALLY PURSUIT SPACING
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -31,6 +31,8 @@
  * - The RIGHT side remains the same fixed 3x3 allied formation in every arena.
  *   Manual ally placement, reserved cells, and ally row / column boundaries do
  *   not change.
+ * - Melee allies assigned to one enemy use separated front/rear approach points
+ *   so multiple attackers do not collapse onto the same battlefield position.
  * - Normal, Wide, and Extra Wide settings change the enemy field's width, not
  *   its internal cell layout. The ally field always remains three columns.
  * - Encounter type is independent of arena width: each size supports regular
@@ -998,11 +1000,13 @@
                     autoPursuitX: null,
                     autoPursuitEnemy: null,
                     autoPursuitOffset: 0,
+                    autoPursuitSide: null,
                     autoRangedTargetEnemy: null,
                     autoOverrideTimer: 0,
                     autoEvading: false,
                     manualTargetEnemy: null,
                     manualTargetOffset: 0,
+                    manualTargetSide: null,
                     manualReturnToFormation: false,
                     x: this._layout.playerGridXs[startCol],
                     y: this._layout.laneYs[data.row],
@@ -2509,9 +2513,16 @@
                 player !== unit && player.alive && player.manualTargetEnemy === enemy
             ).length;
             const gap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
-            const maxOffset = Math.max(0, unit.range - this._layout.cellWidth * 0.5 - gap - 1);
+            // Two melee allies should approach from opposite sides of the same
+            // target. The old 42px offset was smaller than the actor sprites,
+            // causing them to stack; subtracting half a grid cell also capped
+            // the offset before it could provide useful spacing.
+            const approachSide = assignedCount % 2 === 0 ? "front" : "rear";
+            const spacingIndex = Math.floor(assignedCount / 2);
+            const maxOffset = Math.max(0, unit.range - gap - 8);
             unit.manualTargetEnemy = enemy;
-            unit.manualTargetOffset = Math.min(assignedCount * 42, maxOffset);
+            unit.manualTargetSide = approachSide;
+            unit.manualTargetOffset = Math.min(spacingIndex * 118, maxOffset);
             unit.manualReturnToFormation = false;
             unit.autoPursuitEnemy = null;
             unit.autoPursuitX = null;
@@ -2540,6 +2551,7 @@
             const previous = unit.manualTargetEnemy;
             unit.manualTargetEnemy = null;
             unit.manualTargetOffset = 0;
+            unit.manualTargetSide = null;
             unit.manualReturnToFormation = !!returnToFormation;
             if (previous.active && previous.alive) this.refreshEnemyTargetMarker(previous);
             if (this._autoBattle) this._autoPlanTimer = 0;
@@ -2586,7 +2598,9 @@
                     const enemy = unit.manualTargetEnemy;
                     if (!enemy.active || !enemy.alive) continue;
                     const targetRow = this.nearestEnemyFootprintRow(enemy, unit.y);
-                    const targetX = this.meleePursuitTargetX(enemy, unit.manualTargetOffset);
+                    const targetX = unit.manualTargetSide === "rear"
+                        ? this.meleePursuitRearTargetX(enemy, unit.manualTargetOffset)
+                        : this.meleePursuitTargetX(enemy, unit.manualTargetOffset);
                     const targetY = this._layout.laneYs[targetRow];
                     const dx = targetX - unit.x;
                     const dy = targetY - unit.y;
@@ -2982,7 +2996,7 @@
                     unit.autoPursuitSide = null;
                     pursuitTargetLost = true;
                 } else {
-                    unit.autoPursuitX = target.isBoss && unit.autoPursuitSide === "rear"
+                    unit.autoPursuitX = unit.autoPursuitSide === "rear"
                         ? this.meleePursuitRearTargetX(target, unit.autoPursuitOffset)
                         : this.meleePursuitTargetX(target, unit.autoPursuitOffset);
                     // Preserve the same target while it changes rows. During
@@ -3478,13 +3492,21 @@
                             const used = pursuitCounts.get(target) || 0;
                             pursuitCounts.set(target, used + 1);
                             const baseGap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
-                            const maxOffset = Math.max(0, unit.range - this._layout.cellWidth * 0.5 - baseGap - 1);
-                            // Stagger melee pursuers along the same enemy so they
-                            // do not stack on one sprite while remaining in range.
-                            const offset = Math.min(used * 100, maxOffset);
+                            const maxOffset = Math.max(0, unit.range - baseGap - 8);
+                            // Alternate front/rear approaches. A 118px spacing
+                            // step keeps separate allies apart without exceeding
+                            // the unit's melee reach. Using one side for every
+                            // attacker could collapse both positions against the
+                            // base-line clamp.
+                            const approachSide = used % 2 === 0 ? "front" : "rear";
+                            const spacingIndex = Math.floor(used / 2);
+                            const offset = Math.min(spacingIndex * 118, maxOffset);
                             unit.autoPursuitEnemy = target;
                             unit.autoPursuitOffset = offset;
-                            unit.autoPursuitX = this.meleePursuitTargetX(target, offset);
+                            unit.autoPursuitSide = approachSide;
+                            unit.autoPursuitX = approachSide === "rear"
+                                ? this.meleePursuitRearTargetX(target, offset)
+                                : this.meleePursuitTargetX(target, offset);
                         }
                     }
                 } else {
