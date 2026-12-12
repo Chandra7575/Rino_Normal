@@ -32,7 +32,7 @@ Other classes retain their existing slot-1 skill. Their slots 2 and 3 remain una
 
 - Replaced the older 72 extracted frame PNGs with the eight 6×5 Rino atlases in `img/actor-animations/actor_01/`.
 - Each atlas is 3240×3200, with 540×640 cells.
-- The mapping uses the user's requested idle, run, attack, three skill, damage, and death cells.
+- The mapping uses the user's requested idle, run, attack, three skill, damage, and death cells. The logical death coordinate 2-8 resolves to zero-based atlas cell 13, which is physical atlas row 3, column 2 in the six-column sheet.
 - Skill slot 1 selects `actor_01_skill0.png`; slot 2 selects `actor_01_skill1.png`; slot 3 selects `actor_01_skill2.png`. There is no animation rotation.
 - `CC_ActorAnimation.js` is v0.3.0. It retains the v0.2.0 shared center-bottom crop compensation and horizontal flip.
 
