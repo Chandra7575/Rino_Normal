@@ -1,6 +1,6 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **current plugin-source snapshot 0.9.9.10** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
+This folder contains the **confirmed working plugin-source snapshot 0.9.9.10** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
 
 > This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
 
