@@ -93,6 +93,10 @@
     // before drawing, then the visible character is fitted into this larger box.
     const ART_WIDTH = 172;
     const ART_HEIGHT = 150;
+    // Extra transparent room preserves the original source-cell anchor offsets
+    // while still shrinking each 540x640 cell to a compact runtime cell.
+    const COMPACT_CELL_WIDTH = ART_WIDTH + 68;
+    const COMPACT_CELL_HEIGHT = ART_HEIGHT + 70;
     const ART_OFFSET_X = 0;
     const ART_BOTTOM_OFFSET = 36;
     const BACKDROP_WIDTH = 92;
@@ -240,9 +244,13 @@
     }
 
     // Build a compact 6x5 atlas once per action sheet. The original 3240x3200
-    // source is reduced to a 1032x750 bitmap, retaining all 30 frame cells.
+    // source is reduced to a 1440x1100 bitmap, retaining all 30 frame cells
+    // and the original crop-center / crop-bottom anchor compensation.
     function buildCompactAtlas(source) {
-        const compact = new Bitmap(FRAME_COLUMNS * ART_WIDTH, FRAME_ROWS * ART_HEIGHT);
+        const compact = new Bitmap(
+            FRAME_COLUMNS * COMPACT_CELL_WIDTH,
+            FRAME_ROWS * COMPACT_CELL_HEIGHT
+        );
         compact.smooth = true;
         try {
             for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
@@ -251,12 +259,23 @@
                     ART_WIDTH / Math.max(1, bounds.width),
                     ART_HEIGHT / Math.max(1, bounds.height)
                 );
-                const drawWidth = Math.max(1, Math.min(ART_WIDTH, Math.round(bounds.width * scale)));
-                const drawHeight = Math.max(1, Math.min(ART_HEIGHT, Math.round(bounds.height * scale)));
+                const drawWidth = Math.max(1, Math.round(bounds.width * scale));
+                const drawHeight = Math.max(1, Math.round(bounds.height * scale));
                 const col = frameIndex % FRAME_COLUMNS;
                 const row = Math.floor(frameIndex / FRAME_COLUMNS);
-                const dx = col * ART_WIDTH + Math.round((ART_WIDTH - drawWidth) / 2);
-                const dy = row * ART_HEIGHT + (ART_HEIGHT - drawHeight);
+
+                // Recreate the former dynamic crop offsets inside the compact
+                // cell. The Sprite can now stay at the unit root with scale=1.
+                const cropCenterOffsetX =
+                    (bounds.x + bounds.width * 0.5 - FRAME_WIDTH * 0.5) * scale;
+                const cropBottomOffsetY =
+                    (bounds.y + bounds.height - FRAME_HEIGHT) * scale;
+                const dx = col * COMPACT_CELL_WIDTH + Math.round(
+                    COMPACT_CELL_WIDTH * 0.5 + cropCenterOffsetX - drawWidth * 0.5
+                );
+                const dy = row * COMPACT_CELL_HEIGHT + Math.round(
+                    COMPACT_CELL_HEIGHT + cropBottomOffsetY - drawHeight
+                );
 
                 compact.blt(
                     source,
@@ -500,10 +519,10 @@
             const col = frameIndex % FRAME_COLUMNS;
             const row = Math.floor(frameIndex / FRAME_COLUMNS);
             animation.art.setFrame(
-                col * ART_WIDTH,
-                row * ART_HEIGHT,
-                ART_WIDTH,
-                ART_HEIGHT
+                col * COMPACT_CELL_WIDTH,
+                row * COMPACT_CELL_HEIGHT,
+                COMPACT_CELL_WIDTH,
+                COMPACT_CELL_HEIGHT
             );
         }
         syncAnimationPosition(unit, animation);
