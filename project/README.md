@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.15  
+**Candidate:** 0.9.9.16  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** The 0.9.9.10 baseline was confirmed by the user in MZ 1.8.0. The 0.9.9.15 death-state and victory-result animation fixes pass source and behavior-harness checks, but still require Playtesting in the user's MZ project. Treat it as a development candidate until the in-editor checks are complete.
+> **Testing status:** The user reports that both issues addressed in 0.9.9.15 are fixed. Candidate 0.9.9.16 adds a fade-out after Rino's death sequence and holds his current / pending formation cells until the fade begins. The new fade and cell handoff still need a Playtest in the user's RPG Maker MZ 1.8.0 project.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -16,7 +16,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.12 | Core battle system; three Archer active skills and independent cooldowns |
+| `CC_Prototype.js` | 0.9.9.13 | Core battle system; three Archer active skills and independent cooldowns |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -24,7 +24,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.10 | Actor 1 → ARCHER / Actor 3 → WARRIOR |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.5.1 | Rino atlas animation, Low / Medium / High quality, death and victory result states |
+| `CC_ActorAnimation.js` | 0.5.2 | Rino atlas animation, Low / Medium / High quality, death fade and victory result states |
 
 The stable eight-plugin load order is unchanged. `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`. Its Animation Quality setting is added to RPG Maker's standard Options screen and is saved with the normal MZ configuration.
 
@@ -68,10 +68,10 @@ The optional animation plugin reads nine 3240×3200 atlases from `img/actor-anim
 | Skill 2 | `actor_01_skill1.png` | 30 frames, one-shot |
 | Skill 3 | `actor_01_skill2.png` | 30 frames, one-shot |
 | Damage | `actor_01_damage.png` | 30 frames, one-shot |
-| Death | `actor_01_die.png` | 14-frame transition, holds cell 13 |
+| Death | `actor_01_die.png` | 14-frame transition, holds cell 13, then fades out over ~1.2s |
 | Victory result | `actor_01_result.png` | 30 frames, plays once and holds the final frame |
 
-The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves the shared center-bottom crop compensation. Skill animations are chosen directly from slots 1–3; no animation rotation is used.
+The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves the shared center-bottom crop compensation. Skill animations are chosen directly from slots 1–3; no animation rotation is used. After the death sequence finishes, Rino fades out over 72 scene updates (~1.2 seconds). His current and pending formation cells remain reserved during the death sequence, then become available as the fade starts; Auto Battle is forced to re-plan immediately.
 
 This add-on currently animates the ARCHER / Rino battle role only. Enemy battlers continue to use their existing database graphics; their animation support will need their own atlases and role-specific mapping.
 
@@ -108,4 +108,4 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 The updated `CC_Prototype.js` and `CC_ActorAnimation.js` files pass source syntax compilation. The earlier integration checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the nine atlas filenames, and the removal of the previous 72 extracted frame PNGs.
 
-These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. Confirm full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.15 as confirmed.
+These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. The user reports that the two 0.9.9.15 animation issues are fixed. Confirm the new 1.2-second death fade, delayed cell release, immediate Auto Battle re-planning, full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.16 as confirmed.
