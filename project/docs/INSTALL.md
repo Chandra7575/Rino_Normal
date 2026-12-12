@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.4
+# Installation — Chain Chronicle MZ Prototype 0.9.9.5
 
 **Source branch:** [`feature/free-enemy-movement`](https://github.com/Chandra7575/Rino_Normal/tree/feature/free-enemy-movement)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.4 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
+This install guide applies to the **0.9.9.5 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
 
 ## Install the stable prototype
 
@@ -26,9 +26,9 @@ This install guide applies to the **0.9.9.4 candidate** in the source branch abo
 
 ### Important: replace these two older plugins
 
-Both files must come from the same 0.9.9.4 candidate branch:
+Both files must come from the same 0.9.9.5 candidate branch:
 
-- **`CC_CharacterInfo.js` v0.4.25** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
+- **`CC_CharacterInfo.js` v0.4.26** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
 - **`CC_DatabaseBridge.js` v0.8.9** — ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
 
 Do not leave an older copy of either plugin enabled. Check Plugin Manager for duplicate entries and make sure each plugin is enabled only once. Keep `CC_CharacterInfo` below `CC_Prototype` and preserve the eight-plugin order above.
@@ -67,14 +67,26 @@ Automated checks use simulated RPG Maker APIs. A Playtest in the actual RPG Make
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
 
-The allied Archer's basic attack and VOLLEY range were reduced to 4.5 cells (10% shorter than the previous 5-cell radius). The Mage remains at 4 cells. Enemy Archer / SCOUT horizontal range remains at 5 cells. This earlier balance change is included in the current 0.9.9.4 plugin.
+The allied Archer's basic attack and VOLLEY range were reduced to 4.5 cells (10% shorter than the previous 5-cell radius). The Mage remains at 4 cells. Enemy Archer / SCOUT horizontal range remains at 5 cells. This earlier balance change is included in the current 0.9.9.5 plugin.
 
 
 ## Ranged vertical reach in 0.9.9.4
 
-Allied Archer / Mage and enemy ranged SCOUT attacks retain their full horizontal reach but are restricted to a vertical band of 0.8 allied lane heights beyond the target's visible body edge. Their attack areas now have rounded corners: horizontal reach tapers near the top and bottom of the band. Actual hit checks, range previews, and Auto Battle firing-position planning use the same shape. Standard enemies, bosses / boss AoE, and melee alignment are unchanged. Replace `CC_Prototype.js` with the 0.9.9.4 file; plugin load order does not change.
+Allied Archer / Mage and enemy ranged SCOUT attacks retain their full horizontal reach but are restricted to a vertical band of 0.8 allied lane heights beyond the target's visible body edge. Their attack areas now have rounded corners: horizontal reach tapers near the top and bottom of the band. Actual hit checks, range previews, and Auto Battle firing-position planning use the same shape. Standard enemies, bosses / boss AoE, and melee alignment are unchanged. Replace `CC_Prototype.js` with the 0.9.9.5 file; plugin load order does not change.
 
 
 ## Rounded ranged attack areas in 0.9.9.4
 
 The capped vertical range is now drawn and checked as a rounded rectangle. Its corner radius is 0.24 lane heights, so horizontal reach remains full through the middle and tapers smoothly near the top / bottom. Both allied ranged attacks and enemy ranged SCOUT attacks use the same corner shape in actual hit detection and the displayed range preview. No plugin load-order changes are needed.
+
+
+## Equipment-ready ally attack range in 0.9.9.5
+
+The character profile now displays the **effective maximum horizontal range** and its **Base / Gear** breakdown. The current ranged units start with Archer 4.5 cells and Mage 4 cells, both with a zero equipment bonus. Melee units continue to display **MELEE** rather than a cell value.
+
+The core stores:
+- `baseRangeCells`: the character's innate horizontal range.
+- `rangeBonusCells`: the combined range bonus from equipped items.
+- `rangeCells` and `range`: the effective values used by combat, previews, and Auto Battle.
+
+When an equipment system changes the combined bonus, call `setPlayerRangeBonusCells(unit, bonusCells)` on the battle scene. Do not update only the profile fields: this setter keeps hit checks, previews, and Auto Battle in sync. Rounded ranged-area geometry and vertical reach remain unchanged; plugin load order is unchanged.
