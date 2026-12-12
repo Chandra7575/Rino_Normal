@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.3 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.4 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -71,26 +71,30 @@
     const PLUGIN_NAME = "CC_ActorAnimation";
     const params = PluginManager.parameters(PLUGIN_NAME);
     const ENABLED = String(params.Enabled ?? "true").toLowerCase() !== "false";
-    // CC_DatabaseBridge is loaded before this optional add-on. Prefer its
-    // Archer mapping so the animation follows Gale's actual database Actor ID
-    // even when an older saved Plugin Manager setting still says Actor 1.
+    // Prefer the unit's battle role over a fixed database ID. Gale occupies
+    // the ARCHER slot, so this remains correct even if Plugin Manager still
+    // has an old ActorId=1 value or DatabaseBridge initializes later.
     const configuredActorId = Math.max(1, Math.floor(Number(params.ActorId) || 3));
-    const bridgeArcherId = window.CC_DatabaseBridge && window.CC_DatabaseBridge.actorIds
-        ? Number(window.CC_DatabaseBridge.actorIds.ARCHER) : 0;
-    const ACTOR_ID = Number.isInteger(bridgeArcherId) && bridgeArcherId > 0
-        ? bridgeArcherId : configuredActorId;
+
+    function targetActorId() {
+        const bridge = window.CC_DatabaseBridge;
+        const archerId = bridge && bridge.actorIds ? Number(bridge.actorIds.ARCHER) : 0;
+        return Number.isInteger(archerId) && archerId > 0 ? archerId : configuredActorId;
+    }
     const FLIP_HORIZONTALLY = String(params.FlipHorizontally ?? "true").toLowerCase() !== "false";
 
     const ASSET_FOLDER = "img/actor-animations/";
     const FRAME_COUNT = 12;
-    // Render the extracted figure independently of the compressed card width.
-    // The 540x640 source ratio produces an approximately 101x120px character.
-    const ART_WIDTH = 102;
-    const ART_HEIGHT = 120;
-    const ART_OFFSET_X = -62;
+    // Source PNGs contain large transparent margins. Frames are alpha-trimmed
+    // before drawing, then the visible character is fitted into this larger box.
+    const ART_WIDTH = 172;
+    const ART_HEIGHT = 150;
+    const ART_OFFSET_X = -72;
+    const ART_BOTTOM_OFFSET = 36;
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const BACKDROP_COLOR = "#142635";
+    const TRIMMED_FRAME_CACHE = new Map();
 
     const ANIMATIONS = Object.freeze({
         idle:   Object.freeze({ base: "101161_101161_0_97",  fps: 8,  loop: true }),
@@ -115,12 +119,73 @@
     proto._ccActorAnimationInstalled = true;
 
     function isTargetActor(unit) {
-        return !!unit && Number(unit.databaseActorId) === ACTOR_ID;
+        if (!unit) return false;
+        const role = String(unit.className || "").trim().toUpperCase();
+        if (role) return role === "ARCHER";
+        return Number(unit.databaseActorId) === targetActorId();
     }
 
     function frameBitmapName(state, frame) {
         const definition = ANIMATIONS[state] || ANIMATIONS.idle;
         return `${definition.base}_${String(frame).padStart(3, "0")}`;
+    }
+
+    function trimLoadedFrame(source) {
+        if (!source || !(source.width > 0) || !(source.height > 0)) return source;
+        try {
+            const context = source._context ||
+                (source._canvas && source._canvas.getContext ? source._canvas.getContext("2d") : null);
+            if (!context || typeof context.getImageData !== "function") return source;
+            const width = Math.floor(source.width);
+            const height = Math.floor(source.height);
+            const pixels = context.getImageData(0, 0, width, height).data;
+            let minX = width, minY = height, maxX = -1, maxY = -1;
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    if (pixels[(y * width + x) * 4 + 3] > 8) {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            if (maxX < minX || maxY < minY) return source;
+            const padding = 5;
+            minX = Math.max(0, minX - padding);
+            minY = Math.max(0, minY - padding);
+            maxX = Math.min(width - 1, maxX + padding);
+            maxY = Math.min(height - 1, maxY + padding);
+            const cropWidth = maxX - minX + 1;
+            const cropHeight = maxY - minY + 1;
+            if (cropWidth === width && cropHeight === height) return source;
+            const trimmed = new Bitmap(cropWidth, cropHeight);
+            trimmed.blt(source, minX, minY, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+            return trimmed;
+        } catch (error) {
+            console.warn(`[${PLUGIN_NAME}] Could not trim transparent frame margins; using source frame.`, error);
+            return source;
+        }
+    }
+
+    function loadTrimmedFrame(bitmapName, callback) {
+        if (TRIMMED_FRAME_CACHE.has(bitmapName)) {
+            callback(TRIMMED_FRAME_CACHE.get(bitmapName));
+            return;
+        }
+        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName, 0, true);
+        const finish = () => {
+            if (TRIMMED_FRAME_CACHE.has(bitmapName)) {
+                callback(TRIMMED_FRAME_CACHE.get(bitmapName));
+                return;
+            }
+            const trimmed = trimLoadedFrame(source);
+            TRIMMED_FRAME_CACHE.set(bitmapName, trimmed);
+            callback(trimmed);
+        };
+        if (source && typeof source.isReady === "function" && source.isReady()) finish();
+        else if (source && typeof source.addLoadListener === "function") source.addLoadListener(finish);
+        else callback(source);
     }
 
     function removeChildIfAttached(scene, child) {
@@ -161,7 +226,9 @@
 
         const art = new Sprite(ImageManager.loadBitmap(ASSET_FOLDER, frameBitmapName("idle", 0), 0, true));
         if (art.anchor && typeof art.anchor.set === "function") {
-            art.anchor.set(0.5, 0.5);
+            // Bottom-center anchoring keeps feet on a consistent baseline when
+            // transparent margins differ slightly between animation frames.
+            art.anchor.set(0.5, 1.0);
         }
         art._ccActorAnimationArt = true;
 
@@ -204,7 +271,7 @@
 
         const sx = Math.max(0.01, animation.scaleX || 1);
         const sy = Math.max(0.01, animation.scaleY || 1);
-        const x = animation.lastX + ART_OFFSET_X * sx;
+        const x = animation.lastX + ART_OFFSET_X;
         const y = animation.lastY;
 
         animation.backdrop.x = x;
@@ -213,11 +280,11 @@
         animation.backdrop.scale.y = sy;
 
         animation.art.x = x;
-        animation.art.y = y;
+        animation.art.y = y + ART_BOTTOM_OFFSET;
         const bitmap = animation.art.bitmap;
         const bitmapWidth = bitmap && Number(bitmap.width) > 0 ? Number(bitmap.width) : 540;
         const bitmapHeight = bitmap && Number(bitmap.height) > 0 ? Number(bitmap.height) : 640;
-        const frameScale = Math.min((ART_WIDTH * sx) / bitmapWidth, (ART_HEIGHT * sy) / bitmapHeight);
+        const frameScale = Math.min(ART_WIDTH / bitmapWidth, ART_HEIGHT / bitmapHeight);
         animation.art.scale.x = FLIP_HORIZONTALLY ? -frameScale : frameScale;
         animation.art.scale.y = frameScale;
 
@@ -231,6 +298,13 @@
         const bitmapName = frameBitmapName(animation.state, animation.frame);
         animation.art.bitmap = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName, 0, true);
         syncAnimationPosition(unit, animation);
+        loadTrimmedFrame(bitmapName, trimmedBitmap => {
+            const current = unit && unit._ccActorAnimation;
+            if (!current || current !== animation ||
+                frameBitmapName(current.state, current.frame) !== bitmapName) return;
+            animation.art.bitmap = trimmedBitmap;
+            syncAnimationPosition(unit, animation);
+        });
     }
 
     function setAnimation(unit, state, forceRestart = false) {
@@ -405,8 +479,9 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.3",
-        actorId: ACTOR_ID,
+        version: "0.1.4",
+        actorId: targetActorId(),
+        actorClass: "ARCHER",
         enabled: ENABLED,
         play(unit, state) {
             if (!unit || !ANIMATIONS[state]) return false;
