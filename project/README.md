@@ -6,14 +6,19 @@ This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Mak
 
 ## Release snapshot
 
-- Core prototype: `CC_Prototype.js` v0.9.6.5
+- Core prototype: `CC_Prototype.js` v0.9.6.6
 - Database bridge: `CC_DatabaseBridge.js` v0.8.8
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
-- Optional animation add-on: `CC_ActorAnimation.js` v0.1.7 (ARCHER role; Database Actor ID 3 by default)
+- Optional animation add-on: `CC_ActorAnimation.js` v0.1.8 (ARCHER role; Database Actor ID 3 by default)
 
 Version 0.9.6.5 remains the stable backup snapshot. The optional animation add-on is separate and does not modify the stable eight-plugin set or its existing load order.
+
+## Current behavior fixes
+
+- `CC_ActorAnimation.js` v0.1.8 keeps the last cropped frame visible until the next image is fully loaded, then applies the crop before rendering. It also warms the next frame from MZ's image cache to reduce frame-load stalls.
+- `CC_Prototype.js` v0.9.6.6 pauses ranged allies' attack timers while they move to their reserved, unoccupied firing cells. They attack only after reaching the assigned firing position.
 
 ## Plugin load order
 
