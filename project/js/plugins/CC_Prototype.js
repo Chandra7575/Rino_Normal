@@ -142,9 +142,9 @@
  * - Ranged units prefer a useful backline cell while a target is in range;
  *   when a target is too far away, they move toward the front-most legal cell
  *   to close the distance without entering enemy deployment.
- * - Auto skills use conservative conditions: Guard on lane threat, Volley /
- *   Arcane Nova on multi-enemy opportunities, and Power Slash on a weak or
- *   base-threatening enemy.
+ * - Auto skills use 2D threat distance for Guard and multi-enemy opportunities
+ *   for Volley / Arcane Nova; Power Slash targets a weak or base-threatening
+ *   enemy.
  * - Skill chains are supplied by the optional CC_SkillChain.js extension
  *   (project milestone 0.5.0). Reserves, full database integration, and
  *   production art remain future work.
@@ -162,16 +162,15 @@
  *   order. A successful manual grid reposition also clears that ally's order.
  * - Gold TARGET markers show enemies with one or more assigned melee attackers.
  * - Archer / Mage cannot receive melee focus orders and retain range-based AI.
- * - Ranged-position planning assigns Archer / Mage only to rows occupied by
- *   valid targets, then preserves each ranged ally's current lane when possible.
- *   This prevents row-swapping and keeps basic attacks strictly horizontal.
- * - Allied Archer and enemy Archer / SCOUT basic attacks have 5-cell range;
- *   allied Mage basic attacks have 4-cell range. These are measured in current
- *   enemy-grid cell widths and can never target an adjacent row. Archer Volley
- *   stays in Archer's row; Mage Arcane Nova keeps its separate adjacent-row AoE.
- * - Bosses prioritize living allies who have crossed into the enemy deployment
- *   zone (left of the divider), then choose the nearest eligible target.
- *   Bosses may acquire targets in their footprint rows or one adjacent row.
+ * - Ranged-position planning evaluates every fixed allied 3x3 cell against all
+ *   active enemies using 2D distance; the selected ally formation remains 3x3.
+ * - Allied Archer and enemy Archer / SCOUT basic attacks have 5-cell 2D range;
+ *   allied Mage basic attacks have 4-cell 2D range. Attacks can connect across
+ *   ally rows when the target is within the actual 2D radius.
+ * - Regular enemies and bosses can acquire any living ally in the continuous
+ *   field. Enemy movement gradually follows the chosen ally's actual Y position.
+ * - Brute / boss AoE telegraphs still resolve against exact cells in the fixed
+ *   allied 3x3 formation; the free enemy field does not change ally placement.
  * - Boss attacks cycle faster than regular enemies. The warning window remains
  *   readable, and boss AoE damage is scaled per target to balance the faster
  *   cadence. Boss single-target attacks also receive a telegraph.
@@ -183,12 +182,15 @@
  *   and the delayed boss also show a gold right-pointing arrow and the full
  *   spawn footprint for 1 second.
  *
- * SINGLE-ENEMY CELL OCCUPANCY (0.9.6.4)
- * - A logical enemy-grid cell can contain only one normal enemy.
- * - Enemies assigned to the same lane enter through a single-file queue; later
- *   members wait behind earlier members until the next cell becomes available.
- * - Movement and lane changes reject occupied destination cells. Large bosses
- *   continue to reserve their complete multi-cell footprint.
+ * CONTINUOUS ENEMY FIELD (0.9.8.0)
+ * - Regular enemies spawn at varied Y coordinates throughout the full enemy
+ *   field, rather than in three lane-shaped spawn bands.
+ * - Enemy movement and target acquisition are continuous in both X and Y.
+ * - Regular and ranged enemies can attack any living ally within their 2D range.
+ * - Allies keep their original fixed 3x3 formation; their attacks also use 2D
+ *   distance so enemies between logical rows remain targetable.
+ * - Collision avoidance retains physical footprint checks; large bosses still
+ *   reserve their full rectangular footprint.
  * - Normal enemy sprites stay centered on their logical coordinates at their
  *   standard single-enemy scale. No shared-cell offsets or sprite shrinking.
  * - LINE, CLUSTER, V, STAGGERED, and ELITE formations remain available; groups
@@ -205,8 +207,8 @@
  * DYNAMIC ENEMY FORMATIONS (0.9.6)
  * - Entrance groups receive one of five formation patterns: LINE, CLUSTER, V,
  *   STAGGERED, or ELITE GUARD. Formation lane choices are coordinated per group.
- * - The first three members use distinct lanes where possible. A fourth
- *   same-lane member follows the exclusive-cell single-file entrance queue.
+ * - Group members keep their formation metadata and entrance timing, while
+ *   their actual vertical spawn coordinates are randomized across the field.
  * - STAGGERED groups release members with short 0.22-second per-member offsets.
  * - ELITE GUARD groups designate a Brute-style frontline guard with support
  *   members in surrounding lanes; normal enemy stat rules remain unchanged.
@@ -226,8 +228,8 @@
  *   pause and its own one-second incoming warning.
  * - The existing delayed boss phase remains separate and starts only after all
  *   regular waves have been cleared.
- * - With AUTO BATTLE ON, Warriors and Knights pursue a same-row enemy beyond
- *   the ally/enemy divider and stop just beyond the enemy's front edge.
+ * - With AUTO BATTLE ON, Warriors and Knights pursue selected enemies in the
+ *   continuous field and stop just beyond the enemy's front edge.
  * - This is combat-only movement. Manual dragging remains restricted to the
  *   allied 3x3 grid; dropping on the enemy side is still rejected. The last
  *   legal ally cell remains reserved while its melee unit is pursuing.
@@ -265,17 +267,16 @@
  * - The ranged planner respects manual drag overrides, manual target orders,
  *   and active AoE evacuation. It never moves ranged allies into enemy territory.
  *
- * OPEN-FIELD TARGETING (0.9.7.0)
- * - The enemy side is one continuous 2D field. Enemies are not restricted to
- *   three discrete rows and can move vertically to any valid field position.
- * - Ally attacks still originate from fixed allied-grid rows, but enemy
- *   targeting uses the enemy's live vertical position and footprint.
- * - Archer retains a 5-cell horizontal reach and Mage retains a 4-cell
- *   horizontal reach; their targeting also accepts nearby vertical offsets.
- * - SCOUT enemies retain their long attack reach, now measured in 2D distance.
- * - Mage's ARCANE NOVA clusters enemies by actual world-space distance.
- *   Brute and boss telegraphs continue to mark cells in the fixed allied grid.
- * - Selecting a unit or enemy shows the current attack / threat range preview.
+ * OPEN-FIELD TARGETING (0.9.7.0) / FULLY FREE MOVEMENT (0.9.8.0)
+ * - All regular enemies spawn at varied vertical positions and can steer to any
+ *   valid Y coordinate in the continuous field.
+ * - Enemies choose any living ally using 2D distance, then pursue that ally's
+ *   actual position. No regular enemy is restricted to an ally row.
+ * - Enemy attack checks and threat previews use the same 2D range geometry.
+ * - Allied attacks, auto-battle firing-cell planning, and skill target selection
+ *   also use 2D distance, so enemies between rows remain hittable.
+ * - Boss footprints, boss target priority, and allied-grid AoE telegraphs remain.
+ * - Selecting a unit or enemy shows its current 2D attack / threat range preview.
  *
  * COMPATIBILITY
  * - Explicit target: RPG Maker MZ 1.8.0.
@@ -3688,13 +3689,11 @@
             this._laneMoveSignature = "";
         }
 
-        bossCanAcquirePlayerInLane(enemy, player) {
-            if (!enemy || !player) return false;
-            // Restore the original lane discipline: regular enemies (including
-            // the ranged SCOUT) acquire allies only in their occupied lane.
-            // Bosses retain their larger footprint and one-adjacent-lane threat.
-            if (!enemy.isBoss) return this.enemyOccupiesRow(enemy, player.lane);
-            return this.enemyRowDistanceToLane(enemy, player.lane) <= 1;
+        enemyCanAcquirePlayer(enemy, player) {
+            // Enemy combat is fully continuous: no regular enemy or boss is
+            // restricted to a logical ally lane when selecting a target.
+            return !!(enemy && enemy.active && enemy.alive &&
+                player && player.alive);
         }
 
         updateEnemyAttacksAndMovement(dt) {
@@ -3780,6 +3779,7 @@
                 let target = null;
                 if (livingPlayers.length > 0) {
                     const ranked = livingPlayers
+                        .filter(player => this.enemyCanAcquirePlayer(enemy, player))
                         .map(player => ({
                             player,
                             // Every enemy can acquire any living ally. Target
