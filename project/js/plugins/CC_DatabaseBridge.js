@@ -24,7 +24,7 @@
  * @param ArcherActorId
  * @text Archer Actor ID
  * @type actor
- * @default 3
+ * @default 1
  * @desc Actor database entry used for the ARCHER battle role. 0 keeps the prototype unit.
  *
  * @param MageActorId
@@ -93,7 +93,7 @@
  * DEFAULT MAPPING
  * - Actor 3 -> WARRIOR (requested Rino integration mapping)
  * - Actor 2 -> KNIGHT
- * - Actor 3 -> ARCHER (existing default; set ArcherActorId separately if needed)
+ * - Actor 1 -> ARCHER (Archer Rino; Actor 3 remains WARRIOR)
  * - Actor 4 -> MAGE
  * - Enemy 1 -> regular enemy
  * - Enemy 2 -> Scout
@@ -187,7 +187,7 @@
     const ACTOR_IDS = Object.freeze({
         WARRIOR: idParam(params.WarriorActorId === undefined ? 3 : params.WarriorActorId),
         KNIGHT: idParam(params.KnightActorId === undefined ? 2 : params.KnightActorId),
-        ARCHER: idParam(params.ArcherActorId === undefined ? 3 : params.ArcherActorId),
+        ARCHER: idParam(params.ArcherActorId === undefined ? 1 : params.ArcherActorId),
         MAGE: idParam(params.MageActorId === undefined ? 4 : params.MageActorId)
     });
     const ENEMY_IDS = Object.freeze({
