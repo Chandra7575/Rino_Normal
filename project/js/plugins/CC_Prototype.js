@@ -1,0 +1,4057 @@
+/*:
+ * @target MZ
+ * @plugindesc v0.9.6.5 Manual / Auto Attack Cadence Parity (RPG Maker MZ 1.8.0).
+ * @author OpenAI
+ * @help
+ * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.6.5 - MANUAL / AUTO ATTACK CADENCE PARITY
+ * - Manual focus orders no longer shorten the basic-attack timer; normal
+ *   attack intervals are identical to Auto Battle.
+ * - Every regular enemy, including SCOUT, enters from fully outside the left grid edge.
+ * - Enemies cannot attack, advance, or breach while entering; queued enemies wait
+ *   behind earlier enemies and continue entering as space opens.
+ * Target engine: RPG Maker MZ 1.8.0 ONLY.
+ *
+ * This is a standalone battle scene. It does not replace the normal MZ battle
+ * scene and does not require a third-party plugin or external JavaScript lib.
+ *
+ * INSTALL / UPDATE
+ * 1. Back up your existing CC_Prototype.js.
+ * 2. Replace it in your project's js/plugins/ folder with this file.
+ * 3. Keep the plugin enabled in Plugin Manager.
+ * 4. Start it with the existing event command:
+ *      Plugin Command > CC_Prototype > Start Prototype Battle
+ *
+ * BATTLEFIELD
+ * - Both sides always have three rows.
+ * - The ALLY formation is always 3x3 in Normal, Wide, and Boss encounters.
+ * - Enemy deployment expands independently: Normal 3x3, Wide 4x3, Extra Wide 5x3.
+ * - Encounter type is independent of arena size: Normal/Wide/Extra Wide can each
+ *   host a standard wave or a boss encounter.
+ * - Enemy deployment is on the LEFT; the fixed 3x3 ally formation is on the RIGHT.
+ * - Regular enemies spawn in randomized lanes using a shuffled 3-lane bag;
+ *   the first enemy is not hard-coded to the top row, and consecutive entries
+ *   avoid repeating a lane when another lane is available. Bosses choose a
+ *   random valid starting row for their footprint (large footprints that span
+ *   all rows necessarily start at row 1).
+ * - When a boss entrance is announced, Auto Battle explicitly assigns Archer
+ *   and Mage to distinct, forward allied-grid firing cells before the boss
+ *   enters. They re-evaluate after spawn and as the boss advances. They never
+ *   need to enter enemy deployment cells.
+ * - A selected ranged ally no longer becomes frozen merely because it is
+ *   selected for inspection; only an active drag pauses its movement.
+ * - The divider moves with the enemy-grid width; the ally grid remains exactly three columns.
+ * - Four allied units always begin in distinct cells within the same 3x3 formation.
+ * - Enemy wave capacity follows the active enemy grid width (9 / 12 / 15 cells).
+ * - Enemies enter one at a time from the LEFT edge, with a right-pointing gold
+ *   arrow and footprint outline appearing for approximately 1 second before
+ *   each entry. Only the next enemy's indicator is shown at a time.
+ * - Bosses use the same visible left-side entrance sequence as regular enemies.
+ *   After their one-second footprint warning, the complete boss sprite starts
+ *   fully outside the enemy-grid boundary and moves into its marked footprint
+ *   before resuming its normal slow advance / attack behavior. It cannot attack
+ *   or be hit by allied attacks until the entrance movement is complete.
+ * - Enemies enter through randomized rows, then queue behind earlier enemies
+ *   in the same overlapping row band with collision-safe spacing; they are not
+ *   enemy grid at battle start. Enemy grid width still controls wave capacity.
+ * - Normal enemies use a 1x1 footprint. Boss encounters can select 2x1, 2x2,
+ *   2x3, 3x2, or 3x3 footprints. Every profile fits all enemy arena sizes
+ *   (3x3, 4x3, and 5x3); a 3x3 boss fills the entire Normal enemy grid.
+ * - Boss footprint is selected in the Plugin Command and stored as a profile
+ *   containing dimensions, display name, HP, damage, speed, range, and timing.
+ * - A multi-cell boss is one logical enemy with one HP pool and one mana drop;
+ *   its full rectangular footprint is used for range, row targeting, spacing,
+ *   spawn warnings, selection hit-testing, and base-breach checks. Its cells
+ *   never count as separate enemies or receive duplicate damage.
+ * - Bosses with a 1-row or 2-row footprint can change vertical lane position.
+ *   A 3-row boss stays fixed because it already occupies the full battlefield
+ *   height. Lane changes begin without a separate arrow, destination outline,
+ *   status warning, or pre-movement pause; the enemy's smooth vertical animation
+ *   itself communicates the change. Destination footprints are collision-checked
+ *   and reserved before movement begins.
+ * - SCOUT enemies are special lane-shifters: when no suitable same-row ally is
+ *   available, they move smoothly to an adjacent row containing a target.
+ *   Other regular enemies retain their existing lane behavior.
+ * - During an animated lane change, the enemy pauses its attacks and forward
+ *   movement. Its HP, identity, footprint, and target links are retained.
+ * - While a boss / special enemy changes rows, its origin and destination
+ *   footprint bands both remain valid for straight-row allied attacks. This
+ *   lets allies keep attacking during the visible transition rather than
+ *   losing the target as soon as its logical lane changes.
+ * - Automatic melee pursuit follows the same enemy object and continuously
+ *   updates its engagement row as that enemy shifts lanes. It does not clear
+ *   pursuit or return home just because the target moves vertically.
+ * - Automatic Archer / Mage positioning locks onto the active boss identity,
+ *   holds a valid origin/destination firing row during the lane animation,
+ *   then repositions within the fixed allied 3x3 to the boss's new occupied
+ *   row after the transition. Ranged allies never enter enemy deployment.
+ * - Manual melee focus orders also track the target's changing footprint rows.
+ * - Lane changes move only one adjacent row at a time; 2-row footprints can
+ *   occupy top+middle or middle+bottom, and never exceed the three-row field.
+ *
+ * CONTROLS
+ * - Mouse / touch: drag an allied unit into an EMPTY cell of the fixed 3x3 ally
+ *   formation. Expanding the enemy deployment never creates extra ally cells.
+ * - Tap/click an active enemy to inspect its red attack-threat range; tap
+ *   empty field to close the inspection.
+ * - Dropping outside the formation or onto an occupied cell returns the unit
+ *   to its previous cell.
+ * - Tap AUTO MODE to cycle BALANCED / AGGRESSIVE strategy independently.
+ * - Tap AUTO BATTLE to toggle AI formation movement and melee combat pursuit (default OFF).
+ * - Tap AUTO SKILL to toggle automatic skill activation independently
+ *   (default OFF). Both toggles work on PC mouse and Android touch.
+ * - AUTO MODE cycles between BALANCED and AGGRESSIVE strategies. It is a
+ *   separate setting and does not turn Auto Battle or Auto Skill on/off.
+ * - BALANCED favors role discipline, stable firing positions, measured pursuit,
+ *   and conservative offensive Auto Skill use. AGGRESSIVE favors forward
+ *   firing positions, focus-fire, high-value/low-HP targets, and earlier
+ *   offensive Auto Skill use. Emergency telegraph evasion always overrides
+ *   both strategies.
+ * - Auto Skill remains independently toggleable. The chosen strategy also
+ *   influences Auto Skill decisions when Auto Skill is ON, even if Auto Battle
+ *   itself is OFF.
+ * - When Auto Battle is ON, a manually dragged ally is left alone for 4 sec.
+ * - To assign a melee focus target: tap a Warrior or Knight, release, then tap
+ *   an active enemy. The melee ally pursues that specific enemy across rows.
+ * - Manual focus orders work with Auto Battle ON or OFF and override normal
+ *   Auto Battle target choice for that ally only. Other allies remain automated.
+ * - A focus order ends when its target dies / breaches, when the player taps the
+ *   same target again, or when the ally is manually repositioned.
+ * - Focus target has a gold TARGET marker. To inspect enemy threat range instead,
+ *   deselect the ally (tap it again or tap empty field), then tap the enemy.
+ * - To move an ally rather than select it, drag more than 10 screen pixels.
+ * - Esc / right-click: exit the prototype.
+ * - After victory / defeat: click, tap, or press OK to return to the map.
+ *
+ * COMBAT
+ * - Allied units automatically attack enemies in the same row.
+ * - Warriors and knights have short melee attack ranges.
+ * - Archers and mages have longer ranged attack distances.
+ * - While dragging an ally, its attack-range preview follows the candidate
+ *   destination cell, including when moving between rows/columns.
+ * - The destination cell is outlined gold when free and red when occupied.
+ * - Enemies stop to attack nearby allied units in their row.
+ * - Tap/click an active enemy to inspect its attack range. A red danger band
+ *   shows the rows and forward area threatened by that enemy, including a
+ *   boss's full multi-cell footprint. Tap empty field to clear inspection.
+ * - Enemies behind another enemy in the same row queue behind it rather than
+ *   overlapping sprites.
+ * - An enemy that reaches the defense line damages the base.
+ * - Eligible enemies can announce and perform vertical lane shifts. Bosses
+ *   shorter than three rows can move one adjacent lane at a time; full-height
+ *   3-row bosses stay fixed. SCOUTs are special lane-shifters.
+ * - Enemies can use single-target attacks or telegraphed AoE patterns:
+ *   LANE (one full ally row), SWEEP (two adjacent rows), and BURST
+ *   (a 3x3 area around the marked target cell). Brutes use LANE AoE.
+ * - Large / Giant bosses default to a cycle of LANE, SWEEP, and BURST;
+ *   the plugin command can select a fixed boss pattern instead.
+ * - AoE warnings are drawn on the exact allied grid cells that will be hit.
+ *   The pattern is locked when telegraphed; allies can move out before impact.
+ * - When AUTO BATTLE is ON, melee allies can leave the player formation area
+ *   and pursue an active enemy in their assigned row, stopping just beyond its
+ *   front edge. This is combat movement only; manual placement remains limited
+ *   to the fixed allied 3x3 grid and enemy-side drops are rejected.
+ * - Ranged allies remain in the allied formation and use strict straight-row
+ *   basic attacks: allied Archer range is 5 cell widths; allied Mage range is
+ *   4 cell widths; enemy Archer / SCOUT range is 5 cell widths. A basic attack
+ *   can hit only an enemy occupying the attacker's exact row. A multi-row boss
+ *   can be hit from any row inside its actual footprint, but not from an
+ *   adjacent row outside that footprint. Range scales with the active arena's
+ *   cell width and the 1280x720 project layout.
+ * - When a boss is announced or enters, Auto Battle immediately re-plans
+ *   Archer and Mage toward distinct, legal firing cells in rows occupied by
+ *   the boss. Stable lane preferences prevent unnecessary row switching.
+ * - When a boss / special enemy changes lanes, melee allies keep pursuing its
+ *   current footprint and ranged allies keep firing from the transition's
+ *   origin/destination rows, then smoothly shift to a newly valid firing row.
+ * - AUTO BATTLE attempts to evacuate allies from marked AoE cells, while
+ *   preserving safe attack positions where possible. Manual movement override
+ *   remains respected. AUTO SKILL can automatically use ROOK's Guard when
+ *   an imminent AoE threatens allies in his current row.
+ *
+ * MANA AND SKILLS (0.3.1)
+ * - One UNIVERSAL mana pool is shared by all four characters.
+ * - Defeating any enemy grants +1 universal mana, up to a maximum of 8.
+ * - Every skill costs 1 universal mana; skills retain individual cooldowns.
+ * - Activate skills by tapping/clicking their bottom-screen buttons or by
+ *   pressing keyboard keys 1-4 (top number row) in player order.
+ * - A button shows whether it is ready, needs mana, is cooling down, or has no
+ *   enemy in range. Knight Guard is available without an enemy target.
+ *
+ * AUTO CONTROLS (0.4.0)
+ * - AUTO BATTLE and AUTO SKILL are two independent on-screen touch controls.
+ * - AUTO BATTLE is OFF by default. When ON, AI assigns legal cells in the fixed
+ *   3x3 player formation. Melee allies may then leave that area temporarily to
+ *   pursue a same-row enemy; ranged allies remain in their firing formation.
+ *   This works regardless of whether enemy deployment is 3x3, 4x3, or 5x3.
+ * - AUTO SKILL is OFF by default. When ON, the AI activates useful skills
+ *   automatically using the same universal mana and skill cooldowns.
+ * - AUTO SKILL can be ON while AUTO BATTLE is OFF, and vice versa.
+ * - Manual dragging while AUTO BATTLE is ON gives that ally a 4-second
+ *   movement override before the AI may reposition it again.
+ * - Ranged units prefer a useful backline cell while a target is in range;
+ *   when a target is too far away, they move toward the front-most legal cell
+ *   to close the distance without entering enemy deployment.
+ * - Auto skills use conservative conditions: Guard on lane threat, Volley /
+ *   Arcane Nova on multi-enemy opportunities, and Power Slash on a weak or
+ *   base-threatening enemy.
+ * - Skill chains are supplied by the optional CC_SkillChain.js extension
+ *   (project milestone 0.5.0). Reserves, full database integration, and
+ *   production art remain future work.
+ *
+ * INDIVIDUAL TARGETING AND COMBAT COMMANDS (0.4.9)
+ * - Tap a melee ally (Warrior / Knight), release, then tap an active enemy to
+ *   assign a manual focus target. The ally automatically pursues it even with
+ *   Auto Battle OFF; Auto Battle does not override this ally's order.
+ * - Melee pursuit can cross rows and the enemy deployment zone, but the ally's
+ *   legal 3x3 deployment reservation remains unchanged. Manual placement still
+ *   cannot enter enemy cells.
+ * - When the target dies or breaches, the order clears. With Auto Battle ON the
+ *   AI selects a new target; with Auto Battle OFF the ally returns home.
+ * - Tap the assigned target again while its melee ally is selected to clear the
+ *   order. A successful manual grid reposition also clears that ally's order.
+ * - Gold TARGET markers show enemies with one or more assigned melee attackers.
+ * - Archer / Mage cannot receive melee focus orders and retain range-based AI.
+ * - Ranged-position planning assigns Archer / Mage only to rows occupied by
+ *   valid targets, then preserves each ranged ally's current lane when possible.
+ *   This prevents row-swapping and keeps basic attacks strictly horizontal.
+ * - Allied Archer and enemy Archer / SCOUT basic attacks have 5-cell range;
+ *   allied Mage basic attacks have 4-cell range. These are measured in current
+ *   enemy-grid cell widths and can never target an adjacent row. Archer Volley
+ *   stays in Archer's row; Mage Arcane Nova keeps its separate adjacent-row AoE.
+ * - Bosses prioritize living allies who have crossed into the enemy deployment
+ *   zone (left of the divider), then choose the nearest eligible target.
+ *   Bosses may acquire targets in their footprint rows or one adjacent row.
+ * - Boss attacks cycle faster than regular enemies. The warning window remains
+ *   readable, and boss AoE damage is scaled per target to balance the faster
+ *   cadence. Boss single-target attacks also receive a telegraph.
+ * - Incoming AoE evacuation takes priority over pursuit when Auto Battle is ON;
+ *   the manual focus order resumes after the warning is cleared.
+ *
+ * SPAWN INDICATORS AND MELEE PURSUIT (0.4.8)
+ * - The opening wave is announced for 1 second before spawning. Later waves
+ *   and the delayed boss also show a gold right-pointing arrow and the full
+ *   spawn footprint for 1 second.
+ *
+ * SINGLE-ENEMY CELL OCCUPANCY (0.9.6.4)
+ * - A logical enemy-grid cell can contain only one normal enemy.
+ * - Enemies assigned to the same lane enter through a single-file queue; later
+ *   members wait behind earlier members until the next cell becomes available.
+ * - Movement and lane changes reject occupied destination cells. Large bosses
+ *   continue to reserve their complete multi-cell footprint.
+ * - Normal enemy sprites stay centered on their logical coordinates at their
+ *   standard single-enemy scale. No shared-cell offsets or sprite shrinking.
+ * - LINE, CLUSTER, V, STAGGERED, and ELITE formations remain available; groups
+ *   use different lanes where possible and queue same-lane members safely.
+ *
+ * 0.9.6.1 / 0.9.6.2 PRESERVED FIXES
+ * - In boss encounters, every eligible melee ally receives a direct pursuit
+ *   assignment to an active boss even when Archer and Mage reserve the boss's
+ *   only firing row. Melee attackers use distinct pixel-spaced approach points.
+ * - Full-size normal enemy battler artwork and standard-size HP/name plates are
+ *   preserved through DatabaseBridge v0.8.8.
+ * - No plugin order change; CC_DatabaseBridge remains in its existing slot.
+ *
+ * DYNAMIC ENEMY FORMATIONS (0.9.6)
+ * - Entrance groups receive one of five formation patterns: LINE, CLUSTER, V,
+ *   STAGGERED, or ELITE GUARD. Formation lane choices are coordinated per group.
+ * - The first three members use distinct lanes where possible. A fourth
+ *   same-lane member follows the exclusive-cell single-file entrance queue.
+ * - STAGGERED groups release members with short 0.22-second per-member offsets.
+ * - ELITE GUARD groups designate a Brute-style frontline guard with support
+ *   members in surrounding lanes; normal enemy stat rules remain unchanged.
+ * - Formation metadata is stored on each enemy for future battle UI / AI work.
+ * - Existing wave locks, boss phase, single-enemy cell occupancy, entrance
+ *   queues, targeting, status effects, and damage popup behavior are kept.
+ *
+ * DYNAMIC GROUP WAVES (0.9.4)
+ * - Each deployment-capacity wave is split into randomized groups of 2-4
+ *   regular enemies (a final singleton is allowed only when encounter size
+ *   leaves exactly one enemy in the final wave).
+ * - Members of a group share a spawn timestamp and begin their entrance in
+ *   the same update. Same-lane members still use the existing safe entrance
+ *   queue, so simultaneous release never means sprite overlap.
+ * - Later waves remain locked until every enemy in the current wave has been
+ *   spawned and defeated / breached. The next wave then receives a transition
+ *   pause and its own one-second incoming warning.
+ * - The existing delayed boss phase remains separate and starts only after all
+ *   regular waves have been cleared.
+ * - With AUTO BATTLE ON, Warriors and Knights pursue a same-row enemy beyond
+ *   the ally/enemy divider and stop just beyond the enemy's front edge.
+ * - This is combat-only movement. Manual dragging remains restricted to the
+ *   allied 3x3 grid; dropping on the enemy side is still rejected. The last
+ *   legal ally cell remains reserved while its melee unit is pursuing.
+ * - Ranged allies do not enter the enemy deployment zone; they maintain their
+ *   backline and range-aware firing positions.
+ * - Turning AUTO BATTLE OFF or manually placing a melee ally returns it to a
+ *   legal allied grid cell. AoE evacuation also cancels pursuit until safe.
+ *
+ * AUTO BATTLE RETURN-TO-FORMATION (0.4.13)
+ * - Turning AUTO BATTLE OFF no longer teleports allies to their legal grid
+ *   cells. Allies that were pursuing enemies or moving between cells walk
+ *   back to their last committed allied formation cell at normal movement
+ *   speed. Their legal row/column reservation remains unchanged.
+ * - Manual focus orders remain active when Auto Battle is turned OFF; those
+ *   allies continue pursuing the enemy explicitly selected by the player.
+ * - AoE evacuation is cancelled on toggle-off and the ally returns along a
+ *   smooth path. Invalid/manual drop recovery still snaps back intentionally.
+ *
+ * RANGED AUTO-POSITIONING (0.4.14)
+ * - Archer and Mage now use one stable firing-position planner during both
+ *   regular waves and boss encounters. Previously the special stable planner
+ *   only ran when a boss was present, while regular waves used the noisier
+ *   row-pressure scorer; randomized spawn lanes could make Archer switch rows
+ *   or drift between front/back cells.
+ * - A ranged ally keeps its current assigned cell while at least one living
+ *   target is attackable from that cell. It only changes position when its
+ *   current cell has no valid target, is reserved/blocked, or becomes invalid.
+ * - When repositioning is necessary, the planner prefers the smallest lane
+ *   change, a unique allied cell, and a valid in-range firing position. If no
+ *   cell is yet in range, it advances to the nearest useful forward cell rather
+ *   than repeatedly oscillating between standoff columns.
+ * - Archer prefers a slightly longer standoff distance than Mage; Mage may
+ *   hold a more forward position for area-skill opportunities. Both retain
+ *   their current lane whenever it can attack the selected enemy set.
+ * - The ranged planner respects manual drag overrides, manual target orders,
+ *   and active AoE evacuation. It never moves ranged allies into enemy territory.
+ *
+ * STRAIGHT-ROW RANGED ATTACKS (0.4.14)
+ * - Allied Archer basic attacks have a 5-cell horizontal range.
+ * - Allied Mage basic attacks have a 4-cell horizontal range.
+ * - Basic ranged attacks can hit ONLY enemies occupying the same row. There
+ *   is no adjacent-row or diagonal basic-attack targeting.
+ * - Range is measured in battlefield cell widths, so it scales correctly with
+ *   Normal 3x3, Wide 4x3, and Extra Wide 5x3 enemy deployment layouts, as well
+ *   as the configured 1280x720 display.
+ * - The regular SCOUT enemy is the enemy-Archer archetype: it has a 5-cell
+ *   horizontal attack range and can target allies only in its own row.
+ * - Mage's ARCANE NOVA remains an area skill and may damage enemies in adjacent
+ *   rows around its same-row primary target. Archer's VOLLEY only hits enemies
+ *   in Archer's current row and within its 5-cell range.
+ * - Selecting an Archer, Mage, or enemy Archer shows the straight-row attack
+ *   band and the range in cells.
+ *
+ * COMPATIBILITY
+ * - Explicit target: RPG Maker MZ 1.8.0.
+ * - Uses standard MZ APIs: PluginManager.registerCommand, Scene_Base,
+ *   SceneManager, Sprite, Bitmap, Input, and TouchInput.
+ * - No dependency on 1.8.1-only features, third-party libraries, or newer MZ
+ *   APIs is intended. Actual project playtesting remains the final check.
+ *
+ * ENEMY FOOTPRINTS (0.4.2)
+ * - Standard enemies: 1 column x 1 row.
+ * - Large boss: 2 columns x 1 row (default in any Boss Encounter).
+ * - Giant boss: 3 columns x 2 rows (selectable in the plugin command; fits 4x3).
+ * - Boss HP is increased in this release: Large 360 HP, Giant 600 HP.
+ * - The boss is held until all regular enemies have been defeated or breached,
+ *   so its large footprint never spawns on top of a surviving regular enemy.
+ * - Distances are measured from the boss's nearest/front edge, not its center.
+ * - Enemy inspection range is measured using the same combat geometry as
+ *   enemy attacks, so the red preview matches actual threat range.
+ * - AOE attacks resolve against each enemy object once, regardless of how many
+ *   cells its footprint covers.
+ *
+ * @command StartPrototypeBattle
+ * @text Start Prototype Battle
+ * @desc Opens the Chain Chronicle-inspired tactical formation prototype.
+ *
+ * @arg enemyCount
+ * @text Enemy Count
+ * @type number
+ * @min 3
+ * @max 18
+ * @default 9
+ * @desc Number of enemies in this test encounter (3 to 18).
+ *
+ * @arg baseHp
+ * @text Base HP
+ * @type number
+ * @min 20
+ * @max 500
+ * @default 100
+ * @desc How much damage the defense line can withstand.
+ *
+ * @arg battlefieldSize
+ * @text Battlefield Size
+ * @type select
+ * @option Normal (3x3 enemy grid; 3x3 ally grid)
+ * @value normal
+ * @option Wide (4x3 enemy grid; 3x3 ally grid)
+ * @value wide
+ * @option Extra Wide (5x3 enemy grid; 3x3 ally grid)
+ * @value boss
+ * @default normal
+ * @desc Select enemy deployment size. The allied formation always remains 3x3.
+ *
+ * @arg encounterType
+ * @text Encounter Type
+ * @type select
+ * @option Standard Wave (no boss)
+ * @value normal
+ * @option Boss Encounter
+ * @value boss
+ * @default normal
+ * @desc Select whether this encounter ends with a boss. Works with Normal, Wide 4x3, and Extra Wide 5x3 arenas.
+ *
+ * @arg bossFootprint
+ * @text Boss Footprint
+ * @type select
+ * @option Large (2x1 cells)
+ * @value 2x1
+ * @option Heavy (2x2 cells)
+ * @value 2x2
+ * @option Tall (2x3 cells)
+ * @value 2x3
+ * @option Giant (3x2 cells)
+ * @value 3x2
+ * @option Raid Boss (3x3 cells)
+ * @value 3x3
+ * @default 2x1
+ * @desc Select boss footprint. All profiles fit 3x3, 4x3, and 5x3 enemy arenas.
+ *
+ * @arg bossAttackPattern
+ * @text Boss Attack Pattern
+ * @type select
+ * @option Cycle (Lane / Sweep / Burst)
+ * @value cycle
+ * @option Lane AoE
+ * @value lane
+ * @option Two-row Sweep
+ * @value sweep
+ * @option 3x3 Burst
+ * @value burst
+ * @default cycle
+ * @desc Select the boss's telegraphed AoE pattern. Cycle is recommended.
+ */
+
+(() => {
+    "use strict";
+
+    const PLUGIN_NAME = "CC_Prototype";
+    const DEFAULT_ENEMY_COUNT = 9;
+    const DEFAULT_BASE_HP = 100;
+    const PLAYER_ROWS = 3;
+    const PLAYER_COLS = 3;
+    const ENEMY_ROWS = 3;
+    const NORMAL_ENEMY_COLS = 3;
+    const WIDE_ENEMY_COLS = 4;
+    const BOSS_ENEMY_COLS = 5;
+    const ENEMY_WAVE_BREAK = 1.2;
+    const ENEMY_SPAWN_WARNING_DURATION = 1.0;
+    const BOSS_ENTRY_SPEED_MIN = 175;
+    const BOSS_ENTRY_SPEED_MAX = 210;
+
+    // Boss profiles are data-driven: the Plugin Command selects a profile key,
+    // while all footprint-aware engine systems consume the same dimensions.
+    // HP is intentionally nonlinear so a 3x3 raid boss feels like a major fight.
+    const BOSS_FOOTPRINT_PROFILES = Object.freeze({
+        // attackInterval + attackWindup is below the fastest regular enemy's
+        // 1.08s interval. Larger bosses cycle slightly faster. AoE damage is
+        // scaled per target at impact so multi-cell attacks remain challenging
+        // without deleting the entire party in a single warning cycle.
+        "2x1": Object.freeze({ key: "2x1", cols: 2, rows: 1, name: "COLOSSUS", hp: 360, damage: 18, aoeDamageRate: 0.62, speed: 24, attackRange: 125, attackInterval: 0.33, attackWindup: 0.65, spawnRow: 1 }),
+        "2x2": Object.freeze({ key: "2x2", cols: 2, rows: 2, name: "BEHEMOTH", hp: 520, damage: 20, aoeDamageRate: 0.60, speed: 21, attackRange: 132, attackInterval: 0.31, attackWindup: 0.64, spawnRow: 0 }),
+        "2x3": Object.freeze({ key: "2x3", cols: 2, rows: 3, name: "WYRM", hp: 700, damage: 21, aoeDamageRate: 0.57, speed: 18, attackRange: 140, attackInterval: 0.29, attackWindup: 0.63, spawnRow: 0 }),
+        "3x2": Object.freeze({ key: "3x2", cols: 3, rows: 2, name: "TITAN", hp: 720, damage: 22, aoeDamageRate: 0.55, speed: 18, attackRange: 142, attackInterval: 0.28, attackWindup: 0.62, spawnRow: 0 }),
+        "3x3": Object.freeze({ key: "3x3", cols: 3, rows: 3, name: "RAID BOSS", hp: 1050, damage: 24, aoeDamageRate: 0.50, speed: 14, attackRange: 150, attackInterval: 0.26, attackWindup: 0.60, spawnRow: 0 })
+    });
+
+    PluginManager.registerCommand(PLUGIN_NAME, "StartPrototypeBattle", args => {
+        const enemyCount = clampInt(args.enemyCount, 3, 18, DEFAULT_ENEMY_COUNT);
+        const baseHp = clampInt(args.baseHp, 20, 500, DEFAULT_BASE_HP);
+        const battlefieldSize = args.battlefieldSize === "boss" ? "boss" :
+            (args.battlefieldSize === "wide" ? "wide" : "normal");
+        // Arena width and encounter type are independent. Older event commands
+        // created before Encounter Type existed omit that argument; preserve
+        // their former Boss (5x3) behavior as a compatibility fallback.
+        const encounterType = args.encounterType === "boss" ? "boss" :
+            (args.encounterType === "normal" ? "normal" : (battlefieldSize === "boss" ? "boss" : "normal"));
+        const validBossFootprints = ["2x1", "2x2", "2x3", "3x2", "3x3"];
+        const bossFootprint = validBossFootprints.includes(args.bossFootprint)
+            ? args.bossFootprint : "2x1";
+        const validBossPatterns = ["cycle", "lane", "sweep", "burst"];
+        const bossAttackPattern = validBossPatterns.includes(args.bossAttackPattern)
+            ? args.bossAttackPattern : "cycle";
+        $gameTemp._ccPrototypeSettings = { enemyCount, baseHp, battlefieldSize, encounterType, bossFootprint, bossAttackPattern };
+        SceneManager.push(Scene_CCPrototype);
+    });
+
+    // Add non-conflicting top-row number shortcuts for the four skill buttons.
+    // MZ Input reads keyMapper when keyboard events arrive, so this uses the
+    // standard engine mapping rather than a custom browser event listener.
+    const SKILL_INPUTS = ["ccSkill1", "ccSkill2", "ccSkill3", "ccSkill4"];
+    if (typeof Input !== "undefined" && Input.keyMapper) {
+        [49, 50, 51, 52].forEach((keyCode, index) => {
+            if (!Input.keyMapper[keyCode]) Input.keyMapper[keyCode] = SKILL_INPUTS[index];
+        });
+    }
+
+    function clampInt(value, min, max, fallback) {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return fallback;
+        return Math.max(min, Math.min(max, Math.floor(number)));
+    }
+
+    class Scene_CCPrototype extends Scene_Base {
+        initialize() {
+            super.initialize();
+            this._settings = $gameTemp._ccPrototypeSettings || {
+                enemyCount: DEFAULT_ENEMY_COUNT,
+                baseHp: DEFAULT_BASE_HP,
+                battlefieldSize: "normal",
+                encounterType: "normal",
+                bossFootprint: "2x1",
+                bossAttackPattern: "cycle"
+            };
+            $gameTemp._ccPrototypeSettings = null;
+            // The ally-side formation is fixed at 3x3. Only the enemy-side
+            // deployment width changes between Normal, Wide, and Boss modes.
+            this._playerCols = PLAYER_COLS;
+            this._enemyCols = this._settings.battlefieldSize === "boss"
+                ? BOSS_ENEMY_COLS
+                : (this._settings.battlefieldSize === "wide" ? WIDE_ENEMY_COLS : NORMAL_ENEMY_COLS);
+            this._enemyWaveSize = this._enemyCols * ENEMY_ROWS;
+            this._players = [];
+            this._enemies = [];
+            this._spawnElapsed = 0;
+            this._spawnedCount = 0;
+            this._lastSpawnLane = null;
+            this._currentWaveIndex = 0;
+            this._waveTransitionTimer = 0;
+            this._waveTransitionPending = false;
+            this._spawnIndicatorSignature = "";
+            this._bossSpawnScheduled = false;
+            this._kills = 0;
+            this._baseHp = this._settings.baseHp;
+            this._baseBreaches = 0;
+            this._selectedPlayer = null;
+            this._selectedEnemy = null;
+            this._pendingSkillUnit = null;
+            this._rangeDisplaySignature = "";
+            this._dragStartCell = null;
+            this._dragPreviewCell = null;
+            this._dragOffsetX = 0;
+            this._dragOffsetY = 0;
+            this._pointerDownX = 0;
+            this._pointerDownY = 0;
+            this._isDraggingPlayer = false;
+            this._dragThreshold = 10;
+            this._manualPursuitSpeed = 260;
+            this._result = null;
+            this._resultSprite = null;
+            this._lastHudText = "";
+            this._statusMessage = "";
+            this._statusTimer = 0;
+            this._manaMax = 8;
+            this._mana = 0;
+            this._skillButtons = [];
+            this._skillUiSignature = "";
+            this._autoBattle = false;
+            this._autoSkill = false;
+            // Strategy is a selectable preference, independent from both toggles.
+            this._autoStrategy = "balanced";
+            this._autoPlanTimer = 0;
+            this._autoPlanForced = false;
+            this._autoSkillTimer = 0;
+            this._autoMoveSpeed = 260;
+            this._autoOverrideDuration = 4;
+            this._autoButtons = [];
+            this._autoUiSignature = "";
+            this._lastAutoDangerSignature = "";
+            this._telegraphSignature = "";
+            this._telegraphSequence = 0;
+        }
+
+        create() {
+            super.create();
+            this.createBackgroundLayer();
+            this.createBattlefieldLayer();
+            this.createRangeLayer();
+            this.createTargetLayer();
+            this.createTelegraphLayer();
+            this.createSpawnIndicatorLayer();
+            this.createLaneMoveLayer();
+            this.createHud();
+            this.createPlayers();
+            this.createEnemyQueue();
+            this.createSkillButtons();
+            this.refreshHud();
+            this.refreshSkillButtons();
+            this.refreshAutoButtons();
+        }
+
+        update() {
+            super.update();
+            if (this._result) {
+                this.updateResultInput();
+                return;
+            }
+
+            this.updatePointerInput();
+            if (this._result) return;
+            // MZ's normal scene update is frame-based. Keep the prototype's
+            // simulation step fixed and independent of non-public FPS fields.
+            const dt = 1 / 60;
+            if (this._statusTimer > 0) {
+                this._statusTimer = Math.max(0, this._statusTimer - dt);
+                if (this._statusTimer === 0) this._statusMessage = "";
+            }
+            this.updateBattleLogic(dt);
+            if (this._selectedEnemy && (!this._selectedEnemy.active || !this._selectedEnemy.alive)) {
+                this._selectedEnemy = null;
+                this._rangeDisplaySignature = "";
+            }
+            if (this._selectedEnemy) this.refreshRangeDisplay();
+            if (this._pendingSkillUnit) {
+                if (!this._pendingSkillUnit.alive) {
+                    this.cancelSkillTargeting("SKILL CANCELLED - UNIT DEFEATED");
+                } else {
+                    // A queued manual skill fires as soon as either an assigned
+                    // focus target or the unit's automatic in-range target exists.
+                    this.tryResolvePendingSkill();
+                }
+            }
+            this.updateSprites();
+            this.refreshHud();
+            this.refreshSkillButtons();
+            this.checkBattleResult();
+        }
+
+        createBackgroundLayer() {
+            const width = Graphics.width;
+            const height = Graphics.height;
+            const bitmap = new Bitmap(width, height);
+            bitmap.fillRect(0, 0, width, height, "#101a29");
+            bitmap.fillRect(0, 0, width, 88, "#17283b");
+            bitmap.fillRect(0, height - 66, width, 66, "#111c2a");
+
+            const boardTop = 108;
+            const boardBottom = height - 82;
+            const boardLeft = 48;
+            const boardRight = width - 48;
+            const boardWidth = boardRight - boardLeft;
+            const boardHeight = boardBottom - boardTop;
+            const totalCols = this._enemyCols + this._playerCols;
+            const cellWidth = boardWidth / totalCols;
+            const laneHeight = boardHeight / PLAYER_ROWS;
+            const splitX = boardLeft + cellWidth * this._enemyCols;
+            const laneYs = Array.from({ length: PLAYER_ROWS }, (_, row) =>
+                boardTop + laneHeight * (row + 0.5)
+            );
+            const enemyGridXs = Array.from({ length: this._enemyCols }, (_, col) =>
+                boardLeft + cellWidth * (col + 0.5)
+            );
+            const playerGridXs = Array.from({ length: this._playerCols }, (_, col) =>
+                boardLeft + cellWidth * (this._enemyCols + col + 0.5)
+            );
+
+            // Enemy deployment zone (left) and active player formation (right).
+            bitmap.fillRect(boardLeft, boardTop, splitX - boardLeft, boardHeight, "#1d2b38");
+            bitmap.fillRect(splitX, boardTop, boardRight - splitX, boardHeight, "#1b303d");
+            for (let row = 0; row < PLAYER_ROWS; row++) {
+                const y = boardTop + row * laneHeight;
+                bitmap.fillRect(boardLeft, y, splitX - boardLeft, laneHeight,
+                    row % 2 === 0 ? "#263744" : "#223441");
+                bitmap.fillRect(splitX, y, boardRight - splitX, laneHeight,
+                    row % 2 === 0 ? "#24404b" : "#203944");
+            }
+
+            // Draw all tactical column boundaries. The enemy/player divider is brighter.
+            for (let col = 0; col <= totalCols; col++) {
+                const x = boardLeft + col * cellWidth;
+                const isDivider = col === this._enemyCols;
+                const color = isDivider ? "#78909c" : "#3b505d";
+                bitmap.fillRect(x - (isDivider ? 2 : 1), boardTop,
+                    isDivider ? 4 : 2, boardHeight, color);
+            }
+            for (let row = 0; row <= PLAYER_ROWS; row++) {
+                const y = boardTop + row * laneHeight;
+                bitmap.fillRect(boardLeft, y - 1, boardWidth, 2, "#3b505d");
+            }
+
+            // Subtle markers show every enemy and player deployment cell.
+            for (let row = 0; row < PLAYER_ROWS; row++) {
+                for (let col = 0; col < this._enemyCols; col++) {
+                    bitmap.fillRect(enemyGridXs[col] - 3, laneYs[row] - 3, 6, 6, "#80545a");
+                }
+                for (let col = 0; col < this._playerCols; col++) {
+                    bitmap.fillRect(playerGridXs[col] - 3, laneYs[row] - 3, 6, 6, "#4d8198");
+                }
+            }
+
+            const defenseX = boardRight - 5;
+            bitmap.fillRect(defenseX, boardTop, 4, boardHeight, "#e1b86b");
+            bitmap.fontSize = 16;
+            bitmap.textColor = "#e5b8b8";
+            bitmap.drawText(`ENEMY ZONE ${this._enemyCols}x${ENEMY_ROWS}`, boardLeft + 4, boardTop - 26,
+                splitX - boardLeft - 8, 22, "center");
+            bitmap.textColor = "#b8e3f0";
+            bitmap.drawText(`PLAYER ${this._playerCols}x${PLAYER_ROWS} FORMATION`, splitX + 2,
+                boardTop - 26, boardRight - splitX - 4, 22, "center");
+            bitmap.textColor = "#f1d9a5";
+            bitmap.drawText("BASE", defenseX - 54, boardTop - 26, 58, 22, "right");
+
+            this._layout = {
+                width,
+                height,
+                left: boardLeft,
+                right: boardRight,
+                top: boardTop,
+                bottom: boardBottom,
+                boardWidth,
+                boardHeight,
+                cellWidth,
+                laneHeight,
+                laneYs,
+                enemyGridXs,
+                playerGridXs,
+                playerCols: this._playerCols,
+                enemyCols: this._enemyCols,
+                totalCols,
+                splitX,
+                baseX: defenseX
+            };
+
+            this.addChild(new Sprite(bitmap));
+        }
+
+        createBattlefieldLayer() {
+            const bitmap = new Bitmap(Graphics.width, Graphics.height);
+            bitmap.fontSize = 14;
+            bitmap.textColor = "#9eb2bf";
+            ["TOP ROW", "MIDDLE ROW", "BOTTOM ROW"].forEach((label, index) => {
+                bitmap.drawText(label, this._layout.left + 4,
+                    this._layout.laneYs[index] - 45, 110, 20, "left");
+            });
+            bitmap.fontSize = 12;
+            bitmap.textColor = "#7894a4";
+            bitmap.drawText("ENEMIES ADVANCE →", this._layout.left + 12,
+                this._layout.bottom + 9, 180, 20, "left");
+            const sprite = new Sprite(bitmap);
+            sprite.opacity = 190;
+            this.addChild(sprite);
+        }
+
+        createRangeLayer() {
+            this._rangeBitmap = new Bitmap(Graphics.width, Graphics.height);
+            this._rangeSprite = new Sprite(this._rangeBitmap);
+            this._rangeSprite.opacity = 92;
+            this.addChild(this._rangeSprite);
+        }
+
+        createTargetLayer() {
+            this._targetBitmap = new Bitmap(Graphics.width, Graphics.height);
+            this._targetSprite = new Sprite(this._targetBitmap);
+            this._targetSprite.opacity = 220;
+            this._targetSprite.visible = false;
+            this.addChild(this._targetSprite);
+        }
+
+        createTelegraphLayer() {
+            this._telegraphBitmap = new Bitmap(Graphics.width, Graphics.height);
+            this._telegraphSprite = new Sprite(this._telegraphBitmap);
+            // A translucent overlay stays below unit sprites but above the grid.
+            this._telegraphSprite.opacity = 168;
+            this.addChild(this._telegraphSprite);
+        }
+
+        createSpawnIndicatorLayer() {
+            this._spawnIndicatorBitmap = new Bitmap(Graphics.width, Graphics.height);
+            this._spawnIndicatorSprite = new Sprite(this._spawnIndicatorBitmap);
+            // Spawn markers sit above the grid and below all unit sprites.
+            this._spawnIndicatorSprite.opacity = 245;
+            this._spawnIndicatorSprite.visible = false;
+            this.addChild(this._spawnIndicatorSprite);
+        }
+
+        createLaneMoveLayer() {
+            this._laneMoveBitmap = new Bitmap(Graphics.width, Graphics.height);
+            this._laneMoveSprite = new Sprite(this._laneMoveBitmap);
+            this._laneMoveSprite.opacity = 225;
+            this._laneMoveSprite.visible = false;
+            this._laneMoveSignature = "";
+            this.addChild(this._laneMoveSprite);
+        }
+
+        refreshSpawnIndicators() {
+            if (!this._spawnIndicatorBitmap || !this._spawnIndicatorSprite) return;
+            // Preview the complete next entrance group, not just one enemy.
+            // Group members can share a row; duplicate outlines are harmless
+            // and make every intended entry lane visible before the group moves.
+            const nextEnemy = this._enemies
+                .filter(enemy => !enemy.active && enemy.alive &&
+                    (!enemy.isBoss || this._bossSpawnScheduled) &&
+                    Number.isFinite(enemy.spawnDelay))
+                .sort((a, b) => a.spawnDelay - b.spawnDelay)[0];
+            const isWarningWindow = nextEnemy && nextEnemy.spawnDelay > this._spawnElapsed &&
+                nextEnemy.spawnDelay - this._spawnElapsed <= ENEMY_SPAWN_WARNING_DURATION + 0.0001;
+            const pending = isWarningWindow
+                ? this._enemies.filter(enemy => !enemy.active && enemy.alive &&
+                    enemy.groupId === nextEnemy.groupId)
+                : [];
+            const signature = pending.map(enemy => [
+                this._enemies.indexOf(enemy), enemy.spawnCol, enemy.row,
+                enemy.footprintCols || 1, enemy.footprintRows || 1
+            ].join(":" )).sort().join("|");
+            if (signature === this._spawnIndicatorSignature) return;
+            this._spawnIndicatorSignature = signature;
+            this._spawnIndicatorBitmap.clear();
+            this._spawnIndicatorSprite.visible = pending.length > 0;
+            if (pending.length === 0) return;
+
+            const layout = this._layout;
+            for (const enemy of pending) {
+                const cols = Math.max(1, enemy.footprintCols || 1);
+                const rows = Math.max(1, enemy.footprintRows || 1);
+                const col = Math.max(0, enemy.spawnCol || 0);
+                const row = Math.max(0, Number.isFinite(enemy.row) ? enemy.row : enemy.lane || 0);
+                const left = layout.left + col * layout.cellWidth + 4;
+                const top = layout.top + row * layout.laneHeight + 4;
+                const width = Math.max(12, cols * layout.cellWidth - 8);
+                const height = Math.max(12, rows * layout.laneHeight - 8);
+                const border = enemy.isBoss ? 4 : 3;
+                const color = enemy.isBoss ? "#ffe28a" : "#edc66f";
+                this._spawnIndicatorBitmap.fillRect(left, top, width, border, color);
+                this._spawnIndicatorBitmap.fillRect(left, top + height - border, width, border, color);
+                this._spawnIndicatorBitmap.fillRect(left, top, border, height, color);
+                this._spawnIndicatorBitmap.fillRect(left + width - border, top, border, height, color);
+                const centerX = left + width / 2;
+                const centerY = top + height / 2;
+                this._spawnIndicatorBitmap.fontSize = enemy.isBoss ? 34 : 29;
+                this._spawnIndicatorBitmap.textColor = "#fff0b8";
+                this._spawnIndicatorBitmap.drawText("→", centerX - 28, centerY - 22, 56, 38, "center");
+                this._spawnIndicatorBitmap.fontSize = 10;
+                this._spawnIndicatorBitmap.textColor = "#ffffff";
+                const label = enemy.isBoss ? "BOSS INCOMING" :
+                    (pending.length > 1 ? `GROUP x${pending.length}` : "INCOMING");
+                this._spawnIndicatorBitmap.drawText(label,
+                    left + 2, top + height - 22, Math.max(20, width - 4), 16, "center");
+            }
+        }
+
+        createHud() {
+            this._hudBitmap = new Bitmap(Graphics.width, 88);
+            this._hudSprite = new Sprite(this._hudBitmap);
+            this.addChild(this._hudSprite);
+
+            this._footerBitmap = new Bitmap(Graphics.width, 56);
+            this._footerBitmap.fillRect(0, 0, Graphics.width, 56, "#101b29");
+            this._footerBitmap.fontSize = 11;
+            this._footerBitmap.textColor = "#8297a6";
+            this._footerBitmap.drawText(
+                "SKILLS: TAP / 1-4  |  FOCUS: TAP MELEE ALLY, THEN ENEMY  |  DRAG TO MOVE  |  ESC: EXIT",
+                8, 0, Graphics.width - 16, 14, "center"
+            );
+            const footer = new Sprite(this._footerBitmap);
+            footer.y = Graphics.height - 60;
+            this.addChild(footer);
+
+            this._exitRect = {
+                x: Graphics.width - 112,
+                y: 20,
+                width: 88,
+                height: 42
+            };
+            const exitBitmap = new Bitmap(88, 42);
+            exitBitmap.fillRect(0, 0, 88, 42, "#31485b");
+            exitBitmap.fontSize = 18;
+            exitBitmap.textColor = "#ffffff";
+            exitBitmap.drawText("EXIT", 0, 4, 88, 32, "center");
+            this._exitSprite = new Sprite(exitBitmap);
+            this._exitSprite.x = this._exitRect.x;
+            this._exitSprite.y = this._exitRect.y;
+            this.addChild(this._exitSprite);
+            this.createAutoButtons();
+        }
+
+        createAutoButtons() {
+            const height = 42;
+            const modeWidth = 104;
+            const toggleWidth = 82;
+            const gap = 8;
+            const totalWidth = modeWidth + toggleWidth * 2 + gap * 2;
+            const firstX = Math.max(8, this._exitRect.x - totalWidth - gap);
+            const y = 20;
+
+            this._autoModeRect = { x: firstX, y, width: modeWidth, height };
+            this._autoBattleRect = { x: firstX + modeWidth + gap, y, width: toggleWidth, height };
+            this._autoSkillRect = { x: firstX + modeWidth + gap + toggleWidth + gap, y, width: toggleWidth, height };
+
+            this._autoModeBitmap = new Bitmap(modeWidth, height);
+            this._autoBattleBitmap = new Bitmap(toggleWidth, height);
+            this._autoSkillBitmap = new Bitmap(toggleWidth, height);
+            this._autoModeSprite = new Sprite(this._autoModeBitmap);
+            this._autoBattleSprite = new Sprite(this._autoBattleBitmap);
+            this._autoSkillSprite = new Sprite(this._autoSkillBitmap);
+
+            this._autoModeSprite.x = this._autoModeRect.x;
+            this._autoModeSprite.y = y;
+            this._autoBattleSprite.x = this._autoBattleRect.x;
+            this._autoBattleSprite.y = y;
+            this._autoSkillSprite.x = this._autoSkillRect.x;
+            this._autoSkillSprite.y = y;
+
+            this.addChild(this._autoModeSprite);
+            this.addChild(this._autoBattleSprite);
+            this.addChild(this._autoSkillSprite);
+            this.refreshAutoButtons();
+        }
+
+        refreshAutoButtons() {
+            if (!this._autoModeBitmap || !this._autoBattleBitmap || !this._autoSkillBitmap) return;
+            const signature = `${this._autoStrategy}:${this._autoBattle}:${this._autoSkill}`;
+            if (signature === this._autoUiSignature) return;
+            this._autoUiSignature = signature;
+
+            const drawToggle = (bitmap, width, title, enabled, onColor) => {
+                bitmap.clear();
+                bitmap.fillRect(0, 0, width, 42, "#07111b");
+                bitmap.fillRect(2, 2, width - 4, 38, enabled ? onColor : "#35424d");
+                bitmap.fillRect(2, 2, width - 4, 3, enabled ? "#ffe28a" : "#718391");
+                bitmap.fontSize = 11;
+                bitmap.textColor = "#ffffff";
+                bitmap.drawText(title, 3, 7, width - 6, 15, "center");
+                bitmap.fontSize = 13;
+                bitmap.textColor = enabled ? "#fff0bc" : "#d0d9df";
+                bitmap.drawText(enabled ? "ON" : "OFF", 3, 22, width - 6, 15, "center");
+            };
+
+            const aggressive = this._autoStrategy === "aggressive";
+            const modeBitmap = this._autoModeBitmap;
+            modeBitmap.clear();
+            modeBitmap.fillRect(0, 0, 104, 42, "#07111b");
+            modeBitmap.fillRect(2, 2, 100, 38, aggressive ? "#87452f" : "#315c70");
+            modeBitmap.fillRect(2, 2, 100, 3, aggressive ? "#ffc47a" : "#9ed5e8");
+            modeBitmap.fontSize = 10;
+            modeBitmap.textColor = "#ffffff";
+            modeBitmap.drawText("AUTO MODE", 4, 6, 96, 14, "center");
+            modeBitmap.fontSize = 12;
+            modeBitmap.textColor = aggressive ? "#ffe0bd" : "#e0f5ff";
+            modeBitmap.drawText(aggressive ? "AGGRESSIVE" : "BALANCED", 4, 21, 96, 16, "center");
+
+            drawToggle(this._autoBattleBitmap, 82, "AUTO BATTLE", this._autoBattle, "#246b45");
+            drawToggle(this._autoSkillBitmap, 82, "AUTO SKILL", this._autoSkill, "#315f91");
+            this._lastHudText = "";
+        }
+
+        toggleAutoStrategy() {
+            this._autoStrategy = this._autoStrategy === "aggressive" ? "balanced" : "aggressive";
+            this._autoPlanTimer = 0;
+            this._autoPlanForced = !!this._autoBattle;
+            this._autoSkillTimer = 0;
+            const label = this._autoStrategy.toUpperCase();
+            this.showStatusMessage(`AUTO MODE: ${label}`);
+            this._autoUiSignature = "";
+            this.refreshAutoButtons();
+        }
+
+        toggleAutoBattle() {
+            this._autoBattle = !this._autoBattle;
+            this._autoPlanTimer = 0;
+            if (!this._autoBattle) {
+                // Stop AI commands, but do not snap an ally back to its cell.
+                // row/col are the unit's last committed legal allied formation
+                // reservation; the visible combat position (x/y) may be beyond
+                // the divider because of automatic melee pursuit. The regular
+                // updateManualTargetOrders() movement step handles the return.
+                let returningCount = 0;
+                for (const unit of this._players) {
+                    if (!unit.alive) continue;
+                    unit.autoOverrideTimer = 0;
+                    unit.autoEvading = false;
+                    if (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive) {
+                        // Explicit player focus orders remain active even when
+                        // formation automation is disabled.
+                        continue;
+                    }
+
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    unit.autoPursuitSide = null;
+                    unit.autoRangedTargetEnemy = null;
+
+                    // Preserve the last committed legal cell as the return
+                    // destination. Do not use restorePlayerToCell() here: that
+                    // helper is intentionally an instant snap for invalid drag
+                    // drops, not for changing automation modes.
+                    const homeRow = Math.max(0, Math.min(PLAYER_ROWS - 1,
+                        Number.isInteger(unit.row) ? unit.row : 0));
+                    const homeCol = Math.max(0, Math.min(this._playerCols - 1,
+                        Number.isInteger(unit.col) ? unit.col : 0));
+                    unit.autoTargetRow = homeRow;
+                    unit.autoTargetCol = homeCol;
+                    const homeX = this._layout.playerGridXs[homeCol];
+                    const homeY = this._layout.laneYs[homeRow];
+                    const distance = Math.hypot(homeX - unit.x, homeY - unit.y);
+                    unit.manualReturnToFormation = distance > 2;
+                    if (unit.manualReturnToFormation) {
+                        returningCount++;
+                    } else {
+                        unit.x = homeX;
+                        unit.y = homeY;
+                        unit.lane = homeRow;
+                        this.positionUnitSprite(unit);
+                    }
+                }
+                this.showStatusMessage(returningCount > 0
+                    ? `AUTO BATTLE OFF - ${returningCount} ALLY/IES RETURNING TO FORMATION`
+                    : "AUTO BATTLE OFF - MANUAL FORMATION CONTROL");            } else {
+                this._autoPlanForced = true;
+                this.showStatusMessage("AUTO BATTLE ON - ALLIES WILL REPOSITION");
+            }
+            this._autoUiSignature = "";
+            this.refreshAutoButtons();
+        }
+
+        toggleAutoSkill() {
+            this._autoSkill = !this._autoSkill;
+            this._autoSkillTimer = 0;
+            if (this._autoSkill) this.cancelSkillTargeting("AUTO SKILL ON");
+            this.showStatusMessage(this._autoSkill
+                ? "AUTO SKILL ON - AI WILL USE AVAILABLE SKILLS"
+                : "AUTO SKILL OFF - ACTIVATE SKILLS MANUALLY");
+            this._autoUiSignature = "";
+            this.refreshAutoButtons();
+        }
+
+        createPlayers() {
+            const initial = [
+                {
+                    name: "SERA", className: "ARCHER", row: 0, col: 2,
+                    hp: 100, damage: 13, rangeCells: 5,
+                    range: this._layout.cellWidth * 5, interval: 0.92,
+                    attackTimer: 0.35, role: "ranged",
+                    skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
+                    damageBoost: 1
+                },
+                {
+                    name: "ROOK", className: "KNIGHT", row: 1, col: 0,
+                    hp: 130, damage: 15, range: 180, interval: 1.08,
+                    attackTimer: 0.50, role: "melee",
+                    skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
+                    damageBoost: 1
+                },
+                {
+                    name: "MIRA", className: "MAGE", row: 2, col: 2,
+                    hp: 90, damage: 12, rangeCells: 4,
+                    range: this._layout.cellWidth * 4, interval: 1.00,
+                    attackTimer: 0.65, role: "ranged",
+                    skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
+                    damageBoost: 1
+                },
+                {
+                    name: "FINN", className: "WARRIOR", row: 1, col: 1,
+                    hp: 105, damage: 17, range: 185, interval: 0.86,
+                    attackTimer: 0.42, role: "melee",
+                    skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
+                    damageBoost: 1
+                }
+            ];
+
+            for (const data of initial) {
+                // Ally deployment remains the original fixed 3x3 formation
+                // in every encounter mode; enemy-grid expansion does not move
+                // allies into additional columns.
+                const startCol = data.col;
+                const unit = {
+                    ...data,
+                    col: startCol,
+                    lane: data.row,
+                    autoTargetRow: data.row,
+                    autoTargetCol: startCol,
+                    autoPursuitX: null,
+                    autoPursuitEnemy: null,
+                    autoPursuitOffset: 0,
+                    autoRangedTargetEnemy: null,
+                    autoOverrideTimer: 0,
+                    autoEvading: false,
+                    manualTargetEnemy: null,
+                    manualTargetOffset: 0,
+                    manualReturnToFormation: false,
+                    x: this._layout.playerGridXs[startCol],
+                    y: this._layout.laneYs[data.row],
+                    maxHp: data.hp,
+                    alive: true,
+                    sprite: null
+                };
+                unit.sprite = this.makeUnitSprite(unit, true);
+                unit.sprite.scale.x = Math.min(1, (this._layout.cellWidth * 0.88) / 112);
+                this.addChild(unit.sprite);
+                this._players.push(unit);
+            }
+        }
+
+
+        createGroupedLaneSequence(groupSchedule) {
+            // Lane templates coordinate each entrance group into a readable
+            // formation. The one-enemy-per-cell rule and single-file entrance
+            // queue remain authoritative. The first three members use distinct
+            // lanes; a fourth member queues behind its same-lane group member.
+            const templates = {
+                line: [0, 1, 2, 0],
+                cluster: [1, 0, 2, 1],
+                v: [0, 2, 1, 0],
+                staggered: [1, 0, 2, 1],
+                elite: [1, 0, 2, 1]
+            };
+            const sequence = new Array(groupSchedule.length);
+            const groups = new Map();
+            for (let i = 0; i < groupSchedule.length; i++) {
+                const id = groupSchedule[i].groupId;
+                if (!groups.has(id)) groups.set(id, []);
+                groups.get(id).push(i);
+            }
+            let previousLane = this._lastSpawnLane;
+            for (const indices of groups.values()) {
+                const formation = groupSchedule[indices[0]].formationType || "line";
+                const template = templates[formation] || templates.line;
+                // Rotate complete templates between groups for variety while
+                // preserving the relative pattern and avoiding a fixed opening lane.
+                const rotation = previousLane === null ? 0 : (previousLane + 1) % ENEMY_ROWS;
+                indices.forEach((enemyIndex, memberIndex) => {
+                    const baseLane = template[memberIndex % template.length];
+                    const lane = (baseLane + rotation) % ENEMY_ROWS;
+                    sequence[enemyIndex] = lane;
+                    groupSchedule[enemyIndex].formationLane = lane;
+                    groupSchedule[enemyIndex].formationRole = formation === "elite"
+                        ? (memberIndex === 0 ? "guard" : "support") : "member";
+                    previousLane = lane;
+                });
+            }
+            this._lastSpawnLane = previousLane;
+            return sequence;
+        }
+
+        randomBossSpawnRow(footprintRows) {
+            const maxStartRow = Math.max(0, ENEMY_ROWS - Math.max(1, footprintRows || 1));
+            const choices = Array.from({ length: maxStartRow + 1 }, (_, index) => index);
+            return choices[Math.floor(Math.random() * choices.length)];
+        }
+
+        createEnemyGroupSchedule(enemyCount) {
+            // Preserve the 0.9.4 group / wave partitioning, then assign one
+            // coordinated formation to each group. Only STAGGERED changes the
+            // per-member release time; the other patterns release together.
+            const schedule = new Array(enemyCount);
+            const formations = ["line", "cluster", "v", "staggered", "elite"];
+            let groupSerial = 0;
+            for (let waveStart = 0; waveStart < enemyCount; waveStart += this._enemyWaveSize) {
+                const waveEnd = Math.min(enemyCount, waveStart + this._enemyWaveSize);
+                let cursor = waveStart;
+                let remaining = waveEnd - waveStart;
+                let groupOffset = 0;
+                while (remaining > 0) {
+                    let groupSize;
+                    if (remaining <= 4) {
+                        groupSize = remaining;
+                    } else {
+                        const choices = [2, 3, 4].filter(size =>
+                            size <= remaining && remaining - size !== 1);
+                        groupSize = choices[Math.floor(Math.random() * choices.length)];
+                    }
+                    const groupId = `W${Math.floor(waveStart / this._enemyWaveSize) + 1}-G${++groupSerial}`;
+                    const formationType = formations[Math.floor(Math.random() * formations.length)];
+                    for (let offset = 0; offset < groupSize; offset++) {
+                        const memberDelayOffset = formationType === "staggered" ? offset * 0.22 : 0;
+                        schedule[cursor + offset] = {
+                            waveIndex: Math.floor(waveStart / this._enemyWaveSize),
+                            groupId,
+                            groupIndex: offset,
+                            groupSize,
+                            groupOffset: groupOffset + memberDelayOffset,
+                            groupBaseOffset: groupOffset,
+                            memberDelayOffset,
+                            formationType,
+                            formationRole: formationType === "elite" && offset === 0 ? "guard" :
+                                (formationType === "elite" ? "support" : "member")
+                        };
+                    }
+                    cursor += groupSize;
+                    remaining -= groupSize;
+                    if (remaining > 0) groupOffset += 1.05 + Math.random() * 0.65;
+                }
+            }
+            return schedule;
+        }
+
+        updateWaveProgression(dt) {
+            if (this._waveTransitionPending) {
+                this._waveTransitionTimer -= dt;
+                if (this._waveTransitionTimer <= 0) {
+                    this._waveTransitionPending = false;
+                    this._currentWaveIndex++;
+                    const nextWave = this._enemies.filter(enemy =>
+                        !enemy.isBoss && enemy.waveIndex === this._currentWaveIndex);
+                    if (nextWave.length) {
+                        for (const enemy of nextWave) {
+                            enemy.spawnDelay = this._spawnElapsed + ENEMY_SPAWN_WARNING_DURATION + enemy.groupOffset;
+                            enemy.spawnWarningScheduled = true;
+                        }
+                        this.showStatusMessage(`WAVE ${this._currentWaveIndex + 1} INCOMING - ${nextWave.length} ENEMIES`);
+                    }
+                }
+                return;
+            }
+            const currentWave = this._enemies.filter(enemy =>
+                !enemy.isBoss && enemy.waveIndex === this._currentWaveIndex);
+            if (!currentWave.length) return;
+            const cleared = currentWave.every(enemy => enemy.active && !enemy.alive);
+            const hasLaterWave = this._enemies.some(enemy =>
+                !enemy.isBoss && enemy.waveIndex > this._currentWaveIndex && !enemy.active);
+            if (cleared && hasLaterWave) {
+                this._waveTransitionPending = true;
+                this._waveTransitionTimer = ENEMY_WAVE_BREAK;
+                this.showStatusMessage(`WAVE ${this._currentWaveIndex + 1} CLEARED`);
+            }
+        }
+
+        createEnemyQueue() {
+            const names = ["SLIME", "RAIDER", "WOLF", "SCOUT", "BRUTE"];
+            const hasBoss = this._settings.encounterType === "boss" && this._settings.enemyCount >= 3;
+            const bossIndex = hasBoss ? this._settings.enemyCount - 1 : -1;
+            const regularCount = this._settings.enemyCount - (hasBoss ? 1 : 0);
+            const bossFootprint = BOSS_FOOTPRINT_PROFILES[this._settings.bossFootprint] ||
+                BOSS_FOOTPRINT_PROFILES["2x1"];
+            // Defensive validation protects old / edited event commands. All
+            // published profiles fit every supported enemy grid and three rows.
+            const validBossFootprint = bossFootprint.cols <= this._enemyCols &&
+                bossFootprint.rows <= ENEMY_ROWS;
+            if (hasBoss && !validBossFootprint) {
+                throw new Error(`Boss footprint ${bossFootprint.key} does not fit enemy arena ${this._enemyCols}x${ENEMY_ROWS}.`);
+            }
+            this._bossFootprint = hasBoss ? bossFootprint : null;
+
+            const groupSchedule = this.createEnemyGroupSchedule(regularCount);
+            const regularLaneSequence = this.createGroupedLaneSequence(groupSchedule);
+            let regularLaneIndex = 0;
+            const bossSpawnRow = hasBoss ? this.randomBossSpawnRow(bossFootprint.rows) : 0;
+
+            for (let i = 0; i < this._settings.enemyCount; i++) {
+                const isBoss = i === bossIndex;
+                const slot = i % this._enemyWaveSize;
+                const isBrute = !isBoss && (i % 5 === 4 ||
+                    (groupSchedule[i] && groupSchedule[i].formationRole === "guard"));
+                const isScout = !isBoss && !isBrute && i % 5 === 3;
+                const footprint = isBoss ? bossFootprint : { cols: 1, rows: 1, key: "1x1" };
+
+                // Every regular enemy receives a randomized lane from a fair
+                // shuffled bag, rather than always starting at the top. Boss
+                // rows are randomized among all valid top rows for the selected
+                // footprint. All enemies still enter through the LEFT edge.
+                const row = isBoss ? bossSpawnRow : regularLaneSequence[regularLaneIndex++];
+                const deploymentCol = isBoss ? 0 : Math.floor(slot / ENEMY_ROWS);
+                const spawnCol = 0;
+                const spawnX = this._layout.left + footprint.cols * this._layout.cellWidth * 0.5 - 8;
+                const spawnY = this._layout.laneYs[row] + ((footprint.rows - 1) * this._layout.laneHeight / 2);
+                const group = isBoss ? {
+                    waveIndex: -1, groupId: "BOSS", groupIndex: 0, groupSize: 1, groupOffset: 0
+                } : groupSchedule[i];
+                // Only the opening wave is initially released. Later waves are
+                // armed by updateWaveProgression after the current wave clears.
+                const spawnDelay = isBoss || group.waveIndex > 0
+                    ? Number.MAX_SAFE_INTEGER
+                    : ENEMY_SPAWN_WARNING_DURATION + group.groupOffset;
+
+                const enemy = {
+                    name: isBoss ? footprint.name : (isBrute ? "BRUTE" : names[i % names.length]),
+                    isEnemyUnit: true,
+                    isBoss,
+                    footprintCols: footprint.cols,
+                    footprintRows: footprint.rows,
+                    footprintKey: footprint.key,
+                    row,
+                    lane: row,
+                    spawnCol,
+                    deploymentCol,
+                    x: spawnX,
+                    y: spawnY,
+                    // Boss statistics come from the selected footprint profile.
+                    // Larger profiles are progressively tankier and move more
+                    // slowly; their attack cadence is faster and AoE damage is
+                    // scaled per target to keep multi-cell attacks fair.
+                    hp: isBoss ? footprint.hp : (isBrute ? 66 : (isScout ? 34 : 42)),
+                    maxHp: isBoss ? footprint.hp : (isBrute ? 66 : (isScout ? 34 : 42)),
+                    speed: isBoss ? footprint.speed : (isBrute ? 32 : (isScout ? 48 : 41)),
+                    damage: isBoss ? footprint.damage : (isBrute ? 14 : 9),
+                    aoeDamageRate: isBoss ? footprint.aoeDamageRate : 1,
+                    isRangedEnemy: isScout,
+                    attackRangeCells: isScout ? 5 : null,
+                    attackRange: isBoss ? footprint.attackRange : (isScout ? this._layout.cellWidth * 5 : 82),
+                    attackInterval: isBoss ? footprint.attackInterval : (isBrute ? 1.45 : 1.08),
+                    attackTimer: isBoss ? 0.30 : 0.55 + deploymentCol * 0.12,
+                    attackPattern: isBoss ? (this._settings.bossAttackPattern || "cycle") :
+                        (isBrute ? "lane" : "single"),
+                    attackCycleIndex: 0,
+                    pendingAttack: null,
+                    attackWindup: isBoss ? footprint.attackWindup : 0.72,
+                    spawnDelay,
+                    waveIndex: group.waveIndex,
+                    groupId: group.groupId,
+                    groupIndex: group.groupIndex,
+                    groupSize: group.groupSize,
+                    groupOffset: group.groupOffset,
+                    formationType: group.formationType || (isBoss ? "boss" : "line"),
+                    formationRole: group.formationRole || "member",
+                    formationLane: group.formationLane === undefined ? row : group.formationLane,
+                    memberDelayOffset: group.memberDelayOffset || 0,
+                    spawnWarningScheduled: !isBoss && group.waveIndex === 0,
+                    isEntering: false,
+                    entryTargetX: null,
+                    entrySpeed: 0,
+                    // Dynamic lane movement is enabled for bosses shorter than
+                    // the full three-row field, plus the SCOUT special enemy.
+                    // The actual destination is selected at runtime and always
+                    // moves by one adjacent row after a visible warning.
+                    canChangeLane: isBoss ? footprint.rows < ENEMY_ROWS : isScout,
+                    laneMoveKind: isBoss ? "boss" : (isScout ? "scout" : "none"),
+                    laneMoveTimer: isBoss ? 3.2 + Math.random() * 1.4 :
+                        (isScout ? 2.8 + Math.random() * 1.2 : Number.POSITIVE_INFINITY),
+                    laneMoveCooldown: isBoss ? 5.2 + Math.random() * 1.8 : 4.0 + Math.random() * 1.0,
+                    laneMoveSpeed: isBoss ? 210 : 285,
+                    pendingLaneMove: null,
+                    laneMove: null,
+                    laneMoveCount: 0,
+                    active: false,
+                    alive: true,
+                    sprite: null
+                };
+                this._enemies.push(enemy);
+            }
+        }
+
+        enemyWidthPx(enemy) {
+            return this._layout.cellWidth * Math.max(1, enemy.footprintCols || 1);
+        }
+
+        enemyHeightPx(enemy) {
+            return this._layout.laneHeight * Math.max(1, enemy.footprintRows || 1);
+        }
+
+        enemyFrontEdge(enemy) {
+            return enemy.x + this.enemyWidthPx(enemy) / 2;
+        }
+
+        enemyRearEdge(enemy) {
+            return enemy.x - this.enemyWidthPx(enemy) / 2;
+        }
+
+        enemyOccupiesRow(enemy, row) {
+            // During a visible vertical transition, the body still spans both
+            // its origin and destination footprint bands. Treat either band as
+            // a valid firing row until the animation completes, so Archer,
+            // Mage, and melee allies can keep attacking the same enemy identity
+            // instead of losing their target halfway through its lane change.
+            if (!enemy || !Number.isInteger(row)) return false;
+            const bands = this.enemyOccupiedRowBands(enemy);
+            return bands.some(band => row >= band.top && row < band.top + band.rows);
+        }
+
+        enemyRowDistanceToLane(enemy, lane) {
+            const firstRow = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
+            const lastRow = firstRow + Math.max(1, enemy.footprintRows || 1) - 1;
+            if (lane < firstRow) return firstRow - lane;
+            if (lane > lastRow) return lane - lastRow;
+            return 0;
+        }
+
+        canPlayerTargetEnemyFromLane(player, enemy, lane = player.lane) {
+            if (!player || !enemy) return false;
+            // Basic attacks always travel in one straight horizontal row.
+            // Multi-row bosses can be hit from any row their footprint actually
+            // occupies, but an adjacent row is never a valid basic-attack lane.
+            return this.enemyOccupiesRow(enemy, lane);
+        }
+
+        enemyOccupiedRowBands(enemy) {
+            if (!enemy) return [];
+            const rows = Math.max(1, enemy.footprintRows || 1);
+            const bands = [{ top: Number.isFinite(enemy.lane) ? enemy.lane : enemy.row, rows }];
+            // During a tell, reserve both the origin and destination. During
+            // animation, the body visually spans the transition, so keep both
+            // row bands collision-reserved until movement finishes.
+            if (enemy.pendingLaneMove) {
+                bands.push({ top: enemy.pendingLaneMove.fromRow, rows });
+                bands.push({ top: enemy.pendingLaneMove.toRow, rows });
+            }
+            if (enemy.laneMove) {
+                bands.push({ top: enemy.laneMove.fromRow, rows });
+                bands.push({ top: enemy.laneMove.toRow, rows });
+            }
+            return bands;
+        }
+
+        enemyRowsOverlap(a, b) {
+            const bandsA = this.enemyOccupiedRowBands(a);
+            const bandsB = this.enemyOccupiedRowBands(b);
+            return bandsA.some(aBand => bandsB.some(bBand =>
+                aBand.top <= bBand.top + bBand.rows - 1 &&
+                bBand.top <= aBand.top + aBand.rows - 1));
+        }
+
+        enemyRowDistance(a, b) {
+            if (this.enemyRowsOverlap(a, b)) return 0;
+            const aTop = Number.isFinite(a.lane) ? a.lane : a.row;
+            const bTop = Number.isFinite(b.lane) ? b.lane : b.row;
+            const aBottom = aTop + Math.max(1, a.footprintRows || 1) - 1;
+            const bBottom = bTop + Math.max(1, b.footprintRows || 1) - 1;
+            return aBottom < bTop ? bTop - aBottom : aTop - bBottom;
+        }
+
+        enemyHasLargeFootprint(enemy) {
+            return (enemy.footprintCols || 1) > 1 || (enemy.footprintRows || 1) > 1;
+        }
+
+        enemyDistanceToX(enemy, x) {
+            // Preserve legacy centre-distance combat for 1x1 enemies. Large
+            // enemies use the nearest edge of their actual footprint.
+            if (!this.enemyHasLargeFootprint(enemy)) return Math.abs(x - enemy.x);
+            const rear = this.enemyRearEdge(enemy);
+            const front = this.enemyFrontEdge(enemy);
+            if (x < rear) return rear - x;
+            if (x > front) return x - front;
+            return 0;
+        }
+
+        enemyHorizontalGap(a, b) {
+            // Lane changes use the actual normal display footprint (88% of the
+            // logical cell width), while cell occupancy separately prevents two
+            // enemy centers from entering the same logical destination cell.
+            const halfA = this.enemyWidthPx(a) * 0.44;
+            const halfB = this.enemyWidthPx(b) * 0.44;
+            return Math.max(0, Math.abs(a.x - b.x) - halfA - halfB);
+        }
+
+        enemyAreaDistance(a, b) {
+            // Keep existing normal-vs-normal AoE spacing centre-based. Only
+            // subtract the extra width contributed by cells beyond each
+            // enemy's original 1x1 footprint.
+            const extraHalfWidth = ((Math.max(1, a.footprintCols || 1) - 1) +
+                (Math.max(1, b.footprintCols || 1) - 1)) * this._layout.cellWidth / 2;
+            return Math.max(0, Math.abs(a.x - b.x) - extraHalfWidth);
+        }
+
+        signedEnemyDistanceFromPlayer(enemy, playerX) {
+            // 1x1 enemy combat ranges retain the proven 0.4.1 centre-based
+            // behavior. Multi-cell enemies use their front/rear edge.
+            if (!this.enemyHasLargeFootprint(enemy)) return playerX - enemy.x;
+            const rear = this.enemyRearEdge(enemy);
+            const front = this.enemyFrontEdge(enemy);
+            if (playerX < rear) return -(rear - playerX);
+            if (playerX > front) return playerX - front;
+            return 0;
+        }
+
+        createSkillButtons() {
+            this._skillButtons = [];
+            const gap = 6;
+            const margin = 10;
+            const buttonWidth = Math.floor((Graphics.width - margin * 2 - gap * 3) / 4);
+            const buttonHeight = 40;
+            const y = Graphics.height - 44;
+
+            for (let i = 0; i < this._players.length; i++) {
+                const unit = this._players[i];
+                const rect = {
+                    x: margin + i * (buttonWidth + gap),
+                    y,
+                    width: buttonWidth,
+                    height: buttonHeight
+                };
+                const bitmap = new Bitmap(buttonWidth, buttonHeight);
+                const sprite = new Sprite(bitmap);
+                sprite.x = rect.x;
+                sprite.y = rect.y;
+                this.addChild(sprite);
+                this._skillButtons.push({ unit, rect, bitmap, sprite });
+            }
+        }
+
+        skillConfig(className) {
+            const configs = {
+                WARRIOR: { name: "POWER SLASH", cost: 1, cooldown: 7, color: "#a94c56", targetType: "singleEnemy" },
+                KNIGHT: { name: "GUARD", cost: 1, cooldown: 12, color: "#a1844e", targetType: "self" },
+                ARCHER: { name: "VOLLEY", cost: 1, cooldown: 8, color: "#397b9b", targetType: "multipleEnemies" },
+                MAGE: { name: "ARCANE NOVA", cost: 1, cooldown: 10, color: "#76549c", targetType: "multipleEnemies" }
+            };
+            return configs[className] || null;
+        }
+
+        getManaTotal() {
+            return this._mana;
+        }
+
+        gainMana(amount = 1) {
+            const requested = Math.max(0, Math.floor(Number(amount) || 0));
+            const gained = Math.min(requested, this._manaMax - this._mana);
+            if (gained > 0) {
+                this._mana += gained;
+                this.showStatusMessage(`MANA +${gained}  (${this._mana}/${this._manaMax})`);
+                this._skillUiSignature = "";
+            }
+            return gained;
+        }
+
+        spendMana(amount = 1) {
+            const cost = Math.max(0, Math.floor(Number(amount) || 0));
+            if (this._mana < cost) return false;
+            this._mana -= cost;
+            this._skillUiSignature = "";
+            return true;
+        }
+
+        hasSkillTarget(unit) {
+            if (!unit || !unit.alive) return false;
+            const config = this.skillConfig(unit.className);
+            if (!config) return false;
+            if (config.targetType === "self") return true;
+            const target = this.currentSkillTarget(unit, config);
+            return !!target;
+        }
+
+        refreshSkillButtons() {
+            if (!this._skillButtons || this._skillButtons.length === 0) return;
+            const signature = this._skillButtons.map((entry, index) => {
+                const unit = entry.unit;
+                const config = this.skillConfig(unit.className);
+                if (!config) return `${unit.name}:none`;
+                const cooldown = Math.max(0, Math.ceil(unit.skillCooldown * 10) / 10);
+                const hasTarget = this.hasSkillTarget(unit);
+                return [unit.name, unit.alive, this._mana, cooldown,
+                    unit.guardTimer > 0, unit.damageBoostTimer > 0, hasTarget,
+                    this._pendingSkillUnit === unit].join(":");
+            }).join("|");
+            if (signature === this._skillUiSignature) return;
+            this._skillUiSignature = signature;
+
+            for (let index = 0; index < this._skillButtons.length; index++) {
+                const entry = this._skillButtons[index];
+                const unit = entry.unit;
+                const config = this.skillConfig(unit.className);
+                const bitmap = entry.bitmap;
+                bitmap.clear();
+                bitmap.fillRect(0, 0, entry.rect.width, entry.rect.height, "#07111b");
+
+                const mana = this._mana;
+                const hasTarget = this.hasSkillTarget(unit);
+                const waitingForTarget = this._pendingSkillUnit === unit;
+                const ready = !!config && unit.alive && unit.skillCooldown <= 0 &&
+                    mana >= config.cost && hasTarget;
+                const cooling = !!config && unit.skillCooldown > 0;
+                const fill = !unit.alive ? "#303943" :
+                    (ready ? config.color : (cooling ? "#46505b" : "#35424d"));
+                bitmap.fillRect(2, 2, entry.rect.width - 4, entry.rect.height - 4, fill);
+                bitmap.fillRect(2, 2, entry.rect.width - 4, 3, ready ? "#ffe28a" : "#718391");
+
+                bitmap.fontSize = 13;
+                bitmap.textColor = unit.alive ? "#ffffff" : "#a0aab2";
+                bitmap.drawText(`${unit.name}  ${config ? config.name : "NO SKILL"}`,
+                    6, 1, entry.rect.width - 12, 17, "center");
+                bitmap.fontSize = 11;
+                let status;
+                if (!unit.alive) status = "UNIT DEFEATED";
+                else if (cooling) status = `MANA ${mana}/${this._manaMax}  |  CD ${unit.skillCooldown.toFixed(1)}s`;
+                else if (mana < config.cost) status = `MANA ${mana}/${this._manaMax}  |  NEED ${config.cost}`;
+                else if (waitingForTarget) status = `MANA ${mana}/${this._manaMax}  |  WAITING TARGET`;
+                else if (!hasTarget) status = `MANA ${mana}/${this._manaMax}  |  NO TARGET`;
+                else status = `MANA ${mana}/${this._manaMax}  |  READY [${index + 1}]`;
+                bitmap.textColor = ready ? "#fff0bc" : "#d0d9df";
+                bitmap.drawText(status, 5, 21, entry.rect.width - 10, 15, "center");
+            }
+        }
+
+        updateSkillTimers(dt) {
+            for (const unit of this._players) {
+                const previousCooldown = unit.skillCooldown;
+                unit.skillCooldown = Math.max(0, unit.skillCooldown - dt);
+                const previousGuard = unit.guardTimer;
+                const previousBoost = unit.damageBoostTimer;
+                unit.guardTimer = Math.max(0, unit.guardTimer - dt);
+                unit.damageBoostTimer = Math.max(0, unit.damageBoostTimer - dt);
+                if ((previousCooldown > 0 && unit.skillCooldown === 0) ||
+                    (previousGuard > 0 && unit.guardTimer === 0) ||
+                    (previousBoost > 0 && unit.damageBoostTimer === 0)) {
+                    if (unit.alive && unit.sprite) this.refreshUnitSprite(unit, true);
+                }
+            }
+        }
+
+        enemiesInPlayerRange(unit, ignoreManualTarget = false) {
+            const candidates = unit && unit.manualTargetEnemy && !ignoreManualTarget
+                ? [unit.manualTargetEnemy]
+                : this._enemies;
+            return candidates
+                .filter(enemy => enemy && enemy.active && enemy.alive && !enemy.isEntering &&
+                    this.canPlayerTargetEnemyFromLane(unit, enemy, unit.lane))
+                .map(enemy => ({ enemy, distance: this.signedEnemyDistanceFromPlayer(enemy, unit.x) }))
+                .filter(entry => entry.distance >= -18 && entry.distance <= unit.range)
+                .sort((a, b) => a.distance - b.distance)
+                .map(entry => entry.enemy);
+        }
+
+        damageEnemy(enemy, amount) {
+            // A boss is visually present during its entrance animation, but it
+            // does not become a combat target until the full footprint arrives.
+            if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
+            enemy.hp = Math.max(0, enemy.hp - Math.max(0, amount));
+            if (enemy.hp <= 0) {
+                enemy.alive = false;
+                for (const player of this._players) {
+                    if (player.manualTargetEnemy === enemy) {
+                        player.manualTargetEnemy = null;
+                        player.manualTargetOffset = 0;
+                        player.manualReturnToFormation = true;
+                        if (this._autoBattle) this._autoPlanTimer = 0;
+                    }
+                }
+                this._kills++;
+                if (enemy.sprite) {
+                    this.removeChild(enemy.sprite);
+                    enemy.sprite = null;
+                }
+                this.gainMana(1);
+            } else {
+                this.refreshUnitSprite(enemy, false);
+            }
+            return true;
+        }
+
+        skillTargets(unit, config = this.skillConfig(unit && unit.className)) {
+            if (!unit || !unit.alive || !config) return [];
+            switch (config.targetType) {
+                case "self": return [unit];
+                case "singleAlly": return this._players.filter(player => player.alive);
+                case "allAllies": return this._players.filter(player => player.alive);
+                case "singleEnemy":
+                case "multipleEnemies": return this.enemiesInPlayerRange(unit);
+                default: return [];
+            }
+        }
+
+        skillEnemyCandidates(unit) {
+            const assigned = unit && unit.manualTargetEnemy
+                ? this.enemiesInPlayerRange(unit)
+                : [];
+            // A manual focus order takes priority while it remains attackable.
+            // If it is temporarily invalid/out of range, normal auto-targeting
+            // may still acquire another enemy and release a queued skill.
+            return assigned.length > 0 ? assigned : this.enemiesInPlayerRange(unit, true);
+        }
+
+        currentSkillTarget(unit, config = this.skillConfig(unit && unit.className)) {
+            if (!unit || !unit.alive || !config) return null;
+            switch (config.targetType) {
+                case "self": return unit;
+                case "singleEnemy":
+                case "multipleEnemies": return this.skillEnemyCandidates(unit)[0] || null;
+                // These target types are supported by the shared target model;
+                // no current prototype skill is configured to require them.
+                case "singleAlly": return null;
+                case "allAllies": return this._players.some(player => player.alive) ? this._players.filter(player => player.alive) : null;
+                default: return null;
+            }
+        }
+
+        tryResolvePendingSkill() {
+            const unit = this._pendingSkillUnit;
+            if (!unit || !unit.alive) return false;
+            const config = this.skillConfig(unit.className);
+            const target = this.currentSkillTarget(unit, config);
+            if (!target || Array.isArray(target)) return false;
+            const activated = this.activateSkill(unit, target);
+            if (!activated) return false;
+            this._pendingSkillUnit = null;
+            if (this._targetBitmap) this._targetBitmap.clear();
+            if (this._targetSprite) this._targetSprite.visible = false;
+            return true;
+        }
+
+        beginSkillTargeting(unit) {
+            if (this._result || !unit || !unit.alive) return false;
+            if (this._pendingSkillUnit === unit) {
+                this.cancelSkillTargeting();
+                return true;
+            }
+            const config = this.skillConfig(unit.className);
+            if (!config) return false;
+            if (unit.skillCooldown > 0) {
+                this.showStatusMessage(`${unit.name}: SKILL ON COOLDOWN`);
+                return false;
+            }
+            if (this._mana < config.cost) {
+                this.showStatusMessage(`NOT ENOUGH MANA (${this._mana}/${this._manaMax})`);
+                return false;
+            }
+            if (this._pendingSkillUnit) this.cancelSkillTargeting("PREVIOUS SKILL CANCELLED");
+            if (config.targetType === "self") return this.activateSkill(unit);
+
+            const currentTarget = this.currentSkillTarget(unit, config);
+            if (currentTarget && !Array.isArray(currentTarget)) {
+                return this.activateSkill(unit, currentTarget);
+            }
+
+            // Do not spend mana or start cooldown yet. Keep the command queued
+            // until a manual focus order or automatic target becomes available.
+            this._pendingSkillUnit = unit;
+            this._skillUiSignature = "";
+            this._selectedPlayer = null;
+            this._selectedEnemy = null;
+            this._rangeDisplaySignature = "";
+            if (this._targetBitmap) this._targetBitmap.clear();
+            if (this._targetSprite) this._targetSprite.visible = false;
+            this.showStatusMessage(`${unit.name}: ${config.name} WAITING FOR TARGET`);
+            return true;
+        }
+
+        cancelSkillTargeting(message = "SKILL TARGETING CANCELLED") {
+            if (!this._pendingSkillUnit) return false;
+            this._pendingSkillUnit = null;
+            this._skillUiSignature = "";
+            if (this._targetBitmap) this._targetBitmap.clear();
+            if (this._targetSprite) this._targetSprite.visible = false;
+            this.showStatusMessage(message);
+            return true;
+        }
+
+        refreshTargetHighlights() {
+            if (!this._targetBitmap || !this._pendingSkillUnit) return;
+            const unit = this._pendingSkillUnit;
+            const config = this.skillConfig(unit.className);
+            const targets = this.skillTargets(unit, config);
+            this._targetBitmap.clear();
+            this._targetSprite.visible = true;
+            for (const target of targets) {
+                const isEnemy = target !== unit && this._enemies.includes(target);
+                const w = isEnemy ? Math.max(34, this.enemyWidthPx(target) * 0.50) : 48;
+                const h = isEnemy ? Math.max(28, this.enemyHeightPx(target) * 0.50) : 38;
+                this._targetBitmap.fillRect(target.x - w, target.y - h, w * 2, 3, "#ffe28a");
+                this._targetBitmap.fillRect(target.x - w, target.y + h - 3, w * 2, 3, "#ffe28a");
+                this._targetBitmap.fillRect(target.x - w, target.y - h, 3, h * 2, "#ffe28a");
+                this._targetBitmap.fillRect(target.x + w - 3, target.y - h, 3, h * 2, "#ffe28a");
+            }
+        }
+
+        resolvePendingSkillTarget(target) {
+            const unit = this._pendingSkillUnit;
+            if (!unit) return false;
+            const config = this.skillConfig(unit.className);
+            const valid = this.skillTargets(unit, config).includes(target);
+            if (!valid) {
+                this.showStatusMessage("INVALID TARGET - CHOOSE A HIGHLIGHTED TARGET");
+                return true;
+            }
+            this._pendingSkillUnit = null;
+            if (this._targetBitmap) this._targetBitmap.clear();
+            if (this._targetSprite) this._targetSprite.visible = false;
+            this.activateSkill(unit, target);
+            return true;
+        }
+
+        activateSkill(unit, chosenTarget = null) {
+            if (this._result || !unit || !unit.alive) return false;
+            const config = this.skillConfig(unit.className);
+            if (!config) return false;
+            if (unit.skillCooldown > 0) {
+                this.showStatusMessage(`${unit.name}: SKILL ON COOLDOWN`);
+                return false;
+            }
+            if (this._mana < config.cost) {
+                this.showStatusMessage(`NOT ENOUGH MANA (${this._mana}/${this._manaMax})`);
+                return false;
+            }
+
+            // Validate the current target before spending mana. A valid manual
+            // focus target wins; otherwise use the nearest automatic in-range target.
+            const inRangeEnemies = this.skillEnemyCandidates(unit);
+            const resolvedTarget = this.currentSkillTarget(unit, config);
+            const primaryTarget = chosenTarget && inRangeEnemies.includes(chosenTarget)
+                ? chosenTarget
+                : (resolvedTarget && !Array.isArray(resolvedTarget) ? resolvedTarget : null);
+            if (config.targetType !== "self" && config.targetType !== "allAllies" &&
+                (!primaryTarget || !inRangeEnemies.includes(primaryTarget))) {
+                this.showStatusMessage(`${config.name}: WAITING FOR VALID TARGET`);
+                return false;
+            }
+            if (!this.spendMana(config.cost)) return false;
+
+            let affected = 0;
+            let message = "";
+            if (unit.className === "WARRIOR") {
+                const target = primaryTarget;
+                this.damageEnemy(target, 52);
+                affected = 1;
+                message = `POWER SLASH! ${target.name} -52 HP`;
+            } else if (unit.className === "KNIGHT") {
+                const protectedUnits = this._players.filter(player => player.alive && player.lane === unit.lane);
+                for (const player of protectedUnits) {
+                    player.guardTimer = Math.max(player.guardTimer, 5);
+                    this.refreshUnitSprite(player, true);
+                }
+                affected = protectedUnits.length;
+                message = `GUARD! ROW ${unit.lane + 1} TAKES 50% LESS DAMAGE FOR 5s`;
+            } else if (unit.className === "ARCHER") {
+                for (const target of inRangeEnemies) this.damageEnemy(target, 26);
+                affected = inRangeEnemies.length;
+                message = `VOLLEY! ${affected} ENEMY(IES) HIT`;
+            } else if (unit.className === "MAGE") {
+                const primary = primaryTarget;
+                const targets = this._enemies.filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
+                    this.enemyAreaDistance(enemy, primary) <= 125 &&
+                    this.enemyRowDistance(enemy, primary) <= 1
+                );
+                for (const target of targets) this.damageEnemy(target, 38);
+                affected = targets.length;
+                message = `ARCANE NOVA! ${affected} ENEMY(IES) HIT`;
+            }
+
+            if (affected <= 0) {
+                // Defensive fallback. Current skill branches should all produce
+                // an effect after validation; refund mana if a future skill does not.
+                this._mana = Math.min(this._manaMax, this._mana + config.cost);
+                this._skillUiSignature = "";
+                return false;
+            }
+            unit.skillCooldown = config.cooldown;
+            this.showStatusMessage(message);
+            this._skillUiSignature = "";
+            this.refreshSkillButtons();
+            this.refreshHud();
+            this.checkBattleResult();
+            return true;
+        }
+
+        makeUnitSprite(unit, isPlayer) {
+            const bitmap = new Bitmap(112, 74);
+            const isBoss = !isPlayer && !!unit.isBoss;
+            const focusCount = !isPlayer ? this._players.filter(player =>
+                player.alive && player.manualTargetEnemy === unit).length : 0;
+            const isFocusTarget = focusCount > 0;
+            const fill = isPlayer ? "#276c91" : (isBoss ? "#63427d" : "#8c3c45");
+            const titleColor = isPlayer ? "#b8eaff" : (isBoss ? "#ffe3a6" : "#ffe0df");
+            bitmap.fillRect(0, 0, 112, 74, "#0b1520");
+            bitmap.fillRect(2, 2, 108, 70, fill);
+            bitmap.fillRect(6, 5, 100, 21, isBoss ? "#30213f" : "#142635");
+            if (isBoss || isFocusTarget) {
+                const outlineColor = isFocusTarget ? "#ffe28a" : "#f3d17b";
+                const outlineSize = isFocusTarget ? 4 : 3;
+                bitmap.fillRect(0, 0, 112, outlineSize, outlineColor);
+                bitmap.fillRect(0, 74 - outlineSize, 112, outlineSize, outlineColor);
+                bitmap.fillRect(0, 0, outlineSize, 74, outlineColor);
+                bitmap.fillRect(112 - outlineSize, 0, outlineSize, 74, outlineColor);
+            }
+            if (isPlayer && unit === this._selectedPlayer) {
+                bitmap.fillRect(0, 0, 112, 3, "#ffe28a");
+                bitmap.fillRect(0, 71, 112, 3, "#ffe28a");
+                bitmap.fillRect(0, 0, 3, 74, "#ffe28a");
+                bitmap.fillRect(109, 0, 3, 74, "#ffe28a");
+            }
+            bitmap.fontSize = 17;
+            bitmap.textColor = titleColor;
+            bitmap.drawText(unit.name, 8, 5, 96, 20, "center");
+            bitmap.fontSize = 10;
+            bitmap.textColor = "#d9e6ee";
+            let unitStatus = isPlayer ? unit.className :
+                (isFocusTarget ? `TARGET x${focusCount}` :
+                    (isBoss ? `FOOTPRINT ${unit.footprintKey}` : "MANA +1 ON DEFEAT"));
+            if (isPlayer && unit.guardTimer > 0) unitStatus = "GUARD ACTIVE";
+            else if (isPlayer && unit.damageBoostTimer > 0) unitStatus = "POWER ACTIVE";
+            bitmap.drawText(unitStatus, 7, 27, 98, 13, "center");
+            bitmap.fontSize = 13;
+            bitmap.textColor = "#ffffff";
+            bitmap.drawText(`${Math.max(0, Math.ceil(unit.hp))}/${unit.maxHp}`, 4, 40, 104, 16, "center");
+            bitmap.fillRect(8, 59, 96, 8, "#351f26");
+            bitmap.fillRect(8, 59, 96 * Math.max(0, unit.hp / unit.maxHp), 8, "#62d18a");
+            const sprite = new Sprite(bitmap);
+            sprite.anchor.set(0.5, 0.5);
+            return sprite;
+        }
+
+        refreshUnitSprite(unit, isPlayer) {
+            const old = unit.sprite;
+            if (!old) return;
+            const replacement = this.makeUnitSprite(unit, isPlayer);
+            replacement.x = old.x;
+            replacement.y = old.y;
+            // Preserve formation-dependent scaling when rebuilding a unit
+            // sprite after damage, Guard, or another status change.
+            replacement.scale.x = old.scale ? old.scale.x : 1;
+            replacement.scale.y = old.scale ? old.scale.y : 1;
+            const index = this.getChildIndex(old);
+            this.removeChild(old);
+            this.addChildAt(replacement, Math.max(0, index));
+            unit.sprite = replacement;
+        }
+
+        positionUnitSprite(unit) {
+            if (!unit.sprite) return;
+            if (unit.isEnemyUnit && !unit.isBoss && !this.enemyHasLargeFootprint(unit)) {
+                this.positionEnemyCellSprite(unit);
+                return;
+            }
+            unit.sprite.x = unit.x;
+            unit.sprite.y = unit.y;
+        }
+
+        enemyCellColumnAtX(x) {
+            const width = Math.max(1, this._layout.cellWidth || 1);
+            return Math.floor((x - this._layout.left) / width);
+        }
+
+        enemyCellMembers(enemy, row = null, col = null) {
+            if (!enemy || !enemy.isEnemyUnit || enemy.isBoss || this.enemyHasLargeFootprint(enemy)) return [];
+            const targetRow = row == null ? (Number.isFinite(enemy.lane) ? enemy.lane : enemy.row) : row;
+            const targetCol = col == null ? this.enemyCellColumnAtX(enemy.x) : col;
+            return this._enemies.filter(other => other && other.isEnemyUnit && other.active && other.alive &&
+                (Number.isFinite(other.lane) ? other.lane : other.row) === targetRow &&
+                this.enemyOccupiesGridColumn(other, targetCol));
+        }
+
+        enemyOccupiesGridColumn(enemy, col) {
+            if (!enemy || !Number.isInteger(col)) return false;
+            if (!this.enemyHasLargeFootprint(enemy)) return this.enemyCellColumnAtX(enemy.x) === col;
+            const cellLeft = this._layout.left + col * this._layout.cellWidth;
+            const cellRight = cellLeft + this._layout.cellWidth;
+            return this.enemyRearEdge(enemy) < cellRight && this.enemyFrontEdge(enemy) > cellLeft;
+        }
+
+        enemyCellOccupancyCount(row, col, except = null) {
+            return this._enemies.filter(other => other && other !== except && other.isEnemyUnit &&
+                other.active && other.alive &&
+                this.enemyOccupiedRowBands(other).some(band => row >= band.top && row < band.top + band.rows) &&
+                this.enemyOccupiesGridColumn(other, col)).length;
+        }
+        refreshEnemyCellVisuals() {
+            for (const enemy of this._enemies) {
+                if (enemy && enemy.active && enemy.alive && enemy.sprite && enemy.isEnemyUnit &&
+                    !enemy.isBoss && !this.enemyHasLargeFootprint(enemy)) {
+                    this.positionEnemyCellSprite(enemy);
+                }
+            }
+        }
+
+        positionEnemyCellSprite(enemy) {
+            const sprite = enemy && enemy.sprite;
+            if (!sprite) return;
+            // One logical cell has one enemy. Keep the battler artwork centered
+            // on its true grid coordinate and at the normal footprint scale.
+            this.applyEnemySpriteScale(enemy);
+            sprite.x = enemy.x;
+            sprite.y = enemy.y;
+            enemy._cellVisualSignature = null;
+        }
+        updatePointerInput() {
+            if (Input.isTriggered("cancel") || TouchInput.isCancelled()) {
+                if (this.cancelSkillTargeting()) return;
+                this.leaveBattle();
+                return;
+            }
+
+            // Keyboard shortcuts map to the four visible skill buttons in the
+            // same order as the party: SERA, ROOK, MIRA, FINN.
+            for (let index = 0; index < this._players.length; index++) {
+                if (Input.isTriggered(SKILL_INPUTS[index])) {
+                    this.beginSkillTargeting(this._players[index]);
+                    return;
+                }
+            }
+
+            if (TouchInput.isTriggered()) {
+                const px = TouchInput.x;
+                const py = TouchInput.y;
+                if (this.pointInRect(px, py, this._exitRect)) {
+                    this.leaveBattle();
+                    return;
+                }
+                if (this.pointInRect(px, py, this._autoModeRect)) {
+                    this.toggleAutoStrategy();
+                    return;
+                }
+                if (this.pointInRect(px, py, this._autoBattleRect)) {
+                    this.toggleAutoBattle();
+                    return;
+                }
+                if (this.pointInRect(px, py, this._autoSkillRect)) {
+                    this.toggleAutoSkill();
+                    return;
+                }
+
+                const skillButton = this._skillButtons.find(entry =>
+                    this.pointInRect(px, py, entry.rect)
+                );
+                if (skillButton) {
+                    this.beginSkillTargeting(skillButton.unit);
+                    return;
+                }
+
+                const enemyHit = this._enemies.slice().reverse().find(enemy => {
+                    if (!enemy.active || !enemy.alive || enemy.isEntering) return false;
+                    const visualX = enemy.sprite && Number.isFinite(enemy.sprite.x) ? enemy.sprite.x : enemy.x;
+                    const visualY = enemy.sprite && Number.isFinite(enemy.sprite.y) ? enemy.sprite.y : enemy.y;
+                    const visualScaleX = enemy.sprite && enemy.sprite.scale ? enemy.sprite.scale.x : this.enemyWidthPx(enemy) / 112;
+                    const visualScaleY = enemy.sprite && enemy.sprite.scale ? enemy.sprite.scale.y : this.enemyHeightPx(enemy) / 74;
+                    const halfWidth = Math.max(18, visualScaleX * 56);
+                    const halfHeight = Math.max(18, visualScaleY * 37);
+                    return Math.abs(px - visualX) <= halfWidth && Math.abs(py - visualY) <= halfHeight;
+                });
+                if (enemyHit) {
+                    if (this._pendingSkillUnit) {
+                        const pendingUnit = this._pendingSkillUnit;                        if (pendingUnit.role === "melee" && this.assignManualTarget(pendingUnit, enemyHit)) {
+                            this.tryResolvePendingSkill();
+                        } else {
+                            this.showStatusMessage(`${pendingUnit.name}: MANUAL FOCUS IS FOR MELEE ALLIES; WAITING FOR AUTO TARGET`);
+                        }
+                        return;
+                    }
+                    if (this._selectedPlayer && !this._isDraggingPlayer) {
+                        const selected = this._selectedPlayer;
+                        if (selected.role === "melee") {
+                            this.assignManualTarget(selected, enemyHit);
+                            this.clearSelectedPlayer();
+                            return;
+                        }
+                        this.showStatusMessage(`${selected.name}: FOCUS TARGET ORDERS ARE FOR MELEE ALLIES ONLY`);
+                        this.clearSelectedPlayer();
+                    }
+                    this._selectedEnemy = enemyHit;
+                    this._rangeDisplaySignature = "";
+                    this.refreshRangeDisplay();
+                    const rangeLabel = enemyHit.attackRangeCells
+                        ? `${enemyHit.attackRangeCells} CELLS / STRAIGHT ROW`
+                        : `${Math.round(enemyHit.attackRange)} PX`;
+                    this.showStatusMessage(`INSPECT ${enemyHit.name} | RANGE ${rangeLabel} | ${this.enemyPatternLabel(enemyHit)} | FOOTPRINT ${enemyHit.footprintKey}`);
+                    return;
+                }
+
+                const hit = this._players
+                    .filter(unit => {
+                        const halfWidth = Math.max(40, 56 * (unit.sprite ? unit.sprite.scale.x : 1));
+                        return unit.alive && Math.abs(px - unit.x) <= halfWidth &&
+                            Math.abs(py - unit.y) <= 40;
+                    })
+                    .sort((a, b) => {
+                        const da = Math.hypot(px - a.x, py - a.y);
+                        const db = Math.hypot(px - b.x, py - b.y);
+                        return da - db;
+                    })[0] || null;
+                if (hit) {
+                    if (this._pendingSkillUnit) {
+                        this.showStatusMessage(`${this._pendingSkillUnit.name}: WAITING FOR A VALID ENEMY TARGET`);
+                        return;
+                    }
+                    if (this._selectedPlayer === hit && !this._isDraggingPlayer) {
+                        // Tap the selected ally again to leave target-assignment mode.
+                        this.clearSelectedPlayer();
+                        this.showStatusMessage(`${hit.name}: COMMAND SELECTION CLEARED`);
+                        return;
+                    }
+                    this.clearSelectedPlayer();
+                    this._selectedEnemy = null;
+                    this._rangeDisplaySignature = "";
+                    this._selectedPlayer = hit;
+                    this._dragStartCell = { row: hit.row, col: hit.col };
+                    this._dragPreviewCell = { row: hit.row, col: hit.col };
+                    this._pointerDownX = px;
+                    this._pointerDownY = py;
+                    this._isDraggingPlayer = false;
+                    this._dragOffsetX = hit.x - px;
+                    this._dragOffsetY = hit.y - py;
+                    this.refreshUnitSprite(hit, true);
+                    this.refreshRangeDisplay();
+                    this.selectedPlayerSpriteToTop(hit);
+                    return;
+                }
+
+                if (this._selectedPlayer && !this._isDraggingPlayer) {
+                    this.clearSelectedPlayer();
+                }
+                if (this._selectedEnemy) {
+                    this._selectedEnemy = null;
+                    this._rangeDisplaySignature = "";
+                    this.refreshRangeDisplay();
+                }
+            }
+
+            if (this._selectedPlayer && TouchInput.isPressed()) {
+                if (!this._isDraggingPlayer) {
+                    const pointerDistance = Math.hypot(
+                        TouchInput.x - this._pointerDownX,
+                        TouchInput.y - this._pointerDownY
+                    );
+                    if (pointerDistance >= this._dragThreshold) {
+                        this._isDraggingPlayer = true;
+                    }
+                }
+                if (this._isDraggingPlayer) {
+                    this._selectedPlayer.x = TouchInput.x + this._dragOffsetX;
+                    this._selectedPlayer.y = TouchInput.y + this._dragOffsetY;
+                    // Preview range from the cell the unit would occupy if released now.
+                    this._dragPreviewCell = this.cellFromPointer(TouchInput.x, TouchInput.y);
+                    this.selectedPlayerSpriteToTop(this._selectedPlayer);
+                    this.positionUnitSprite(this._selectedPlayer);
+                    this.refreshRangeDisplay();
+                }
+            }
+
+            if (this._selectedPlayer && TouchInput.isReleased()) {
+                const unit = this._selectedPlayer;
+                if (!this._isDraggingPlayer) {
+                    // A short tap selects the unit for the next enemy tap. A
+                    // deliberate drag (10px+) remains the formation control.
+                    this.showStatusMessage(`${unit.name} SELECTED - TAP AN ENEMY TO FOCUS OR DRAG TO MOVE`);
+                    this._dragPreviewCell = { row: unit.row, col: unit.col };
+                    this.refreshRangeDisplay();
+                    return;
+                }
+
+                const cell = this.cellFromPointer(TouchInput.x, TouchInput.y);
+                if (!cell) {
+                    this.restorePlayerToCell(unit);
+                    this.showStatusMessage("DROP INSIDE YOUR FIXED 3x3 ALLY FORMATION");
+                } else if (this.isPlayerCellOccupied(cell.row, cell.col, unit)) {
+                    this.restorePlayerToCell(unit);
+                    this.showStatusMessage("CELL OCCUPIED - CHOOSE AN EMPTY CELL");
+                } else if (this._autoBattle && this.isAutoCellReserved(cell.row, cell.col, unit)) {
+                    this.restorePlayerToCell(unit);
+                    this.showStatusMessage("CELL RESERVED BY AUTO BATTLE - CHOOSE ANOTHER CELL");
+                } else {
+                    this.clearManualTargetOrder(unit, false);
+                    unit.row = cell.row;
+                    unit.lane = cell.row;
+                    unit.col = cell.col;
+                    unit.x = this._layout.playerGridXs[cell.col];
+                    unit.y = this._layout.laneYs[cell.row];
+                    unit.attackTimer = Math.min(unit.attackTimer, 0.18);
+                    unit.autoTargetRow = cell.row;
+                    unit.autoTargetCol = cell.col;
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    unit.autoOverrideTimer = this._autoBattle ? this._autoOverrideDuration : 0;
+                    unit.autoEvading = false;
+                    unit.manualReturnToFormation = false;
+                    this.showStatusMessage(`${unit.name} MOVED TO ROW ${cell.row + 1}, COLUMN ${cell.col + 1}`);
+                }
+                this.positionUnitSprite(unit);
+                this._selectedPlayer = null;
+                this._dragStartCell = null;
+                this._dragPreviewCell = null;
+                this._isDraggingPlayer = false;
+                this.refreshUnitSprite(unit, true);
+                this._rangeDisplaySignature = "";
+                this.refreshRangeDisplay();
+            }
+        }
+
+        clearSelectedPlayer() {
+            if (this._selectedPlayer && this._selectedPlayer.sprite) {
+                this.refreshUnitSprite(this._selectedPlayer, true);
+            }
+            this._selectedPlayer = null;
+            this._dragStartCell = null;
+            this._dragPreviewCell = null;
+            this._isDraggingPlayer = false;
+            this._rangeDisplaySignature = "";
+            this.refreshRangeDisplay();
+        }
+
+        assignManualTarget(unit, enemy) {
+            if (!unit || !unit.alive || unit.role !== "melee" ||
+                !enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
+
+            if (unit.manualTargetEnemy === enemy) {
+                this.clearManualTargetOrder(unit, true);
+                this.showStatusMessage(`${unit.name}: FOCUS TARGET CLEARED`);
+                return true;
+            }
+
+            const previous = unit.manualTargetEnemy;
+            const assignedCount = this._players.filter(player =>
+                player !== unit && player.alive && player.manualTargetEnemy === enemy
+            ).length;
+            const gap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
+            const maxOffset = Math.max(0, unit.range - this._layout.cellWidth * 0.5 - gap - 1);
+            unit.manualTargetEnemy = enemy;
+            unit.manualTargetOffset = Math.min(assignedCount * 42, maxOffset);
+            unit.manualReturnToFormation = false;
+            unit.autoPursuitEnemy = null;
+            unit.autoPursuitX = null;
+            unit.autoPursuitOffset = 0;
+            unit.autoOverrideTimer = 0;
+            unit.autoEvading = false;
+            // Manual focus changes target selection and movement only. Do not
+            // shorten the basic-attack cooldown: manual focus and Auto Battle
+            // must share the same attack cadence.
+            this._autoPlanTimer = 0;
+            // Refresh the previous target only after the player's reference has
+            // changed, so its gold marker disappears when the last order leaves.
+            if (previous && previous !== enemy && previous.active && previous.alive) {
+                this.refreshEnemyTargetMarker(previous);
+            }
+            this.refreshEnemyTargetMarker(enemy);
+            const totalAssigned = this._players.filter(player =>
+                player.alive && player.manualTargetEnemy === enemy
+            ).length;
+            this.showStatusMessage(`${unit.name} FOCUS TARGET: ${enemy.name} (${totalAssigned} MELEE ALLY/IES)`);
+            return true;
+        }
+
+        clearManualTargetOrder(unit, returnToFormation = true) {
+            if (!unit || !unit.manualTargetEnemy) return false;
+            const previous = unit.manualTargetEnemy;
+            unit.manualTargetEnemy = null;
+            unit.manualTargetOffset = 0;
+            unit.manualReturnToFormation = !!returnToFormation;
+            if (previous.active && previous.alive) this.refreshEnemyTargetMarker(previous);
+            if (this._autoBattle) this._autoPlanTimer = 0;
+            return true;
+        }
+
+        refreshEnemyTargetMarker(enemy) {
+            if (!enemy || !enemy.active || !enemy.alive || !enemy.sprite) return;
+            this.refreshUnitSprite(enemy, false);
+        }
+
+        nearestPlayerLane(referenceY) {
+            let best = 0;
+            let bestDistance = Infinity;
+            this._layout.laneYs.forEach((value, index) => {
+                const distance = Math.abs(value - referenceY);
+                if (distance < bestDistance) { bestDistance = distance; best = index; }
+            });
+            return best;
+        }
+
+        nearestEnemyFootprintRow(enemy, referenceY) {
+            // Include both footprint bands while the enemy is visibly moving.
+            // This keeps an ally attached to the nearest valid side of the same
+            // target instead of snapping its chase destination to the new row.
+            const occupiedRows = new Set();
+            for (const band of this.enemyOccupiedRowBands(enemy)) {
+                for (let row = Math.max(0, band.top);
+                    row < Math.min(PLAYER_ROWS, band.top + band.rows); row++) {
+                    occupiedRows.add(row);
+                }
+            }
+            const rows = Array.from(occupiedRows);
+            if (rows.length === 0) return Math.max(0, Math.min(PLAYER_ROWS - 1,
+                Number.isFinite(enemy && enemy.lane) ? enemy.lane : (enemy && enemy.row) || 0));
+            let best = rows[0];
+            let bestDistance = Infinity;
+            for (const row of rows) {
+                const distance = Math.abs(this._layout.laneYs[row] - referenceY);
+                if (distance < bestDistance) { bestDistance = distance; best = row; }
+            }
+            return best;
+        }
+
+        updateManualTargetOrders(dt) {
+            const step = this._manualPursuitSpeed * dt;
+            for (const unit of this._players) {
+                if (!unit.alive || unit === this._selectedPlayer && this._isDraggingPlayer) continue;
+
+                const target = unit.manualTargetEnemy;
+                if (target && (!target.active || !target.alive)) {
+                    this.clearManualTargetOrder(unit, true);
+                    this.showStatusMessage(`${unit.name}: FOCUS TARGET DEFEATED - RETURNING TO FORMATION`);
+                }
+
+                if (unit.manualTargetEnemy) {
+                    // AoE evacuation is allowed to take over temporarily when
+                    // Auto Battle is enabled. The focus order resumes afterwards.
+                    if (this._autoBattle && unit.autoEvading) continue;
+                    const enemy = unit.manualTargetEnemy;
+                    if (!enemy.active || !enemy.alive) continue;
+                    const targetRow = this.nearestEnemyFootprintRow(enemy, unit.y);
+                    const targetX = this.meleePursuitTargetX(enemy, unit.manualTargetOffset);
+                    const targetY = this._layout.laneYs[targetRow];
+                    const dx = targetX - unit.x;
+                    const dy = targetY - unit.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance <= step || distance < 0.5) {
+                        unit.x = targetX;
+                        unit.y = targetY;
+                    } else {
+                        unit.x += dx / distance * step;
+                        unit.y += dy / distance * step;
+                    }
+                    unit.lane = distance <= step || distance < 0.5
+                        ? targetRow : this.nearestPlayerLane(unit.y);
+                    // Pursuit movement must not reset the attack cooldown each
+                    // frame. updatePlayerAttacks() owns the shared cadence.
+                    unit.manualReturnToFormation = false;
+                    this.positionUnitSprite(unit);
+                    continue;
+                }
+
+                if (unit.manualReturnToFormation && !this._autoBattle) {
+                    const homeX = this._layout.playerGridXs[unit.col];
+                    const homeY = this._layout.laneYs[unit.row];
+                    const dx = homeX - unit.x;
+                    const dy = homeY - unit.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance <= step || distance < 0.5) {
+                        unit.x = homeX;
+                        unit.y = homeY;
+                        unit.lane = unit.row;
+                        unit.manualReturnToFormation = false;
+                    } else {
+                        unit.x += dx / distance * step;
+                        unit.y += dy / distance * step;
+                        unit.lane = this.nearestPlayerLane(unit.y);
+                    }
+                    this.positionUnitSprite(unit);
+                } else if (unit.manualReturnToFormation && this._autoBattle) {
+                    // Once the order ends, Auto Battle takes back formation duty.
+                    unit.manualReturnToFormation = false;
+                    this._autoPlanTimer = 0;
+                }
+            }
+        }
+
+        cellFromPointer(x, y) {
+            const layout = this._layout;
+            const firstX = layout.playerGridXs[0];
+            const lastX = layout.playerGridXs[layout.playerGridXs.length - 1];
+            const minX = firstX - layout.cellWidth * 0.5;
+            const maxX = lastX + layout.cellWidth * 0.5;
+            if (x < minX || x > maxX || y < layout.top || y > layout.bottom) return null;
+
+            const col = Math.round((x - firstX) / layout.cellWidth);
+            const row = Math.floor((y - layout.top) / layout.laneHeight);
+            if (col < 0 || col >= this._playerCols || row < 0 || row >= PLAYER_ROWS) return null;
+            return { row, col };
+        }
+
+        isPlayerCellOccupied(row, col, exceptUnit) {
+            return this._players.some(unit => unit !== exceptUnit && unit.alive &&
+                unit.row === row && unit.col === col);
+        }
+
+        isAutoCellReserved(row, col, exceptUnit) {
+            return this._players.some(unit => unit !== exceptUnit && unit.alive &&
+                unit.autoTargetRow === row && unit.autoTargetCol === col &&
+                (unit.row !== row || unit.col !== col));
+        }
+
+        restorePlayerToCell(unit) {
+            const start = this._dragStartCell || { row: unit.row, col: unit.col };
+            unit.row = start.row;
+            unit.lane = start.row;
+            unit.col = start.col;
+            unit.x = this._layout.playerGridXs[start.col];
+            unit.y = this._layout.laneYs[start.row];
+            unit.autoPursuitX = null;
+            unit.autoPursuitEnemy = null;
+            unit.autoPursuitOffset = 0;
+        }
+
+        refreshRangeDisplay() {
+            if (!this._rangeBitmap) return;
+
+            const unit = this._selectedPlayer;
+            const enemy = this._selectedEnemy && this._selectedEnemy.active && this._selectedEnemy.alive
+                ? this._selectedEnemy : null;
+            const cell = unit
+                ? (this._dragPreviewCell || { row: unit.row, col: unit.col })
+                : null;
+            // The selected enemy's footprint/threat rectangle is a live overlay.
+            // Include its interpolated Y coordinate in the signature: during a
+            // vertical lane transition, enemy.lane is updated to the destination
+            // immediately while enemy.y animates from the origin to that row.
+            // Without Y in the signature, the range bitmap redraws only once at
+            // transition start and the rectangle appears stuck on the old row.
+            const enemyVisualY = enemy && Number.isFinite(enemy.y) ? enemy.y : 0;
+            const signature = unit
+                ? `player:${unit.name}:${cell ? cell.row : -1}:${cell ? cell.col : -1}:${this.isPlayerCellOccupied(cell.row, cell.col, unit)}`
+                : enemy
+                    ? `enemy:${enemy.name}:${enemy.x.toFixed(2)}:${enemyVisualY.toFixed(1)}:${enemy.lane}:${enemy.footprintCols}:${enemy.footprintRows}:${enemy.attackRange}:${enemy.attackPattern}`
+                    : "none";
+            if (signature === this._rangeDisplaySignature) return;
+            this._rangeDisplaySignature = signature;
+            this._rangeBitmap.clear();
+
+            const layout = this._layout;
+            if (unit && unit.alive) {
+                // Preview range from the cell the unit would occupy if released now.
+                if (!cell || cell.row < 0 || cell.row >= PLAYER_ROWS ||
+                    cell.col < 0 || cell.col >= this._playerCols) return;
+
+                const originX = layout.playerGridXs[cell.col];
+                const rowTop = layout.top + cell.row * layout.laneHeight + 4;
+                const rowHeight = layout.laneHeight - 8;
+                const rangeLeft = Math.max(layout.left, originX - unit.range);
+                const rangeWidth = Math.max(0, originX - rangeLeft);
+                const occupied = this.isPlayerCellOccupied(cell.row, cell.col, unit) ||
+                    (this._autoBattle && this.isAutoCellReserved(cell.row, cell.col, unit));
+                const rangeColor = occupied ? "#a94c56" :
+                    (unit.role === "ranged" ? "#4587a4" : "#a1844e");
+
+                this._rangeBitmap.fillRect(rangeLeft, rowTop, rangeWidth, rowHeight, rangeColor);
+                this._rangeBitmap.fillRect(originX - 3, rowTop, 6, rowHeight,
+                    occupied ? "#ff7777" : "#ffe28a");
+
+                const cellLeft = originX - layout.cellWidth * 0.5;
+                const cellTop = layout.top + cell.row * layout.laneHeight;
+                const borderColor = occupied ? "#ff6b6b" : "#ffe28a";
+                const borderSize = 3;
+                this._rangeBitmap.fillRect(cellLeft, cellTop, layout.cellWidth, borderSize, borderColor);
+                this._rangeBitmap.fillRect(cellLeft, cellTop + layout.laneHeight - borderSize,
+                    layout.cellWidth, borderSize, borderColor);
+                this._rangeBitmap.fillRect(cellLeft, cellTop, borderSize, layout.laneHeight, borderColor);
+                this._rangeBitmap.fillRect(cellLeft + layout.cellWidth - borderSize, cellTop,
+                    borderSize, layout.laneHeight, borderColor);
+
+                if (rangeWidth >= 96) {
+                    this._rangeBitmap.fontSize = 13;
+                    this._rangeBitmap.textColor = "#ffffff";
+                    this._rangeBitmap.drawText(
+                        unit.rangeCells
+                            ? `${unit.className} RANGE ${unit.rangeCells} CELLS | STRAIGHT ROW`
+                            : `MELEE RANGE ${Math.round(unit.range)} PX`,
+                        rangeLeft + 6, rowTop + 5, Math.max(80, rangeWidth - 12), 20, "left"
+                    );
+                }
+                return;
+            }
+
+            if (!enemy) return;
+
+            // Enemy threat preview: the red band covers every row in the enemy's
+            // footprint and extends forward by exactly its attack range. Normal
+            // enemies use the same center origin as combat; multi-cell bosses use
+            // their actual leading/front edge.
+            const footprintWidth = this.enemyWidthPx(enemy);
+            const footprintHeight = this.enemyHeightPx(enemy);
+            const footprintLeft = enemy.x - footprintWidth * 0.5;
+            // Use the rendered center, not the logical destination lane. During
+            // lane movement the enemy sprite travels continuously between rows;
+            // deriving the top from enemy.y makes both the footprint rectangle
+            // and its threat band follow the visible boss/enemy every frame.
+            const footprintTop = enemyVisualY - footprintHeight * 0.5;
+            // Match enemyDistanceToX exactly: ordinary enemies threaten within
+            // attackRange of their center, while multi-cell enemies threaten
+            // within attackRange of either outside edge (including the footprint).
+            const rangeOriginLeft = this.enemyHasLargeFootprint(enemy)
+                ? this.enemyRearEdge(enemy) : enemy.x;
+            const rangeOriginRight = this.enemyHasLargeFootprint(enemy)
+                ? this.enemyFrontEdge(enemy) : enemy.x;
+            // The enemy Archer / SCOUT fires only forward into the player side
+            // and only along its own row. Its preview therefore starts at its
+            // horizontal firing origin and extends rightward by five cells.
+            const isStraightRowEnemyArcher = !!enemy.isRangedEnemy || !!enemy.attackRangeCells;
+            const bandLeft = isStraightRowEnemyArcher
+                ? Math.max(layout.left, rangeOriginRight)
+                : Math.max(layout.left, rangeOriginLeft - enemy.attackRange);
+            const bandRight = Math.min(layout.baseX, rangeOriginRight + enemy.attackRange);
+            const bandTop = footprintTop + 5;
+            const bandHeight = Math.max(0, Math.min(layout.bottom, footprintTop + footprintHeight) - bandTop - 5);
+            const bandWidth = Math.max(0, bandRight - bandLeft);
+
+            if (bandWidth > 0 && bandHeight > 0) {
+                this._rangeBitmap.fillRect(bandLeft, bandTop, bandWidth, bandHeight, "#b6404d");
+                // Mark the far edge of the threat zone so the range limit is clear.
+                this._rangeBitmap.fillRect(bandRight - 3, bandTop, 6, bandHeight, "#ff9a9a");
+            }
+
+            // Outline the entire footprint, not just the boss's center cell.
+            const outline = "#ffb0a8";
+            const border = 4;
+            this._rangeBitmap.fillRect(footprintLeft, footprintTop, footprintWidth, border, outline);
+            this._rangeBitmap.fillRect(footprintLeft, footprintTop + footprintHeight - border,
+                footprintWidth, border, outline);
+            this._rangeBitmap.fillRect(footprintLeft, footprintTop, border, footprintHeight, outline);
+            this._rangeBitmap.fillRect(footprintLeft + footprintWidth - border, footprintTop,
+                border, footprintHeight, outline);
+
+            if (bandWidth >= 80) {
+                this._rangeBitmap.fontSize = 13;
+                this._rangeBitmap.textColor = "#ffffff";
+                this._rangeBitmap.drawText(
+                    enemy.attackRangeCells
+                        ? `RANGE ${enemy.attackRangeCells} CELLS | STRAIGHT ROW | ${this.enemyPatternLabel(enemy)}`
+                        : `RANGE ${Math.round(enemy.attackRange)} PX | ${this.enemyPatternLabel(enemy)}`,
+                    bandLeft + 5, bandTop + 5, Math.max(70, bandWidth - 12), 20, "left"
+                );
+            }
+        }
+
+        selectedPlayerSpriteToTop(unit) {
+            if (unit.sprite && this.getChildIndex(unit.sprite) < this.children.length - 2) {
+                this.removeChild(unit.sprite);
+                this.addChild(unit.sprite);
+            }
+        }
+
+        pointInRect(x, y, rect) {
+            return x >= rect.x && x <= rect.x + rect.width &&
+                y >= rect.y && y <= rect.y + rect.height;
+        }
+
+        showStatusMessage(message) {
+            this._statusMessage = message;
+            this._statusTimer = 1.8;
+            this._lastHudText = "";
+        }
+
+        areRegularEnemiesCleared() {
+            return this._enemies.filter(enemy => !enemy.isBoss)
+                .every(enemy => enemy.active && !enemy.alive);
+        }
+
+        applyEnemySpriteScale(enemy) {
+            if (!enemy || !enemy.sprite) return;
+            const width = this.enemyWidthPx(enemy) * 0.88;
+            const height = this.enemyHeightPx(enemy) * 0.78;
+            // Scale to the full footprint instead of using a small fixed cap.
+            // This matters for 3x3 Raid Bosses at 1280x720: the sprite must
+            // visually match the same rectangle used by collision and targeting.
+            enemy.sprite.scale.x = width / 112;
+            // Preserve normal enemy height; multi-row bosses fill their rows.
+            enemy.sprite.scale.y = enemy.footprintRows > 1 ? height / 74 : 0.88;
+            enemy._cellVisualSignature = null;
+        }
+
+        findEnemyEntryX(enemy) {
+            // Every enemy in the same occupied row enters single-file. A later
+            // same-group member never reuses an earlier member's entry point;
+            // it waits behind the rearmost living enemy until a cell is free.
+            const width = this.enemyWidthPx(enemy);
+            const enemyIndex = this._enemies.indexOf(enemy);
+            const sameLane = this._enemies.filter((other, index) => index < enemyIndex &&
+                other.active && other.alive && this.enemyRowsOverlap(other, enemy));
+            if (sameLane.length === 0) return this._layout.left + width * 0.5 + 6;
+
+            const rearmostRearEdge = Math.min(...sameLane.map(other => {
+                // While an earlier member is still entering, queue behind its
+                // planned target rather than its shared off-screen start point.
+                const anchorX = other.isEntering && Number.isFinite(other.entryTargetX)
+                    ? other.entryTargetX : other.x;
+                return anchorX - this.enemyWidthPx(other) * 0.5;
+            }));
+            const legacyCenterGap = Math.max(78, this._layout.cellWidth * 0.9);
+            const minimumEdgeGap = Math.max(14, legacyCenterGap - this._layout.cellWidth + 8);
+            return rearmostRearEdge - minimumEdgeGap - width * 0.5;
+        }
+        updateBattleLogic(dt) {
+            this._spawnElapsed += dt;
+            this.updateWaveProgression(dt);
+            // Once the regular wave is cleared, schedule the boss at least one
+            // second ahead. This guarantees a visible footprint/spawn arrow even
+            // when the regular enemies take longer than the original wave timer.
+            if (!this._bossSpawnScheduled && this._settings.encounterType === "boss" &&
+                this.areRegularEnemiesCleared()) {
+                const boss = this._enemies.find(enemy => enemy.isBoss);
+                if (boss) {
+                    boss.spawnDelay = this._spawnElapsed + ENEMY_SPAWN_WARNING_DURATION;
+                    boss.spawnWarningScheduled = true;
+                    this._bossSpawnScheduled = true;
+                    // Give the ranged formation its warning window to prepare
+                    // firing positions before the boss physically enters. This
+                    // forced plan runs even while other allies are moving.
+                    this._autoPlanTimer = 0;
+                    this._autoPlanForced = true;
+                    if (this._autoBattle) {
+                        this.showStatusMessage("BOSS INCOMING - RANGED UNITS TAKING FIRING POSITIONS");
+                    }
+                }
+            }
+            this.refreshSpawnIndicators();
+            for (const enemy of this._enemies) {
+                if (!enemy.active && enemy.spawnDelay <= this._spawnElapsed) {
+                    // The final boss is a separate encounter phase. Do not
+                    // materialize its large footprint while regular enemies
+                    // are still alive on the field.
+                    if (enemy.isBoss && !this.areRegularEnemiesCleared()) continue;
+                    enemy.active = true;
+                    const entryTargetX = this.findEnemyEntryX(enemy);
+                    // Every enemy starts with its complete visible sprite outside
+                    // the arena. A regular enemy uses a brisk entry; bosses retain
+                    // their slower, larger-footprint intro. The destination is
+                    // recalculated during movement so queued enemies can wait for
+                    // earlier enemies to advance before crossing the grid boundary.
+                    const footprintWidth = this.enemyWidthPx(enemy);
+                    const spriteWidth = footprintWidth * 0.88;
+                    const entryStartX = this._layout.left - spriteWidth / 2 - 16;
+                    const entryDistance = Math.max(1, entryTargetX - entryStartX);
+                    const entryDuration = enemy.isBoss
+                        ? Math.max(1.0, Math.min(1.5,
+                            1.0 + Math.max(0, (enemy.footprintCols || 1) - 2) * 0.18 +
+                            Math.max(0, (enemy.footprintRows || 1) - 1) * 0.08))
+                        : 0.48;
+                    enemy.entryTargetX = entryTargetX;
+                    enemy.entrySpeed = enemy.isBoss
+                        ? Math.max(BOSS_ENTRY_SPEED_MIN, Math.min(BOSS_ENTRY_SPEED_MAX, entryDistance / entryDuration))
+                        : Math.max(170, Math.min(260, entryDistance / entryDuration));
+                    enemy.pendingAttack = null;
+                    enemy.isEntering = true;
+                    enemy.x = entryStartX;
+                    enemy.sprite = this.makeUnitSprite(enemy, false);
+                    this.applyEnemySpriteScale(enemy);
+                    this.addChild(enemy.sprite);
+                    this.positionUnitSprite(enemy);
+                    this._spawnedCount++;
+                    if (enemy.isBoss) {
+                        // Re-plan immediately even if other allies are already moving.
+                        this._autoPlanTimer = 0;
+                        this._autoPlanForced = true;
+                    }
+                }
+            }
+            this.refreshSpawnIndicators();
+
+            this.updateSkillTimers(dt);
+            this.updateAutoBattle(dt);
+            this.updateManualTargetOrders(dt);
+            this.updateAutoSkills(dt);
+            this.updatePlayerAttacks(dt);
+            if (this._result) return;
+            this.updateEnemyAttacksAndMovement(dt);
+            this.refreshEnemyCellVisuals();
+            this.refreshTelegraphDisplay();
+            this.refreshLaneMoveDisplay();
+        }
+
+        meleePursuitTargetX(enemy, offset = 0) {
+            // Melee combat movement may cross the divider into the enemy zone,
+            // but only as an automatic combat action. The manual placement API
+            // remains bounded by cellFromPointer() to the ally-side 3x3 grid.
+            const layout = this._layout;
+            const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
+            const minX = layout.left + layout.cellWidth * 0.55;
+            const maxX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
+            const desired = this.enemyFrontEdge(enemy) + gap + Math.max(0, offset || 0);
+            return Math.max(minX, Math.min(maxX, desired));
+        }
+
+        meleePursuitRearTargetX(enemy, offset = 0) {
+            const layout = this._layout;
+            const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
+            const minX = layout.left + layout.cellWidth * 0.55;
+            const maxX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
+            const desired = this.enemyRearEdge(enemy) - gap - Math.max(0, offset || 0);
+            return Math.max(minX, Math.min(maxX, desired));
+        }
+
+        updateAutoBattle(dt) {
+            for (const unit of this._players) {
+                if (unit.autoOverrideTimer > 0) {
+                    unit.autoOverrideTimer = Math.max(0, unit.autoOverrideTimer - dt);
+                }
+            }
+            if (!this._autoBattle) return;
+
+            // Follow moving automatic melee targets continuously. If the target dies or
+            // breaches, force a fresh plan instead of walking to an empty spot.
+            let pursuitTargetLost = false;
+            for (const unit of this._players) {
+                const target = unit.autoPursuitEnemy;
+                if (!target) continue;
+                if (!target.active || !target.alive) {
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitOffset = 0;
+                    unit.autoPursuitSide = null;
+                    pursuitTargetLost = true;
+                } else {
+                    unit.autoPursuitX = target.isBoss && unit.autoPursuitSide === "rear"
+                        ? this.meleePursuitRearTargetX(target, unit.autoPursuitOffset)
+                        : this.meleePursuitTargetX(target, unit.autoPursuitOffset);
+                    // Preserve the same target while it changes rows. During
+                    // the animation, the nearest origin/destination footprint
+                    // row remains attackable; after completion this resolves to
+                    // the boss's new row and the ally walks there without ever
+                    // clearing pursuit or returning to its home cell.
+                    unit.autoTargetRow = this.nearestEnemyFootprintRow(target, unit.y);
+                }
+            }
+
+            const dangerCells = this.activeTelegraphCells();
+            const dangerSignature = Array.from(dangerCells.keys()).sort().join("|");
+            if (dangerSignature !== this._lastAutoDangerSignature) {
+                this._lastAutoDangerSignature = dangerSignature;
+                this._autoPlanTimer = 0;
+            }
+            if (dangerCells.size > 0) {
+                this.applyAutoTelegraphEvasion(dangerCells);
+            } else {
+                for (const unit of this._players) unit.autoEvading = false;
+            }
+
+            this._autoPlanTimer = Math.max(0, this._autoPlanTimer - dt);
+            const targetXFor = unit => Number.isFinite(unit.autoPursuitX)
+                ? unit.autoPursuitX : this._layout.playerGridXs[unit.autoTargetCol];
+            const moving = this._players.some(unit => unit.alive &&
+                unit.autoOverrideTimer <= 0 && !(unit === this._selectedPlayer && this._isDraggingPlayer) &&
+                !(unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading) &&
+                (Math.abs(unit.x - targetXFor(unit)) > 3 ||
+                 Math.abs(unit.y - this._layout.laneYs[unit.autoTargetRow]) > 3));
+            const manualOrderEnded = this._players.some(unit => unit.alive && unit.manualReturnToFormation);
+            if (this._autoPlanForced ||
+                (this._autoPlanTimer <= 0 && (!moving || manualOrderEnded)) ||
+                pursuitTargetLost || manualOrderEnded) {
+                const activeEnemies = this._enemies.filter(enemy => enemy.active && enemy.alive);
+                const announcedBoss = this._bossSpawnScheduled
+                    ? this._enemies.find(enemy => enemy.isBoss && !enemy.active && enemy.alive)
+                    : null;
+                const planningEnemies = activeEnemies.length > 0
+                    ? activeEnemies
+                    : (announcedBoss ? [announcedBoss] : activeEnemies);
+                this.planAutoFormation(planningEnemies);
+                this._autoPlanTimer = 1.25;
+                this._autoPlanForced = false;
+            }
+
+            const step = this._autoMoveSpeed * dt;
+            for (const unit of this._players) {
+                if (!unit.alive || (unit === this._selectedPlayer && this._isDraggingPlayer) || unit.autoOverrideTimer > 0 ||
+                    (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading)) continue;
+                const targetRow = unit.autoTargetRow;
+                const targetCol = unit.autoTargetCol;
+                if (targetRow == null || targetCol == null) continue;
+                const targetX = targetXFor(unit);
+                const targetY = this._layout.laneYs[targetRow];
+                const dx = targetX - unit.x;
+                const dy = targetY - unit.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance <= step || distance < 0.5) {
+                    unit.x = targetX;
+                    unit.y = targetY;
+                    unit.row = targetRow;
+                    unit.lane = targetRow;
+                    // row/col preserve the ally's legal deployment reservation.
+                    // A pursuit position never becomes a new deployable cell.
+                    unit.col = targetCol;
+                } else {
+                    unit.x += dx / distance * step;
+                    unit.y += dy / distance * step;
+                }
+                this.positionUnitSprite(unit);
+            }
+        }
+
+        assignRangedFiringPositions(targetEnemies, livingPlayers, reservations) {
+            const assigned = new Set();
+            if (!Array.isArray(targetEnemies) || targetEnemies.length === 0 ||
+                !livingPlayers || !reservations) return assigned;
+
+            const targets = targetEnemies.filter(enemy => enemy && enemy.alive);
+            if (targets.length === 0) return assigned;
+            const activeBossTarget = targets.find(enemy => enemy.isBoss && enemy.alive) || null;
+            const aggressive = this._autoStrategy === "aggressive";
+
+            // Archer and Mage keep the same boss identity during vertical lane
+            // changes. This prevents their target selection from jumping to a
+            // different enemy just because the boss's logical row was updated.
+            // In regular waves they retain the existing multi-target planner.
+            //
+            // Archer and Mage are planned before movable melee units so they
+            // can keep distinct, stable firing cells. Archer gets first choice
+            // of a long-range cell; Mage then chooses a separate cell.
+            const rangedUnits = livingPlayers
+                .filter(unit => unit.role === "ranged" && !unit.autoEvading &&
+                    !(unit === this._selectedPlayer && this._isDraggingPlayer) &&
+                    unit.autoOverrideTimer <= 0 &&
+                    !(unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive))
+                .sort((a, b) => (a.className === "ARCHER" ? 0 : 1) - (b.className === "ARCHER" ? 0 : 1));
+
+            const canFireFrom = (unit, row, col, unitTargets = targets) => {
+                if (!Number.isInteger(row) || row < 0 || row >= PLAYER_ROWS ||
+                    !Number.isInteger(col) || col < 0 || col >= this._playerCols) return false;
+                const candidateX = this._layout.playerGridXs[col];
+                return unitTargets.some(enemy => {
+                    if (!this.enemyOccupiesRow(enemy, row)) return false;
+                    const gap = this.signedEnemyDistanceFromPlayer(enemy, candidateX);
+                    return gap >= -18 && gap <= unit.range;
+                });
+            };
+
+            const nearestReachableGap = (unit, row, col, unitTargets = targets) => {
+                const candidateX = this._layout.playerGridXs[col];
+                const gaps = unitTargets
+                    .filter(enemy => this.enemyOccupiesRow(enemy, row))
+                    .map(enemy => this.signedEnemyDistanceFromPlayer(enemy, candidateX))
+                    .filter(gap => gap >= -18);
+                return gaps.length > 0 ? Math.min(...gaps.map(gap => Math.max(0, gap))) : Infinity;
+            };
+
+            for (const unit of rangedUnits) {
+                const lockedBoss = activeBossTarget;
+                unit.autoRangedTargetEnemy = lockedBoss;
+                const unitTargets = lockedBoss ? [lockedBoss] : targets;
+                const previousRow = Number.isInteger(unit.autoTargetRow) ? unit.autoTargetRow : unit.row;
+                const previousCol = Number.isInteger(unit.autoTargetCol) ? unit.autoTargetCol : unit.col;
+                const preferredStandoff = unit.range * (aggressive
+                    ? (unit.className === "ARCHER" ? 0.58 : 0.52)
+                    : (unit.className === "ARCHER" ? 0.82 : 0.70));
+
+                // Release this unit's own reservations before evaluating its
+                // current assignment and alternatives. Other allies' cells stay
+                // reserved, preventing Archer/Mage or a manual ally from being
+                // assigned the same destination.
+                reservations.release(unit.row, unit.col, unit);
+                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol)) {
+                    reservations.release(unit.autoTargetRow, unit.autoTargetCol, unit);
+                }
+
+                // Hysteresis: if the current destination is still a legal cell
+                // and can attack at least one living enemy, keep it. This is the
+                // key anti-oscillation rule when enemies walk closer or lanes
+                // change between spawn batches.
+                const previousGap = nearestReachableGap(unit, previousRow, previousCol, unitTargets);
+                const aggressiveStandoffStillUseful = !aggressive ||
+                    !Number.isFinite(previousGap) ||
+                    previousGap <= preferredStandoff + this._layout.cellWidth * 0.40;
+                if (!reservations.isReservedByOther(previousRow, previousCol, unit) &&
+                    canFireFrom(unit, previousRow, previousCol, unitTargets) &&
+                    aggressiveStandoffStillUseful) {
+                    unit.autoTargetRow = previousRow;
+                    unit.autoTargetCol = previousCol;
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    reservations.reserve(previousRow, previousCol, unit);
+                    assigned.add(unit);
+                    continue;
+                }
+
+                const candidates = [];
+                for (let row = 0; row < PLAYER_ROWS; row++) {
+                    const rowCanReachAny = unitTargets.some(enemy => this.enemyOccupiesRow(enemy, row));
+                    if (!rowCanReachAny) continue;
+                    for (let col = 0; col < this._playerCols; col++) {
+                        if (reservations.isReservedByOther(row, col, unit)) continue;
+                        const gap = nearestReachableGap(unit, row, col, unitTargets);
+                        if (!Number.isFinite(gap)) continue;
+                        candidates.push({ row, col, gap, inRange: gap <= unit.range });
+                    }
+                }
+
+                // Hard range priority: if at least one free allied cell can
+                // actually hit an enemy, an out-of-range cell must never win
+                // merely because it is the current lane/column. In 0.4.13 this
+                // scoring balance could make Archer keep a rear cell that was
+                // still too far away from the boss, producing the appearance
+                // that Archer refused to move.
+                const inRangeCandidates = candidates.filter(candidate => candidate.inRange);
+                const candidatePool = inRangeCandidates.length > 0 ? inRangeCandidates : candidates;
+                let best = null;
+                let bestScore = -Infinity;
+                for (const candidate of candidatePool) {
+                    const { row, col, gap, inRange } = candidate;
+                    // Aggressive ranged units prefer a closer firing standoff and
+                    // forward allied columns. Balanced keeps the proven backline
+                    // standoff and stronger lane/cell stability bonuses.
+                    const rowShift = Math.abs(row - unit.row);
+                    const colShift = Math.abs(col - unit.col);
+                    const assignedShift = Math.abs(row - previousRow) + Math.abs(col - previousCol);
+                    const laneStability = row === unit.row
+                        ? (aggressive ? 250 : 280)
+                        : -rowShift * (aggressive ? 118 : 145);
+                    const previousLaneBonus = row === previousRow ? (aggressive ? 100 : 110) : 0;
+                    const sameCellBonus = row === previousRow && col === previousCol
+                        ? (aggressive ? 0 : 150) : 0;
+                    const currentCellBonus = row === unit.row && col === unit.col
+                        ? (aggressive ? 0 : 80) : 0;
+                    const classColumnScore = aggressive
+                        ? (this._playerCols - 1 - col) * (unit.className === "ARCHER" ? 36 : 28)
+                        : (unit.className === "ARCHER" ? col * 14 : col * 8);
+                    const movementPenalty = colShift * (aggressive ? 18 : 34) +
+                        rowShift * (aggressive ? 60 : 82) + assignedShift * (aggressive ? 8 : 18);
+                    // In-range options occupy a strictly higher score tier.
+                    // Among them, stable lane/cell selection wins; then the AI
+                    // chooses a useful standoff distance. If no cell can yet
+                    // fire, choose the nearest reachable forward position.
+                    const rangeScore = inRange
+                        ? 10000 - Math.abs(gap - preferredStandoff) * (aggressive ? 1.0 : 0.36)
+                        : -10000 - Math.max(0, gap - unit.range) * 4.0;
+                    const score = rangeScore + laneStability + previousLaneBonus +
+                        sameCellBonus + currentCellBonus + classColumnScore - movementPenalty;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = { row, col, inRange, gap, score };
+                    }
+                }
+
+                // If every row with a reachable target is occupied by a fixed
+                // manual ally, retain the previous legal cell rather than
+                // stealing a cell or making the ranged unit cross the divider.
+                if (!best) {
+                    const fallbackRow = Math.max(0, Math.min(PLAYER_ROWS - 1, previousRow));
+                    const fallbackCol = Math.max(0, Math.min(this._playerCols - 1, previousCol));
+                    reservations.reserve(fallbackRow, fallbackCol, unit);
+                    unit.autoTargetRow = fallbackRow;
+                    unit.autoTargetCol = fallbackCol;
+                    assigned.add(unit);
+                    continue;
+                }
+
+                unit.autoTargetRow = best.row;
+                unit.autoTargetCol = best.col;
+                unit.autoPursuitX = null;
+                unit.autoPursuitEnemy = null;
+                unit.autoPursuitOffset = 0;
+                reservations.reserve(best.row, best.col, unit);
+                assigned.add(unit);
+            }
+            return assigned;
+        }
+
+        autoMeleeTargetScore(enemy, unit, candidateX) {
+            const distance = Math.max(0, this.enemyDistanceToX(enemy, candidateX));
+            if (this._autoStrategy !== "aggressive") {
+                // Balanced chooses the nearest relevant enemy, with a modest
+                // bonus for enemies already close to the defense line.
+                const progress = Math.max(0, Math.min(1,
+                    (this.enemyFrontEdge(enemy) - this._layout.left) / this._layout.boardWidth));
+                return progress * 110 - distance * 0.52 + (enemy.isBoss ? 24 : 0);
+            }
+
+            // Aggressive focus-fires high-value threats: bosses, dangerous
+            // special attackers, enemies near the base, and weakened targets.
+            const progress = Math.max(0, Math.min(1,
+                (this.enemyFrontEdge(enemy) - this._layout.left) / this._layout.boardWidth));
+            const hpRate = enemy.maxHp > 0 ? Math.max(0, Math.min(1, enemy.hp / enemy.maxHp)) : 1;
+            const bossBonus = enemy.isBoss ? 360 : 0;
+            const specialBonus = enemy.attackPattern && enemy.attackPattern !== "single" ? 62 : 0;
+            const executeBonus = (1 - hpRate) * 82;
+            return bossBonus + specialBonus + progress * 132 + executeBonus - distance * 0.20;
+        }
+
+        assignBossMeleePursuit(boss, livingPlayers, fixedPlayers = []) {
+            const assigned = new Set();
+            if (!boss || !boss.active || !boss.alive || boss.isEntering) return assigned;
+            const eligible = (livingPlayers || []).filter(unit => unit && unit.alive &&
+                unit.role === "melee" && !fixedPlayers.includes(unit))
+                .sort((a, b) => (a.className === "KNIGHT" ? 0 : 1) - (b.className === "KNIGHT" ? 0 : 1));
+            if (eligible.length === 0) return assigned;
+            const baseGap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
+            const spacing = 118;
+            let approachXs = eligible.map((unit, index) =>
+                this.meleePursuitTargetX(boss, index * Math.min(spacing, Math.max(0, unit.range - baseGap - 8)))
+            );
+            // If the boss is already near the base, the normal front-side
+            // approach may clamp several attackers to the same maxX. Use
+            // distinct rear-side positions instead, still within melee range.
+            const collapsed = approachXs.some((value, index) => index > 0 &&
+                Math.abs(value - approachXs[index - 1]) < 96);
+            const approachSide = collapsed ? "rear" : "front";
+            eligible.forEach((unit, index) => {
+                const targetRow = this.nearestEnemyFootprintRow(boss, unit.y);
+                // Keep each approach point inside the unit's legal attack range.
+                const maxOffset = Math.max(0, unit.range - baseGap - 8);
+                const offset = Math.min(index * spacing, maxOffset);
+                const targetX = approachSide === "rear"
+                    ? this.meleePursuitRearTargetX(boss, offset)
+                    : this.meleePursuitTargetX(boss, offset);
+                unit.autoTargetRow = targetRow;
+                // Keep the ally's existing deployment column; pursuit is a
+                // combat position and must not consume Archer/Mage's firing cell.
+                if (!Number.isInteger(unit.autoTargetCol)) unit.autoTargetCol = unit.col;
+                unit.autoPursuitEnemy = boss;
+                unit.autoPursuitOffset = offset;
+                unit.autoPursuitSide = approachSide;
+                unit.autoPursuitX = targetX;
+                unit.autoRangedTargetEnemy = null;
+                assigned.add(unit);
+            });
+            return assigned;
+        }
+
+        planAutoFormation(enemiesForPlanning = null) {
+            const aggressive = this._autoStrategy === "aggressive";
+            const activeEnemies = enemiesForPlanning || this._enemies.filter(enemy => enemy.active && enemy.alive);
+            if (activeEnemies.length === 0) {
+                for (const unit of this._players) {
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    unit.autoRangedTargetEnemy = null;
+                }
+                return;
+            }
+
+            const livingPlayers = this._players.filter(unit => unit.alive);
+            const fixedPlayers = livingPlayers.filter(unit =>
+                (unit === this._selectedPlayer && this._isDraggingPlayer) ||
+                unit.autoOverrideTimer > 0 ||
+                (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive)
+            );
+            const rowAssigned = [0, 0, 0];
+            const cellKey = (row, col) => `${row},${col}`;
+            const pursuitCounts = new Map();
+            const reservationOwners = new Map();
+            const reservations = {
+                reserve: (row, col, owner) => {
+                    const key = cellKey(row, col);
+                    if (!reservationOwners.has(key)) reservationOwners.set(key, new Set());
+                    reservationOwners.get(key).add(owner);
+                },
+                release: (row, col, owner) => {
+                    const key = cellKey(row, col);
+                    const owners = reservationOwners.get(key);
+                    if (!owners) return;
+                    owners.delete(owner);
+                    if (owners.size === 0) reservationOwners.delete(key);
+                },
+                isReservedByOther: (row, col, owner) => {
+                    const owners = reservationOwners.get(cellKey(row, col));                    return !!owners && Array.from(owners).some(candidate => candidate !== owner);
+                }
+            };
+
+            // Reserve every ally's current legal cell and any different cell
+            // they are already moving toward. Owner-based reservations prevent
+            // re-planning from sending two units into the same destination.
+            for (const unit of livingPlayers) {
+                reservations.reserve(unit.row, unit.col, unit);
+                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol) &&
+                    (unit.autoTargetRow !== unit.row || unit.autoTargetCol !== unit.col)) {
+                    reservations.reserve(unit.autoTargetRow, unit.autoTargetCol, unit);
+                }
+            }
+
+            for (const unit of fixedPlayers) {
+                rowAssigned[unit.row]++;
+            }
+
+            // Keep every ally's CURRENT and pending cells reserved while
+            // Archer/Mage choose firing positions. Releasing a melee ally's
+            // current cell before it has physically left can let a ranged unit
+            // claim that same cell; the two units then temporarily share the
+            // same legal row/column during movement. Melee units release their
+            // own cells later, one at a time, immediately before their own
+            // destination search. This preserves stable ranged planning without
+            // allowing an ally to reserve a cell another ally still occupies.
+
+            // Apply the same stable, range-aware firing planner during regular
+            // waves and boss encounters. The previous build used this logic only
+            // for bosses, leaving ranged units on the noisier row-pressure scorer
+            // during ordinary waves with randomized spawn lanes.
+            const rangedAssignments = this.assignRangedFiringPositions(
+                activeEnemies, livingPlayers, reservations
+            );
+            for (const unit of rangedAssignments) rowAssigned[unit.autoTargetRow]++;
+
+            // Archer and Mage may occupy the only valid firing cells for a
+            // one-row boss. Melee allies must not be left behind on other rows
+            // just because those firing-cell reservations are already taken.
+            const activeBoss = activeEnemies.find(enemy => enemy && enemy.isBoss &&
+                enemy.active && enemy.alive && !enemy.isEntering) || null;
+            const bossMeleeAssignments = this.assignBossMeleePursuit(
+                activeBoss, livingPlayers, fixedPlayers
+            );
+
+            const rowPressure = [0, 1, 2].map(row => {
+                const rowEnemies = activeEnemies.filter(enemy => this.enemyOccupiesRow(enemy, row));
+                if (rowEnemies.length === 0) return -18;
+                const furthestEnemyX = Math.max(...rowEnemies.map(enemy => this.enemyFrontEdge(enemy)));
+                const progress = (furthestEnemyX - this._layout.left) / this._layout.boardWidth;
+                const bossPressure = rowEnemies.some(enemy => enemy.isBoss) ? (aggressive ? 105 : 55) : 0;
+                const specialPressure = rowEnemies.some(enemy => enemy.attackPattern && enemy.attackPattern !== "single")
+                    ? (aggressive ? 38 : 24) : 0;
+                return rowEnemies.length * (aggressive ? 68 : 55) +
+                    Math.max(0, Math.min(1, progress)) * (aggressive ? 34 : 20) +
+                    bossPressure + specialPressure;
+            });
+
+            const priority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
+            const aiPlayers = livingPlayers
+                .filter(unit => !fixedPlayers.includes(unit) && !rangedAssignments.has(unit) &&
+                    !bossMeleeAssignments.has(unit))
+                .sort((a, b) => (priority[a.className] ?? 4) - (priority[b.className] ?? 4));
+
+            for (const unit of aiPlayers) {
+                reservations.release(unit.row, unit.col, unit);
+                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol)) {
+                    reservations.release(unit.autoTargetRow, unit.autoTargetCol, unit);
+                }
+                let best = null;
+                let bestScore = -Infinity;
+                for (let row = 0; row < PLAYER_ROWS; row++) {
+                    for (let col = 0; col < this._playerCols; col++) {
+                        if (reservations.isReservedByOther(row, col, unit)) continue;
+                        const currentDistance = Math.abs(row - unit.row) + Math.abs(col - unit.col);
+                        const targetDistance = Math.abs(row - unit.autoTargetRow) +
+                            Math.abs(col - unit.autoTargetCol);
+                        const normalizedCol = this._playerCols > 1
+                            ? col / (this._playerCols - 1) : 0.5;
+                        const frontPreference = 64 - normalizedCol * 52;
+                        const rearPreference = 12 + normalizedCol * 56;
+                        const isRanged = unit.role === "ranged";
+                        const classScore = isRanged ? rearPreference :
+                            frontPreference * (aggressive ? 1.48 : 1.0);
+
+                        const candidateX = this._layout.playerGridXs[col];
+                        const rowTargets = activeEnemies.filter(enemy => this.enemyOccupiesRow(enemy, row));
+                        const rowDistances = rowTargets
+                            .map(enemy => this.signedEnemyDistanceFromPlayer(enemy, candidateX))
+                            .filter(distance => distance >= -18);
+                        const inRangeDistances = rowDistances.filter(distance => distance <= unit.range);
+                        let rangeScore = -28;
+                        if (inRangeDistances.length > 0) {
+                            const nearestTargetDistance = Math.min(...inRangeDistances.map(distance =>
+                                Math.max(0, distance)
+                            ));
+                            if (isRanged) {
+                                const idealStandoff = unit.range * 0.70;
+                                rangeScore = 210 - Math.abs(nearestTargetDistance - idealStandoff) * 1.05;
+                            } else {
+                                const idealEngageDistance = aggressive
+                                    ? Math.min(30, unit.range * 0.18)
+                                    : Math.min(52, unit.range * 0.3);
+                                rangeScore = (aggressive ? 220 : 180) -
+                                    Math.abs(nearestTargetDistance - idealEngageDistance) * (aggressive ? 0.85 : 0.7);
+                            }
+                        } else if (rowDistances.length > 0) {
+                            const nearestOutOfRange = Math.min(...rowDistances.map(distance => Math.max(0, distance)));
+                            // Melee units may pursue out of range into the combat zone.
+                            // Ranged units remain on-grid and avoid abandoning firing range.
+                            rangeScore = isRanged
+                                ? -260 - Math.max(0, nearestOutOfRange - unit.range) * 1.25 +
+                                    (2 - col) * 85
+                                : 155 - Math.max(0, nearestOutOfRange - unit.range) * 0.18;
+                        } else if (!isRanged && rowTargets.length > 0) {
+                            rangeScore = 120;
+                        }
+
+                        const rowCrowdingPenalty = aggressive ? 44 : 78;
+                        const movementCost = aggressive ? 7 : 9;
+                        const score = rowPressure[row] - rowAssigned[row] * rowCrowdingPenalty +
+                            classScore + rangeScore - currentDistance * movementCost +
+                            (row === unit.row ? 12 : 0) +
+                            (targetDistance === 0 ? 24 : 0);
+                        if (score > bestScore) {
+                            bestScore = score;
+                            best = { row, col };
+                        }
+                    }
+                }
+                if (best) {
+                    unit.autoTargetRow = best.row;
+                    unit.autoTargetCol = best.col;
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    unit.autoPursuitSide = null;
+                    reservations.reserve(best.row, best.col, unit);
+                    rowAssigned[best.row]++;
+
+                    // Only melee roles pursue beyond the divider. They retain
+                    // their legal 3x3 deployment cell while their combat sprite
+                    // advances to the right/front edge of one assigned target.
+                    if (unit.role === "melee") {
+                        const candidateX = this._layout.playerGridXs[best.col];
+                        const rowTargets = activeEnemies.filter(enemy => enemy.active && enemy.alive &&
+                            !enemy.isEntering && this.enemyOccupiesRow(enemy, best.row));
+                        const target = rowTargets.slice().sort((a, b) =>
+                            this.autoMeleeTargetScore(b, unit, candidateX) -
+                            this.autoMeleeTargetScore(a, unit, candidateX)
+                        )[0];
+                        if (target) {
+                            const used = pursuitCounts.get(target) || 0;
+                            pursuitCounts.set(target, used + 1);
+                            const baseGap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
+                            const maxOffset = Math.max(0, unit.range - this._layout.cellWidth * 0.5 - baseGap - 1);
+                            // Stagger melee pursuers along the same enemy so they
+                            // do not stack on one sprite while remaining in range.
+                            const offset = Math.min(used * 100, maxOffset);
+                            unit.autoPursuitEnemy = target;
+                            unit.autoPursuitOffset = offset;
+                            unit.autoPursuitX = this.meleePursuitTargetX(target, offset);
+                        }
+                    }
+                } else {
+                    reservations.reserve(unit.row, unit.col, unit);
+                }
+            }
+        }
+
+        updateAutoSkills(dt) {
+            if (!this._autoSkill || this._mana <= 0 || this._result) return;
+            this._autoSkillTimer = Math.max(0, this._autoSkillTimer - dt);
+            if (this._autoSkillTimer > 0) return;
+            this._autoSkillTimer = 0.35;
+            const aggressive = this._autoStrategy === "aggressive";
+
+            const findPlayer = className => this._players.find(unit =>
+                unit.alive && unit.className === className && unit.skillCooldown <= 0
+            );
+
+            // First priority: use Guard if an imminent telegraphed AoE will hit
+            // any unguarded ally in ROOK's current lane. This is independent of
+            // Auto Battle; Auto Skill can protect the current formation by itself.
+            const knight = findPlayer("KNIGHT");
+            if (knight) {
+                const rowAllies = this._players.filter(unit => unit.alive && unit.lane === knight.lane);
+                const threatenedAllies = rowAllies.filter(player => {
+                    const cell = this.playerGridCell(player);
+                    return this._enemies.some(enemy => enemy.active && enemy.alive && enemy.pendingAttack &&
+                        enemy.pendingAttack.cells.some(targetCell =>
+                            targetCell.row === cell.row && targetCell.col === cell.col));
+                });
+                const needsGuard = rowAllies.some(unit => unit.guardTimer <= 1.0);
+                const needsGuardForTelegraph = threatenedAllies.some(unit => unit.guardTimer <= 1.0);
+                if (threatenedAllies.length > 0 && needsGuardForTelegraph && this.activateSkill(knight)) return;
+
+                // Retain the existing close-range lane-threat Guard behavior.
+                const rowThreat = this._enemies.some(enemy => enemy.active && enemy.alive &&
+                    this.enemyOccupiesRow(enemy, knight.lane) &&
+                    this.signedEnemyDistanceFromPlayer(enemy, knight.x) <= enemy.attackRange + 42 &&
+                    this.signedEnemyDistanceFromPlayer(enemy, knight.x) >= -18);
+                if (rowAllies.length > 0 && needsGuard && rowThreat && this.activateSkill(knight)) return;
+            }
+
+            // Area skills are reserved for multiple enemies to avoid wasting mana.
+            const mage = findPlayer("MAGE");
+            if (mage) {
+                const inRange = this.enemiesInPlayerRange(mage);
+                if (inRange.length > 0) {
+                    const primary = inRange[0];
+                    const cluster = this._enemies.filter(enemy => enemy.active && enemy.alive &&
+                        this.enemyAreaDistance(enemy, primary) <= 125 &&
+                        this.enemyRowDistance(enemy, primary) <= 1);
+                    const bossInRange = inRange.some(enemy => enemy.isBoss);
+                    const useMageSkill = cluster.length >= 2 || (aggressive && bossInRange);
+                    if (useMageSkill && this.activateSkill(mage)) return;
+                }
+            }
+
+            const archer = findPlayer("ARCHER");
+            if (archer) {
+                const archerTargets = this.enemiesInPlayerRange(archer);
+                const bossInRange = archerTargets.some(enemy => enemy.isBoss);
+                if (archerTargets.length >= 2 || (aggressive && bossInRange)) {
+                    if (this.activateSkill(archer)) return;
+                }
+            }
+
+            // Use Power Slash as an execution / emergency strike. Aggressive
+            // mode also spends on a boss to accelerate focus-fire; Balanced
+            // keeps the existing execution / base-threat threshold.
+            const warrior = findPlayer("WARRIOR");
+            if (warrior) {
+                const target = this.enemiesInPlayerRange(warrior)[0];
+                const targetFront = target
+                    ? (this.enemyHasLargeFootprint(target) ? this.enemyFrontEdge(target) : target.x)
+                    : -Infinity;
+                const nearBase = targetFront >= this._layout.baseX - 190;
+                const aggressiveExecute = aggressive && target &&
+                    (target.isBoss || target.hp <= Math.max(52, target.maxHp * 0.28));
+                if (target && (target.hp <= 52 || nearBase || aggressiveExecute)) {
+                    this.activateSkill(warrior);
+                }
+            }
+        }
+
+        updatePlayerAttacks(dt) {
+            for (const player of this._players) {
+                if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer)) continue;
+                player.attackTimer -= dt;
+                if (player.attackTimer > 0) continue;
+
+                let target = null;
+                if (player.manualTargetEnemy) {
+                    const focused = player.manualTargetEnemy;
+                    // Entrance is a protected deployment phase: allies must not
+                    // select, animate an attack against, or consume an attack
+                    // cycle on an enemy until its full entrance movement ends.
+                    if (focused.active && focused.alive && !focused.isEntering &&
+                        this.canPlayerTargetEnemyFromLane(player, focused, player.lane)) {
+                        const distance = this.signedEnemyDistanceFromPlayer(focused, player.x);
+                        if (distance >= -18 && distance <= player.range) target = { enemy: focused, distance };
+                    }
+                    // A focus order never silently switches to a different enemy.
+                } else {
+                    // During boss lane changes, ranged allies keep focus on the
+                    // same boss identity. enemyOccupiesRow() treats the origin
+                    // and destination footprint bands as attackable until the
+                    // lane animation ends, so the ally does not drop its target
+                    // and start shooting somewhere else mid-transition.
+                    const rangedFocus = player.role === "ranged"
+                        ? player.autoRangedTargetEnemy : null;
+                    if (rangedFocus && rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
+                        this.canPlayerTargetEnemyFromLane(player, rangedFocus, player.lane)) {
+                        const distance = this.signedEnemyDistanceFromPlayer(rangedFocus, player.x);
+                        if (distance >= -18 && distance <= player.range) {
+                            target = { enemy: rangedFocus, distance };
+                        }
+                    }
+                    if (!target) {
+                        target = this._enemies
+                            .filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
+                                this.canPlayerTargetEnemyFromLane(player, enemy, player.lane))
+                            .map(enemy => ({ enemy, distance: this.signedEnemyDistanceFromPlayer(enemy, player.x) }))
+                            .filter(entry => entry.distance >= -18 && entry.distance <= player.range)
+                            .sort((a, b) => a.distance - b.distance)[0];
+                    }
+                }
+
+                if (target) {
+                    const boost = player.damageBoostTimer > 0 ? player.damageBoost : 1;
+                    this.damageEnemy(target.enemy, Math.round(player.damage * boost));
+                    player.attackTimer = player.interval;
+                } else {
+                    player.attackTimer = 0.12;
+                }
+            }
+        }
+
+        enemyPatternLabel(enemy) {
+            if (!enemy) return "SINGLE";
+            const pattern = enemy.pendingAttack ? enemy.pendingAttack.pattern : enemy.attackPattern;
+            const labels = { single: "SINGLE", lane: "LANE AOE", sweep: "SWEEP AOE", burst: "BURST AOE", cycle: "AOE CYCLE" };
+            return labels[pattern] || "SINGLE";
+        }
+
+        chooseEnemyAttackPattern(enemy) {
+            const pattern = enemy.attackPattern || "single";
+            if (pattern !== "cycle") return pattern;
+            const cycle = ["lane", "sweep", "burst"];
+            const selected = cycle[enemy.attackCycleIndex % cycle.length];
+            enemy.attackCycleIndex = (enemy.attackCycleIndex + 1) % cycle.length;
+            return selected;
+        }
+
+        getAoEAttackCells(pattern, targetRow, targetCol) {
+            const cells = [];
+            const add = (row, col) => {
+                if (row >= 0 && row < PLAYER_ROWS && col >= 0 && col < this._playerCols) {
+                    cells.push({ row, col });
+                }
+            };
+            if (pattern === "single") {
+                add(targetRow, targetCol);
+            } else if (pattern === "lane") {
+                for (let col = 0; col < this._playerCols; col++) add(targetRow, col);
+            } else if (pattern === "sweep") {
+                // Sweep two adjacent rows. If the target is in the middle row,
+                // choose the pair containing the most current allies.
+                let rowPairs;
+                if (targetRow <= 0) rowPairs = [[0, 1]];
+                else if (targetRow >= PLAYER_ROWS - 1) rowPairs = [[1, 2]];
+                else rowPairs = [[0, 1], [1, 2]];
+                let bestPair = rowPairs[0];
+                if (rowPairs.length > 1) {
+                    const scorePair = pair => this._players.filter(player => player.alive &&
+                        pair.includes(this.playerGridCell(player).row)).length;
+                    if (scorePair(rowPairs[1]) > scorePair(bestPair)) bestPair = rowPairs[1];
+                }
+                for (const row of bestPair) {
+                    for (let col = 0; col < this._playerCols; col++) add(row, col);
+                }
+            } else if (pattern === "burst") {
+                for (let row = targetRow - 1; row <= targetRow + 1; row++) {
+                    for (let col = targetCol - 1; col <= targetCol + 1; col++) add(row, col);
+                }
+            }
+            return cells;
+        }
+
+        playerGridCell(player) {
+            let row = player.row;
+            let col = player.col;
+            if (Number.isFinite(player.x) && Number.isFinite(player.y)) {
+                let bestRowDistance = Infinity;
+                let bestColDistance = Infinity;
+                this._layout.laneYs.forEach((value, index) => {
+                    const distance = Math.abs(player.y - value);
+                    if (distance < bestRowDistance) { bestRowDistance = distance; row = index; }
+                });
+                this._layout.playerGridXs.forEach((value, index) => {
+                    const distance = Math.abs(player.x - value);
+                    if (distance < bestColDistance) { bestColDistance = distance; col = index; }
+                });
+            }
+            return { row, col };
+        }
+
+        activeTelegraphCells() {
+            const cells = new Map();
+            for (const enemy of this._enemies) {
+                if (!enemy.active || !enemy.alive || !enemy.pendingAttack) continue;
+                for (const cell of enemy.pendingAttack.cells) cells.set(`${cell.row},${cell.col}`, cell);
+            }
+            return cells;
+        }
+
+        refreshTelegraphDisplay() {
+            if (!this._telegraphBitmap) return;
+            const active = this._enemies.filter(enemy => enemy.active && enemy.alive && enemy.pendingAttack);
+            const signature = active.map(enemy => {
+                const pending = enemy.pendingAttack;
+                return `${enemy.name}:${pending.sequence}:${pending.pattern}:${Math.ceil(pending.remaining * 10)}:${pending.cells.map(cell => `${cell.row}${cell.col}`).join("")}`;
+            }).join("|");
+            if (signature === this._telegraphSignature) return;
+            this._telegraphSignature = signature;
+            this._telegraphBitmap.clear();
+            for (const enemy of active) {
+                const pending = enemy.pendingAttack;
+                for (const cell of pending.cells) {
+                    const x = this._layout.playerGridXs[cell.col] - this._layout.cellWidth / 2;
+                    const y = this._layout.top + cell.row * this._layout.laneHeight;
+                    const w = this._layout.cellWidth;
+                    const h = this._layout.laneHeight;
+                    this._telegraphBitmap.fillRect(x + 3, y + 3, w - 6, h - 6, "#b6404d");
+                    const edge = "#ffe28a";
+                    this._telegraphBitmap.fillRect(x + 2, y + 2, w - 4, 4, edge);
+                    this._telegraphBitmap.fillRect(x + 2, y + h - 6, w - 4, 4, edge);
+                    this._telegraphBitmap.fillRect(x + 2, y + 2, 4, h - 4, edge);
+                    this._telegraphBitmap.fillRect(x + w - 6, y + 2, 4, h - 4, edge);
+                    this._telegraphBitmap.fontSize = 14;
+                    this._telegraphBitmap.textColor = "#ffffff";
+                    this._telegraphBitmap.drawText("DANGER", x + 4, y + h / 2 - 11, w - 8, 22, "center");
+                }
+                const text = `${enemy.name} ${this.enemyPatternLabel(enemy)} ${(pending.remaining).toFixed(1)}s`;
+                this._telegraphBitmap.fontSize = 13;
+                this._telegraphBitmap.textColor = "#ffe28a";
+                this._telegraphBitmap.drawText(text, this._layout.splitX + 4, this._layout.top - 2,
+                    this._layout.right - this._layout.splitX - 8, 20, "center");
+            }
+        }
+
+        damagePlayer(player, amount) {
+            if (!player || !player.alive) return 0;
+            const incomingDamage = player.guardTimer > 0
+                ? Math.max(1, Math.ceil(amount * 0.5)) : amount;
+            const before = player.hp;
+            player.hp = Math.max(0, player.hp - incomingDamage);
+            this.refreshUnitSprite(player, true);
+            if (player.hp <= 0) {
+                player.alive = false;
+                if (player.sprite) {
+                    this.removeChild(player.sprite);
+                    player.sprite = null;
+                }
+                if (this._selectedPlayer === player) {
+                    this._selectedPlayer = null;
+                    this._dragStartCell = null;
+                    this._dragPreviewCell = null;
+                }
+            }
+            return before - player.hp;
+        }
+
+        resolveEnemyTelegraph(enemy) {
+            const pending = enemy.pendingAttack;
+            if (!pending) return;
+            const cellKeys = new Set(pending.cells.map(cell => `${cell.row},${cell.col}`));
+            const targets = this._players.filter(player => {
+                if (!player.alive) return false;
+                const cell = this.playerGridCell(player);
+                return cellKeys.has(`${cell.row},${cell.col}`);
+            });
+            let totalDamage = 0;
+            const aoeRate = Number.isFinite(enemy.aoeDamageRate) ? enemy.aoeDamageRate : 0.58;
+            const damagePerTarget = enemy.isBoss && pending.pattern !== "single"
+                ? Math.max(1, Math.round(enemy.damage * aoeRate))
+                : enemy.damage;
+            for (const player of targets) totalDamage += this.damagePlayer(player, damagePerTarget);
+            enemy.pendingAttack = null;
+            enemy.attackTimer = enemy.attackInterval;
+            // Leave the previous display signature intact so the next
+            // refreshTelegraphDisplay call detects the transition to empty
+            // and clears the warning bitmap.
+            if (targets.length > 0) {
+                this.showStatusMessage(`${enemy.name} ${pending.pattern.toUpperCase()} HIT ${targets.length} ALLY(IES) FOR ${totalDamage} TOTAL DAMAGE`);
+            } else {
+                this.showStatusMessage(`${enemy.name} ${pending.pattern.toUpperCase()} MISSED - ALLIES EVADED`);
+            }
+            this.refreshRangeDisplay();
+            if (!this._players.some(player => player.alive)) this.checkBattleResult();
+        }
+
+        applyAutoTelegraphEvasion(dangerCells) {
+            if (!this._autoBattle || dangerCells.size === 0) return;
+            const isDanger = (row, col) => dangerCells.has(`${row},${col}`);
+            const movable = this._players.filter(player => {
+                if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) || player.autoOverrideTimer > 0) return false;
+                const current = this.playerGridCell(player);
+                const currentlyThreatened = isDanger(current.row, current.col);
+                const movingTowardDanger = player.autoTargetRow != null && player.autoTargetCol != null &&
+                    isDanger(player.autoTargetRow, player.autoTargetCol);
+                const targetIsSafe = player.autoEvading && player.autoTargetRow != null &&
+                    player.autoTargetCol != null && !isDanger(player.autoTargetRow, player.autoTargetCol);
+                // Evacuate both allies already in a warning cell and allies whose
+                // existing Auto Battle destination has just become dangerous.
+                // Do not keep changing a safe evacuation destination each frame.
+                return (currentlyThreatened || movingTowardDanger) && !targetIsSafe;
+            });
+            if (movable.length === 0) return;
+
+            const threatened = new Set(movable);
+            const reserved = new Set();
+            // Reserve every other ally's current cell, including allies also
+            // threatened by this telegraph. This prevents evacuation plans from
+            // sending two units through one another or into an occupied cell.
+            for (const player of this._players) {
+                if (!player.alive) continue;
+                const cell = this.playerGridCell(player);
+                for (const moving of movable) {
+                    if (moving === player) continue;
+                    reserved.add(`${cell.row},${cell.col}`);
+                }
+                if (player.autoTargetRow != null && player.autoTargetCol != null && !threatened.has(player)) {
+                    reserved.add(`${player.autoTargetRow},${player.autoTargetCol}`);
+                }
+            }
+            const priority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
+            movable.sort((a, b) => (priority[a.className] ?? 4) - (priority[b.className] ?? 4));
+            let moved = 0;
+            for (const unit of movable) {
+                const origin = this.playerGridCell(unit);
+                let best = null;
+                let bestScore = -Infinity;
+                for (let row = 0; row < PLAYER_ROWS; row++) {
+                    for (let col = 0; col < this._playerCols; col++) {
+                        const key = `${row},${col}`;
+                        if (isDanger(row, col) || reserved.has(key)) continue;
+                        const moveDistance = Math.abs(row - origin.row) + Math.abs(col - origin.col);
+                        const candidateX = this._layout.playerGridXs[col];
+                        const validTargets = this._enemies.filter(enemy => enemy.active && enemy.alive &&
+                            this.enemyOccupiesRow(enemy, row))
+                            .map(enemy => this.signedEnemyDistanceFromPlayer(enemy, candidateX))
+                            .some(distance => distance >= -18 && distance <= unit.range);
+                        const rearPreference = unit.role === "ranged" ? col * 12 : (2 - col) * 12;
+                        const attackPreference = validTargets ? 45 : -12;
+                        const score = 120 - moveDistance * 24 + rearPreference + attackPreference;
+                        if (score > bestScore) { bestScore = score; best = { row, col }; }
+                    }
+                }
+                if (best) {
+                    unit.autoTargetRow = best.row;
+                    unit.autoTargetCol = best.col;
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    unit.autoEvading = true;
+                    reserved.add(`${best.row},${best.col}`);
+                    moved++;
+                }
+            }
+            if (moved > 0) this.showStatusMessage(`AUTO BATTLE: EVADING ${moved} ALLY(IES) FROM AOE`);
+        }
+
+        isPlayerInsideEnemyDeployment(player) {
+            // The enemy territory is the area left of the divider. Melee units
+            // can enter it only through combat pursuit; manual grid placement
+            // remains restricted to the allied 3x3 formation.
+            return !!player && player.x < this._layout.splitX;
+        }
+
+        isEnemyLaneChangeEligible(enemy) {
+            if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
+            if (!enemy.canChangeLane) return false;
+            const rows = Math.max(1, enemy.footprintRows || 1);
+            // Full-height enemies have no legal vertical destination.
+            return rows < ENEMY_ROWS;
+        }
+
+        canEnemyOccupyLane(enemy, targetTopRow) {
+            if (!enemy || !Number.isInteger(targetTopRow)) return false;
+            const rows = Math.max(1, enemy.footprintRows || 1);
+            if (targetTopRow < 0 || targetTopRow + rows > ENEMY_ROWS) return false;
+            if (!enemy.isBoss && rows === 1 && (enemy.footprintCols || 1) === 1) {
+                const col = this.enemyCellColumnAtX(enemy.x);
+                if (this.enemyCellOccupancyCount(targetTopRow, col, enemy) >= 1) return false;
+            }
+            const minGap = Math.max(12, this._layout.cellWidth * 0.08);
+            for (const other of this._enemies) {
+                if (other === enemy || !other.active || !other.alive) continue;
+                const reservedBands = this.enemyOccupiedRowBands(other);
+                const verticalOverlap = reservedBands.some(band =>
+                    targetTopRow < band.top + band.rows && band.top < targetTopRow + rows);
+                if (!verticalOverlap) continue;
+                if (this.enemyHorizontalGap(enemy, other) < minGap) return false;
+            }
+            return true;
+        }
+
+        adjacentEnemyLaneRows(enemy) {
+            const current = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
+            const rows = Math.max(1, enemy.footprintRows || 1);
+            return [current - 1, current + 1]
+                .filter(row => row >= 0 && row + rows <= ENEMY_ROWS)
+                .filter(row => this.canEnemyOccupyLane(enemy, row));
+        }
+
+        chooseEnemyLaneDestination(enemy) {
+            if (!this.isEnemyLaneChangeEligible(enemy) || enemy.pendingAttack ||
+                enemy.pendingLaneMove || enemy.laneMove) return null;
+            const candidates = this.adjacentEnemyLaneRows(enemy);
+            if (candidates.length === 0) return null;
+
+            const livingPlayers = this._players.filter(player => player.alive);
+            if (enemy.laneMoveKind === "scout") {
+                // SCOUT is the special lane-shifting enemy. It keeps its current
+                // row while a valid same-row shot is available; it only changes
+                // lanes to find a target that its current row cannot reach.
+                const currentRow = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
+                const hasCurrentRowTarget = livingPlayers.some(player =>
+                    player.lane === currentRow && this.enemyDistanceToX(enemy, player.x) <= enemy.attackRange);
+                if (hasCurrentRowTarget) return null;
+                const viable = candidates.map(row => {
+                    const rowPlayers = livingPlayers.filter(player => player.lane === row);
+                    const closest = rowPlayers
+                        .map(player => this.enemyDistanceToX(enemy, player.x))
+                        .filter(distance => distance <= enemy.attackRange)
+                        .sort((a, b) => a - b)[0];
+                    return { row, distance: closest };
+                }).filter(item => Number.isFinite(item.distance));
+                if (viable.length === 0) return null;
+                viable.sort((a, b) => a.distance - b.distance);
+                const bestDistance = viable[0].distance;
+                const tied = viable.filter(item => item.distance <= bestDistance + 12);
+                return tied[Math.floor(Math.random() * tied.length)].row;
+            }
+
+            // Bosses choose an adjacent row that threatens the largest number
+            // of allies. Invading melee allies receive extra threat weight. A
+            // little randomness breaks ties without causing rapid lane jitter.
+            const scored = candidates.map(row => {
+                let score = 0;
+                for (const player of livingPlayers) {
+                    if (player.lane >= row && player.lane < row + Math.max(1, enemy.footprintRows || 1)) {
+                        const distance = this.enemyDistanceToX(enemy, player.x);
+                        if (distance <= enemy.attackRange * 1.35) {
+                            score += 4 + (this.isPlayerInsideEnemyDeployment(player) ? 3 : 0);
+                        }
+                    }
+                }
+                // Prefer the opposite vertical direction less often only as a
+                // tie-break; the primary score remains meaningful target count.
+                return { row, score: score + Math.random() * 0.35 };
+            });
+            scored.sort((a, b) => b.score - a.score);
+            return scored[0].row;
+        }
+
+        scheduleEnemyLaneMove(enemy, targetTopRow) {
+            if (!this.isEnemyLaneChangeEligible(enemy) || enemy.pendingAttack ||
+                enemy.pendingLaneMove || enemy.laneMove ||
+                !this.canEnemyOccupyLane(enemy, targetTopRow)) return false;
+            const fromRow = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
+            if (targetTopRow === fromRow) return false;
+
+            // Start the visual lane transition immediately. The old build used
+            // a separate warning/arrow phase, but this adds UI noise and causes
+            // enemies to pause before moving. The animated movement is now the
+            // only indication. Reserve both row bands for the full transition.
+            const rows = Math.max(1, enemy.footprintRows || 1);
+            const fromY = this._layout.laneYs[fromRow] +
+                ((rows - 1) * this._layout.laneHeight / 2);
+            const toY = this._layout.laneYs[targetTopRow] +
+                ((rows - 1) * this._layout.laneHeight / 2);
+            enemy.laneMove = {
+                fromRow,
+                toRow: targetTopRow,
+                fromY: enemy.y,
+                toY,
+                elapsed: 0,
+                duration: Math.max(0.28, Math.abs(toY - fromY) / Math.max(120, enemy.laneMoveSpeed || 210))
+            };
+            // The destination becomes the logical row as movement starts. The
+            // origin and destination remain collision-reserved via laneMove.
+            enemy.lane = targetTopRow;
+            enemy.row = targetTopRow;
+            this._laneMoveSignature = "";
+            // Re-evaluate target rows on the next Auto Battle update. The
+            // ranged planner can keep firing from the transition's origin row
+            // while it remains part of the moving footprint, then move to the
+            // final row once the animation completes.
+            this._autoPlanTimer = 0;
+            this._autoPlanForced = true;
+            return true;
+        }
+
+        updateEnemyLaneMovement(enemy, dt) {
+            if (!enemy || !enemy.active || !enemy.alive) return false;
+            if (enemy.pendingLaneMove) {
+                const pending = enemy.pendingLaneMove;
+                pending.remaining = Math.max(0, pending.remaining - dt);
+                if (pending.remaining <= 0) {
+                    // Re-check the destination after the warning. Another enemy
+                    // may have entered the target lane during the tell; never
+                    // commit a vertical move that would overlap its footprint.
+                    if (!this.canEnemyOccupyLane(enemy, pending.toRow)) {
+                        enemy.pendingLaneMove = null;
+                        enemy.laneMoveTimer = 1.0;
+                        this._laneMoveSignature = "";
+                        return true;
+                    }
+                    const fromY = this._layout.laneYs[pending.fromRow] +
+                        ((Math.max(1, enemy.footprintRows || 1) - 1) * this._layout.laneHeight / 2);
+                    const toY = this._layout.laneYs[pending.toRow] +
+                        ((Math.max(1, enemy.footprintRows || 1) - 1) * this._layout.laneHeight / 2);
+                    enemy.laneMove = {
+                        fromRow: pending.fromRow,
+                        toRow: pending.toRow,
+                        fromY: enemy.y,
+                        toY,
+                        elapsed: 0,
+                        duration: Math.max(0.28, Math.abs(toY - fromY) / Math.max(120, enemy.laneMoveSpeed || 210))
+                    };
+                    // The destination footprint becomes authoritative when the
+                    // visible movement begins. The enemy is untargetable only
+                    // with respect to attacks that require its old row; it keeps
+                    // the same object, HP, and identity throughout the change.
+                    enemy.lane = pending.toRow;
+                    enemy.row = pending.toRow;
+                    enemy.pendingLaneMove = null;
+                    this._laneMoveSignature = "";
+                }
+                return true;
+            }
+
+            if (enemy.laneMove) {
+                const move = enemy.laneMove;
+                move.elapsed = Math.min(move.duration, move.elapsed + dt);
+                const t = move.duration > 0 ? move.elapsed / move.duration : 1;
+                const eased = t * t * (3 - 2 * t);
+                enemy.y = move.fromY + (move.toY - move.fromY) * eased;
+                this.positionUnitSprite(enemy);
+                if (move.elapsed >= move.duration) {
+                    enemy.y = move.toY;
+                    enemy.lane = move.toRow;
+                    enemy.row = move.toRow;
+                    enemy.laneMove = null;
+                    enemy.attackTimer = Math.max(enemy.attackTimer || 0, 0.22);
+                    enemy.laneMoveTimer = enemy.laneMoveCooldown || 5.5;
+                    this._laneMoveSignature = "";
+                    this._autoPlanTimer = 0;
+                    this._autoPlanForced = true;
+                }
+                return true;
+            }
+
+            if (!this.isEnemyLaneChangeEligible(enemy) || enemy.isEntering || enemy.pendingAttack) return false;
+            enemy.laneMoveTimer = Math.max(0, (enemy.laneMoveTimer || 0) - dt);
+            if (enemy.laneMoveTimer > 0) return false;
+
+            const destination = this.chooseEnemyLaneDestination(enemy);
+            if (destination == null || !this.scheduleEnemyLaneMove(enemy, destination)) {
+                enemy.laneMoveTimer = 1.0;
+            }
+            return !!enemy.laneMove;
+        }
+
+        refreshLaneMoveDisplay() {
+            // Vertical enemy movement is communicated by the enemy's own smooth
+            // animation. No extra arrows, destination outlines, labels, or
+            // per-frame bitmap redraws are needed. Keep the legacy layer hidden.
+            if (this._laneMoveSprite && this._laneMoveSprite.visible) {
+                if (this._laneMoveBitmap) this._laneMoveBitmap.clear();
+                this._laneMoveSprite.visible = false;
+            }
+            this._laneMoveSignature = "";
+        }
+
+        bossCanAcquirePlayerInLane(enemy, player) {
+            if (!enemy || !player) return false;
+            // Regular enemies, including the SCOUT enemy-Archer, target only
+            // allies in the same row. Bosses may threaten occupied footprint
+            // rows and one adjacent row as a boss-specific exception.
+            if (!enemy.isBoss) return this.enemyOccupiesRow(enemy, player.lane);
+            // Bosses can threaten their footprint rows and one adjacent row,
+            // allowing them to punish melee units that over-extend across lanes.
+            return this.enemyRowDistanceToLane(enemy, player.lane) <= 1;
+        }
+
+        updateEnemyAttacksAndMovement(dt) {
+            for (const enemy of this._enemies) {
+                if (!enemy.active || !enemy.alive) continue;
+
+                if (enemy.isEntering) {
+                    // Recalculate the queue position from earlier enemies only.
+                    // If that position is still outside the grid, stop there and
+                    // wait; once the earlier enemy advances, this one follows.
+                    const desiredX = this.findEnemyEntryX(enemy);
+                    enemy.entryTargetX = desiredX;
+                    const entryStep = Math.max(1, enemy.entrySpeed || 180) * dt;
+                    enemy.x = Math.min(desiredX, enemy.x + entryStep);
+                    this.positionUnitSprite(enemy);
+                    const fullyInside = this.enemyRearEdge(enemy) >= this._layout.left + 1;
+                    const reachedQueuePosition = enemy.x >= desiredX - 0.01;
+                    if (fullyInside && reachedQueuePosition) {
+                        enemy.x = desiredX;
+                        enemy.isEntering = false;
+                        enemy.entryTargetX = null;
+                        enemy.entrySpeed = 0;
+                        enemy.attackTimer = Math.max(enemy.attackTimer || 0, 0.60);
+                        this._autoPlanTimer = 0;
+                        this._autoPlanForced = true;
+                        this.showStatusMessage(`${enemy.name} HAS ENTERED THE BATTLE`);
+                    }
+                    // No attack, lane change, forward movement, or breach checks
+                    // occur until the complete enemy body is inside the grid.
+                    continue;
+                }
+
+                // A telegraphed attack is committed and resolves at its marked
+                // cells even if its target starts moving. This gives the party
+                // a clear dodge window and prevents homing warning zones.
+                if (enemy.pendingAttack) {
+                    enemy.pendingAttack.remaining = Math.max(0, enemy.pendingAttack.remaining - dt);
+                    if (enemy.pendingAttack.remaining <= 0) {
+                        this.resolveEnemyTelegraph(enemy);
+                        if (this._result) return;
+                    }
+                    continue;
+                }
+
+                // Vertical lane changes are animated without a separate move
+                // indicator or warning pause. While moving, the enemy pauses its
+                // attack and horizontal advance so its footprint never snaps or
+                // attacks from a stale row.
+                if (this.updateEnemyLaneMovement(enemy, dt)) continue;
+
+                if (this.isEnemyAtBase(enemy)) {
+                    this.handleBaseBreach(enemy);
+                    if (this._result) return;
+                    continue;
+                }
+                if (this.isEnemyBlocked(enemy)) continue;
+
+                const target = this._players
+                    .filter(player => player.alive && this.bossCanAcquirePlayerInLane(enemy, player))
+                    .map(player => ({
+                        player,
+                        distance: this.enemyDistanceToX(enemy, player.x),
+                        invading: enemy.isBoss && this.isPlayerInsideEnemyDeployment(player)
+                    }))
+                    .filter(entry => entry.distance <= enemy.attackRange)
+                    .sort((a, b) => {
+                        // Boss aggro deliberately prioritizes an ally who has
+                        // entered enemy territory, even if another defender is
+                        // marginally closer. Distance breaks ties within the
+                        // same priority group.
+                        if (enemy.isBoss && a.invading !== b.invading) return a.invading ? -1 : 1;
+                        return a.distance - b.distance;
+                    })[0];
+
+                if (target) {
+                    enemy.attackTimer -= dt;
+                    if (enemy.attackTimer <= 0) {
+                        const pattern = enemy.isBoss ? this.chooseEnemyAttackPattern(enemy) :
+                            (enemy.attackPattern || "single");
+                        // chooseEnemyAttackPattern already advanced a cycle.
+                        if (pattern !== "single" || enemy.isBoss) {
+                            // Boss single-target attacks are telegraphed too, so
+                            // the faster boss cadence never becomes an invisible
+                            // instant hit. Regular single-target enemies retain
+                            // their existing immediate attack behavior.
+                            const targetCell = this.playerGridCell(target.player);
+                            const cells = this.getAoEAttackCells(pattern, targetCell.row, targetCell.col);
+                            enemy.pendingAttack = {
+                                pattern, targetRow: targetCell.row, targetCol: targetCell.col, cells,
+                                remaining: enemy.attackWindup || (enemy.isBoss ? 0.95 : 0.72),
+                                duration: enemy.attackWindup || (enemy.isBoss ? 0.95 : 0.72),
+                                sequence: ++this._telegraphSequence
+                            };
+                            this._telegraphSignature = "";
+                            this.showStatusMessage(`${enemy.name} PREPARING ${this.enemyPatternLabel(enemy)}! MOVE OUT OF RED CELLS`);
+                        } else {
+                            this.damagePlayer(target.player, enemy.damage);
+                            enemy.attackTimer = enemy.attackInterval;
+                            if (!this._players.some(player => player.alive)) {
+                                this.checkBattleResult();
+                                return;
+                            }
+                        }
+                    }
+                } else {
+                    enemy.x += enemy.speed * dt;
+                    this.positionUnitSprite(enemy);
+                }
+
+                if (this.isEnemyAtBase(enemy)) {
+                    this.handleBaseBreach(enemy);
+                    if (this._result) return;
+                }
+            }
+        }
+
+        isEnemyAtBase(enemy) {
+            // Keep normal 1x1 breach timing unchanged. A wide boss breaches
+            // when its leading/right edge reaches the base.
+            const leadingEdge = this.enemyHasLargeFootprint(enemy) ? this.enemyFrontEdge(enemy) : enemy.x;
+            return leadingEdge >= this._layout.baseX - 12;
+        }
+
+        handleBaseBreach(enemy) {
+            if (!enemy || !enemy.alive) return;
+            enemy.alive = false;
+            for (const player of this._players) {
+                if (player.manualTargetEnemy === enemy) {
+                    player.manualTargetEnemy = null;
+                    player.manualTargetOffset = 0;
+                    player.manualReturnToFormation = true;
+                    if (this._autoBattle) this._autoPlanTimer = 0;
+                }
+            }
+            // Keep active=true after a breach: active also records that this
+            // queued enemy has already spawned. Setting it false would make
+            // updateBattleLogic spawn the same enemy again on the next frame.
+            this._baseBreaches++;
+            this._baseHp = Math.max(0, this._baseHp - 20);
+            if (enemy.sprite) {
+                this.removeChild(enemy.sprite);
+                enemy.sprite = null;
+            }
+            this.showStatusMessage(`BASE BREACHED -20 HP (${this._baseHp} REMAINING)`);
+
+            // A zero-HP base is an immediate defeat, even if other enemies are
+            // still being processed in this frame.
+            if (this._baseHp <= 0) this.checkBattleResult();
+        }
+
+        isEnemyBlocked(enemy) {
+            if (!enemy) return false;
+            const step = Math.max(1, enemy.speed || 1) / 60;
+            const probeX = enemy.x + step;
+            const row = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
+            const minGap = Math.max(12, this._layout.cellWidth * 0.08);
+
+            if (!enemy.isBoss && !this.enemyHasLargeFootprint(enemy)) {
+                const probeCol = this.enemyCellColumnAtX(probeX);
+                // Exclusive occupancy applies to the destination cell, not just
+                // the enemy's current cell. Boss footprints count in every cell
+                // their rectangle intersects.
+                if (this.enemyCellOccupancyCount(row, probeCol, enemy) >= 1) return true;
+
+                // Keep a small physical safety margin when bodies in overlapping
+                // row bands approach each other across a cell boundary.
+                const projectedFront = probeX + this.enemyWidthPx(enemy) * 0.44;
+                return this._enemies.some(other => {
+                    if (other === enemy || !other.active || !other.alive ||
+                        other.x <= enemy.x || !this.enemyRowsOverlap(other, enemy)) return false;
+                    const otherRear = other.x - this.enemyWidthPx(other) * 0.44;
+                    return otherRear - projectedFront < minGap;
+                });
+            }
+
+            // Large multi-cell enemies retain their original footprint collision.
+            const legacyCenterGap = Math.max(78, this._layout.cellWidth * 0.9);
+            const minimumEdgeGap = legacyCenterGap - this._layout.cellWidth;
+            return this._enemies.some(other => {
+                if (other === enemy || !other.active || !other.alive ||
+                    !this.enemyRowsOverlap(other, enemy) || other.x <= enemy.x) return false;
+                const projectedFront = probeX + this.enemyWidthPx(enemy) / 2;
+                const gap = this.enemyRearEdge(other) - projectedFront;
+                return gap < minimumEdgeGap;
+            });
+        }
+        updateSprites() {
+            for (const player of this._players) {
+                if (player.alive && player !== this._selectedPlayer) {
+                    this.positionUnitSprite(player);
+                }
+            }
+        }
+
+        refreshHud() {
+            const remaining = this._enemies.filter(enemy => enemy.alive).length;
+            const livingPlayers = this._players.filter(player => player.alive).length;
+            const manaTotal = this.getManaTotal();
+            const gridLabel = `ALLY ${this._playerCols}x${PLAYER_ROWS} / ENEMY ${this._enemyCols}x${ENEMY_ROWS}`;
+            const line1 = `BASE ${this._baseHp}  |  ENEMIES ${remaining}  |  KILLS ${this._kills}/${this._settings.enemyCount}  |  MANA ${manaTotal}/${this._manaMax}`;
+            let line2;
+            if (this._statusMessage) {
+                line2 = this._statusMessage;
+            } else if (this._selectedPlayer) {
+                const unit = this._selectedPlayer;
+                if (this._isDraggingPlayer && this._dragPreviewCell) {
+                    const cell = this._dragPreviewCell;
+                    const occupied = this.isPlayerCellOccupied(cell.row, cell.col, unit);
+                    const reserved = this._autoBattle && this.isAutoCellReserved(cell.row, cell.col, unit);
+                    const destination = occupied ? "OCCUPIED" : (reserved ? "AUTO RESERVED" : "AVAILABLE");
+                    const rangeLabel = unit.rangeCells ? `${unit.rangeCells} CELLS / STRAIGHT ROW` : `${Math.round(unit.range)} PX`;
+                    line2 = `DRAG ${unit.name}  |  PREVIEW ROW ${cell.row + 1}, COL ${cell.col + 1}  |  RANGE ${rangeLabel}  |  ${destination}`;
+                } else {
+                    line2 = `${unit.name} SELECTED  |  TAP ENEMY TO ASSIGN FOCUS  |  DRAG TO REPOSITION`;
+                }
+            } else if (this._selectedEnemy && this._selectedEnemy.active && this._selectedEnemy.alive) {
+                const enemy = this._selectedEnemy;
+                const firstRow = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
+                const lastRow = firstRow + Math.max(1, enemy.footprintRows || 1) - 1;
+                const rangeLabel = enemy.attackRangeCells ? `${enemy.attackRangeCells} CELLS / STRAIGHT ROW` : `${Math.round(enemy.attackRange)} PX`;
+                line2 = `INSPECT ${enemy.name}  |  RANGE ${rangeLabel}  |  ${this.enemyPatternLabel(enemy)}  |  FOOTPRINT ${enemy.footprintKey}  |  ROWS ${firstRow + 1}-${lastRow + 1}`;
+            } else {
+                const arenaLabel = this._settings.battlefieldSize === "boss" ? "EXTRA WIDE ARENA" :
+                    (this._settings.battlefieldSize === "wide" ? "WIDE ARENA" : "NORMAL ARENA");
+                const encounterLabel = this._settings.encounterType === "boss" ? "BOSS ENCOUNTER" : "STANDARD WAVE";
+                const bossSize = this._settings.encounterType === "boss"
+                    ? `  |  BOSS FOOTPRINT ${this._settings.bossFootprint || "2x1"}` : "";
+                const focusCount = this._players.filter(player => player.alive && player.manualTargetEnemy).length;
+                line2 = `${arenaLabel}  |  ${encounterLabel}  |  ${gridLabel}${bossSize}  |  FOCUS ${focusCount}  |  AUTO ${this._autoBattle ? "ON" : "OFF"}/${this._autoSkill ? "ON" : "OFF"}`;
+            }
+            const text = `${line1}\n${line2}`;
+            if (text === this._lastHudText) return;
+            this._lastHudText = text;
+            this._hudBitmap.clear();
+            const panelWidth = Math.max(210, Math.min(480, Graphics.width - 340));
+            this._hudBitmap.fillRect(18, 12, panelWidth, 76, "#0c1724");
+            this._hudBitmap.fillRect(20, 14, panelWidth - 4, 72, "#24394a");
+            this._hudBitmap.fontSize = 14;
+            this._hudBitmap.textColor = "#f4f7fa";
+            this._hudBitmap.drawText(line1, 30, 19, panelWidth - 24, 27, "left");
+            this._hudBitmap.fontSize = 12;            this._hudBitmap.textColor = "#c8d9e4";
+            this._hudBitmap.drawText(line2, 30, 49, panelWidth - 24, 25, "left");
+        }
+
+        checkBattleResult() {
+            if (this._result) return;
+            const livingEnemies = this._enemies.some(enemy => enemy.active && enemy.alive);
+            const allSpawned = this._spawnedCount >= this._settings.enemyCount;
+            const livingPlayers = this._players.some(player => player.alive);
+
+            // Defeat always takes priority over victory. Keep the two loss
+            // conditions separate so the result text identifies what happened.
+            if (this._baseHp <= 0) {
+                this.showResult("DEFEAT", "The base has been destroyed.");
+            } else if (!livingPlayers) {
+                this.showResult("DEFEAT", "All allied units have fallen.");
+            } else if (allSpawned && !livingEnemies) {
+                this.showResult("VICTORY", "All enemies have been defeated!");
+            }
+        }
+
+        showResult(title, message) {
+            if (this._result) return;
+            this._result = title;
+            const width = Math.min(460, Graphics.width - 40);
+            const height = 170;
+            const bitmap = new Bitmap(width, height);
+            bitmap.fillRect(0, 0, width, height, "#09121d");
+            bitmap.fillRect(3, 3, width - 6, height - 6, "#263d50");
+            bitmap.fontSize = 38;
+            bitmap.textColor = title === "VICTORY" ? "#ffe28a" : "#ffaaa5";
+            bitmap.drawText(title, 12, 22, width - 24, 52, "center");
+            bitmap.fontSize = 19;
+            bitmap.textColor = "#ffffff";
+            bitmap.drawText(message, 12, 82, width - 24, 30, "center");
+            bitmap.fontSize = 16;
+            bitmap.textColor = "#c7d6e1";
+            bitmap.drawText("Tap / click or press OK to return", 12, 119,
+                width - 24, 28, "center");
+            this._resultSprite = new Sprite(bitmap);
+            this._resultSprite.x = (Graphics.width - width) / 2;
+            this._resultSprite.y = (Graphics.height - height) / 2;
+            this.addChild(this._resultSprite);
+        }
+
+        updateResultInput() {
+            if (TouchInput.isTriggered() || Input.isTriggered("ok") ||
+                Input.isTriggered("cancel")) {
+                this.leaveBattle();
+            }
+        }
+
+        leaveBattle() {
+            this.cancelSkillTargeting("SKILL TARGETING CANCELLED");
+            SceneManager.pop();
+        }
+    }
+
+    window.Scene_CCPrototype = Scene_CCPrototype;
+
+})();
