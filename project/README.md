@@ -62,4 +62,4 @@ Back up your RPG Maker project before installing plugins or assets. Keep the MZ 
 
 The automated checks in this repository are simulated-engine tests. Playtesting in the actual RPG Maker MZ 1.8.0 installation is still required, especially for animation timing and visual fit at 1280x720.
 
-See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
+See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), [CHANGELOG_0.9.6.7.md](docs/CHANGELOG_0.9.6.7.md), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
