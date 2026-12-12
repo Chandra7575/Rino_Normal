@@ -1,6 +1,6 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **current plugin-source snapshot 0.9.6.7** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
+This folder contains the **current plugin-source snapshot 0.9.6.7** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Rino) sprite-sheet animation add-on.
 
 > This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
 
@@ -11,13 +11,13 @@ This folder contains the **current plugin-source snapshot 0.9.6.7** for **RPG Ma
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
-- Optional animation add-on: `CC_ActorAnimation.js` v0.1.8 (ARCHER role; Database Actor ID 3 by default)
+- Optional animation add-on: `CC_ActorAnimation.js` v0.2.0 (ARCHER role; Database Actor ID 3 by default)
 
 Version 0.9.6.5 remains the previous stable backup checkpoint. Version 0.9.6.7 extends the ranged firing-position lock to return-to-formation movement and adds a lane-alignment check, while preserving the existing eight-plugin load order. The optional animation add-on remains separate.
 
 ## Current behavior fixes
 
-- `CC_ActorAnimation.js` v0.1.8 keeps the last cropped frame visible until the next image is fully loaded, then applies the crop before rendering. It also warms the next frame from MZ's image cache to reduce frame-load stalls.
+- `CC_ActorAnimation.js` v0.2.0 reads the new Actor 1 sprite sheets directly, crops each source cell, and keeps the previous frame visible until the sheet is ready.
 - `CC_Prototype.js` v0.9.6.7 pauses ranged allies' attack timers during Auto Battle repositioning and while returning to formation after Auto Battle is turned off. A separate lane-alignment check prevents firing during vertical travel; attacks resume once the unit reaches its assigned cell and lane.
 
 ## Plugin load order
@@ -37,24 +37,24 @@ To use Gale's animated Archer battler, add `CC_ActorAnimation` as **plugin 9**, 
 
 ## Repository layout
 
-- `js/plugins/` — the eight stable plugin source files plus the optional `CC_ActorAnimation.js` add-on.
-- `img/actor-animations/` — extracted 540x640 transparent PNG frames for the six Archer action sets.
+- `js/plugins/` — the eight stable plugin source files plus the optional `CC_ActorAnimation.js` add-on. The Database Bridge WarriorActorId default is now 3.
+- `img/actor-animations/actor_01/` — eight 3240x3200 transparent sprite sheets (6 columns x 5 rows, 540x640 per frame) for Rino's actions.
 - `docs/` — installation instructions, version information, and release notes.
 
-## Gale / Archer animation mapping
+## Rino / Archer animation mapping
 
-The optional add-on alpha-crops the transparent margins in each PNG and maps the six frame sets to Gale's ARCHER battle unit (approximately 150px visible height) as follows:
+The optional add-on alpha-crops each 540x640 cell from the new Actor 1 sprite sheets and maps them to the ARCHER battle unit (approximately 150px visible height) as follows:
 
-| State | Frame set |
+| State | Sprite sheet |
 |---|---|
-| Idle | `101161_101161_0_97` |
-| Walk / movement | `101161_101161_0_66` |
-| Normal attack | `101161_101161_0_125` |
-| Skill | `101161_101161_1_291` |
-| Taking damage | `101161_101161_0_41` |
-| Death / downed | `101161_101161_0_116` |
+| Idle | `actor_01_idle.png` |
+| Walk / movement | `actor_01_run.png` |
+| Normal attack | `actor_01_attack.png` |
+| Skill | `actor_01_skill0.png`, `skill1.png`, `skill2.png` (cycled) |
+| Taking damage | `actor_01_damage.png` |
+| Death / downed | `actor_01_die.png` |
 
-Each set contains 12 frames. The add-on defaults to horizontal flipping so Gale faces toward the enemy side. Its plugin parameters allow the add-on to be disabled or the flip to be turned off; targeting follows the `ARCHER` battle role rather than a fixed Actor ID.
+Each sheet contains 30 frame cells in a 6x5 grid. The add-on defaults to horizontal flipping so Rino faces toward the enemy side. Skill sheets rotate on successive generic skill activations unless the unit sets `skillAnimationIndex` to 0, 1, or 2. Targeting follows the `ARCHER` battle role.
 
 ## Important
 
