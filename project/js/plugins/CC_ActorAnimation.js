@@ -309,10 +309,11 @@
     function applyAnimationFrame(unit, animation) {
         if (!animation) return;
         const bitmapName = frameBitmapName(animation.state, animation.frame, animation);
-        loadFrameBounds(bitmapName, animation.frame, (source, bounds) => {
+        const sheetFrame = Array.isArray(animation.frames) ? animation.frames[animation.frame] : animation.frame;
+        loadFrameBounds(bitmapName, sheetFrame, (source, bounds) => {
             const current = unit && unit._ccActorAnimation;
             if (!current || current !== animation ||
-                frameBitmapName(current.state, current.frame) !== bitmapName) return;
+                frameBitmapName(current.state, current.frame, current) !== bitmapName) return;
 
             // Sprite.bitmap may synchronously reset its frame when the loaded
             // Bitmap is assigned. Set the cropped frame immediately afterwards,
