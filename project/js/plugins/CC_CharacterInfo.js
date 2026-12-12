@@ -29,11 +29,11 @@
  * @help
  * CC_CharacterInfo.js
  * ---------------------------------------------------------------------------
- * Requires CC_Prototype.js v0.4.24 or later to be loaded ABOVE this plugin in
+ * Requires CC_Prototype.js v0.9.9.0 or later to be loaded ABOVE this plugin in
  * Plugin Manager. Target engine: RPG Maker MZ 1.8.0.
  *
  * FEATURES
- * - Tapping an allied unit opens a right-side sliding character information panel.
+ * - Tapping an ally portrait in the bottom party card opens the right-side character information panel.
  * - The panel is kept above all unit sprites, including sprites raised by core selection/drag code.
  * - A high-opacity body prevents ally cards from bleeding through and obscuring text.
  * - Close with the panel's X, click/tap outside the panel, or press Cancel/Esc.
@@ -48,17 +48,17 @@
  * TARGETING SAFETY / INPUT PRIORITY
  * - This plugin does not alter damage, target selection, focus orders, dragging,
  *   range checks, Auto Battle, or Auto Skill logic.
- * - The existing interaction is preserved: tap a melee ally, then tap an enemy
- *   to assign that ally's focus target. Opening the panel does not clear or
- *   replace the selected ally.
+ * - Battlefield ally clicks remain separate from profile inspection: they select
+ *   an ally for movement / melee focus commands, but do not open the profile.
+ *   A tap on the bottom card portrait opens the profile without arming battlefield targeting.
  * - The panel occupies the right-side overlay while open; battle simulation continues behind it.
  * - Clicking the panel body is consumed by the panel and cannot click through to
  *   the battlefield.
  * - Clicking the panel X closes only the panel; the selected ally remains armed
  *   for the existing enemy-target assignment interaction.
  * - Clicking outside the panel closes it and passes the click to the original
- *   battle input handler. Thus ally selection, enemy targeting, dragging, skill
- *   buttons, Auto toggles, and exit retain their existing behavior.
+ *   battle input handler. Thus battlefield ally selection, enemy targeting, dragging,
+ *   bottom skill buttons, Auto toggles, and exit retain their existing behavior.
  * - A drag still requires the original 10px movement threshold. A drag never
  *   opens the panel on release.
  * - Cancel/Esc closes the panel first. A subsequent Cancel/Esc exits battle as
