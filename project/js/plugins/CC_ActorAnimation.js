@@ -215,7 +215,7 @@
         if (typeof originalAddGeneralOptions === "function") {
             optionsProto.addGeneralOptions = function() {
                 originalAddGeneralOptions.apply(this, arguments);
-                this.addCommand("Animation Quality", QUALITY_SYMBOL);
+                if (ENABLED) this.addCommand("Animation Quality", QUALITY_SYMBOL);
             };
         }
 
@@ -233,7 +233,6 @@
         if (typeof originalProcessOk === "function") {
             optionsProto.processOk = function() {
                 if (this.commandSymbol(this.index()) === QUALITY_SYMBOL) {
-                    this.playOkSound();
                     this.changeValue(QUALITY_SYMBOL,
                         nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], 1));
                     return;
@@ -246,7 +245,6 @@
         if (typeof originalCursorRight === "function") {
             optionsProto.cursorRight = function(wrap) {
                 if (this.commandSymbol(this.index()) === QUALITY_SYMBOL) {
-                    this.playCursorSound();
                     this.changeValue(QUALITY_SYMBOL,
                         nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], 1));
                     return;
