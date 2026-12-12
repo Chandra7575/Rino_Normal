@@ -74,12 +74,12 @@ The add-on flips Rino horizontally by default, centers the animated battler on t
 
 ### Animation performance work
 
-- Loads only the active action atlas through RPG Maker MZ's `ImageManager`; it does not eagerly preload all eight sheets.
+- Loads large source atlases one at a time through MZ `Bitmap.load`; actions not yet used remain unloaded.
 - Uses one shared half-resolution scratch canvas for alpha-bound reads, reducing temporary readback from about 1.38 MB to about 345 KB per cell.
 - Caches alpha bounds per atlas cell across actors, so a shared frame is inspected only once per session.
-- Shares one small backdrop Bitmap and reuses the current atlas Bitmap per actor.
+- Compacts each source atlas once to a 1440×1100 runtime sheet, destroys the 3240×3200 source, and shares the compact result across actors.
 - Skips sprite transform work when position, frame bounds, opacity, and life state are unchanged.
-- Avoids repeatedly registering load listeners and prevents rapid attack/damage events from restarting an in-progress one-shot.
+- Coalesces all actors waiting for the same atlas behind one load callback; prevents rapid hit events from restarting an in-progress one-shot.
 
 ## Core systems retained from 0.9.9.10
 
