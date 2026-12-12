@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.9 Centered animated Archer battler overlay for the redesigned CC_Prototype HUD (MZ 1.8.0).
+ * @plugindesc v0.2.0 Stable-anchor animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.1.9
+ * CC_ActorAnimation.js v0.2.0
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -51,9 +51,11 @@
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * A defeated actor holds the final death frame until the battle scene closes.
  *
- * The supplied PNG frames are 540x640. They are loaded through MZ's standard
- * ImageManager and Sprite APIs. No third-party libraries or newer MZ APIs are
- * required.
+ * The supplied PNG frames are 540x640. Alpha-trimmed crops preserve the
+ * original shared canvas center-bottom anchor, preventing horizontal drift
+ * from asymmetric weapons/poses and vertical baseline shifts between frames.
+ * Frames are loaded through MZ's standard ImageManager and Sprite APIs. No
+ * third-party libraries or newer MZ APIs are required.
  *
  * This optional add-on targets the battle unit whose className is ARCHER
  * (Gale's slot). The configured ActorId is used only if className is missing.
@@ -216,8 +218,9 @@
 
         const art = new Sprite(ImageManager.loadBitmap(ASSET_FOLDER, frameBitmapName("idle", 0)));
         if (art.anchor && typeof art.anchor.set === "function") {
-            // Bottom-center anchoring keeps feet on a consistent baseline when
-            // transparent margins differ slightly between animation frames.
+            // The visible crop is bottom-center anchored. syncAnimationPosition
+            // compensates for the crop's offset from the shared source-canvas
+            // center-bottom anchor, keeping every pose on the same battler root.
             art.anchor.set(0.5, 1.0);
         }
         art._ccActorAnimationArt = true;
@@ -271,14 +274,32 @@
         animation.backdrop.scale.x = sx;
         animation.backdrop.scale.y = sy;
 
-        animation.art.x = x;
-        animation.art.y = y + ART_BOTTOM_OFFSET;
         const bitmap = animation.art.bitmap;
-        const bitmapWidth = animation.frameBounds ? animation.frameBounds.width :
-            (bitmap && Number(bitmap.width) > 0 ? Number(bitmap.width) : 540);
-        const bitmapHeight = animation.frameBounds ? animation.frameBounds.height :
-            (bitmap && Number(bitmap.height) > 0 ? Number(bitmap.height) : 640);
-        const frameScale = Math.min(ART_WIDTH / bitmapWidth, ART_HEIGHT / bitmapHeight);
+        const bounds = animation.frameBounds || {
+            x: 0,
+            y: 0,
+            width: bitmap && Number(bitmap.width) > 0 ? Number(bitmap.width) : 540,
+            height: bitmap && Number(bitmap.height) > 0 ? Number(bitmap.height) : 640
+        };
+        const sourceWidth = bitmap && Number(bitmap.width) > 0 ? Number(bitmap.width) : 540;
+        const sourceHeight = bitmap && Number(bitmap.height) > 0 ? Number(bitmap.height) : 640;
+        const frameScale = Math.min(
+            ART_WIDTH / Math.max(1, bounds.width),
+            ART_HEIGHT / Math.max(1, bounds.height)
+        );
+
+        // Alpha trimming changes the crop's center and bottom from frame to
+        // frame. Restore the original 540x640 canvas center-bottom anchor:
+        // - horizontal compensation is mirrored with the sprite's facing;
+        // - vertical compensation keeps the original canvas bottom on one line.
+        // This is what keeps Rino centered even when a bow/pose makes the
+        // transparent crop asymmetric.
+        const cropCenterOffsetX =
+            (bounds.x + bounds.width * 0.5 - sourceWidth * 0.5) * frameScale;
+        const cropBottomOffsetY =
+            (bounds.y + bounds.height - sourceHeight) * frameScale;
+        animation.art.x = x + (FLIP_HORIZONTALLY ? -cropCenterOffsetX : cropCenterOffsetX);
+        animation.art.y = y + ART_BOTTOM_OFFSET + cropBottomOffsetY;
         animation.art.scale.x = FLIP_HORIZONTALLY ? -frameScale : frameScale;
         animation.art.scale.y = frameScale;
 
