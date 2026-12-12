@@ -1218,6 +1218,7 @@
                     avoidanceAnchorY: null,
                     avoidanceOffsetY: 0,
                     avoidanceTargetY: null,
+                    avoidanceTargetX: null,
                     spawnDelay,
                     waveIndex: group.waveIndex,
                     groupId: group.groupId,
@@ -3794,7 +3795,7 @@
                 // enough. Vertical alignment alone must not stop forward motion.
                 const moveX = !targetPlayer || target.distance > enemy.attackRange * 0.78
                     ? enemy.speed * dt : 0;
-                const nextX = enemy.x + moveX;
+                let nextX = enemy.x + moveX;
                 const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
                 const moveTowardY = (fromY, toY) => {
                     const delta = Math.max(-verticalStep, Math.min(verticalStep, toY - fromY));
@@ -3815,6 +3816,7 @@
                     enemy.avoidanceAnchorY = null;
                     enemy.avoidanceOffsetY = 0;
                     enemy.avoidanceTargetY = null;
+                    enemy.avoidanceTargetX = null;
                     avoidanceEnemy = null;
                 }
 
@@ -3851,65 +3853,89 @@
                     }
                     cluster.sort((a, b) => this._enemies.indexOf(a) - this._enemies.indexOf(b));
 
+                    const anchorX = cluster.reduce((sum, member) => sum + member.x, 0) / cluster.length;
                     const anchorY = cluster.reduce((sum, member) => sum + member.y, 0) / cluster.length;
+                    const maxWidth = Math.max(...cluster.map(member => this.enemyWidthPx(member)));
                     const maxHeight = Math.max(...cluster.map(member => this.enemyHeightPx(member)));
+                    const minX = this._layout.left + maxWidth * 0.38 + 2;
+                    const maxX = this._layout.baseX - maxWidth * 0.38 - 2;
                     const minY = this._layout.top + maxHeight * 0.40 + 2;
                     const maxY = this._layout.bottom - maxHeight * 0.40 - 2;
-                    const gaps = [];
-                    for (let index = 0; index < cluster.length - 1; index++) {
-                        gaps.push(
-                            this.enemyHeightPx(cluster[index]) * 0.36 +
-                            this.enemyHeightPx(cluster[index + 1]) * 0.36 + 8
-                        );
-                    }
-                    const desiredSpan = gaps.reduce((sum, value) => sum + value, 0);
-                    const availableSpan = Math.max(0, maxY - minY);
-                    const gapScale = desiredSpan > availableSpan && desiredSpan > 0
-                        ? availableSpan / desiredSpan : 1;
-                    const scaledGaps = gaps.map(value => value * gapScale);
-                    const actualSpan = scaledGaps.reduce((sum, value) => sum + value, 0);
-                    // Center the group around its current Y, then slide the
-                    // complete formation inside the open field if it is near an edge.
-                    let cursorY = Math.max(minY, Math.min(maxY - actualSpan, anchorY - actualSpan * 0.5));
-                    const targets = [cursorY];
-                    for (const gap of scaledGaps) {
-                        cursorY += gap;
-                        targets.push(cursorY);
-                    }
+                    const fieldAspect = Math.max(0.5, (maxX - minX) / Math.max(1, maxY - minY));
+                    const columns = Math.min(cluster.length,
+                        Math.max(1, Math.ceil(Math.sqrt(cluster.length * fieldAspect))));
+                    const rows = Math.ceil(cluster.length / columns);
+                    const gapX = maxWidth * 0.76 + 12;
+                    const gapY = maxHeight * 0.72 + 12;
+                    const desiredWidth = Math.max(0, (columns - 1) * gapX);
+                    const desiredHeight = Math.max(0, (rows - 1) * gapY);
+                    const availableWidth = Math.max(0, maxX - minX);
+                    const availableHeight = Math.max(0, maxY - minY);
+                    const scaleX = desiredWidth > availableWidth && desiredWidth > 0
+                        ? availableWidth / desiredWidth : 1;
+                    const scaleY = desiredHeight > availableHeight && desiredHeight > 0
+                        ? availableHeight / desiredHeight : 1;
+                    const actualGapX = gapX * scaleX;
+                    const actualGapY = gapY * scaleY;
+                    const actualWidth = (columns - 1) * actualGapX;
+                    const actualHeight = (rows - 1) * actualGapY;
+                    // Spread the local cluster in two dimensions. The wider
+                    // enemy field gives groups room to form side-by-side instead
+                    // of repeatedly pushing vertically against the same bodies.
+                    const startX = Math.max(minX, Math.min(maxX - actualWidth, anchorX - actualWidth * 0.5));
+                    const startY = Math.max(minY, Math.min(maxY - actualHeight, anchorY - actualHeight * 0.5));
 
                     cluster.forEach((member, index) => {
+                        const col = index % columns;
+                        const row = Math.floor(index / columns);
                         const neighbour = cluster[index === cluster.length - 1 ? index - 1 : index + 1];
                         member.avoidanceEnemy = neighbour;
                         member.avoidanceAnchorY = anchorY;
-                        member.avoidanceTargetY = targets[index];
-                        member.avoidanceOffsetY = Math.abs(targets[index] - anchorY);
-                        member.avoidanceDirection = Math.sign(targets[index] - member.y);
+                        member.avoidanceTargetX = startX + col * actualGapX;
+                        member.avoidanceTargetY = startY + row * actualGapY;
+                        member.avoidanceOffsetY = Math.abs(member.avoidanceTargetY - anchorY);
+                        member.avoidanceDirection = Math.sign(member.avoidanceTargetY - member.y);
                     });
                     avoidanceEnemy = enemy.avoidanceEnemy;
                 }
 
                 if (avoidanceEnemy) {
+                    const avoidanceX = Number.isFinite(enemy.avoidanceTargetX)
+                        ? enemy.avoidanceTargetX : enemy.x;
                     const avoidanceY = Number.isFinite(enemy.avoidanceTargetY)
                         ? enemy.avoidanceTargetY : enemy.y;
+                    const horizontalStep = Math.max(80, enemy.speed || 100) * dt;
+                    const dx = Math.max(-horizontalStep,
+                        Math.min(horizontalStep, avoidanceX - enemy.x));
+                    nextX = enemy.x + dx;
                     nextY = moveTowardY(enemy.y, avoidanceY);
                 }
 
                 let destination = { x: nextX, y: nextY };
                 blocker = this.enemyBlockingAt(enemy, destination.x, destination.y);
                 if (blocker) {
-                    // Hold the horizontal step while taking the stable sidestep.
-                    // If the sprites already overlap, allow a small movement that
-                    // increases separation from that same blocker. Otherwise the
-                    // collision test would prevent either enemy from escaping.
-                    const sidestep = { x: enemy.x, y: nextY };
-                    const sidestepBlocker = this.enemyBlockingAt(enemy, sidestep.x, sidestep.y);
+                    // If bodies already overlap, permit only a movement that
+                    // increases their normalized separation. This lets the pair
+                    // escape gradually while preventing a new collision from
+                    // getting worse or causing the avoidance side to flip.
                     const currentBlocker = this.enemyBlockingAt(enemy, enemy.x, enemy.y);
-                    const isSeparating = !!sidestepBlocker &&
-                        sidestepBlocker === currentBlocker &&
-                        Math.abs(sidestep.y - sidestepBlocker.y) >
-                            Math.abs(enemy.y - sidestepBlocker.y) + 0.01;
-                    if (!sidestepBlocker || isSeparating) {
-                        destination = sidestep;
+                    const sameBlocker = blocker === currentBlocker;
+                    let isSeparating = false;
+                    if (sameBlocker) {
+                        const gapX = this.enemyWidthPx(enemy) * 0.38 +
+                            this.enemyWidthPx(blocker) * 0.38 + 8;
+                        const gapY = this.enemyHeightPx(enemy) * 0.36 +
+                            this.enemyHeightPx(blocker) * 0.36 + 8;
+                        const currentScore =
+                            (Math.abs(enemy.x - blocker.x) / gapX) ** 2 +
+                            (Math.abs(enemy.y - blocker.y) / gapY) ** 2;
+                        const nextScore =
+                            (Math.abs(destination.x - blocker.x) / gapX) ** 2 +
+                            (Math.abs(destination.y - blocker.y) / gapY) ** 2;
+                        isSeparating = nextScore > currentScore + 0.0001;
+                    }
+                    if (!currentBlocker || isSeparating) {
+                        destination = { x: nextX, y: nextY };
                     } else {
                         destination = { x: enemy.x, y: enemy.y };
                     }
