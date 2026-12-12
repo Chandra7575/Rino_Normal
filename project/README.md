@@ -1,76 +1,96 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **confirmed working plugin-source snapshot 0.9.9.10** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
+This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-> This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
+**Candidate:** 0.9.9.11  
+**Target:** RPG Maker MZ 1.8.0  
+**Resolution baseline:** 1280×720 (16:9)  
+**Platforms in scope:** Windows / Android  
+**Development branch:** `feature/rino-actor1-skills`
 
-## Release snapshot
+> **Testing status:** The 0.9.9.10 baseline was confirmed by the user in MZ 1.8.0. This 0.9.9.11 integration has passed source syntax checks, but has not yet been Playtested in the user's MZ project. Treat it as a development candidate until the in-editor checks are complete.
 
-- Core prototype: `CC_Prototype.js` v0.9.9.10
-- Database bridge: `CC_DatabaseBridge.js` v0.8.9
-- Character profile: `CC_CharacterInfo.js` v0.4.26 (base / gear / effective attack range)
-- Target engine: RPG Maker MZ 1.8.0
-- Resolution baseline: 1280x720
-- Platforms in scope: Windows / Android
-- Optional animation add-on: `CC_ActorAnimation.js` v0.1.9 (ARCHER role; Database Actor ID 3 by default)
+This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
-Version 0.9.8.1 is preserved unchanged in `backup/pre-next-change-v0.9.8.1` as the pre-layout rollback point. Version 0.9.9.10 keeps the free-enemy-movement experiment, confirmed ally collision separation, and the redesigned battle HUD: centered battlefield ally visuals, a six-slot one-row bottom party panel, a compact top HUD, floating normal-enemy HP bars, and a dedicated boss HP bar. The prior 0.9.9.2 candidate is preserved in `backup/pre-ranged-vertical-reach-v0.9.9.2` as the immediate rollback point; older 0.9.7.9 and 0.9.6.7 checkpoints also remain preserved.
+## Plugin versions
 
-## Current behavior fixes
+| Plugin | Version | Purpose |
+|---|---:|---|
+| `CC_Prototype.js` | 0.9.9.11 | Core battle system; three Archer active skills and independent cooldowns |
+| `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
+| `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
+| `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
+| `CC_Critical.js` | 0.6.0 | Critical hit handling |
+| `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
+| `CC_DatabaseBridge.js` | 0.8.10 | Actor 1 → ARCHER / Actor 3 → WARRIOR |
+| `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
+| `CC_ActorAnimation.js` | 0.3.0 | Optional Rino atlas animation add-on |
 
-- `CC_ActorAnimation.js` v0.1.9 keeps the last cropped frame visible until the next image is fully loaded, then applies the crop before rendering. It also warms the next frame from MZ's image cache to reduce frame-load stalls. Gale's animated battler is now centered on the battlefield anchor.
-- `CC_Prototype.js` v0.9.9.10 keeps continuous enemy movement and 2D enemy target acquisition from v0.9.8.1. It separates allied movement footprints after Auto Battle / manual-focus movement and staggers melee allies assigned to the same enemy. Auto Battle keeps each ally's current cell and pending destination reserved until physical arrival; melee pursuit uses a separate lane value so following enemies cannot overwrite formation-cell reservations. Manual dragging can take over a pending Auto Battle destination and immediately triggers replanning, while actually occupied cells remain blocked. AoE evacuation now uses each ally's committed legal `row` / `col` for cell reservations, so melee allies pursuing enemies cannot make their actual formation cells appear vacant. A final per-frame Auto Battle guard also repairs duplicate destinations and conflicting current-cell claims before movement. Manual placement now grants a 3-second per-ally override; on expiry, Auto Battle immediately replans and resumes control while retaining unique-cell protection. Its top HUD displays base HP, wave, enemies remaining and mana.
-- Enemy spacing uses world-space collision checks. Enemies at different heights can pass one another, while overlapping positions are blocked.
-- All enemies evaluate collision avoidance against the same frame-start position snapshot, removing movement-order bias. Crowded enemies retain locked vertical passing lanes, and can continue toward those lanes while separating even when the group-wide spacing score temporarily fluctuates.
-- Enemy collision and spacing use continuous 2D geometry. Standard enemies and bosses retain their existing 2D attack geometry; ranged SCOUTs keep 5-cell horizontal reach but are limited vertically to 0.8 lane heights beyond an ally's body edge.
-- Allied Archer basic attacks / VOLLEY retain 4.5-cell horizontal reach and Mage retains 4 cells, but both can only hit within a vertical band of 0.8 lane heights beyond the enemy's visible body. Enemy SCOUT retains 5-cell horizontal reach with the same vertical cap. Their attack areas now taper into rounded corners; hit checks, previews, and Auto Battle firing-position planning share that geometry. Melee allies retain their 180–185px horizontal reach and 48px vertical alignment tolerance; standard enemies and bosses keep their existing attack geometry.
-- Allied movement now has a post-step overlap resolver, while melee allies assigned to one enemy use separated front/rear approach points. Manual occupied-cell checks and unique Auto Battle cell reservations remain in place.
-- Ally names, HP bars and status markers are shown in one row of six bottom cards. Each card reserves three skill slots; the currently implemented class skill is shown in slot 1 and the other two remain placeholders until real skill actions are implemented. Passive skill configs are labeled and cannot be manually activated.
-- Tap a bottom portrait to open the character profile. Tapping an ally on the battlefield stays dedicated to selection, focus and drag commands.
-- Hold a skill button for about 0.45 seconds to preview its description, damage/effect and mana/cooldown information. Releasing after preview does not activate it or spend mana; a short tap uses the existing active skill.
-- Every normal enemy shows a compact floating HP bar only after taking damage or when selected/focused, even if its database battler graphic is unavailable. Boss HP is displayed in a dedicated top-center HUD bar. Ally sprites and Gale's animated battler are centered on their battlefield anchors.
-- UI bitmaps redraw only when their data signature changes; portraits and battler frames use RPG Maker MZ's image cache.
+The stable eight-plugin load order is unchanged. `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`.
 
-## Plugin load order
+## Database actor mapping
 
-Enable the stable plugins in RPG Maker MZ Plugin Manager in exactly this order:
+The Database Bridge defaults on this branch are:
 
-1. `CC_Prototype`
-2. `CC_CharacterInfo`
-3. `CC_SkillChain`
-4. `CC_DamagePopup`
-5. `CC_Critical`
-6. `CC_StatusEffects`
-7. `CC_DatabaseBridge`
-8. `CC_BuffDebuff`
+| Battle role | Database Actor ID |
+|---|---:|
+| WARRIOR | 3 |
+| KNIGHT | 2 |
+| ARCHER — Rino | 1 |
+| MAGE | 4 |
 
-To use Gale's animated Archer battler, add `CC_ActorAnimation` as **plugin 9**, immediately after `CC_BuffDebuff`. The add-on targets the unit with `className: ARCHER`, so it is not restricted to Actor 1. Do not reorder the stable eight plugins.
+RPG Maker may retain previously saved Plugin Manager parameters. Verify `WarriorActorId = 3` and `ArcherActorId = 1` in your local Plugin Manager. The actual Actor 1 name and face/portrait continue to come from your MZ database.
 
-## Repository layout
+## Three Archer skills
 
-- `js/plugins/` — the eight stable plugin source files plus the optional `CC_ActorAnimation.js` add-on.
-- `img/actor-animations/` — extracted 540x640 transparent PNG frames for the six Archer action sets.
-- `docs/` — installation instructions, version information, and release notes.
+Archer has three real active slots, each with its own cooldown. Choosing a skill does not rotate or cycle the animation; the selected slot determines the skill effect and its matching Rino skill sheet.
 
-## Gale / Archer animation mapping
+| Slot | Skill | Mana | Cooldown | Initial effect |
+|---|---|---:|---:|---|
+| 1 | VOLLEY | 1 | 8s | 26 damage to every enemy in Archer attack range |
+| 2 | PIERCING SHOT | 1 | 10s | 52 damage to one in-range enemy |
+| 3 | ARROW STORM | 2 | 14s | 34 damage to enemies clustered around the primary target |
 
-The optional add-on alpha-crops the transparent margins in each PNG and maps the six frame sets to Gale's ARCHER battle unit (approximately 150px visible height) as follows:
+These are initial prototype tuning values introduced with this integration, not final balance values. Arrow Storm currently uses the shared 125px area-distance check and one-row vertical reach. Archer poison is evaluated against the actual targets hit by each selected skill.
 
-| State | Frame set |
-|---|---|
-| Idle | `101161_101161_0_97` |
-| Walk / movement | `101161_101161_0_66` |
-| Normal attack | `101161_101161_0_125` |
-| Skill | `101161_101161_1_291` |
-| Taking damage | `101161_101161_0_41` |
-| Death / downed | `101161_101161_0_116` |
+The other battle classes retain their existing slot-1 skills; their slots 2 and 3 remain unassigned until those abilities are designed. Their existing skill effects and class behavior are otherwise intended to remain unchanged.
 
-Each set contains 12 frames. The add-on defaults to horizontal flipping so Gale faces toward the enemy side. Its plugin parameters allow the add-on to be disabled or the flip to be turned off; targeting follows the `ARCHER` battle role rather than a fixed Actor ID.
+## Rino animation atlases
 
-## Important
+The optional animation plugin reads eight 3240×3200 atlases from `img/actor-animations/actor_01/`. Each atlas is arranged as six columns × five rows, with 540×640 cells.
 
-Back up your RPG Maker project before installing plugins or assets. Keep the MZ database, maps, events, audio, and project settings from your actual game project. This repository is not a complete standalone RPG Maker game; copy the required plugins and animation PNGs into your existing MZ project.
+| State | Atlas | Cells |
+|---|---|---|
+| Idle | `actor_01_idle.png` | Row 1, columns 1–4 |
+| Run | `actor_01_run.png` | Row 3, columns 1–6 |
+| Normal attack | `actor_01_attack.png` | Row 1, columns 5–6 |
+| Skill 1 | `actor_01_skill0.png` | Row 2, columns 1–3 |
+| Skill 2 | `actor_01_skill1.png` | Row 2, columns 1–3 |
+| Skill 3 | `actor_01_skill2.png` | Row 2, columns 1–3 |
+| Damage | `actor_01_damage.png` | Row 2, columns 4–6 |
+| Death | `actor_01_die.png` | Row 2, column 8 |
 
-The automated checks for this layout candidate are simulated-engine tests covering enemy movement, 2D range, spatial collision, spawn positions, and battlefield grid drawing. Playtesting in the actual RPG Maker MZ 1.8.0 installation is still required for movement feel, target behavior, animation timing, and 1280x720 visual fit.
+The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves the v0.2.0 shared center-bottom anchor correction. Skill animations are chosen directly from slots 1–3; no animation rotation is used.
 
-See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), [CHANGELOG_0.9.9.10.md](docs/CHANGELOG_0.9.9.10.md), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
+### Animation performance work
+
+- Loads the current action atlas on demand through RPG Maker MZ's `ImageManager`.
+- Alpha-scans only the active 540×640 cell, not the full 3240×3200 atlas.
+- Caches alpha bounds per atlas cell so each cell is scanned at most once per session.
+- Avoids repeatedly registering load listeners while the same atlas is decoding.
+- Avoids assigning the same atlas Bitmap on every animation frame, preventing unnecessary Sprite frame resets.
+- Keeps the last visible cropped frame while the next atlas is loading.
+
+## Core systems retained from 0.9.9.10
+
+This branch is based on the confirmed 0.9.9.10 core. It retains the continuous 2D enemy field, enemy movement and collision avoidance, ally collision separation, unique ally-cell reservations, ranged firing-position rules, melee pursuit spacing, redesigned bottom party panel, top HUD, floating normal-enemy HP bars, dedicated boss HP bar, and the three-second manual Auto Battle override.
+
+## Installation
+
+See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor parameter values, and asset folder layout.
+
+## Validation status
+
+All nine JavaScript plugin files on this branch pass source syntax compilation. Additional source checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the eight atlas filenames, and the removal of the previous 72 extracted frame PNGs.
+
+These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. Confirm animation timing, visual anchor stability, all three skill effects, cooldown independence, Auto Skill behavior, and overall performance in the local MZ project before treating 0.9.9.11 as confirmed.
