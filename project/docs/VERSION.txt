@@ -1,7 +1,7 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 Latest user-confirmed MZ 1.8.0 checkpoint: 0.9.9.10
-Current development candidate: 0.9.9.13
+Current development candidate: 0.9.9.14
 Development branch: feature/rino-actor1-skills
 Base checkpoint: backup/confirmed-v0.9.9.10-mz-tested
 Target: RPG Maker MZ 1.8.0
@@ -19,9 +19,14 @@ CORE PLUGINS (stable eight-plugin order unchanged)
 - CC_BuffDebuff.js v0.9.1.3
 
 OPTIONAL ANIMATION ADD-ON
-- CC_ActorAnimation.js v0.4.1
+- CC_ActorAnimation.js v0.5.0
 - Animation target: ARCHER battle role, mapped to Database Actor ID 1 (Rino)
 - Horizontal flip: enabled by default
+- Player-facing Animation Quality option: Low / Medium / High
+- Default quality: Low
+- Low = 1x texture resolution; Medium = 1.5x; High = 2x
+- Inverse Sprite scaling keeps character dimensions, FPS, and frame count identical across presets
+- Quality selection is stored in RPG Maker MZ ConfigManager configuration
 - Assets: project/img/actor-animations/actor_01/
 - Atlas layout: 6 columns x 5 rows; each frame cell is 540x640
 - Skill slot 1 -> actor_01_skill0.png
@@ -62,11 +67,11 @@ INHERITED CORE BEHAVIOR FROM 0.9.9.10
 - Character profile opens from a bottom portrait; battlefield ally taps remain for selection/focus/drag.
 
 VALIDATION
-- The updated CC_Prototype.js and CC_ActorAnimation.js candidate files pass source syntax compilation. The animation source uses a serial load queue so only one large source atlas is decoded at a time. CC_ActorAnimation v0.4.1 uses a shared scale across every frame and action sheet.
+- The updated CC_Prototype.js and CC_ActorAnimation.js candidate files pass source syntax compilation. The animation source uses a serial load queue so only one large source atlas is decoded at a time. CC_ActorAnimation v0.5.0 adds persistent Low / Medium / High quality selection and quality-specific shared compact atlases.
 - Source checks verify the Actor 1 / Archer and Actor 3 / Warrior mapping.
 - Source checks verify three Archer skill configs, independent cooldown slots, pending-slot propagation, Auto Skill selection, and skill-slot argument forwarding through wrappers.
 - Source checks verify the eight Rino atlas assets and that the prior 72 extracted frame PNGs are absent from the candidate folder.
 - These checks are not a live RPG Maker MZ 1.8.0 Playtest.
-- 0.9.9.10 remains the last user-confirmed MZ checkpoint. The 0.9.9.13 candidate requires in-editor validation before being called confirmed.
+- 0.9.9.10 remains the last user-confirmed MZ checkpoint. The 0.9.9.14 candidate requires in-editor validation before being called confirmed.
 
-Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, and CHANGELOG_0.9.9.13.md for the uniform-scale correction.
+Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, CHANGELOG_0.9.9.13.md for the uniform-scale correction, and CHANGELOG_0.9.9.14.md for configurable animation quality.
