@@ -1,11 +1,11 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.6.6
+Current test candidate: 0.9.6.7
 Previous stable backup checkpoint: 0.9.6.5
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.6.6
+Core: CC_Prototype.js v0.9.6.7
 Database bridge: CC_DatabaseBridge.js v0.8.8
 Core plugin load order: unchanged (eight plugins)
 
@@ -18,10 +18,12 @@ Behavior fixes in this candidate:
 - Animated frames keep the last cropped image visible until the next bitmap is loaded; the crop is applied before the frame is rendered.
 - The next animation frame is requested ahead through ImageManager's cache.
 - Ranged allies hold their attack timer while travelling to their reserved free firing cell, then attack after arriving.
-- Melee attack behavior and ranged behavior with Auto Battle disabled are unchanged.
+- Ranged allies also hold attacks while returning to formation after Auto Battle is disabled.
+- Lane alignment is checked directly so ranged units cannot fire during a vertical lane transition, even if their assigned target cell changes during movement.
+- Melee attack behavior is unchanged.
 
 Validation:
 - All nine plugin JavaScript files pass syntax compilation.
 - Delayed-image smoke test covers frame preservation, alpha-bound cropping, ARCHER-only targeting, and selection layer order.
-- Extracted core attack-method test confirms ranged attacks are held during repositioning and resume on arrival.
+- Extracted core attack-method tests confirm ranged attacks are held during Auto Battle repositioning, return-to-formation movement, and vertical lane transitions; attacks resume after arrival.
 - This repository does not include a runnable RPG Maker MZ 1.8.0 executable or the user's complete local game project; final in-editor Playtest is still required.
