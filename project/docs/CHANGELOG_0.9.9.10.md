@@ -4,7 +4,7 @@
 
 - Manual placement while Auto Battle is ON now protects that ally's chosen cell for exactly 3 seconds instead of 4.
 - Each successful manual placement resets only that ally's timer.
-- When one or more manual override timers reach zero, Auto Battle sets a forced replan immediately on that update. It does not wait for the regular 1.25-second plan interval or for other allies to stop moving.
+- When one or more manual override timers reach zero, Auto Battle sets a forced replan immediately on that update. It does not wait for the regular 1.25-second plan interval or for other allies to stop moving. A small floating-point tolerance keeps the handoff on the intended 180th 60Hz update.
 - Expired allies are no longer classified as fixed players, so the normal ranged / melee formation planner may choose their next position and resume automatic combat positioning.
 - The status line briefly reports which ally or allies have returned to Auto control.
 
@@ -18,5 +18,5 @@
 ## Validation
 
 - JavaScript syntax check passed.
-- Targeted simulation verifies 3-second timer expiry, forced replan on the expiry frame, independent timers, and unique destinations after Auto control resumes.
+- Targeted simulation verifies 3-second expiry, forced replan on the expiry frame while another ally is still moving, movement beginning on that frame, and unique destinations after Auto control resumes.
 - Actual RPG Maker MZ 1.8.0 Playtest is still required; this release has not yet been tested by the user.
