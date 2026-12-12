@@ -90,7 +90,7 @@
     // before drawing, then the visible character is fitted into this larger box.
     const ART_WIDTH = 172;
     const ART_HEIGHT = 150;
-    const ART_OFFSET_X = -72;
+    const ART_OFFSET_X = 0;
     const ART_BOTTOM_OFFSET = 36;
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
