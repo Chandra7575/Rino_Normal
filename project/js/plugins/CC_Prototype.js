@@ -2699,19 +2699,42 @@
                         const ca = corrections.get(a);
                         const cb = corrections.get(b);
 
-                        // Separate along the axis requiring the smaller
-                        // normalized correction. Stable tie-breaking handles
-                        // perfectly aligned units without random jitter.
-                        if (overlapX / minX <= overlapY / minY) {
-                            const direction = dx === 0 ? -1 : Math.sign(dx);
+                        // Prefer a vertical sidestep when possible. Pushing
+                        // two crossing allies horizontally can deadlock them at
+                        // the crossing point; a temporary lane offset lets them
+                        // pass, then their own movement returns them to target Y.
+                        const aMinY = this._layout.top + halfHeight(a) + 2;
+                        const aMaxY = this._layout.bottom - halfHeight(a) - 2;
+                        const bMinY = this._layout.top + halfHeight(b) + 2;
+                        const bMaxY = this._layout.bottom - halfHeight(b) - 2;
+                        let aDirection;
+                        if (dy > 0) aDirection = 1;       // A is below B.
+                        else if (dy < 0) aDirection = -1; // A is above B.
+                        else {
+                            const aUpBDown = (pa.y - aMinY) + (bMaxY - pb.y);
+                            const aDownBUp = (aMaxY - pa.y) + (pb.y - bMinY);
+                            aDirection = aUpBDown >= aDownBUp ? -1 : 1;
+                        }
+                        const bDirection = -aDirection;
+                        const roomA = aDirection < 0 ? pa.y - aMinY : aMaxY - pa.y;
+                        const roomB = bDirection < 0 ? pb.y - bMinY : bMaxY - pb.y;
+
+                        if (roomA + roomB >= overlapY) {
+                            let pushA = Math.min(roomA, overlapY * 0.5);
+                            let pushB = Math.min(roomB, overlapY - pushA);
+                            if (pushA + pushB < overlapY) {
+                                pushA = Math.min(roomA, overlapY - pushB);
+                                pushB = Math.min(roomB, overlapY - pushA);
+                            }
+                            ca.y += aDirection * pushA;
+                            cb.y += bDirection * pushB;
+                        } else {
+                            // The battlefield edge leaves too little room for a
+                            // vertical sidestep, so use a horizontal separation.
+                            const direction = dx === 0 ? (i < j ? -1 : 1) : Math.sign(dx);
                             const push = overlapX * 0.51;
                             ca.x += direction * push;
                             cb.x -= direction * push;
-                        } else {
-                            const direction = dy === 0 ? (i < j ? -1 : 1) : Math.sign(dy);
-                            const push = overlapY * 0.51;
-                            ca.y += direction * push;
-                            cb.y -= direction * push;
                         }
                         resolvedAny = true;
                     }
