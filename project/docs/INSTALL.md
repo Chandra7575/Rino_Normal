@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.5
+# Installation — Chain Chronicle MZ Prototype 0.9.9.6
 
 **Source branch:** [`feature/free-enemy-movement`](https://github.com/Chandra7575/Rino_Normal/tree/feature/free-enemy-movement)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.5 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
+This install guide applies to the **0.9.9.6 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
 
 ## Install the stable prototype
 
@@ -26,7 +26,7 @@ This install guide applies to the **0.9.9.5 candidate** in the source branch abo
 
 ### Important: replace these two older plugins
 
-Both files must come from the same 0.9.9.5 candidate branch:
+Both files must come from the same 0.9.9.6 candidate branch:
 
 - **`CC_CharacterInfo.js` v0.4.26** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
 - **`CC_DatabaseBridge.js` v0.8.9** — ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
@@ -67,7 +67,7 @@ Automated checks use simulated RPG Maker APIs. A Playtest in the actual RPG Make
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
 
-The allied Archer's basic attack and VOLLEY range were reduced to 4.5 cells (10% shorter than the previous 5-cell radius). The Mage remains at 4 cells. Enemy Archer / SCOUT horizontal range remains at 5 cells. This earlier balance change is included in the current 0.9.9.5 plugin.
+The allied Archer's basic attack and VOLLEY range were reduced to 4.5 cells (10% shorter than the previous 5-cell radius). The Mage remains at 4 cells. Enemy Archer / SCOUT horizontal range remains at 5 cells. This earlier balance change is included in the current 0.9.9.6 plugin.
 
 
 ## Ranged vertical reach in 0.9.9.4
@@ -90,3 +90,10 @@ The core stores:
 - `rangeCells` and `range`: the effective values used by combat, previews, and Auto Battle.
 
 When an equipment system changes the combined bonus, call `setPlayerRangeBonusCells(unit, bonusCells)` on the battle scene. Do not update only the profile fields: this setter keeps hit checks, previews, and Auto Battle in sync. Rounded ranged-area geometry and vertical reach remain unchanged; plugin load order is unchanged.
+
+
+## Single ally per grid cell in 0.9.9.6
+
+Auto Battle now keeps a melee ally's reserved formation cell separate from its temporary combat-pursuit position. The sprite can follow an enemy into a different lane without changing the ally's legal `row` / `col` reservation. This prevents enemy lane changes from assigning multiple allies to one grid cell. Ranged planning also chooses an available cell when its current targets have no reachable vertical band, instead of reusing a potentially occupied old destination.
+
+Replace `CC_Prototype.js` with v0.9.9.6. Keep the existing eight-plugin load order unchanged. The actual RPG Maker MZ 1.8.0 Playtest is still required.
