@@ -256,6 +256,11 @@
         );
         compact.smooth = true;
         try {
+            const sourceCanvas = source.canvas || source._canvas;
+            const compactContext = compact.context || compact._context;
+            if (!sourceCanvas || !compactContext) {
+                throw new Error("A source or destination canvas is unavailable for atlas compaction.");
+            }
             for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
                 const bounds = getFrameBounds(source, frameIndex);
                 const scale = Math.min(
@@ -280,8 +285,11 @@
                     COMPACT_CELL_HEIGHT + cropBottomOffsetY - drawHeight
                 );
 
-                compact.blt(
-                    source,
+                // Draw directly into the compact canvas and upload its
+                // texture once after all 30 cells are packed. Bitmap.blt()
+                // would trigger a texture update for every individual frame.
+                compactContext.drawImage(
+                    sourceCanvas,
                     bounds.cellX + bounds.x,
                     bounds.cellY + bounds.y,
                     bounds.width,
@@ -291,6 +299,9 @@
                     drawWidth,
                     drawHeight
                 );
+            }
+            if (compact.baseTexture && typeof compact.baseTexture.update === "function") {
+                compact.baseTexture.update();
             }
             return compact;
         } catch (error) {
