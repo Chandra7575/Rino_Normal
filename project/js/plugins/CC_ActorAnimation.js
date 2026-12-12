@@ -54,7 +54,7 @@
  *
  * The source images are 3240x3200 atlases. Idle, run, attack, all three skill
  * sheets, and damage use all 30 cells; death plays through cell 13 and holds.
- * Large source PNGs are decoded one at a time, compacted once into 1440x1100
+ * Large source PNGs are decoded one at a time, compacted once into 1032x750
  * runtime atlases, then destroyed. Compact atlases are shared by all actors
  * using the same action. Half-scale alpha sampling reduces conversion work;
  * unchanged sprite transforms are skipped to preserve CPU time.
