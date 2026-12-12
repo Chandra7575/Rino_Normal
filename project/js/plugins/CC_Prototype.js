@@ -3857,10 +3857,18 @@
                 blocker = this.enemyBlockingAt(enemy, destination.x, destination.y);
                 if (blocker) {
                     // Hold the horizontal step while taking the stable sidestep.
-                    // If the selected side is still occupied, wait in place;
-                    // never flip to the other side on the next update.
+                    // If the sprites already overlap, allow a small movement that
+                    // increases separation from that same blocker. Otherwise the
+                    // collision test would prevent either enemy from escaping
+                    // the overlap that triggered avoidance in the first place.
                     const sidestep = { x: enemy.x, y: nextY };
-                    if (!this.isEnemyBlocked(enemy, sidestep.x, sidestep.y)) {
+                    const sidestepBlocker = this.enemyBlockingAt(enemy, sidestep.x, sidestep.y);
+                    const currentBlocker = this.enemyBlockingAt(enemy, enemy.x, enemy.y);
+                    const isSeparating = !!sidestepBlocker &&
+                        sidestepBlocker === currentBlocker &&
+                        Math.abs(sidestep.y - sidestepBlocker.y) >
+                            Math.abs(enemy.y - sidestepBlocker.y) + 0.01;
+                    if (!sidestepBlocker || isSeparating) {
                         destination = sidestep;
                     } else {
                         destination = { x: enemy.x, y: enemy.y };
