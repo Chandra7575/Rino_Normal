@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.14 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.15 candidate
 
 **Source branch:** [`feature/rino-actor1-skills`](https://github.com/Chandra7575/Rino_Normal/tree/feature/rino-actor1-skills)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.14 development candidate**, based on the user-confirmed 0.9.9.10 core. The Rino skills, full 30-frame atlas animation, shared-scale correction, and three animation-quality presets have passed source syntax checks but still require an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
+This install guide applies to the **0.9.9.15 development candidate**, based on the user-confirmed 0.9.9.10 core. The Rino skills, full 30-frame atlas animation, shared-scale correction, three animation-quality presets, reliable death playback, and one-shot victory result animation pass source and behavior-harness checks but still require an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
 
 ## Install the stable prototype
 
@@ -45,7 +45,7 @@ The animated actor is a separate add-on. It does not replace or change the stabl
 6. Confirm the animation parameters: Enabled = true, Flip Horizontally = true. The add-on follows the `ARCHER` battle role, which the Database Bridge maps to Actor 1.
 7. Save and run Playtest. Confirm Rino's idle, run, normal attack, three separate skill animations, damage, and death animations.
 
-Copy the complete `project/img/actor-animations/actor_01/` folder into your game's `img/actor-animations/actor_01/` folder. Keep all eight atlas PNG filenames. Each atlas is 3240×3200, arranged as 6 columns × 5 rows of 540×640 cells. The plug-in establishes one pixels-to-screen scale from the first loaded atlas (normally idle) and reuses it for every other action sheet. It keeps the scaled source-cell footprint in the compact atlas so wide poses are not clipped, while preserving per-frame center-bottom anchor corrections. Large source sheets are still decoded one at a time and discarded after conversion. See [CHANGELOG_0.9.9.12.md](CHANGELOG_0.9.9.12.md), [CHANGELOG_0.9.9.13.md](CHANGELOG_0.9.9.13.md), and [CHANGELOG_0.9.9.14.md](CHANGELOG_0.9.9.14.md).
+Copy the complete `project/img/actor-animations/actor_01/` folder into your game's `img/actor-animations/actor_01/` folder. Keep all nine atlas PNG filenames. Each atlas is 3240×3200, arranged as 6 columns × 5 rows of 540×640 cells. The plug-in establishes one pixels-to-screen scale from the first loaded atlas (normally idle) and reuses it for every other action sheet, including the victory result sheet. It keeps the scaled source-cell footprint in the compact atlas so wide poses are not clipped, while preserving per-frame center-bottom anchor corrections. Large source sheets are still decoded one at a time and discarded after conversion. See [CHANGELOG_0.9.9.12.md](CHANGELOG_0.9.9.12.md), [CHANGELOG_0.9.9.13.md](CHANGELOG_0.9.9.13.md), [CHANGELOG_0.9.9.14.md](CHANGELOG_0.9.9.14.md), and [CHANGELOG_0.9.9.15.md](CHANGELOG_0.9.9.15.md).
 
 ## Animation Quality option
 
@@ -56,6 +56,14 @@ After enabling `CC_ActorAnimation` as plugin 9, open the normal RPG Maker **Opti
 - **High:** 2× compact texture resolution (about 4× Low's atlas pixel count).
 
 All presets use the same animation frame count, FPS, display size, and positioning. The larger presets only increase the compact texture sampling resolution; they do not enlarge Rino on screen. These memory ratios describe compact atlas pixels only and do not promise a specific frame rate.
+
+## Death and victory result animations
+
+The death animation remains active after the core removes the normal ally sprite at zero HP. It plays `actor_01_die.png` through cells 0–13 and holds on cell 13. A zero-HP check is also used as a fallback if the unit's `alive` flag is delayed.
+
+When the battle result is **VICTORY**, a living Archer plays all 30 frames of `actor_01_result.png` once at 20 FPS and holds the final frame. Defeat does not trigger the result animation. The result sheet is loaded on demand and uses the currently selected Low / Medium / High texture quality.
+
+Verify all nine atlas PNG files are copied to `img/actor-animations/actor_01/`. The new result sheet has the same 3240×3200 dimensions and 6×5 / 540×640 frame layout as the other atlases.
 
 ## Three Archer skills in 0.9.9.12
 
@@ -87,7 +95,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-The updated core and animation plug-ins pass JavaScript syntax checks. The animation loader serializes large source-atlas decoding, shares compact runtime atlases across actors, uses one scale across every animation state, and exposes Low / Medium / High texture presets in the standard MZ Options menu. These are source checks, not a live RPG Maker MZ 1.8.0 Playtest. Test the quality selector, config persistence, all three Archer skills, independent cooldowns, skill-chain/popups/status wrappers, atlas loading, pose anchoring, and Auto Skill behavior in the actual editor/runtime before treating this candidate as confirmed.
+The updated core and animation plug-ins pass JavaScript syntax checks. The animation loader serializes large source-atlas decoding, shares compact runtime atlases across actors, uses one scale across every animation state, exposes Low / Medium / High texture presets in the standard MZ Options menu, and handles the death and victory result states. These are source and behavior-harness checks, not a live RPG Maker MZ 1.8.0 Playtest. Test the quality selector, config persistence, all three Archer skills, independent cooldowns, skill-chain/popups/status wrappers, atlas loading, pose anchoring, and Auto Skill behavior in the actual editor/runtime before treating this candidate as confirmed.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
