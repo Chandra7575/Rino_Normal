@@ -104,9 +104,9 @@
  *   retain longer ranged attacks.
  * - While dragging an ally, its attack-range preview follows the candidate
  *   destination cell. The allied grid remains 3x3 and unchanged.
- * - Enemies move toward nearby living allies in two dimensions, stop when in
- *   2D attack range, and use continuous collision avoidance when approaching
- *   other enemies.
+ * - Enemies move toward nearby living allies in two dimensions. Ranged SCOUT
+ *   attacks use a capped vertical band while retaining full horizontal range;
+ *   other regular enemies and bosses keep their existing 2D attack geometry.
  * - Tap/click an active enemy to inspect its threat range. Enemy single-target
  *   attacks use 2D distance; telegraphed AoE patterns still mark exact allied
  *   grid cells so the player can move out before impact.
@@ -195,9 +195,10 @@
  * - Regular enemies spawn at varied Y coordinates throughout the full enemy
  *   field, rather than in three lane-shaped spawn bands.
  * - Enemy movement and target acquisition are continuous in both X and Y.
- * - Regular and ranged enemies can attack any living ally within their 2D range.
- * - Allies keep their original fixed 3x3 formation; their attacks also use 2D
- *   distance so enemies between logical rows remain targetable.
+ * - Standard enemies and bosses retain their existing 2D attack range. Ranged
+ *   SCOUT attacks keep full horizontal range but are limited to a vertical band.
+ * - Allied Archer / Mage attacks use the same horizontal-reach / vertical-band
+ *   rule; melee allies keep their narrow vertical-alignment requirement.
  * - Collision avoidance retains physical footprint checks; large bosses still
  *   reserve their full rectangular footprint.
  * - Normal enemy sprites stay centered on their logical coordinates at their
@@ -281,11 +282,12 @@
  *   valid Y coordinate in the continuous field.
  * - Enemies choose any living ally using 2D distance, then pursue that ally's
  *   actual position. No regular enemy is restricted to an ally row.
- * - Enemy attack checks and threat previews use the same 2D range geometry.
- * - Allied attacks, auto-battle firing-cell planning, and skill target selection
- *   also use 2D distance, so enemies between rows remain hittable.
+ * - Enemy attack checks and threat previews use matching geometry: SCOUTs have
+ *   limited vertical reach, while other enemies and bosses retain 2D range.
+ * - Allied ranged attacks, previews, and firing-cell planning share the same
+ *   horizontal-reach / vertical-band rule. Melee alignment remains unchanged.
  * - Boss footprints, boss target priority, and allied-grid AoE telegraphs remain.
- * - Selecting a unit or enemy shows its current 2D attack / threat range preview.
+ * - Selecting a unit or enemy shows its current attack / threat area preview.
  *
  * COMPATIBILITY
  * - Explicit target: RPG Maker MZ 1.8.0.
@@ -3792,8 +3794,8 @@
                     }
                     // A focus order never silently switches to a different enemy.
                 } else {
-                    // Ranged allies retain their assigned enemy identity while
-                    // it remains in 2D range, regardless of the enemy's Y position.
+                    // Ranged allies retain their assigned enemy identity while it remains
+                    // inside horizontal reach and the limited vertical band.
                     const rangedFocus = player.role === "ranged"
                         ? player.autoRangedTargetEnemy : null;
                     if (rangedFocus && rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
@@ -4366,8 +4368,9 @@
                         .filter(player => this.enemyCanAcquirePlayer(enemy, player))
                         .map(player => ({
                             player,
-                            // Every enemy can acquire any living ally. Target
-                            // selection and attack range use continuous 2D space.
+                            // Every enemy can acquire any living ally using continuous 2D
+                            // distance. Ranged SCOUT damage still has its separate
+                            // vertical-band limit at the actual attack check.
                             distance: this.enemyDistanceToPlayer(enemy, player),
                             invading: enemy.isBoss && this.isPlayerInsideEnemyDeployment(player)
                         })).filter(entry => entry.player && Number.isFinite(entry.distance))
