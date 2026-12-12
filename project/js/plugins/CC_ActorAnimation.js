@@ -50,7 +50,7 @@
  *   Damage: 101161_101161_0_41_000..011
  *   Death:  101161_101161_0_116_000..011
  *
- * The add-on draws the animation inside the existing actor-card artwork well.
+ * The add-on draws a larger animated figure over the left side of the actor card.
  * The original card, movement anchor, collision, targeting, HP/status plates,
  * damage popups, buff/debuff indicators, and plugin load order are preserved.
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
@@ -74,11 +74,14 @@
 
     const ASSET_FOLDER = "img/actor-animations/";
     const FRAME_COUNT = 12;
-    const ART_WIDTH = 30;
-    const ART_HEIGHT = 45;
-    const ART_OFFSET_X = -36;
-    const BACKDROP_WIDTH = 32;
-    const BACKDROP_HEIGHT = 66;
+    // The extracted 540x640 frames need a larger drawing area than the
+    // original 32x66 card well. Keep the artwork near full card height while
+    // allowing a small left overhang for a readable character silhouette.
+    const ART_WIDTH = 50;
+    const ART_HEIGHT = 68;
+    const ART_OFFSET_X = -38;
+    const BACKDROP_WIDTH = 48;
+    const BACKDROP_HEIGHT = 68;
     const BACKDROP_COLOR = "#142635";
 
     const ANIMATIONS = Object.freeze({
@@ -116,6 +119,24 @@
         if (child && child.parent && scene && typeof scene.removeChild === "function") {
             scene.removeChild(child);
         }
+    }
+
+    // The core moves a selected unit card above the battlefield sprites. Keep
+    // the animated replacement directly above that card, not behind it, while
+    // leaving later UI / popup layers in their existing order.
+    function raiseAnimationAboveCard(scene, unit) {
+        const animation = unit && unit._ccActorAnimation;
+        const card = unit && unit.sprite;
+        if (!scene || !animation || !card || card.parent !== scene ||
+            typeof scene.addChildAt !== "function") return;
+
+        removeChildIfAttached(scene, animation.backdrop);
+        removeChildIfAttached(scene, animation.art);
+        let cardIndex = scene.children.indexOf(card);
+        if (cardIndex < 0) return;
+        scene.addChildAt(animation.backdrop, Math.min(cardIndex + 1, scene.children.length));
+        cardIndex = scene.children.indexOf(card);
+        scene.addChildAt(animation.art, Math.min(cardIndex + 2, scene.children.length));
     }
 
     function createAnimation(scene, unit) {
@@ -288,6 +309,15 @@
                     if (isTargetActor(unit)) createAnimation(this, unit);
                 }
             }
+            return result;
+        };
+    }
+
+    const originalSelectedPlayerSpriteToTop = proto.selectedPlayerSpriteToTop;
+    if (typeof originalSelectedPlayerSpriteToTop === "function") {
+        proto.selectedPlayerSpriteToTop = function(unit) {
+            const result = originalSelectedPlayerSpriteToTop.apply(this, arguments);
+            if (isTargetActor(unit)) raiseAnimationAboveCard(this, unit);
             return result;
         };
     }
