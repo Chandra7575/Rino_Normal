@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.0 Optional animated Actor 1 battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.1 Optional animated Actor 1 battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -21,7 +21,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.1.0
+ * CC_ActorAnimation.js v0.1.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -393,7 +393,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.0",
+        version: "0.1.1",
         actorId: ACTOR_ID,
         enabled: ENABLED,
         play(unit, state) {
@@ -403,5 +403,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.1.0 for Actor ID ${ACTOR_ID}. Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.1.1 for Actor ID ${ACTOR_ID}. Flip=${FLIP_HORIZONTALLY}.`);
 })();
