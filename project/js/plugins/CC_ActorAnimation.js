@@ -1,18 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.5 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.6 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
  * @text Enable Animated Actor
  * @type boolean
  * @default true
- *
- * @param ActorId
- * @text RPG Maker Actor ID
- * @type number
- * @min 1
- * @default 3
  *
  * @param FlipHorizontally
  * @text Flip Horizontally
@@ -21,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.1.5
+ * CC_ActorAnimation.js v0.1.6
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -70,15 +64,12 @@
     const PLUGIN_NAME = "CC_ActorAnimation";
     const params = PluginManager.parameters(PLUGIN_NAME);
     const ENABLED = String(params.Enabled ?? "true").toLowerCase() !== "false";
-    // Prefer the unit's battle role over a fixed database ID. Gale occupies
-    // the ARCHER slot, so this remains correct even if Plugin Manager still
-    // has an old ActorId=1 value or DatabaseBridge initializes later.
-    const configuredActorId = Math.max(1, Math.floor(Number(params.ActorId) || 3));
-
+    // The core battle unit always carries its className. The ARCHER role is
+    // Gale's slot, so no saved Plugin Manager ActorId can redirect this add-on.
     function targetActorId() {
         const bridge = window.CC_DatabaseBridge;
         const archerId = bridge && bridge.actorIds ? Number(bridge.actorIds.ARCHER) : 0;
-        return Number.isInteger(archerId) && archerId > 0 ? archerId : configuredActorId;
+        return Number.isInteger(archerId) && archerId > 0 ? archerId : 3;
     }
     const FLIP_HORIZONTALLY = String(params.FlipHorizontally ?? "true").toLowerCase() !== "false";
 
@@ -118,10 +109,7 @@
     proto._ccActorAnimationInstalled = true;
 
     function isTargetActor(unit) {
-        if (!unit) return false;
-        const role = String(unit.className || "").trim().toUpperCase();
-        if (role) return role === "ARCHER";
-        return Number(unit.databaseActorId) === targetActorId();
+        return !!unit && String(unit.className || "").trim().toUpperCase() === "ARCHER";
     }
 
     function frameBitmapName(state, frame) {
@@ -134,7 +122,7 @@
             return { x: 0, y: 0, width: 540, height: 640 };
         }
         try {
-            const context = source._context ||
+            const context = source.context || source._context ||
                 (source._canvas && source._canvas.getContext ? source._canvas.getContext("2d") : null);
             if (!context || typeof context.getImageData !== "function") {
                 return { x: 0, y: 0, width: source.width, height: source.height };
@@ -490,7 +478,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.5",
+        version: "0.1.6",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -501,5 +489,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.1.5 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.1.6 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
