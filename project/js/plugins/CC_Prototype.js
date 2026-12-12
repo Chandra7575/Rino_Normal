@@ -1598,8 +1598,20 @@
             if (unit.guardTimer > 0) statuses.push({ color: "#e0bd69", label: "G" });
             if (unit.damageBoostTimer > 0) statuses.push({ color: "#69aee0", label: "A" });
             if (unit.autoEvading) statuses.push({ color: "#d17b7b", label: "E" });
+            const buffDebuffs = unit._ccBuffDebuffs || {};
+            const buffMarkers = {
+                atk_up: { color: "#f08a68", label: "A+" },
+                atk_down: { color: "#bc7ee8", label: "A-" },
+                def_up: { color: "#68b9ed", label: "D+" },
+                def_down: { color: "#e0ae58", label: "D-" },
+                spd_up: { color: "#69d6a4", label: "S+" },
+                spd_down: { color: "#a9b3c1", label: "S-" }
+            };
+            for (const [key, marker] of Object.entries(buffMarkers)) {
+                if (buffDebuffs[key] && buffDebuffs[key].remaining > 0) statuses.push(marker);
+            }
             let statusX = 63;
-            for (const status of statuses.slice(0, 5)) {
+            for (const status of statuses.slice(0, 8)) {
                 bitmap.fillRect(statusX, 69, 13, 11, status.color);
                 bitmap.fontSize = 8;
                 bitmap.textColor = "#101820";
@@ -1668,11 +1680,18 @@
                 const effects = unit && unit._ccStatusEffects || {};
                 const isSelected = !!unit &&
                     (this._selectedPlayer === unit || this._ccInfoUnit === unit);
+                const buffSignature = unit && unit._ccBuffDebuffs
+                    ? Object.keys(unit._ccBuffDebuffs).sort().map(key => {
+                        const effect = unit._ccBuffDebuffs[key];
+                        return effect && effect.remaining > 0
+                            ? `${key}:${Math.ceil(effect.remaining * 10)}` : "";
+                    }).join(",")
+                    : "";
                 const signature = !unit ? "EMPTY" : [
                     unit.name, unit.className, unit.alive, isSelected,
                     Math.ceil(unit.hp), Math.ceil(unit.maxHp),
                     Number(unit.guardTimer || 0).toFixed(1), Number(unit.damageBoostTimer || 0).toFixed(1),
-                    unit.autoEvading, skillSignature, cooldown, this._mana,
+                    unit.autoEvading, skillSignature, cooldown, this._mana, buffSignature,
                     effects.poison && effects.poison.remaining > 0 ? Math.ceil(effects.poison.remaining) : 0,
                     effects.burn && effects.burn.remaining > 0 ? Math.ceil(effects.burn.remaining) : 0
                 ].join(":");
