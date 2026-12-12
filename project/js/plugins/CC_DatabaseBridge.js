@@ -541,11 +541,12 @@
     function ensureDatabaseEnemyArtwork(scene, unit) {
         if (!unit || !scene || !unit.sprite) return false;
 
-        // Keep normal-enemy HP bars independent of battler artwork availability.
-        drawDatabaseEnemyPlate(scene, unit);
+        // Normal enemy HP bars remain available even if battler art is disabled
+        // or missing. When artwork exists, draw the bar after it so the bar layer
+        // stays clearly visible above the moving enemy sprite.
         if (!SHOW_ENEMY_GRAPHICS || !unit.databaseBattlerName ||
             typeof ImageManager === "undefined" || typeof ImageManager.loadEnemy !== "function") {
-            return !!unit._ccDatabasePlateSprite;
+            return !!drawDatabaseEnemyPlate(scene, unit);
         }
 
         let art = unit._ccDatabaseBattlerSprite;
@@ -553,7 +554,9 @@
         if (!art || unit._ccDatabaseBattlerAssetKey !== assetKey) {
             if (art && art.parent) art.parent.removeChild(art);
             const source = ImageManager.loadEnemy(unit.databaseBattlerName, unit.databaseBattlerHue || 0);
-            if (!source || typeof source.addLoadListener !== "function") return false;
+            if (!source || typeof source.addLoadListener !== "function") {
+                return !!drawDatabaseEnemyPlate(scene, unit);
+            }
             art = new Sprite(source);
             if (art.anchor && typeof art.anchor.set === "function") art.anchor.set(0.5, 0.5);
             art._ccDatabaseEnemyArtwork = true;
@@ -582,7 +585,7 @@
         }
 
         const dimensions = databaseEnemyDimensions(scene, unit);
-        const plate = drawDatabaseEnemyPlate(scene, unit);
+        drawDatabaseEnemyPlate(scene, unit);
         const plateHeight = 0;
         const maxWidth = Math.max(dimensions.sharedCell ? 24 : 40,
             dimensions.width * (dimensions.sharedCell ? 0.90 : 0.84));
