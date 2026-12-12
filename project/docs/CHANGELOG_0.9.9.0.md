@@ -17,7 +17,7 @@
 - Ally visuals are centered on their formation anchors. The animated Archer add-on is centered horizontally as well.
 - A one-row bottom party panel reserves six ally positions. Each occupied card displays portrait, name, class, HP, HP bar, active status markers and three skill slots.
 - Empty positions remain visible as future party slots.
-- Normal enemies receive a compact floating HP bar above their sprite only after they have taken damage or when selected. The bar follows the actual enemy anchor and does not affect movement or collision.
+- Every normal enemy receives a compact floating HP bar above its sprite only after taking damage or when selected / manually focused, including enemies without a database battler graphic. The bar follows the actual enemy anchor and does not affect movement or collision.
 
 ## Ally profiles and skills
 
