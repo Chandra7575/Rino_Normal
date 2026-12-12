@@ -99,8 +99,8 @@ Equipment-ready ally attack range update 0.9.9.5:
 
 
 Single-ally-per-cell update 0.9.9.6:
-- Auto Battle now tracks melee combat pursuit lanes separately from reserved formation cells. Following an enemy row no longer changes an ally's legal row/column reservation.
-- When a melee ally reaches an enemy's lane, its sprite can pursue there while its formation cell remains reserved. The reserved cell only changes after an actual formation move.
+- Auto Battle tracks melee combat pursuit lanes separately from reserved formation cells. Following an enemy row no longer changes an ally's legal row/column reservation.
+- Every ally's current cell and pending destination remain reserved during movement; the old cell becomes available only after the ally physically arrives and its row/column are updated.
 - Ranged no-valid-target fallback selects an unreserved legal cell instead of blindly restoring a previous destination.
 - Manual movement, Auto Battle destinations, telegraph evasion, and pursuit clean-up retain the existing single-cell reservation model.
 - Rounded ranged geometry, effective equipment-ready range fields, damage, attack cadence, enemy movement, and plugin load order are preserved.
