@@ -54,7 +54,7 @@
  *
  * The source images are 3240x3200 atlases. The full action sequences use all
  * valid cells instead of the old 2-6-frame excerpts. Only the active sheet is
- * loaded on demand. Bounds are sampled through one shared half-scale canvas
+ * loaded on demand. Bounds are sampled through one shared half-scale canvas and one load callback per atlas across actors
  * and cached per atlas cell; a unit reuses its current Bitmap between frames.
  * Position / crop transforms are skipped when neither the unit nor frame moved.
  * The shared center-bottom anchor compensation is preserved to prevent drift.
@@ -99,6 +99,8 @@
     const BACKDROP_HEIGHT = 112;
     const BACKDROP_COLOR = "#142635";
     const FRAME_BOUNDS_CACHE = new Map();
+    // One pending-load callback per atlas filename, shared by every actor.
+    const PENDING_ATLAS_WAITERS = new Map();
 
     // A shared half-scale readback canvas keeps alpha-bound sampling light:
     // roughly 345 KB per cell instead of 1.38 MB at the source resolution.
@@ -408,19 +410,29 @@
             : Number(source.width) > 0 && Number(source.height) > 0);
 
         if (!ready) {
-            // Register only one load listener per pending sheet. If the pose
-            // changes while decoding, the listener applies the latest frame,
-            // not a stale frame captured when loading began.
+            // Coalesce every actor waiting on this shared ImageManager Bitmap
+            // behind one load listener. Each waiter applies its latest pose.
             if (source && typeof source.addLoadListener === "function" &&
                 animation.pendingSheetName !== bitmapName) {
                 animation.pendingSheetName = bitmapName;
-                source.addLoadListener(() => {
-                    const current = unit && unit._ccActorAnimation;
-                    if (!current || current !== animation ||
-                        animation.pendingSheetName !== bitmapName) return;
-                    animation.pendingSheetName = "";
-                    applyAnimationFrame(unit, animation);
-                });
+                let waiters = PENDING_ATLAS_WAITERS.get(bitmapName);
+                if (!waiters) {
+                    waiters = new Map();
+                    PENDING_ATLAS_WAITERS.set(bitmapName, waiters);
+                    source.addLoadListener(() => {
+                        const pending = PENDING_ATLAS_WAITERS.get(bitmapName);
+                        PENDING_ATLAS_WAITERS.delete(bitmapName);
+                        if (!pending) return;
+                        for (const [pendingAnimation, pendingUnit] of pending) {
+                            if (!pendingUnit ||
+                                pendingUnit._ccActorAnimation !== pendingAnimation ||
+                                pendingAnimation.pendingSheetName !== bitmapName) continue;
+                            pendingAnimation.pendingSheetName = "";
+                            applyAnimationFrame(pendingUnit, pendingAnimation);
+                        }
+                    });
+                }
+                waiters.set(animation, unit);
             }
             return;
         }
@@ -492,6 +504,10 @@
 
     function stepAnimation(unit, animation) {
         if (!animation || animation.finished) return;
+        // Keep the opening pose until the selected atlas is ready. Slow first
+        // loads must not consume an action's frames before they can be shown.
+        if (animation.pendingSheetName &&
+            animation.pendingSheetName === animation.sheetName) return;
         const definition = ANIMATIONS[animation.state] || ANIMATIONS.idle;
         const ticksPerFrame = Math.max(1, Math.round(60 / definition.fps));
         animation.ticks += 1;
