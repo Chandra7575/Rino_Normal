@@ -34,7 +34,7 @@
  *
  * ASSET INSTALLATION
  * Copy the complete actor_01 folder from project/img/actor-animations/ into
- * the game's img/actor-animations/ folder. Keep all eight atlas PNG filenames.
+ * the game's img/actor-animations/ folder. Keep all nine atlas PNG filenames.
  *
  * RINO FRAME MAPPING (6 columns x 5 rows, 540x640 cells)
  *   Idle:      all 30 cells, loop
