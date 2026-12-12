@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.7.0 Unified 2D enemy field with fixed allied formation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.7.1 Stable enemy collision avoidance for unified 2D field (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.7.0 - UNIFIED 2D ENEMY FIELD
+ * VERSION 0.9.7.1 - STABLE ENEMY COLLISION AVOIDANCE
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -1213,6 +1213,10 @@
                     pendingAttack: null,
                     attackWindup: isBoss ? footprint.attackWindup : 0.72,
                     targetPlayer: null,
+                    avoidanceEnemy: null,
+                    avoidanceDirection: 0,
+                    avoidanceAnchorY: null,
+                    avoidanceOffsetY: 0,
                     spawnDelay,
                     waveIndex: group.waveIndex,
                     groupId: group.groupId,
@@ -3785,31 +3789,82 @@
                 const targetPlayer = target ? target.player : null;
                 const horizontalGap = targetPlayer
                     ? this.enemyDistanceToX(enemy, targetPlayer.x) : Infinity;
-                // Enemies advance toward the base until they are close enough
-                // horizontally, then spend their movement aligning vertically.
-                const moveX = !targetPlayer || horizontalGap > enemy.attackRange * 0.78
+                // Keep advancing until the full 2D attack distance is close
+                // enough. Vertical alignment alone must not stop forward motion.
+                const moveX = !targetPlayer || target.distance > enemy.attackRange * 0.78
                     ? enemy.speed * dt : 0;
                 const nextX = enemy.x + moveX;
-                let nextY = enemy.y;
-                if (targetPlayer) {
-                    const dy = targetPlayer.y - enemy.y;
-                    const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
-                    nextY = clampY(enemy, enemy.y + Math.max(-verticalStep, Math.min(verticalStep, dy)));
+                const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
+                const moveTowardY = (fromY, toY) => {
+                    const delta = Math.max(-verticalStep, Math.min(verticalStep, toY - fromY));
+                    return clampY(enemy, fromY + delta);
+                };
+
+                // Collision avoidance must retain its chosen side while the
+                // pair passes. Choosing "up first" / "down second" afresh every
+                // frame made neighbours reverse their vertical direction and
+                // visibly push each other up and down.
+                let avoidanceEnemy = enemy.avoidanceEnemy;
+                if (avoidanceEnemy &&
+                    (!avoidanceEnemy.active || !avoidanceEnemy.alive ||
+                        nextX > avoidanceEnemy.x +
+                            this.enemyWidthPx(enemy) * 0.38 +
+                            this.enemyWidthPx(avoidanceEnemy) * 0.38 + 14)) {
+                    enemy.avoidanceEnemy = null;
+                    enemy.avoidanceDirection = 0;
+                    enemy.avoidanceAnchorY = null;
+                    enemy.avoidanceOffsetY = 0;
+                    avoidanceEnemy = null;
+                }
+
+                const normalTargetY = targetPlayer ? targetPlayer.y : enemy.y;
+                let nextY = moveTowardY(enemy.y, normalTargetY);
+                let blocker = this.enemyBlockingAt(enemy, nextX, nextY);
+
+                if (!avoidanceEnemy && blocker) {
+                    const ownIndex = this._enemies.indexOf(enemy);
+                    const blockerIndex = this._enemies.indexOf(blocker);
+                    let direction = ownIndex < blockerIndex ? -1 : 1;
+                    const anchorY = (enemy.y + blocker.y) * 0.5;
+                    const combinedHalfHeight =
+                        this.enemyHeightPx(enemy) * 0.36 +
+                        this.enemyHeightPx(blocker) * 0.36 + 8;
+                    const offsetY = combinedHalfHeight * 0.5;
+                    const minY = this._layout.top + this.enemyHeightPx(enemy) * 0.40 + 2;
+                    const maxY = this._layout.bottom - this.enemyHeightPx(enemy) * 0.40 - 2;
+                    // At the top / bottom edge, choose the available side once
+                    // rather than repeatedly trying an impossible direction.
+                    if (anchorY + direction * offsetY < minY + 2 ||
+                        anchorY + direction * offsetY > maxY - 2) {
+                        direction *= -1;
+                    }
+                    enemy.avoidanceEnemy = blocker;
+                    enemy.avoidanceDirection = direction;
+                    enemy.avoidanceAnchorY = anchorY;
+                    enemy.avoidanceOffsetY = offsetY;
+                    avoidanceEnemy = blocker;
+                }
+
+                if (avoidanceEnemy) {
+                    const direction = enemy.avoidanceDirection || 1;
+                    const anchorY = Number.isFinite(enemy.avoidanceAnchorY)
+                        ? enemy.avoidanceAnchorY : enemy.y;
+                    const offsetY = Math.max(0, enemy.avoidanceOffsetY || 0);
+                    nextY = moveTowardY(enemy.y, anchorY + direction * offsetY);
                 }
 
                 let destination = { x: nextX, y: nextY };
-                if (this.isEnemyBlocked(enemy, destination.x, destination.y)) {
-                    const sidestep = Math.max(18, this.enemyHeightPx(enemy) * 0.34);
-                    const alternatives = [
-                        { x: nextX, y: clampY(enemy, nextY - sidestep) },
-                        { x: nextX, y: clampY(enemy, nextY + sidestep) },
-                        { x: enemy.x, y: nextY }
-                    ].filter((candidate, index, list) =>
-                        !list.slice(0, index).some(previous =>
-                            Math.abs(previous.x - candidate.x) < 1 &&
-                            Math.abs(previous.y - candidate.y) < 1));
-                    destination = alternatives.find(candidate =>
-                        !this.isEnemyBlocked(enemy, candidate.x, candidate.y)) || { x: enemy.x, y: enemy.y };
+                blocker = this.enemyBlockingAt(enemy, destination.x, destination.y);
+                if (blocker) {
+                    // Hold the horizontal step while taking the stable sidestep.
+                    // If the selected side is still occupied, wait in place;
+                    // never flip to the other side on the next update.
+                    const sidestep = { x: enemy.x, y: nextY };
+                    if (!this.isEnemyBlocked(enemy, sidestep.x, sidestep.y)) {
+                        destination = sidestep;
+                    } else {
+                        destination = { x: enemy.x, y: enemy.y };
+                    }
                 }
 
                 enemy.x = destination.x;
@@ -3859,20 +3914,33 @@
             if (this._baseHp <= 0) this.checkBattleResult();
         }
 
-        isEnemyBlocked(enemy, candidateX = enemy && enemy.x, candidateY = enemy && enemy.y) {
-            if (!enemy) return false;
+        enemyBlockingAt(enemy, candidateX = enemy && enemy.x, candidateY = enemy && enemy.y) {
+            if (!enemy) return null;
             const halfWidth = this.enemyWidthPx(enemy) * 0.38;
             const halfHeight = this.enemyHeightPx(enemy) * 0.36;
+            let nearest = null;
+            let nearestScore = Infinity;
             for (const other of this._enemies) {
                 if (!other || other === enemy || !other.active || !other.alive) continue;
                 const otherHalfWidth = this.enemyWidthPx(other) * 0.38;
                 const otherHalfHeight = this.enemyHeightPx(other) * 0.36;
                 const gapX = halfWidth + otherHalfWidth + 8;
                 const gapY = halfHeight + otherHalfHeight + 8;
-                if (Math.abs(candidateX - other.x) < gapX &&
-                    Math.abs(candidateY - other.y) < gapY) return true;
+                const dx = Math.abs(candidateX - other.x);
+                const dy = Math.abs(candidateY - other.y);
+                if (dx < gapX && dy < gapY) {
+                    const score = (dx / gapX) ** 2 + (dy / gapY) ** 2;
+                    if (score < nearestScore) {
+                        nearest = other;
+                        nearestScore = score;
+                    }
+                }
             }
-            return false;
+            return nearest;
+        }
+
+        isEnemyBlocked(enemy, candidateX = enemy && enemy.x, candidateY = enemy && enemy.y) {
+            return !!this.enemyBlockingAt(enemy, candidateX, candidateY);
         }
         updateSprites() {
             for (const player of this._players) {
