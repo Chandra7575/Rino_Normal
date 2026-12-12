@@ -4158,6 +4158,13 @@
                     this.skillCooldownRemaining(archer, 2) <= 0 && this._mana >= 2 &&
                     (aggressive || bossInRange || stormTargets.length >= 4);
                 if (useArrowStorm && this.activateSkill(archer, null, 2)) return;
+
+                const executeTarget = archerTargets[0] || null;
+                const usePiercingShot = !!executeTarget &&
+                    this.skillCooldownRemaining(archer, 1) <= 0 && this._mana >= 1 &&
+                    (executeTarget.hp <= 52 || (aggressive && executeTarget.isBoss));
+                if (usePiercingShot && this.activateSkill(archer, executeTarget, 1)) return;
+
                 const useVolley = archerTargets.length >= 2 || (aggressive && bossInRange);
                 if (useVolley && this.skillCooldownRemaining(archer, 0) <= 0 &&
                     this.activateSkill(archer, null, 0)) return;
