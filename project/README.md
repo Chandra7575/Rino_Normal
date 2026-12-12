@@ -11,7 +11,7 @@ This folder contains the **current plugin-source snapshot 0.9.9.0** for **RPG Ma
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
-- Optional animation add-on: `CC_ActorAnimation.js` v0.1.9 (ARCHER role; Database Actor ID 3 by default) (ARCHER role; Database Actor ID 3 by default)
+- Optional animation add-on: `CC_ActorAnimation.js` v0.1.9 (ARCHER role; Database Actor ID 3 by default)
 
 Version 0.9.8.1 is preserved unchanged in `backup/pre-next-change-v0.9.8.1` as the pre-layout rollback point. Version 0.9.9.0 keeps the free-enemy-movement experiment and adds a redesigned battle HUD: centered battlefield ally visuals, a six-slot one-row bottom party panel, a compact top HUD, floating normal-enemy HP bars, and a dedicated boss HP bar. The older 0.9.7.9 and 0.9.6.7 checkpoints remain preserved in their backup branches.
 
@@ -26,7 +26,7 @@ Version 0.9.8.1 is preserved unchanged in `backup/pre-next-change-v0.9.8.1` as t
 - Ally names, HP bars and status markers are shown in one row of six bottom cards. Each card reserves three skill slots; the currently implemented class skill is shown in slot 1 and the other two remain placeholders until real skill actions are implemented. Passive skill configs are labeled and cannot be manually activated.
 - Tap a bottom portrait to open the character profile. Tapping an ally on the battlefield stays dedicated to selection, focus and drag commands.
 - Hold a skill button for about 0.45 seconds to preview its description, damage/effect and mana/cooldown information. Releasing after preview does not activate it or spend mana; a short tap uses the existing active skill.
-- Normal enemies show a compact floating HP bar only after taking damage or when selected. Boss HP is displayed in a dedicated top-center HUD bar. Ally sprites and Gale's animated battler are centered on their battlefield anchors.
+- Every normal enemy shows a compact floating HP bar only after taking damage or when selected/focused, even if its database battler graphic is unavailable. Boss HP is displayed in a dedicated top-center HUD bar. Ally sprites and Gale's animated battler are centered on their battlefield anchors.
 - UI bitmaps redraw only when their data signature changes; portraits and battler frames use RPG Maker MZ's image cache.
 
 ## Plugin load order
