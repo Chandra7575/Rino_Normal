@@ -19,4 +19,4 @@
 
 - JavaScript syntax check passed.
 - Targeted simulation verifies 3-second expiry, forced replan on the expiry frame while another ally is still moving, movement beginning on that frame, and unique destinations after Auto control resumes.
-- Actual RPG Maker MZ 1.8.0 Playtest is still required; this release has not yet been tested by the user.
+- User confirmed that v0.9.9.10 works in the actual RPG Maker MZ 1.8.0 project, including the three-second manual override and preserved unique-cell behavior.
