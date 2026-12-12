@@ -1,16 +1,16 @@
-# Actor 1 animation frames
+# Actor 1 sprite sheets — Rino
 
-Extracted from the six ZIP archives in the repository's top-level `animation/` folder.
+These are the new per-action sprite sheets for the `actor_01` asset folder. They replace the previous 72 individually extracted PNG frames.
 
-Each action set contains 12 transparent PNG frames at 540×640. Keep the filenames unchanged and copy this folder's PNG files into your game's `img/actor-animations/` directory.
+Each sheet is 3240×3200 pixels, arranged as 6 columns × 5 rows. Each frame cell is 540×640 pixels (30 frames per sheet). The optional `CC_ActorAnimation.js` add-on alpha-crops each cell at runtime.
 
-| State | Base filename |
+| State | File |
 |---|---|
-| Idle | `101161_101161_0_97` |
-| Walk / movement | `101161_101161_0_66` |
-| Normal attack | `101161_101161_0_125` |
-| Skill | `101161_101161_1_291` |
-| Damage | `101161_101161_0_41` |
-| Death / downed | `101161_101161_0_116` |
+| Idle | `actor_01_idle.png` |
+| Walk / movement | `actor_01_run.png` |
+| Normal attack | `actor_01_attack.png` |
+| Skill rotation | `actor_01_skill0.png`, `actor_01_skill1.png`, `actor_01_skill2.png` |
+| Taking damage | `actor_01_damage.png` |
+| Death / downed | `actor_01_die.png` |
 
-The optional `CC_ActorAnimation.js` plug-in loads these image basenames from the matching game folder. Horizontal flipping is enabled by default.
+Copy the complete `actor_01` folder into your game's `img/actor-animations/` folder. Horizontal flipping is enabled by default so the character faces the enemy side. The top-level ZIP archives in the repository's `animation/` folder are retained as backups/source material.
