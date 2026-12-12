@@ -6,6 +6,9 @@
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.4 - ROUNDED RANGED AREAS
+ * - Ranged attacks use rounded-corner rectangles: horizontal reach tapers
+ *   smoothly near the top / bottom of the vertical band. Preview and hit checks
+ *   share the same corner geometry.
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
