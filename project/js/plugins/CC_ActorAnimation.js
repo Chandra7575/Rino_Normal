@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.0 Animated Archer battler overlay using Actor 1 sprite sheets for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.3.1 Animated Archer battler overlay using Actor 1 sprite sheets for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.2.0
+ * CC_ActorAnimation.js v0.3.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -40,7 +40,7 @@
  *   Idle:   actor_01_idle.png
  *   Walk:   actor_01_run.png
  *   Attack: actor_01_attack.png
- *   Skill:  actor_01_skill0.png / skill1.png / skill2.png (cycled)
+ *   Skill:  actor_01_skill0.png / skill1.png / skill2.png (selected per skill slot; no cycling)
  *   Damage: actor_01_damage.png
  *   Death:  actor_01_die.png
  *
@@ -339,15 +339,13 @@
 
         animation.state = state;
         if (state === "skill") {
+            // A skill uses its own assigned sheet. Never cycle between sheets.
+            // Until a skill slot is provided by the battle core, default to Skill 1.
             const requestedIndex = Number(unit.skillAnimationIndex);
-            let skillIndex;
-            if (Number.isInteger(requestedIndex) && requestedIndex >= 0 && requestedIndex < SKILL_SHEETS.length) {
-                skillIndex = requestedIndex;
-            } else {
-                skillIndex = Number(unit._ccActorAnimationSkillCycle) || 0;
-                skillIndex = ((skillIndex % SKILL_SHEETS.length) + SKILL_SHEETS.length) % SKILL_SHEETS.length;
-                unit._ccActorAnimationSkillCycle = (skillIndex + 1) % SKILL_SHEETS.length;
-            }
+            const skillIndex = Number.isInteger(requestedIndex) &&
+                requestedIndex >= 0 && requestedIndex < SKILL_SHEETS.length
+                ? requestedIndex
+                : 0;
             animation.sheetName = SKILL_SHEETS[skillIndex];
         } else {
             animation.sheetName = definition.base;
