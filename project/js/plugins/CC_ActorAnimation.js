@@ -54,12 +54,13 @@
  *
  * The source images are 3240x3200 atlases. Idle, run, attack, all three skill
  * sheets, and damage use all 30 cells; death plays through cell 13 and holds.
- * Large source PNGs are decoded one at a time, compacted once into 1032x750
- * runtime atlases at one shared pixels-to-screen scale, then destroyed.
- * Compact atlases are shared by all actors using the same action. Half-scale
- * alpha sampling reduces conversion work; unchanged sprite transforms are
- * skipped to preserve CPU time. Every action sheet reuses the first atlas's
- * display scale, preventing per-frame and action-transition zoom changes.
+ * Large source PNGs are decoded one at a time and compacted to quality-
+ * dependent runtime atlases, then destroyed. Low uses the baseline texture
+ * resolution; Medium and High use 1.5x and 2x source-pixel density. Compact
+ * atlases are shared by all actors using the same action. Half-scale alpha
+ * sampling reduces conversion work; unchanged sprite transforms are skipped.
+ * Every action sheet reuses the first atlas's display scale, preventing
+ * per-frame and action-transition zoom changes.
  *
  * ANIMATION QUALITY
  * The normal MZ Options menu includes Animation Quality: Low, Medium, High.
