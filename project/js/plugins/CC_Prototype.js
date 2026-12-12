@@ -624,6 +624,7 @@
             const width = Graphics.width;
             const height = Graphics.height;
             const bitmap = new Bitmap(width, height);
+            bitmap.fillRect(0, 0, width, height, "#101a29");
             bitmap.fillRect(0, 0, width, 88, "#17283b");
             bitmap.fillRect(0, height - 66, width, 66, "#111c2a");
 
@@ -683,7 +684,7 @@
                 splitX - boardLeft - 8, 22, "center");
             bitmap.textColor = "#b8e3f0";
             bitmap.drawText(`PLAYER ${this._playerCols}x${PLAYER_ROWS} FORMATION`, splitX + 2,
-                boardRight - splitX - 4, 22, "center");
+                boardTop - 26, boardRight - splitX - 4, 22, "center");
             bitmap.textColor = "#f1d9a5";
             bitmap.drawText("BASE", defenseX - 54, boardTop - 26, 58, 22, "right");
 
