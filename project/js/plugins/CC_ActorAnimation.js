@@ -252,7 +252,9 @@
             scaleY
         };
         unit._ccActorAnimation = animation;
-        syncAnimationPosition(unit, animation);
+        // Trim the initial idle frame too; otherwise frame 000 briefly appears
+        // at the old full-canvas size until the first animation tick.
+        applyAnimationFrame(unit, animation);
         return animation;
     }
 
