@@ -3936,7 +3936,7 @@
                         const nextScore =
                             (Math.abs(destination.x - blocker.x) / gapX) ** 2 +
                             (Math.abs(destination.y - blocker.y) / gapY) ** 2;
-                        isSeparating = nextScore > currentScore + 0.0001;
+                        isSeparating = nextScore > currentScore + 0.00000001;
                     }
                     if (!currentBlocker || isSeparating) {
                         destination = { x: nextX, y: nextY };
