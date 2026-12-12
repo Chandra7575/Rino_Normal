@@ -1,12 +1,12 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.9.9
+Current test candidate: 0.9.9.10
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.9.9
+Core: CC_Prototype.js v0.9.9.10
 Character profile: CC_CharacterInfo.js v0.4.26
 Database bridge: CC_DatabaseBridge.js v0.8.9
 Core plugin load order: unchanged (eight plugins)
@@ -132,3 +132,11 @@ Auto Battle destination integrity guard — v0.9.9.9:
 - Manual drag overrides and active manual focus orders keep priority; other automated allies route around their cells / destinations.
 - The check is bounded to the small 3x3 formation and four allies; no per-frame bitmap redraw or extra image loading is introduced.
 - JavaScript syntax and targeted reservation regression simulations passed. Actual RPG Maker MZ 1.8.0 Playtest is still required.
+
+
+Three-second manual Auto Battle override — v0.9.9.10:
+- Manually placing an ally while Auto Battle is ON gives that ally exactly 3 seconds of manual position protection. A new manual placement resets that ally's own timer.
+- When the timer reaches zero, Auto Battle immediately forces a fresh formation plan, even if other allies are still moving and the normal plan interval has not elapsed.
+- The ally then resumes automatic positioning and combat pursuit / firing-position selection. It may remain in the same cell when that is still the best valid position.
+- Every returning assignment still passes through the v0.9.9.9 unique-cell integrity guard; manual overrides and active manual focus orders retain priority.
+- JavaScript syntax and targeted timer / reservation simulations passed. Actual RPG Maker MZ 1.8.0 Playtest is required.
