@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.7 Manual moves can claim pending Auto Battle cells (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.8 Auto Battle AoE evacuation preserves unique ally cells (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.7 - MANUAL MOVE OVERRIDES
+ * VERSION 0.9.9.8 - UNIQUE CELLS DURING AOE EVACUATION
  * - Manual placement may claim an unoccupied cell reserved only as another
  *   ally's pending Auto Battle destination; the displaced ally is replanned.
  * - Cells physically occupied by another ally remain blocked.
@@ -4156,32 +4156,46 @@
             if (movable.length === 0) return;
 
             const threatened = new Set(movable);
+            const movableSet = new Set(movable);
             const reserved = new Set();
-            // Reserve every other ally's current cell, including allies also
-            // threatened by this telegraph. This prevents evacuation plans from
-            // sending two units through one another or into an occupied cell.
+
+            // Formation occupancy is defined by the committed legal row/col,
+            // not by the sprite's nearest visual grid coordinate. Melee allies
+            // can be pursuing enemies outside the formation; playerGridCell()
+            // maps all such sprites toward the edge column and can therefore
+            // hide the actual cells they still reserve.
             for (const player of this._players) {
                 if (!player.alive) continue;
-                const cell = this.playerGridCell(player);
-                for (const moving of movable) {
-                    if (moving === player) continue;
-                    reserved.add(`${cell.row},${cell.col}`);
-                }
-                if (player.autoTargetRow != null && player.autoTargetCol != null && !threatened.has(player)) {
+                reserved.add(`${player.row},${player.col}`);
+                // A non-evacuating ally keeps its pending destination reserved.
+                // Movable allies are replanned in priority order below.
+                if (!movableSet.has(player) &&
+                    Number.isInteger(player.autoTargetRow) &&
+                    Number.isInteger(player.autoTargetCol)) {
                     reserved.add(`${player.autoTargetRow},${player.autoTargetCol}`);
                 }
             }
+
             const priority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
             movable.sort((a, b) => (priority[a.className] ?? 4) - (priority[b.className] ?? 4));
             let moved = 0;
             for (const unit of movable) {
-                const origin = this.playerGridCell(unit);
+                // The legal formation reservation remains row/col even while a
+                // melee sprite is pursuing an enemy beyond the allied grid.
+                const origin = { row: unit.row, col: unit.col };
+                const ownCurrentKey = `${unit.row},${unit.col}`;
                 let best = null;
                 let bestScore = -Infinity;
                 for (let row = 0; row < PLAYER_ROWS; row++) {
                     for (let col = 0; col < this._playerCols; col++) {
                         const key = `${row},${col}`;
-                        if (isDanger(row, col) || reserved.has(key)) continue;
+                        const anotherAllyOwnsCell = this._players.some(other =>
+                            other !== unit && other.alive && other.row === row && other.col === col
+                        );
+                        const isOwnCurrentCell = key === ownCurrentKey && !anotherAllyOwnsCell;
+                        if (isDanger(row, col) ||
+                            (reserved.has(key) && !isOwnCurrentCell)) continue;
+
                         const moveDistance = Math.abs(row - origin.row) + Math.abs(col - origin.col);
                         const candidateX = this._layout.playerGridXs[col];
                         const candidateY = this._layout.laneYs[row];
@@ -4203,6 +4217,8 @@
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoEvading = true;
+                    // Keep both the ally's committed cell and the new
+                    // evacuation destination unavailable to later evacuees.
                     reserved.add(`${best.row},${best.col}`);
                     moved++;
                 }
