@@ -13,6 +13,7 @@ Auto Battle used `autoTargetRow` both as a legal formation-cell reservation and 
 - Added `autoPursuitRow` as a separate temporary combat-lane value.
 - Melee allies now follow enemy lane changes using `autoPursuitRow`; their reserved `row` / `col` and `autoTargetRow` / `autoTargetCol` remain the legal formation-cell reservations.
 - Reaching a pursuit position changes the sprite position and live lane, but does not convert that combat position into a new grid cell.
+- Current grid cells remain reserved until physical arrival. A pending destination is reserved in addition to the current cell, and only an obsolete pending destination is released when re-planning.
 - When pursuit ends, Auto Battle can return the ally to its assigned legal formation destination as before.
 - Ranged planner fallback now searches for the closest unreserved cell when no enemy has a reachable vertical band. It no longer blindly restores a stale target cell.
 - Manual moves, Auto Battle disable, target loss, and telegraph evasion clear the temporary pursuit lane.
@@ -29,5 +30,5 @@ Auto Battle used `autoTargetRow` both as a legal formation-cell reservation and 
 
 - Core JavaScript syntax compilation passed.
 - Source checks confirm that enemy lane tracking no longer writes into `autoTargetRow`, and that melee pursuit movement does not rewrite the reserved `row` / `col`.
-- Source checks confirm the ranged no-target fallback searches only unreserved cells.
+- Source checks confirm current-cell reservations are retained by both ranged and general Auto Battle destination planning until physical arrival, and that the ranged no-target fallback searches only unreserved cells.
 - Actual RPG Maker MZ 1.8.0 Playtest has **not yet been performed for this fix**. Verify Auto Battle on normal waves and boss fights, especially after enemy lane changes and telegraph evasion.
