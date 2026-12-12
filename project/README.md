@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.11  
+**Candidate:** 0.9.9.12  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** The 0.9.9.10 baseline was confirmed by the user in MZ 1.8.0. This 0.9.9.11 integration has passed source syntax checks, but has not yet been Playtested in the user's MZ project. Treat it as a development candidate until the in-editor checks are complete.
+> **Testing status:** The 0.9.9.10 baseline was confirmed by the user in MZ 1.8.0. This 0.9.9.12 full-atlas integration has passed source syntax checks, but has not yet been Playtested in the user's MZ project. Treat it as a development candidate until the in-editor checks are complete.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -16,7 +16,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.11 | Core battle system; three Archer active skills and independent cooldowns |
+| `CC_Prototype.js` | 0.9.9.12 | Core battle system; three Archer active skills and independent cooldowns |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -24,7 +24,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.10 | Actor 1 → ARCHER / Actor 3 → WARRIOR |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.3.0 | Optional Rino atlas animation add-on |
+| `CC_ActorAnimation.js` | 0.4.0 | Optional Rino atlas animation add-on |
 
 The stable eight-plugin load order is unchanged. `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`.
 
@@ -57,29 +57,29 @@ The other battle classes retain their existing slot-1 skills; their slots 2 and 
 
 ## Rino animation atlases
 
-The optional animation plugin reads eight 3240×3200 atlases from `img/actor-animations/actor_01/`. Each atlas is arranged as six columns × five rows, with 540×640 cells.
+The optional animation plugin reads eight 3240×3200 atlases from `img/actor-animations/actor_01/`. Each atlas is arranged as six columns × five rows, with 540×640 cells. All 30 cells are used for idle, run, normal attack, each of the three skills, and damage. Death plays cells 0–13, ending on the requested logical frame 2-8 (zero-based cell 13, physical row 3 / column 2).
 
-| State | Atlas | Cells |
+| State | Atlas | Playback |
 |---|---|---|
-| Idle | `actor_01_idle.png` | Row 1, columns 1–4 |
-| Run | `actor_01_run.png` | Row 3, columns 1–6 |
-| Normal attack | `actor_01_attack.png` | Row 1, columns 5–6 |
-| Skill 1 | `actor_01_skill0.png` | Row 2, columns 1–3 |
-| Skill 2 | `actor_01_skill1.png` | Row 2, columns 1–3 |
-| Skill 3 | `actor_01_skill2.png` | Row 2, columns 1–3 |
-| Damage | `actor_01_damage.png` | Row 2, columns 4–6 |
-| Death | `actor_01_die.png` | Logical frame 2-8 → atlas cell 13 (physical row 3, column 2) |
+| Idle | `actor_01_idle.png` | 30 frames, loop |
+| Run | `actor_01_run.png` | 30 frames, loop |
+| Normal attack | `actor_01_attack.png` | 30 frames, one-shot |
+| Skill 1 | `actor_01_skill0.png` | 30 frames, one-shot |
+| Skill 2 | `actor_01_skill1.png` | 30 frames, one-shot |
+| Skill 3 | `actor_01_skill2.png` | 30 frames, one-shot |
+| Damage | `actor_01_damage.png` | 30 frames, one-shot |
+| Death | `actor_01_die.png` | 14-frame transition, holds cell 13 |
 
-The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves the v0.2.0 shared center-bottom anchor correction. Skill animations are chosen directly from slots 1–3; no animation rotation is used.
+The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves the shared center-bottom crop compensation. Skill animations are chosen directly from slots 1–3; no animation rotation is used.
 
 ### Animation performance work
 
-- Loads the current action atlas on demand through RPG Maker MZ's `ImageManager`.
-- Alpha-scans only the active 540×640 cell, not the full 3240×3200 atlas.
-- Caches alpha bounds per atlas cell so each cell is scanned at most once per session.
-- Avoids repeatedly registering load listeners while the same atlas is decoding.
-- Avoids assigning the same atlas Bitmap on every animation frame, preventing unnecessary Sprite frame resets.
-- Keeps the last visible cropped frame while the next atlas is loading.
+- Loads only the active action atlas through RPG Maker MZ's `ImageManager`; it does not eagerly preload all eight sheets.
+- Uses one shared half-resolution scratch canvas for alpha-bound reads, reducing temporary readback from about 1.38 MB to about 345 KB per cell.
+- Caches alpha bounds per atlas cell across actors, so a shared frame is inspected only once per session.
+- Shares one small backdrop Bitmap and reuses the current atlas Bitmap per actor.
+- Skips sprite transform work when position, frame bounds, opacity, and life state are unchanged.
+- Avoids repeatedly registering load listeners and prevents rapid attack/damage events from restarting an in-progress one-shot.
 
 ## Core systems retained from 0.9.9.10
 
@@ -91,6 +91,6 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 ## Validation status
 
-All nine JavaScript plugin files on this branch pass source syntax compilation. Additional source checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the eight atlas filenames, and the removal of the previous 72 extracted frame PNGs.
+The updated `CC_Prototype.js` and `CC_ActorAnimation.js` files pass source syntax compilation. The earlier integration checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the eight atlas filenames, and the removal of the previous 72 extracted frame PNGs.
 
-These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. Confirm animation timing, visual anchor stability, all three skill effects, cooldown independence, Auto Skill behavior, and overall performance in the local MZ project before treating 0.9.9.11 as confirmed.
+These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. Confirm full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.12 as confirmed.
