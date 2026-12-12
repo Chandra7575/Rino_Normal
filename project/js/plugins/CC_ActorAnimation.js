@@ -257,7 +257,6 @@
         if (typeof originalCursorLeft === "function") {
             optionsProto.cursorLeft = function(wrap) {
                 if (this.commandSymbol(this.index()) === QUALITY_SYMBOL) {
-                    this.playCursorSound();
                     this.changeValue(QUALITY_SYMBOL,
                         nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], -1));
                     return;
