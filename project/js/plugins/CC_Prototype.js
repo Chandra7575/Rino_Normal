@@ -2646,6 +2646,91 @@
             }
         }
 
+        resolveAllyCollisions() {
+            if (!Array.isArray(this._players) || this._players.length < 2) return;
+
+            // The legal cell reservations prevent duplicate destinations, but
+            // two allies can still cross paths while moving diagonally between
+            // distinct cells. Resolve their visible battlefield footprints
+            // after all movement has been applied, using one shared position
+            // snapshot per pass so update order cannot make them vibrate.
+            const units = this._players.filter(unit => unit && unit.alive &&
+                !(unit === this._selectedPlayer && this._isDraggingPlayer));
+            if (units.length < 2) return;
+
+            const halfWidth = unit => {
+                const animated = !!unit._ccActorAnimation;
+                const scale = unit.sprite && unit.sprite.scale
+                    ? Math.abs(Number(unit.sprite.scale.x) || 1) : 1;
+                return animated ? 66 : Math.max(32, 112 * scale * 0.38);
+            };
+            const halfHeight = unit => {
+                const animated = !!unit._ccActorAnimation;
+                const scale = unit.sprite && unit.sprite.scale
+                    ? Math.abs(Number(unit.sprite.scale.y) || 1) : 1;
+                return animated ? 54 : Math.max(24, 74 * scale * 0.36);
+            };
+
+            for (let pass = 0; pass < 3; pass++) {
+                const snapshot = new Map(units.map(unit => [
+                    unit, { x: unit.x, y: unit.y }
+                ]));
+                const corrections = new Map(units.map(unit => [
+                    unit, { x: 0, y: 0 }
+                ]));
+                let resolvedAny = false;
+
+                for (let i = 0; i < units.length; i++) {
+                    const a = units[i];
+                    const pa = snapshot.get(a);
+                    for (let j = i + 1; j < units.length; j++) {
+                        const b = units[j];
+                        const pb = snapshot.get(b);
+                        const minX = halfWidth(a) + halfWidth(b) + 2;
+                        const minY = halfHeight(a) + halfHeight(b) + 2;
+                        const dx = pa.x - pb.x;
+                        const dy = pa.y - pb.y;
+                        const absX = Math.abs(dx);
+                        const absY = Math.abs(dy);
+                        if (absX >= minX || absY >= minY) continue;
+
+                        const overlapX = minX - absX;
+                        const overlapY = minY - absY;
+                        const ca = corrections.get(a);
+                        const cb = corrections.get(b);
+
+                        // Separate along the axis requiring the smaller
+                        // normalized correction. Stable tie-breaking handles
+                        // perfectly aligned units without random jitter.
+                        if (overlapX / minX <= overlapY / minY) {
+                            const direction = dx === 0 ? -1 : Math.sign(dx);
+                            const push = overlapX * 0.51;
+                            ca.x += direction * push;
+                            cb.x -= direction * push;
+                        } else {
+                            const direction = dy === 0 ? (i < j ? -1 : 1) : Math.sign(dy);
+                            const push = overlapY * 0.51;
+                            ca.y += direction * push;
+                            cb.y -= direction * push;
+                        }
+                        resolvedAny = true;
+                    }
+                }
+
+                if (!resolvedAny) break;
+                for (const unit of units) {
+                    const correction = corrections.get(unit);
+                    if (Math.abs(correction.x) < 0.01 && Math.abs(correction.y) < 0.01) continue;
+                    unit.x += correction.x;
+                    unit.y += correction.y;
+                    const minY = this._layout.top + halfHeight(unit) + 2;
+                    const maxY = this._layout.bottom - halfHeight(unit) - 2;
+                    unit.y = Math.max(minY, Math.min(maxY, unit.y));
+                    this.positionUnitSprite(unit);
+                }
+            }
+        }
+
         cellFromPointer(x, y) {
             const layout = this._layout;
             const firstX = layout.playerGridXs[0];
@@ -2945,6 +3030,7 @@
             this.updateSkillTimers(dt);
             this.updateAutoBattle(dt);
             this.updateManualTargetOrders(dt);
+            this.resolveAllyCollisions();
             this.updateAutoSkills(dt);
             this.updatePlayerAttacks(dt);
             if (this._result) return;
