@@ -327,14 +327,8 @@
         bitmap.fontSize = 9;
         bitmap.textColor = "#d9e6ee";
         bitmap.drawText(status, 41, 24, 65, 13, "center");
-        bitmap.fontSize = 10;
-        bitmap.textColor = "#ffffff";
-        bitmap.drawText(`${Math.max(0, Math.ceil(Number(unit.hp) || 0))}/${Math.max(1, Number(unit.maxHp) || 1)}`,
-            41, 40, 65, 14, "center");
-        bitmap.fillRect(44, 60, 60, 7, "#351f26");
-        const hpRate = Math.max(0, Math.min(1,
-            (Number(unit.hp) || 0) / Math.max(1, Number(unit.maxHp) || 1)));
-        bitmap.fillRect(44, 60, 60 * hpRate, 7, "#dd6b72");
+        // Health is displayed by the floating bar above the enemy, not inside
+        // this fallback battler card.
         const effects = unit._ccStatusEffects || {};
         if (effects.poison && effects.poison.remaining > 0) {
             bitmap.fillRect(94, 10, 6, 6, "#C58BFF");
