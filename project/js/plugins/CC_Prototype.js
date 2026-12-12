@@ -1,11 +1,14 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.12 Three independent Archer skills and optimized Rino animation integration (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.13 Archer skills with death-animation cell handoff (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.12 - FULL RINO ATLAS / SLOT COOLDOWN UI
+ * VERSION 0.9.9.13 - DEATH ANIMATION CELL HANDOFF
+ * - Animated Archers reserve their current and pending formation cells during
+ *   the death sequence; the cells are released as the fade-out begins.
+ * - Auto Battle immediately replans when the death animation releases those cells.
  * - Manual placement may claim an unoccupied cell reserved only as another
  *   ally's pending Auto Battle destination; the displaced ally is replanned.
  * - Cells physically occupied by another ally remain blocked.
@@ -1094,6 +1097,7 @@
                     y: this._layout.laneYs[data.row],
                     maxHp: data.hp,
                     alive: true,
+                    deathCellReserved: false,
                     sprite: null
                 };
                 unit.sprite = this.makeUnitSprite(unit, true);
@@ -3002,12 +3006,19 @@
         }
 
         isPlayerCellOccupied(row, col, exceptUnit) {
-            return this._players.some(unit => unit !== exceptUnit && unit.alive &&
-                unit.row === row && unit.col === col);
+            return this._players.some(unit => {
+                if (!unit || unit === exceptUnit) return false;
+                if (unit.alive && unit.row === row && unit.col === col) return true;
+                return !!unit.deathCellReserved && (
+                    (unit.row === row && unit.col === col) ||
+                    (unit.autoTargetRow === row && unit.autoTargetCol === col)
+                );
+            });
         }
 
         isAutoCellReserved(row, col, exceptUnit) {
-            return this._players.some(unit => unit !== exceptUnit && unit.alive &&
+            return this._players.some(unit => unit !== exceptUnit &&
+                (unit.alive || unit.deathCellReserved) &&
                 unit.autoTargetRow === row && unit.autoTargetCol === col &&
                 (unit.row !== row || unit.col !== col));
         }
@@ -3929,6 +3940,16 @@
                     reservations.reserve(unit.autoTargetRow, unit.autoTargetCol, unit);
                 }
             }
+            // An animated Archer remains a cell occupant until its death
+            // sequence ends, even though it is no longer a living combat unit.
+            for (const unit of this._players) {
+                if (!unit || unit.alive || !unit.deathCellReserved) continue;
+                reservations.reserve(unit.row, unit.col, unit);
+                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol) &&
+                    (unit.autoTargetRow !== unit.row || unit.autoTargetCol !== unit.col)) {
+                    reservations.reserve(unit.autoTargetRow, unit.autoTargetCol, unit);
+                }
+            }
 
             for (const unit of fixedPlayers) {
                 rowAssigned[unit.row]++;
@@ -4396,6 +4417,9 @@
             this.refreshUnitSprite(player, true);
             if (player.hp <= 0) {
                 player.alive = false;
+                // The optional Archer animation add-on may hold formation
+                // occupancy until its death sequence reaches the fade-out.
+                player.deathCellReserved = false;
                 if (player.sprite) {
                     this.removeChild(player.sprite);
                     player.sprite = null;
