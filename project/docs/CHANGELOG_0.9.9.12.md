@@ -33,8 +33,8 @@ Skill slots still select their own sheet directly; there is no skill animation r
 ## Multi-unit performance and memory work
 
 - Large 3240×3200 source atlases are decoded one at a time through a serial queue. Actors requesting the same action share one pending load.
-- After loading, each source atlas is compacted once into a 1440×1100 runtime bitmap containing all 30 frames. This is about 6.3 MB decoded RGBA per action sheet instead of about 41.5 MB for the original source atlas.
-- The original large source bitmap is destroyed after the compact copy is built. Compact action atlases are retained in a shared cache and reused by every animated actor using that action.
+- After loading, each source atlas is compacted once into a 1032×750 runtime bitmap containing all 30 frames. This is about 3.1 MB decoded RGBA per action sheet instead of about 41.5 MB for the original source atlas.
+- The original large source bitmap is destroyed after the compact copy is built. Compact action atlases are retained in a shared cache and reused by every animated actor using that action. Per-frame crop-center / crop-bottom anchor offsets are stored separately instead of using transparent padding in every compact cell.
 - The compact cells retain anchor compensation for the cropped character bounds, so the Sprite can stay at its stable battlefield root without recalculating its crop scale and offsets on every frame.
 - Alpha bounds are sampled through one shared half-resolution scratch canvas during atlas conversion. The result is baked into the compact cells; it is not recalculated during playback.
 - One small backdrop bitmap is shared by all animated actors.
