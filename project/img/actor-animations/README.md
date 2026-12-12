@@ -13,7 +13,7 @@ Each atlas is 3240×3200 pixels, arranged as 6 columns × 5 rows. Each cell is 5
 | Skill 2 | `actor_01_skill1.png` | Row 2, columns 1–3 |
 | Skill 3 | `actor_01_skill2.png` | Row 2, columns 1–3 |
 | Damage | `actor_01_damage.png` | Row 2, columns 4–6 |
-| Death | `actor_01_die.png` | Row 2, column 8 |
+| Death | `actor_01_die.png` | Logical frame 2-8 → atlas cell 13 (physical row 3, column 2) |
 
 Rino faces toward the enemy side, so horizontal flipping is enabled by default. The skill sheet is selected directly from the activated skill slot; there is no successive-skill rotation.
 
