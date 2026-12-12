@@ -17,4 +17,4 @@ Each atlas is 3240×3200 pixels, arranged as 6 columns × 5 rows. Each cell is 5
 
 Rino faces toward the enemy side, so horizontal flipping is enabled by default. The skill sheet is selected directly from the activated skill slot; there is no successive-skill rotation.
 
-For lower decoding and CPU overhead, the plug-in samples bounds through one shared half-resolution canvas, caches them per atlas cell across actors, shares its backdrop Bitmap, reuses each actor's active atlas reference, and skips unchanged transform updates. Atlas sheets remain on-demand; no eager preloading is added.
+For lower memory and CPU overhead, the plug-in loads the large source sheets one at a time, samples alpha bounds through one shared half-resolution canvas, and packs each action into a shared 1440×1100 runtime atlas. The large 3240×3200 source Bitmap is destroyed after conversion. It shares one backdrop Bitmap, coalesces actors waiting on the same atlas, and skips unchanged transform updates. Action sheets remain on-demand; no eager preloading is added.
