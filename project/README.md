@@ -1,24 +1,24 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **current plugin-source snapshot 0.9.6.6** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
+This folder contains the **current plugin-source snapshot 0.9.6.7** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
 
 > This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
 
 ## Release snapshot
 
-- Core prototype: `CC_Prototype.js` v0.9.6.6
+- Core prototype: `CC_Prototype.js` v0.9.6.7
 - Database bridge: `CC_DatabaseBridge.js` v0.8.8
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
 - Optional animation add-on: `CC_ActorAnimation.js` v0.1.8 (ARCHER role; Database Actor ID 3 by default)
 
-Version 0.9.6.5 remains the previous stable backup checkpoint. Version 0.9.6.6 adds a targeted ranged firing-position lock while preserving the existing eight-plugin load order. The optional animation add-on remains separate.
+Version 0.9.6.5 remains the previous stable backup checkpoint. Version 0.9.6.7 extends the ranged firing-position lock to return-to-formation movement and adds a lane-alignment check, while preserving the existing eight-plugin load order. The optional animation add-on remains separate.
 
 ## Current behavior fixes
 
 - `CC_ActorAnimation.js` v0.1.8 keeps the last cropped frame visible until the next image is fully loaded, then applies the crop before rendering. It also warms the next frame from MZ's image cache to reduce frame-load stalls.
-- `CC_Prototype.js` v0.9.6.6 pauses ranged allies' attack timers while they move to their reserved, unoccupied firing cells. They attack only after reaching the assigned firing position.
+- `CC_Prototype.js` v0.9.6.7 pauses ranged allies' attack timers during Auto Battle repositioning and while returning to formation after Auto Battle is turned off. A separate lane-alignment check prevents firing during vertical travel; attacks resume once the unit reaches its assigned cell and lane.
 
 ## Plugin load order
 
