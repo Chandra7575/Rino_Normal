@@ -1,12 +1,12 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.9.2
+Current test candidate: 0.9.9.3
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.9.2
+Core: CC_Prototype.js v0.9.9.3
 Database bridge: CC_DatabaseBridge.js v0.8.9
 Core plugin load order: unchanged (eight plugins)
 
@@ -57,7 +57,7 @@ Additional MZ test focus: visually confirm smooth separation and no vibration in
 
 - Enemy target references are normalized and validated once before attack handling; attack logic uses the safe player reference and safely skips missing grid targets.
 
-- Static geometry checks cover aligned melee hits, melee rejection outside the vertical tolerance, horizontal range limits, and unchanged ranged 2D reach.
+- Static geometry checks cover aligned melee hits, melee rejection outside the vertical tolerance, full horizontal ranged reach, and the new capped vertical band.
 
 Layout experiment branch: feature/free-enemy-movement
 Pre-layout backup: backup/pre-next-change-v0.9.8.1
@@ -70,3 +70,11 @@ Balance update 0.9.9.2:
 - The same radius is used by basic attacks, VOLLEY, attack-range previews, and ranged firing-position planning.
 - Enemy Archer / SCOUT range, Mage range, attack damage, attack interval, and other mechanics are unchanged.
 - This is a source-level update; verify balance feel in the local MZ 1.8.0 Playtest.
+
+
+Ranged vertical reach update 0.9.9.3:
+- Allied Archer / Mage attacks keep their configured horizontal reach (Archer 4.5 cells; Mage 4 cells) but may only connect when the remaining vertical gap beyond the enemy's visible body is at most 0.8 lane heights.
+- Enemy ranged SCOUT keeps its 5-cell horizontal reach with the same 0.8-lane-height vertical cap.
+- Attack previews, SCOUT threat preview, direct attack checks, VOLLEY target selection, and Auto Battle ranged firing-cell planning use the same geometry.
+- Standard enemy attacks, boss attack geometry / AoE, melee alignment, and all attack damage / intervals remain unchanged.
+- This is syntax-checked source only; confirm movement and balance feel in the local RPG Maker MZ 1.8.0 Playtest.
