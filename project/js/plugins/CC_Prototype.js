@@ -1749,7 +1749,28 @@
                 10, 7, 238, 18, "left");
             bitmap.fontSize = 10;
             bitmap.textColor = "#c8d9e4";
-            bitmap.drawText(summary.description, 10, 29, 238, 28, "left");
+            const descriptionWords = String(summary.description || "").split(/\s+/);
+            const descriptionLines = [];
+            let descriptionLine = "";
+            for (const word of descriptionWords) {
+                const candidate = descriptionLine ? `${descriptionLine} ${word}` : word;
+                const measured = typeof bitmap.measureTextWidth === "function"
+                    ? bitmap.measureTextWidth(candidate) : candidate.length * 5.5;
+                if (descriptionLine && measured > 238) {
+                    descriptionLines.push(descriptionLine);
+                    descriptionLine = word;
+                } else {
+                    descriptionLine = candidate;
+                }
+            }
+            if (descriptionLine) descriptionLines.push(descriptionLine);
+            const visibleDescription = descriptionLines.slice(0, 2);
+            if (descriptionLines.length > 2 && visibleDescription.length > 0) {
+                visibleDescription[1] = `${visibleDescription[1]}…`;
+            }
+            visibleDescription.forEach((line, index) =>
+                bitmap.drawText(line, 10, 28 + index * 14, 238, 15, "left")
+            );
             bitmap.fontSize = 11;
             bitmap.textColor = "#ffe4a0";
             bitmap.drawText(summary.result, 10, 58, 238, 18, "left");
