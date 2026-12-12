@@ -1633,8 +1633,11 @@
                     : "EMPTY").join("|");
                 const cooldown = unit ? Math.max(0, Math.ceil((unit.skillCooldown || 0) * 10) / 10) : 0;
                 const effects = unit && unit._ccStatusEffects || {};
+                const isSelected = !!unit &&
+                    (this._selectedPlayer === unit || this._ccInfoUnit === unit);
                 const signature = !unit ? "EMPTY" : [
-                    unit.name, unit.className, unit.alive, Math.ceil(unit.hp), Math.ceil(unit.maxHp),
+                    unit.name, unit.className, unit.alive, isSelected,
+                    Math.ceil(unit.hp), Math.ceil(unit.maxHp),
                     Number(unit.guardTimer || 0).toFixed(1), Number(unit.damageBoostTimer || 0).toFixed(1),
                     unit.autoEvading, skillSignature, cooldown, this._mana,
                     effects.poison && effects.poison.remaining > 0 ? Math.ceil(effects.poison.remaining) : 0,
