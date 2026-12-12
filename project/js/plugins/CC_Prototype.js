@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.3 Ranged vertical reach balance (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.4 Rounded ranged attack areas (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.3 - RANGED VERTICAL REACH
+ * VERSION 0.9.9.4 - ROUNDED RANGED AREAS
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -1370,6 +1370,26 @@
             return Math.max(1, this._layout.laneHeight * 0.80);
         }
 
+        rangedAttackHorizontalReachPx(horizontalRange, verticalGap) {
+            // Rounded-rectangle corners: preserve almost all horizontal reach
+            // through the centre of the band, then smoothly taper near its
+            // upper / lower edges. The tiny radius keeps the range readable.
+            const verticalReach = this.rangedAttackVerticalReachPx();
+            if (!Number.isFinite(horizontalRange) || !Number.isFinite(verticalGap) ||
+                verticalGap > verticalReach) return 0;
+            const cornerRadius = Math.max(0, Math.min(
+                this._layout.laneHeight * 0.24,
+                horizontalRange * 0.45,
+                verticalReach * 0.45
+            ));
+            if (cornerRadius <= 0 || verticalGap <= verticalReach - cornerRadius) {
+                return Math.max(0, horizontalRange);
+            }
+            const cornerOffset = verticalGap - (verticalReach - cornerRadius);
+            return Math.max(0, horizontalRange - cornerRadius +
+                Math.sqrt(Math.max(0, cornerRadius * cornerRadius - cornerOffset * cornerOffset)));
+        }
+
         playerAttackDistanceToPosition(enemy, player, x, y) {
             if (!enemy || !player || !Number.isFinite(x) || !Number.isFinite(y)) {
                 return Infinity;
@@ -1380,8 +1400,12 @@
             const horizontalGap = this.enemyDistanceToX(enemy, x);
             const verticalGap = Math.max(0,
                 Math.abs(enemy.y - y) - this.enemyHeightPx(enemy) * 0.40);
-            if (verticalGap > this.rangedAttackVerticalReachPx()) return Infinity;
-            // Max-axis distance preserves full horizontal reach inside the band.
+            const allowedHorizontal = this.rangedAttackHorizontalReachPx(
+                player.range, verticalGap
+            );
+            if (verticalGap > this.rangedAttackVerticalReachPx() ||
+                horizontalGap > allowedHorizontal) return Infinity;
+            // Max-axis distance preserves horizontal range inside the rounded band.
             return Math.max(horizontalGap, verticalGap);
         }
 
@@ -1390,7 +1414,10 @@
             if (enemy.isRangedEnemy) {
                 const horizontalGap = this.enemyDistanceToX(enemy, player.x);
                 const verticalGap = this.enemyVerticalGapToPlayer(enemy, player);
-                return horizontalGap <= enemy.attackRange &&
+                const allowedHorizontal = this.rangedAttackHorizontalReachPx(
+                    enemy.attackRange, verticalGap
+                );
+                return horizontalGap <= allowedHorizontal &&
                     verticalGap <= this.rangedAttackVerticalReachPx();
             }
             return this.enemyDistanceToPlayer(enemy, player) <= enemy.attackRange;
@@ -2873,13 +2900,14 @@
                     ? this.meleeVerticalReachPx() : this.rangedAttackVerticalReachPx();
                 const previewTop = Math.max(layout.top, originY - verticalReach - bodyHalfHeight);
                 const previewBottom = Math.min(layout.bottom, originY + verticalReach + bodyHalfHeight);
-                for (let y = previewTop; y <= previewBottom; y += 4) {
+                for (let y = previewTop; y <= previewBottom; y += 2) {
                     const verticalGap = Math.max(0, Math.abs(y - originY) - bodyHalfHeight);
                     if (verticalGap > verticalReach) continue;
-                    const radiusX = unit.range;
+                    const radiusX = isMelee ? unit.range :
+                        this.rangedAttackHorizontalReachPx(unit.range, verticalGap);
                     const left = Math.max(layout.left, originX - radiusX);
                     const right = Math.min(originX, layout.baseX);
-                    if (right > left) this._rangeBitmap.fillRect(left, y, right - left, 4, rangeColor);
+                    if (right > left) this._rangeBitmap.fillRect(left, y, right - left, 2, rangeColor);
                 }
                 this._rangeBitmap.fillRect(originX - 3, originY - 4, 6, 8,
                     occupied ? "#ff7777" : "#ffe28a");
@@ -2930,15 +2958,17 @@
 
             // All enemy types threaten any ally inside their 2D radius. Bosses
             // naturally gain extra reach from their larger physical footprint.
-            for (let y = threatTop; y <= threatBottom; y += 4) {
+            for (let y = threatTop; y <= threatBottom; y += enemy.isRangedEnemy ? 2 : 4) {
                 const verticalGap = Math.max(0, Math.abs(y - enemyVisualY) - bodyHalfHeight);
                 if (verticalGap > verticalReach) continue;
                 const horizontalRadius = enemy.isRangedEnemy
-                    ? range : Math.sqrt(Math.max(0, range * range - verticalGap * verticalGap));
+                    ? this.rangedAttackHorizontalReachPx(range, verticalGap)
+                    : Math.sqrt(Math.max(0, range * range - verticalGap * verticalGap));
                 const left = Math.max(layout.left, enemy.x - horizontalRadius - bodyHalfWidth);
                 const right = Math.min(layout.baseX, enemy.x + horizontalRadius + bodyHalfWidth);
                 if (right <= left) continue;
-                this._rangeBitmap.fillRect(left, y, right - left, 4, "#b6404d");
+                this._rangeBitmap.fillRect(left, y, right - left,
+                    enemy.isRangedEnemy ? 2 : 4, "#b6404d");
                 bandLeft = Math.min(bandLeft, left);
                 bandRight = Math.max(bandRight, right);
             }
