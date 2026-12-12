@@ -2213,7 +2213,7 @@
 
         beginSkillTargeting(unit, skillSlot = 0) {
             if (this._result || !unit || !unit.alive) return false;
-            if (this._pendingSkillUnit === unit) {
+            if (this._pendingSkillUnit === unit && this._pendingSkillSlot === skillSlot) {
                 this.cancelSkillTargeting();
                 return true;
             }
