@@ -26,71 +26,33 @@
  *      Plugin Command > CC_Prototype > Start Prototype Battle
  *
  * BATTLEFIELD
- * - The ally formation remains a fixed three-row grid; enemies move freely in continuous X/Y space across the open enemy field.
- * - The ALLY formation is always 3x3 in Normal, Wide, and Boss encounters.
- * - Enemy field width expands independently: Normal, Wide, and Extra Wide; the enemy side is one continuous 2D movement field.
- * - Encounter type is independent of arena size: Normal/Wide/Extra Wide can each
- *   host a standard wave or a boss encounter.
- * - Enemy deployment is on the LEFT; the fixed 3x3 ally formation is on the RIGHT.
- * - Regular enemies spawn in varied vertical positions across the open field;
- *   the first enemy is not hard-coded to the top row, and consecutive entries
- *   avoid repeating a lane when another lane is available. Bosses choose a
- *   random valid starting row for their footprint (large footprints that span
- *   all rows necessarily start at row 1).
- * - When a boss entrance is announced, Auto Battle explicitly assigns Archer
- *   and Mage to distinct, forward allied-grid firing cells before the boss
- *   enters. They re-evaluate after spawn and as the boss advances. They never
- *   need to enter enemy deployment cells.
- * - A selected ranged ally no longer becomes frozen merely because it is
- *   selected for inspection; only an active drag pauses its movement.
- * - The divider moves with the enemy-field width; the ally grid remains exactly three columns.
- * - Four allied units always begin in distinct cells within the same 3x3 formation.
- * - Enemy wave capacity follows the active enemy grid width (9 / 12 / 15 cells).
- * - Enemies enter one at a time from the LEFT edge, with a right-pointing gold
- *   arrow and footprint outline appearing for approximately 1 second before
- *   each entry. Only the next enemy's indicator is shown at a time.
- * - Bosses use the same visible left-side entrance sequence as regular enemies.
- *   After their one-second footprint warning, the complete boss sprite starts
- *   fully outside the enemy-grid boundary and moves into its marked footprint
- *   before resuming its normal slow advance / attack behavior. It cannot attack
- *   or be hit by allied attacks until the entrance movement is complete.
- * - Enemies enter through randomized rows, then queue behind earlier enemies
- *   in the same overlapping row band with collision-safe spacing; they are not
- *   enemy grid at battle start. Enemy grid width still controls wave capacity.
- * - Normal enemies use a 1x1 footprint. Boss encounters can select 2x1, 2x2,
- *   2x3, 3x2, or 3x3 footprints. Every profile fits all enemy arena sizes
- *   (3x3, 4x3, and 5x3); a 3x3 boss fills the entire Normal enemy grid.
- * - Boss footprint is selected in the Plugin Command and stored as a profile
- *   containing dimensions, display name, HP, damage, speed, range, and timing.
- * - A multi-cell boss is one logical enemy with one HP pool and one mana drop;
- *   its full rectangular footprint is used for range, row targeting, spacing,
- *   spawn warnings, selection hit-testing, and base-breach checks. Its cells
- *   never count as separate enemies or receive duplicate damage.
- * - Bosses with a 1-row or 2-row footprint can change vertical lane position.
- *   A 3-row boss stays fixed because it already occupies the full battlefield
- *   height. Lane changes begin without a separate arrow, destination outline,
- *   status warning, or pre-movement pause; the enemy's smooth vertical animation
- *   itself communicates the change. Destination footprints are collision-checked
- *   and reserved before movement begins.
- * - SCOUT enemies are special lane-shifters: when no suitable same-row ally is
- *   available, they move smoothly to an adjacent row containing a target.
- *   Other regular enemies retain their existing lane behavior.
- * - During an animated lane change, the enemy pauses its attacks and forward
- *   movement. Its HP, identity, footprint, and target links are retained.
- * - While a boss / special enemy changes rows, its origin and destination
- *   footprint bands both remain valid for straight-row allied attacks. This
- *   lets allies keep attacking during the visible transition rather than
- *   losing the target as soon as its logical lane changes.
- * - Automatic melee pursuit follows the same enemy object and continuously
- *   updates its engagement row as that enemy shifts lanes. It does not clear
- *   pursuit or return home just because the target moves vertically.
- * - Automatic Archer / Mage positioning locks onto the active boss identity,
- *   holds a valid origin/destination firing row during the lane animation,
- *   then repositions within the fixed allied 3x3 to the boss's new occupied
- *   row after the transition. Ranged allies never enter enemy deployment.
- * - Manual melee focus orders also track the target's changing footprint rows.
- * - Lane changes move only one adjacent row at a time; 2-row footprints can
- *   occupy top+middle or middle+bottom, and never exceed the three-row field.
+ * - The LEFT side is one continuous open 2D enemy field with no internal
+ *   enemy cells or fixed rows. Enemies can move to any valid vertical position.
+ * - The RIGHT side remains the same fixed 3x3 allied formation in every arena.
+ *   Manual ally placement, reserved cells, and ally row / column boundaries do
+ *   not change.
+ * - Normal, Wide, and Extra Wide settings change the enemy field's width, not
+ *   its internal cell layout. The ally field always remains three columns.
+ * - Encounter type is independent of arena width: each size supports regular
+ *   waves or a boss encounter.
+ * - Enemies enter from fully outside the LEFT edge after a visible warning.
+ *   Initial group patterns and randomized spawn offsets provide a varied
+ *   starting spread; enemies then steer continuously in X and Y.
+ * - Enemies choose a nearby living ally, move forward while closing distance,
+ *   and align vertically before attacking. Bosses can prioritize allies who
+ *   have advanced into enemy territory.
+ * - Enemy spacing uses continuous world-space collision checks. Enemies can
+ *   pass one another at different heights but cannot occupy the same physical
+ *   space or pile into one another.
+ * - Enemy attack range is measured in 2D space. Allied attacks still originate
+ *   from the fixed allied formation, and target selection accounts for an
+ *   enemy's actual vertical position rather than a discrete enemy row.
+ * - Boss footprints remain larger physical rectangles with one HP pool and
+ *   one mana drop. They can move vertically within the open enemy field while
+ *   respecting the battlefield's top and bottom boundaries.
+ * - Four allied units always begin in distinct cells in the fixed 3x3 field.
+ * - Enemy wave capacity still follows the selected arena width; the enemy
+ *   field itself is no longer divided into deployment cells.
  *
  * CONTROLS
  * - Mouse / touch: drag an allied unit into an EMPTY cell of the fixed 3x3 ally
@@ -127,50 +89,35 @@
  * - After victory / defeat: click, tap, or press OK to return to the map.
  *
  * COMBAT
- * - Allied units automatically attack enemies in the same row.
- * - Warriors and knights have short melee attack ranges.
- * - Archers and mages have longer ranged attack distances.
+ * - Allied units attack enemies in reach from their fixed allied-grid positions.
+ *   Enemy targets can occupy any continuous Y position in the open field.
+ * - Warriors and knights retain short melee attack ranges; Archers and Mages
+ *   retain longer ranged attacks.
  * - While dragging an ally, its attack-range preview follows the candidate
- *   destination cell, including when moving between rows/columns.
- * - The destination cell is outlined gold when free and red when occupied.
- * - Enemies stop to attack nearby allied units in their row.
- * - Tap/click an active enemy to inspect its attack range. A red danger band
- *   shows the rows and forward area threatened by that enemy, including a
- *   boss's full multi-cell footprint. Tap empty field to clear inspection.
- * - Enemies behind another enemy in the same row queue behind it rather than
- *   overlapping sprites.
+ *   destination cell. The allied grid remains 3x3 and unchanged.
+ * - Enemies move toward nearby living allies in two dimensions, stop when in
+ *   2D attack range, and use continuous collision avoidance when approaching
+ *   other enemies.
+ * - Tap/click an active enemy to inspect its threat range. Enemy single-target
+ *   attacks use 2D distance; telegraphed AoE patterns still mark exact allied
+ *   grid cells so the player can move out before impact.
  * - An enemy that reaches the defense line damages the base.
- * - Eligible enemies can announce and perform vertical lane shifts. Bosses
- *   shorter than three rows can move one adjacent lane at a time; full-height
- *   3-row bosses stay fixed. SCOUTs are special lane-shifters.
  * - Enemies can use single-target attacks or telegraphed AoE patterns:
  *   LANE (one full ally row), SWEEP (two adjacent rows), and BURST
  *   (a 3x3 area around the marked target cell). Brutes use LANE AoE.
  * - Large / Giant bosses default to a cycle of LANE, SWEEP, and BURST;
  *   the plugin command can select a fixed boss pattern instead.
- * - AoE warnings are drawn on the exact allied grid cells that will be hit.
- *   The pattern is locked when telegraphed; allies can move out before impact.
  * - When AUTO BATTLE is ON, melee allies can leave the player formation area
- *   and pursue an active enemy in their assigned row, stopping just beyond its
- *   front edge. This is combat movement only; manual placement remains limited
- *   to the fixed allied 3x3 grid and enemy-side drops are rejected.
- * - Ranged allies remain in the allied formation and use strict straight-row
- *   basic attacks: allied Archer range is 5 cell widths; allied Mage range is
- *   4 cell widths; enemy Archer / SCOUT range is 5 cell widths. A basic attack
- *   can hit only an enemy occupying the attacker's exact row. A multi-row boss
- *   can be hit from any row inside its actual footprint, but not from an
- *   adjacent row outside that footprint. Range scales with the active arena's
- *   cell width and the 1280x720 project layout.
- * - When a boss is announced or enters, Auto Battle immediately re-plans
- *   Archer and Mage toward distinct, legal firing cells in rows occupied by
- *   the boss. Stable lane preferences prevent unnecessary row switching.
- * - When a boss / special enemy changes lanes, melee allies keep pursuing its
- *   current footprint and ranged allies keep firing from the transition's
- *   origin/destination rows, then smoothly shift to a newly valid firing row.
- * - AUTO BATTLE attempts to evacuate allies from marked AoE cells, while
+ *   and pursue a chosen enemy while keeping their legal 3x3 deployment
+ *   reservation. Manual placement remains limited to the allied grid.
+ * - Ranged allies remain within the allied formation. Their target planning
+ *   evaluates each allied row against enemies' actual vertical positions;
+ *   firing-position movement locks and normal attack cadence remain active.
+ * - When a boss enters, Auto Battle assigns Archer and Mage to distinct firing
+ *   cells based on the boss's actual position and available range.
+ * - AUTO BATTLE attempts to evacuate allies from marked AoE cells while
  *   preserving safe attack positions where possible. Manual movement override
- *   remains respected. AUTO SKILL can automatically use ROOK's Guard when
- *   an imminent AoE threatens allies in his current row.
+ *   remains respected. AUTO SKILL can use ROOK's Guard against imminent AoE.
  *
  * MANA AND SKILLS (0.3.1)
  * - One UNIVERSAL mana pool is shared by all four characters.
@@ -660,7 +607,7 @@
 
             // Draw only the divider and the fixed allied grid boundaries.
             bitmap.fillRect(splitX - 2, boardTop, 4, boardHeight, "#78909c");
-            for (let col = 0; col <= this._playerCols; col++) {
+            for (let col = 1; col <= this._playerCols; col++) {
                 const x = splitX + col * cellWidth;
                 bitmap.fillRect(x - 1, boardTop, 2, boardHeight, "#3b505d");
             }
@@ -3961,7 +3908,7 @@
                     const occupied = this.isPlayerCellOccupied(cell.row, cell.col, unit);
                     const reserved = this._autoBattle && this.isAutoCellReserved(cell.row, cell.col, unit);
                     const destination = occupied ? "OCCUPIED" : (reserved ? "AUTO RESERVED" : "AVAILABLE");
-                    const rangeLabel = unit.rangeCells ? `${unit.rangeCells} CELLS / STRAIGHT ROW` : `${Math.round(unit.range)} PX`;
+                    const rangeLabel = unit.rangeCells ? `${unit.rangeCells} CELLS / OPEN FIELD REACH` : `${Math.round(unit.range)} PX`;
                     line2 = `DRAG ${unit.name}  |  PREVIEW ROW ${cell.row + 1}, COL ${cell.col + 1}  |  RANGE ${rangeLabel}  |  ${destination}`;
                 } else {
                     line2 = `${unit.name} SELECTED  |  TAP ENEMY TO ASSIGN FOCUS  |  DRAG TO REPOSITION`;
@@ -3970,7 +3917,7 @@
                 const enemy = this._selectedEnemy;
                 const firstRow = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
                 const lastRow = firstRow + Math.max(1, enemy.footprintRows || 1) - 1;
-                const rangeLabel = enemy.attackRangeCells ? `${enemy.attackRangeCells} CELLS / STRAIGHT ROW` : `${Math.round(enemy.attackRange)} PX`;
+                const rangeLabel = enemy.attackRangeCells ? `${enemy.attackRangeCells} CELLS / OPEN FIELD REACH` : `${Math.round(enemy.attackRange)} PX`;
                 line2 = `INSPECT ${enemy.name}  |  RANGE ${rangeLabel}  |  ${this.enemyPatternLabel(enemy)}  |  FOOTPRINT ${enemy.footprintKey}  |  ROWS ${firstRow + 1}-${lastRow + 1}`;
             } else {
                 const arenaLabel = this._settings.battlefieldSize === "boss" ? "EXTRA WIDE ARENA" :
