@@ -1,0 +1,9 @@
+CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
+Version: 0.9.6.5
+Target: RPG Maker MZ 1.8.0
+Resolution baseline: 1280x720 (16:9)
+Platforms in scope: Windows / Android
+
+Core: CC_Prototype.js v0.9.6.5
+Database bridge: CC_DatabaseBridge.js v0.8.8
+Stable plugin set: eight plugins
