@@ -93,10 +93,6 @@
     // before drawing, then the visible character is fitted into this larger box.
     const ART_WIDTH = 172;
     const ART_HEIGHT = 150;
-    // Extra transparent room preserves the original source-cell anchor offsets
-    // while still shrinking each 540x640 cell to a compact runtime cell.
-    const COMPACT_CELL_WIDTH = ART_WIDTH + 68;
-    const COMPACT_CELL_HEIGHT = ART_HEIGHT + 70;
     const ART_OFFSET_X = 0;
     const ART_BOTTOM_OFFSET = 36;
     const BACKDROP_WIDTH = 92;
@@ -246,21 +242,23 @@
         }
     }
 
-    // Build a compact 6x5 atlas once per action sheet. The original 3240x3200
-    // source is reduced to a 1440x1100 bitmap, retaining all 30 frame cells
-    // and the original crop-center / crop-bottom anchor compensation.
+    // Build a compact 6x5 atlas once per action sheet. Each frame occupies
+    // only its visible 172x150 drawing area; crop-anchor offsets are stored as
+    // small metadata instead of wasting transparent padding in the texture.
     function buildCompactAtlas(source) {
         const compact = new Bitmap(
-            FRAME_COLUMNS * COMPACT_CELL_WIDTH,
-            FRAME_ROWS * COMPACT_CELL_HEIGHT
+            FRAME_COLUMNS * ART_WIDTH,
+            FRAME_ROWS * ART_HEIGHT
         );
         compact.smooth = true;
+        const anchors = new Array(FRAME_COUNT);
         try {
             const sourceCanvas = source.canvas || source._canvas;
             const compactContext = compact.context || compact._context;
             if (!sourceCanvas || !compactContext) {
                 throw new Error("A source or destination canvas is unavailable for atlas compaction.");
             }
+
             for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
                 const bounds = getFrameBounds(source, frameIndex);
                 const scale = Math.min(
@@ -271,23 +269,20 @@
                 const drawHeight = Math.max(1, Math.round(bounds.height * scale));
                 const col = frameIndex % FRAME_COLUMNS;
                 const row = Math.floor(frameIndex / FRAME_COLUMNS);
-
-                // Recreate the former dynamic crop offsets inside the compact
-                // cell. The Sprite can now stay at the unit root with scale=1.
                 const cropCenterOffsetX =
                     (bounds.x + bounds.width * 0.5 - FRAME_WIDTH * 0.5) * scale;
                 const cropBottomOffsetY =
                     (bounds.y + bounds.height - FRAME_HEIGHT) * scale;
-                const dx = col * COMPACT_CELL_WIDTH + Math.round(
-                    COMPACT_CELL_WIDTH * 0.5 + cropCenterOffsetX - drawWidth * 0.5
-                );
-                const dy = row * COMPACT_CELL_HEIGHT + Math.round(
-                    COMPACT_CELL_HEIGHT + cropBottomOffsetY - drawHeight
-                );
 
-                // Draw directly into the compact canvas and upload its
-                // texture once after all 30 cells are packed. Bitmap.blt()
-                // would trigger a texture update for every individual frame.
+                // Frames are tightly packed. Original crop-center / bottom
+                // compensation is stored separately, preserving the anchor.
+                const dx = col * ART_WIDTH + Math.round((ART_WIDTH - drawWidth) / 2);
+                const dy = row * ART_HEIGHT + ART_HEIGHT - drawHeight;
+                anchors[frameIndex] = {
+                    centerX: cropCenterOffsetX,
+                    bottomY: cropBottomOffsetY
+                };
+
                 compactContext.drawImage(
                     sourceCanvas,
                     bounds.cellX + bounds.x,
@@ -300,10 +295,12 @@
                     drawHeight
                 );
             }
+
+            // Upload the completed texture once rather than once per frame.
             if (compact.baseTexture && typeof compact.baseTexture.update === "function") {
                 compact.baseTexture.update();
             }
-            return compact;
+            return { bitmap: compact, anchors };
         } catch (error) {
             if (typeof compact.destroy === "function") compact.destroy();
             throw error;
@@ -507,6 +504,8 @@
             lastY: Number(unit.sprite.y) || 0,
             lastCardOpacity: null,
             lastAliveState: null,
+            currentFrameAnchor: null,
+            lastSyncedFrameAnchor: null,
             syncedFrameBounds: null,
             hasSyncedPosition: false,
             failedSheetName: "",
@@ -528,26 +527,31 @@
         const opacity = card && Number.isFinite(Number(card.opacity))
             ? Number(card.opacity) : 255;
         const alive = !!(unit && unit.alive);
+        const frameAnchor = animation.currentFrameAnchor || null;
 
         const positionChanged = !animation.hasSyncedPosition ||
             cardX !== animation.lastX || cardY !== animation.lastY;
+        const frameChanged = frameAnchor !== animation.lastSyncedFrameAnchor;
         const opacityChanged = opacity !== animation.lastCardOpacity;
         const lifeStateChanged = alive !== animation.lastAliveState;
-        if (!positionChanged && !opacityChanged && !lifeStateChanged) return;
+        if (!positionChanged && !frameChanged && !opacityChanged && !lifeStateChanged) return;
 
         animation.lastX = cardX;
         animation.lastY = cardY;
         animation.lastCardOpacity = opacity;
         animation.lastAliveState = alive;
+        animation.lastSyncedFrameAnchor = frameAnchor;
         animation.hasSyncedPosition = true;
 
         const x = cardX + ART_OFFSET_X;
         const y = cardY;
+        const anchorX = frameAnchor ? frameAnchor.centerX : 0;
+        const anchorY = frameAnchor ? frameAnchor.bottomY : 0;
         animation.backdrop.x = x;
         animation.backdrop.y = y;
         animation.backdrop.opacity = alive ? opacity : 0;
-        animation.art.x = x;
-        animation.art.y = y + ART_BOTTOM_OFFSET;
+        animation.art.x = x + (FLIP_HORIZONTALLY ? -anchorX : anchorX);
+        animation.art.y = y + ART_BOTTOM_OFFSET + anchorY;
         animation.art.scale.x = FLIP_HORIZONTALLY ? -1 : 1;
         animation.art.scale.y = 1;
         animation.art.opacity = 255;
@@ -556,8 +560,8 @@
         if (!animation) return;
         const bitmapName = frameBitmapName(animation.state, animation);
         if (animation.failedSheetName === bitmapName) return;
-        const compact = COMPACT_ATLAS_CACHE.get(bitmapName);
-        if (!compact) {
+        const compactEntry = COMPACT_ATLAS_CACHE.get(bitmapName);
+        if (!compactEntry) {
             requestCompactAtlas(unit, animation, bitmapName);
             return;
         }
@@ -569,15 +573,18 @@
             frameBitmapName(current.state, current) !== bitmapName ||
             current.frames[current.frame] !== frameIndex) return;
 
-        if (animation.art.bitmap !== compact) animation.art.bitmap = compact;
+        if (animation.art.bitmap !== compactEntry.bitmap) {
+            animation.art.bitmap = compactEntry.bitmap;
+        }
+        animation.currentFrameAnchor = compactEntry.anchors[frameIndex] || null;
         if (typeof animation.art.setFrame === "function") {
             const col = frameIndex % FRAME_COLUMNS;
             const row = Math.floor(frameIndex / FRAME_COLUMNS);
             animation.art.setFrame(
-                col * COMPACT_CELL_WIDTH,
-                row * COMPACT_CELL_HEIGHT,
-                COMPACT_CELL_WIDTH,
-                COMPACT_CELL_HEIGHT
+                col * ART_WIDTH,
+                row * ART_HEIGHT,
+                ART_WIDTH,
+                ART_HEIGHT
             );
         }
         syncAnimationPosition(unit, animation);
