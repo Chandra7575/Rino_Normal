@@ -494,7 +494,9 @@
         const height = 9;
         const hp = Math.max(0, Math.ceil(Number(unit.hp) || 0));
         const maxHp = Math.max(1, Math.ceil(Number(unit.maxHp) || 1));
-        const selected = scene._selectedEnemy === unit;
+        const focused = Array.isArray(scene._players) && scene._players.some(player =>
+            player && player.alive && player.manualTargetEnemy === unit);
+        const selected = scene._selectedEnemy === unit || focused;
         const show = !!unit.alive && (hp < maxHp || selected);
         const signature = [hp, maxHp, selected, width, show].join("|");
 
