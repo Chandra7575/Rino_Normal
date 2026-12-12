@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.7.8 Guard empty same-lane enemy targets (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.7.9 Harden enemy target references (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.7.8 - SAFE EMPTY-LANE TARGET HANDLING
+ * VERSION 0.9.7.9 - DEFENSIVE ENEMY TARGET HANDLING
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -3794,7 +3794,7 @@
                     continue;
                 }
 
-                const livingPlayers = this._players.filter(player => player.alive);
+                const livingPlayers = this._players.filter(player => player && player.alive);
                 let target = null;
                 if (livingPlayers.length > 0) {
                     const ranked = livingPlayers
@@ -3805,48 +3805,55 @@
                             // matching the original straight-row enemy behavior.
                             distance: this.enemyDistanceToX(enemy, player.x),
                             invading: enemy.isBoss && this.isPlayerInsideEnemyDeployment(player)
-                        })).sort((a, b) => {
+                        })).filter(entry => entry.player && Number.isFinite(entry.distance))
+                        .sort((a, b) => {
                             if (enemy.isBoss && a.invading !== b.invading) return a.invading ? -1 : 1;
                             return a.distance - b.distance;
                         });
+
                     if (ranked.length > 0) {
                         const best = ranked[0];
                         const current = enemy.targetPlayer && enemy.targetPlayer.alive
                             ? ranked.find(entry => entry.player === enemy.targetPlayer) : null;
                         // A small target-retention margin prevents enemies from
                         // oscillating between nearby allies as they move around.
-                        target = current && current.distance <= best.distance +
+                        const selected = current && current.distance <= best.distance +
                             this._layout.laneHeight * 0.35 ? current : best;
-                        enemy.targetPlayer = target.player;
-                    } else {
-                        // No living ally may currently occupy this regular
-                        // enemy's lane. Keep it targetless and let it advance;
-                        // never dereference ranked[0] when the lane is empty.
-                        target = null;
-                        enemy.targetPlayer = null;
+                        target = selected && selected.player
+                            ? { player: selected.player, distance: selected.distance }
+                            : null;
                     }
-                } else {
-                    enemy.targetPlayer = null;
                 }
 
-                if (target && target.distance <= enemy.attackRange) {
+                // Normalize once before combat logic. Every path below uses this
+                // validated player reference instead of dereferencing target.player
+                // independently, so a stale or empty target can never crash battle.
+                const targetPlayer = target && target.player && target.player.alive
+                    ? target.player : null;
+                const targetDistance = targetPlayer && Number.isFinite(target.distance)
+                    ? target.distance : Infinity;
+                enemy.targetPlayer = targetPlayer;
+
+                if (targetPlayer && targetDistance <= enemy.attackRange) {
                     enemy.attackTimer -= dt;
                     if (enemy.attackTimer <= 0) {
                         const pattern = enemy.isBoss ? this.chooseEnemyAttackPattern(enemy) :
                             (enemy.attackPattern || "single");
                         if (pattern !== "single" || enemy.isBoss) {
-                            const targetCell = this.playerGridCell(target.player);
-                            const cells = this.getAoEAttackCells(pattern, targetCell.row, targetCell.col);
-                            enemy.pendingAttack = {
-                                pattern, targetRow: targetCell.row, targetCol: targetCell.col, cells,
-                                remaining: enemy.attackWindup || (enemy.isBoss ? 0.95 : 0.72),
-                                duration: enemy.attackWindup || (enemy.isBoss ? 0.95 : 0.72),
-                                sequence: ++this._telegraphSequence
-                            };
-                            this._telegraphSignature = "";
-                            this.showStatusMessage(`${enemy.name} PREPARING ${this.enemyPatternLabel(enemy)}! MOVE OUT OF RED CELLS`);
+                            const targetCell = this.playerGridCell(targetPlayer);
+                            if (targetCell) {
+                                const cells = this.getAoEAttackCells(pattern, targetCell.row, targetCell.col);
+                                enemy.pendingAttack = {
+                                    pattern, targetRow: targetCell.row, targetCol: targetCell.col, cells,
+                                    remaining: enemy.attackWindup || (enemy.isBoss ? 0.95 : 0.72),
+                                    duration: enemy.attackWindup || (enemy.isBoss ? 0.95 : 0.72),
+                                    sequence: ++this._telegraphSequence
+                                };
+                                this._telegraphSignature = "";
+                                this.showStatusMessage(`${enemy.name} PREPARING ${this.enemyPatternLabel(enemy)}! MOVE OUT OF RED CELLS`);
+                            }
                         } else {
-                            this.damagePlayer(target.player, enemy.damage);
+                            this.damagePlayer(targetPlayer, enemy.damage);
                             enemy.attackTimer = enemy.attackInterval;
                             if (!this._players.some(player => player.alive)) {
                                 this.checkBattleResult();
@@ -3857,9 +3864,15 @@
                     continue;
                 }
 
-                const targetPlayer = target ? target.player : null;
-                const moveX = !targetPlayer || target.distance > enemy.attackRange * 0.78
+                const moveX = !targetPlayer || targetDistance > enemy.attackRange * 0.78
                     ? enemy.speed * dt : 0;
+                const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
+                const moveTowardY = (fromY, toY) => {
+                    const delta = Math.max(-verticalStep, Math.min(verticalStep, toY - fromY));
+                    return clampY(enemy, fromY + delta);
+                };
+                const normalTargetY = targetPlayer ? targetPlayer.y : enemy.y;
+                let nextY = moveTowardY(enemy.y, normalTargetY);
                 let nextX = enemy.x + moveX;
                 const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
                 const moveTowardY = (fromY, toY) => {
