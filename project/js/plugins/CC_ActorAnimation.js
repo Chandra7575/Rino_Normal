@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.6 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.7 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.1.6
+ * CC_ActorAnimation.js v0.1.7
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -163,7 +163,7 @@
             callback(FRAME_BOUNDS_CACHE.get(bitmapName));
             return;
         }
-        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName, 0, true);
+        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
         const finish = () => {
             if (FRAME_BOUNDS_CACHE.has(bitmapName)) {
                 callback(FRAME_BOUNDS_CACHE.get(bitmapName));
@@ -214,7 +214,7 @@
         }
         backdrop._ccActorAnimationBackdrop = true;
 
-        const art = new Sprite(ImageManager.loadBitmap(ASSET_FOLDER, frameBitmapName("idle", 0), 0, true));
+        const art = new Sprite(ImageManager.loadBitmap(ASSET_FOLDER, frameBitmapName("idle", 0)));
         if (art.anchor && typeof art.anchor.set === "function") {
             // Bottom-center anchoring keeps feet on a consistent baseline when
             // transparent margins differ slightly between animation frames.
@@ -290,7 +290,7 @@
     function applyAnimationFrame(unit, animation) {
         if (!animation) return;
         const bitmapName = frameBitmapName(animation.state, animation.frame);
-        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName, 0, true);
+        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
         animation.art.bitmap = source;
         animation.frameBounds = null;
         syncAnimationPosition(unit, animation);
@@ -478,7 +478,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.6",
+        version: "0.1.7",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -489,5 +489,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.1.6 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.1.7 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
