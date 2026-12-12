@@ -1,12 +1,12 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.9.6
+Current test candidate: 0.9.9.7
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.9.6
+Core: CC_Prototype.js v0.9.9.7
 Character profile: CC_CharacterInfo.js v0.4.26
 Database bridge: CC_DatabaseBridge.js v0.8.9
 Core plugin load order: unchanged (eight plugins)
@@ -105,3 +105,12 @@ Single-ally-per-cell update 0.9.9.6:
 - Manual movement, Auto Battle destinations, telegraph evasion, and pursuit clean-up retain the existing single-cell reservation model.
 - Rounded ranged geometry, effective equipment-ready range fields, damage, attack cadence, enemy movement, and plugin load order are preserved.
 - JavaScript syntax and source invariant checks passed. Actual RPG Maker MZ 1.8.0 Playtest is still required.
+
+
+Manual override of pending Auto Battle cells — v0.9.9.7:
+- A manually placed ally may claim a cell that is only reserved as another ally's pending Auto Battle destination.
+- Cells currently occupied by another ally remain blocked.
+- Taking a pending destination forces immediate Auto Battle replanning; the previous owner receives a new available destination.
+- Range / drag preview uses amber for a reassignable Auto Battle destination and red for a truly occupied cell.
+- The single-ally-per-cell reservation lifetime and separate melee pursuit lane from v0.9.9.6 remain in effect.
+- JavaScript syntax and source checks passed. Verify drag placement and Auto Battle reassignment in RPG Maker MZ 1.8.0 Playtest.
