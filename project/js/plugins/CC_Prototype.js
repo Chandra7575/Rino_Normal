@@ -1,11 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.6 Unique ally grid cells during Auto Battle pursuit (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.7 Manual moves can claim pending Auto Battle cells (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.6 - UNIQUE ALLY GRID CELLS
+ * VERSION 0.9.9.7 - MANUAL MOVE OVERRIDES
+ * - Manual placement may claim an unoccupied cell reserved only as another
+ *   ally's pending Auto Battle destination; the displaced ally is replanned.
+ * - Cells physically occupied by another ally remain blocked.
+ * - The range / drag preview marks reassignable Auto Battle destinations amber.
  * - Auto Battle separates each ally's reserved formation cell from its
  *   temporary melee pursuit lane / position.
  * - Following an enemy's lane no longer overwrites the ally's grid reservation
@@ -2564,15 +2568,14 @@
                 }
 
                 const cell = this.cellFromPointer(TouchInput.x, TouchInput.y);
+                const takesAutoReservation = !!cell && this._autoBattle &&
+                    this.isAutoCellReserved(cell.row, cell.col, unit);
                 if (!cell) {
                     this.restorePlayerToCell(unit);
                     this.showStatusMessage("DROP INSIDE YOUR FIXED 3x3 ALLY FORMATION");
                 } else if (this.isPlayerCellOccupied(cell.row, cell.col, unit)) {
                     this.restorePlayerToCell(unit);
                     this.showStatusMessage("CELL OCCUPIED - CHOOSE AN EMPTY CELL");
-                } else if (this._autoBattle && this.isAutoCellReserved(cell.row, cell.col, unit)) {
-                    this.restorePlayerToCell(unit);
-                    this.showStatusMessage("CELL RESERVED BY AUTO BATTLE - CHOOSE ANOTHER CELL");
                 } else {
                     this.clearManualTargetOrder(unit, false);
                     unit.row = cell.row;
@@ -2590,7 +2593,16 @@
                     unit.autoOverrideTimer = this._autoBattle ? this._autoOverrideDuration : 0;
                     unit.autoEvading = false;
                     unit.manualReturnToFormation = false;
-                    this.showStatusMessage(`${unit.name} MOVED TO ROW ${cell.row + 1}, COLUMN ${cell.col + 1}`);
+                    if (this._autoBattle) {
+                        // The manually moved ally becomes fixed during its
+                        // override window. Re-plan the previous owner of this
+                        // pending destination around the new occupied cell.
+                        this._autoPlanForced = true;
+                        this._autoPlanTimer = 0;
+                    }
+                    this.showStatusMessage(takesAutoReservation
+                        ? `${unit.name} MOVED TO ROW ${cell.row + 1}, COLUMN ${cell.col + 1} - AUTO BATTLE REASSIGNING AN ALLY`
+                        : `${unit.name} MOVED TO ROW ${cell.row + 1}, COLUMN ${cell.col + 1}`);
                 }
                 this.positionUnitSprite(unit);
                 this._selectedPlayer = null;
@@ -2945,10 +2957,12 @@
                 const originX = layout.playerGridXs[cell.col];
                 const originY = layout.laneYs[cell.row];
                 const bodyHalfHeight = layout.laneHeight * 0.40;
-                const occupied = this.isPlayerCellOccupied(cell.row, cell.col, unit) ||
-                    (this._autoBattle && this.isAutoCellReserved(cell.row, cell.col, unit));
+                const occupied = this.isPlayerCellOccupied(cell.row, cell.col, unit);
+                const autoReserved = !occupied && this._autoBattle &&
+                    this.isAutoCellReserved(cell.row, cell.col, unit);
                 const rangeColor = occupied ? "#a94c56" :
-                    (unit.role === "ranged" ? "#4587a4" : "#a1844e");
+                    (autoReserved ? "#b8874e" :
+                        (unit.role === "ranged" ? "#4587a4" : "#a1844e"));
                 const isMelee = unit.role === "melee";
                 const verticalReach = isMelee
                     ? this.meleeVerticalReachPx() : this.rangedAttackVerticalReachPx();
@@ -2964,11 +2978,12 @@
                     if (right > left) this._rangeBitmap.fillRect(left, y, right - left, 2, rangeColor);
                 }
                 this._rangeBitmap.fillRect(originX - 3, originY - 4, 6, 8,
-                    occupied ? "#ff7777" : "#ffe28a");
+                    occupied ? "#ff7777" : (autoReserved ? "#f2b76a" : "#ffe28a"));
 
                 const cellLeft = originX - layout.cellWidth * 0.5;
                 const cellTop = layout.top + cell.row * layout.laneHeight;
-                const borderColor = occupied ? "#ff6b6b" : "#ffe28a";
+                const borderColor = occupied ? "#ff6b6b" :
+                    (autoReserved ? "#e3a457" : "#ffe28a");
                 const borderSize = 3;
                 this._rangeBitmap.fillRect(cellLeft, cellTop, layout.cellWidth, borderSize, borderColor);
                 this._rangeBitmap.fillRect(cellLeft, cellTop + layout.laneHeight - borderSize,
