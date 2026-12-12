@@ -52,12 +52,12 @@
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * A defeated actor holds the final death frame until the battle scene closes.
  *
- * The source images are 3240x3200 atlases. The full action sequences use all
- * valid cells instead of the old 2-6-frame excerpts. Only the active sheet is
- * loaded on demand. Bounds are sampled through one shared half-scale canvas and one load callback per atlas across actors
- * and cached per atlas cell; a unit reuses its current Bitmap between frames.
- * Position / crop transforms are skipped when neither the unit nor frame moved.
- * The shared center-bottom anchor compensation is preserved to prevent drift.
+ * The source images are 3240x3200 atlases. Idle, run, attack, all three skill
+ * sheets, and damage use all 30 cells; death plays through cell 13 and holds.
+ * Large source PNGs are decoded one at a time, compacted once into 1440x1100
+ * runtime atlases, then destroyed. Compact atlases are shared by all actors
+ * using the same action. Half-scale alpha sampling reduces conversion work;
+ * unchanged sprite transforms are skipped to preserve CPU time.
  *
  * This optional add-on targets the battle unit whose className is ARCHER
  * (Gale's slot). The configured ActorId is used only if className is missing.
