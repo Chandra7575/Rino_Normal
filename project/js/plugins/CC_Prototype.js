@@ -3232,7 +3232,12 @@
             for (const unit of this._players) {
                 const remaining = Math.max(0, Number(unit.autoOverrideTimer) || 0);
                 if (remaining > 0) {
-                    unit.autoOverrideTimer = Math.max(0, remaining - dt);
+                    const nextRemaining = remaining - dt;
+                    // Absorb tiny floating-point residue at the three-second
+                    // boundary so the handoff occurs on the intended 180th
+                    // 60Hz update instead of slipping one frame later.
+                    unit.autoOverrideTimer = nextRemaining <= 0.000001
+                        ? 0 : nextRemaining;
                     if (unit.autoOverrideTimer <= 0) overrideExpired.push(unit);
                 }
             }
