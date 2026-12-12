@@ -43,6 +43,7 @@
  *   Skill 1-3: row 2, columns 1-3 in skill0 / skill1 / skill2 respectively
  *   Damaged:   row 2, columns 4-6
  *   Death:     logical frame 2-8 -> zero-based atlas cell 13
+ *              (physical row 3, column 2 in this 6-column atlas)
  *
  * The add-on draws the animated figure centered on the actor's battlefield
  * anchor. Ally name, HP, status and skill controls are presented in the bottom
