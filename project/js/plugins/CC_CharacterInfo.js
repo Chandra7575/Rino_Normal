@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.25 Ally-card portrait opens character showcase independently of battlefield selection (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.26 Character showcase displays base, equipment, and effective attack range (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param FinnPortrait
@@ -40,7 +40,8 @@
  * - Shows a large illustrated character showcase at the top of the panel.
  * - Portrait assets are optional and loaded from img/cc/portraits/. If an asset
  *   is not configured or available, a class-themed placeholder is displayed.
- * - Shows live HP, ATK, basic attack range, attack interval, skill, mana,
+ * - Shows live HP, ATK, base / equipment / effective maximum horizontal
+ *   attack range, attack interval, skill, mana,
  *   cooldown, current target, formation/combat position, and active effects.
  * - No portrait assets are required; class badges are used until production art
  *   is added later.
@@ -235,7 +236,7 @@
         }
 
         // Section separators for the existing lower information layout.
-        const sectionY = [246, 350, 436].map(value => Math.round(value * h / 576));
+        const sectionY = [246, 356, 436].map(value => Math.round(value * h / 576));
         for (const y of sectionY) bitmap.fillRect(18, y, w - 36, 1, "#344a5a");
     };
 
@@ -430,7 +431,8 @@
         const config = this.skillConfig ? this.skillConfig(unit.className) : null;
         return [
             unit.name, unit.className, this.characterInfoPortraitFile(unit), unit.alive, Math.ceil(unit.hp), unit.maxHp,
-            unit.damage, unit.range, unit.rangeCells, unit.interval,
+            unit.damage, unit.baseRangeCells, unit.rangeBonusCells,
+            unit.range, unit.rangeCells, unit.interval,
             Number(unit.skillCooldown || 0).toFixed(1), Number(unit.guardTimer || 0).toFixed(1),
             Number(unit.damageBoostTimer || 0).toFixed(1), Number(unit.autoOverrideTimer || 0).toFixed(1),
             unit.autoEvading, unit.manualReturnToFormation, this.characterInfoBehavior(unit),
@@ -457,7 +459,19 @@
         const skill = this.skillConfig ? this.skillConfig(unit.className) : null;
         const hpRate = unit.maxHp > 0 ? Math.max(0, Math.min(1, unit.hp / unit.maxHp)) : 0;
         const role = unit.role === "melee" ? "MELEE / FRONTLINE" : "RANGED / BACKLINE";
-        const rangeText = unit.rangeCells ? `${unit.rangeCells} CELLS · ROW` : `${Math.round(unit.range || 0)} PX · MELEE`;
+        const formatRangeCells = value => Number(value).toFixed(2).replace(/\\.?0+$/, "");
+        const hasCellRange = Number.isFinite(Number(unit.rangeCells)) && unit.role !== "melee";
+        const baseRangeCells = Number.isFinite(Number(unit.baseRangeCells))
+            ? Number(unit.baseRangeCells) : Number(unit.rangeCells || 0);
+        const rangeBonusCells = Number.isFinite(Number(unit.rangeBonusCells))
+            ? Number(unit.rangeBonusCells) : 0;
+        const effectiveRangeCells = Number.isFinite(Number(unit.rangeCells))
+            ? Number(unit.rangeCells) : baseRangeCells + rangeBonusCells;
+        const rangeText = hasCellRange
+            ? `${formatRangeCells(effectiveRangeCells)} CELLS` : "MELEE";
+        const rangeBreakdown = hasCellRange
+            ? `BASE ${formatRangeCells(baseRangeCells)}  ·  GEAR ${rangeBonusCells >= 0 ? "+" : ""}${formatRangeCells(rangeBonusCells)}`
+            : "FIXED MELEE REACH";
         const attackText = `${Number(unit.interval || 0).toFixed(2)}s INTERVAL`;
         const position = this.characterInfoPosition(unit);
         const behavior = this.characterInfoBehavior(unit);
@@ -479,20 +493,23 @@
         bitmap.fontSize = 11;
         bitmap.textColor = "#8fa9b9";
         bitmap.drawText("ATTACK DAMAGE", 20, sy(252), 142, sy(18), "left");
-        bitmap.drawText("BASIC ATTACK RANGE", 176, sy(252), w - 196, sy(18), "left");
+        bitmap.drawText("MAX HORIZONTAL RANGE", 176, sy(252), w - 196, sy(18), "left");
         bitmap.fontSize = 22;
         bitmap.textColor = "#ffffff";
         bitmap.drawText(String(unit.damage || 0), 20, sy(272), 142, sy(30), "left");
         bitmap.fontSize = Math.min(16, Math.max(12, Math.round(w * 0.044)));
-        bitmap.drawText(rangeText, 176, sy(276), w - 196, sy(26), "left");
+        bitmap.drawText(rangeText, 176, sy(272), w - 196, sy(27), "left");
+        bitmap.fontSize = 10;
+        bitmap.textColor = "#a9bdc9";
+        bitmap.drawText(rangeBreakdown, 176, sy(300), w - 196, sy(14), "left");
         bitmap.fontSize = 11;
         bitmap.textColor = "#8fa9b9";
-        bitmap.drawText("ATTACK INTERVAL", 20, sy(307), 142, sy(18), "left");
-        bitmap.drawText("CURRENT POSITION", 176, sy(307), w - 196, sy(18), "left");
+        bitmap.drawText("ATTACK INTERVAL", 20, sy(315), 142, sy(18), "left");
+        bitmap.drawText("CURRENT POSITION", 176, sy(315), w - 196, sy(18), "left");
         bitmap.fontSize = 15;
         bitmap.textColor = "#eaf2f7";
-        bitmap.drawText(attackText, 20, sy(325), 142, sy(20), "left");
-        bitmap.drawText(position, 176, sy(325), w - 196, sy(20), "left");
+        bitmap.drawText(attackText, 20, sy(333), 142, sy(18), "left");
+        bitmap.drawText(position, 176, sy(333), w - 196, sy(18), "left");
 
         // Skill and universal mana retain their existing information and logic.
         bitmap.fontSize = 11;
