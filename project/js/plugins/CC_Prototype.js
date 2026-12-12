@@ -1,11 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.4 Rounded ranged attack areas (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.5 Equipment-ready ally attack range stats (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.4 - ROUNDED RANGED AREAS
+ * VERSION 0.9.9.5 - EQUIPMENT-READY ALLY RANGE
+ * - Allied Archer / Mage range now stores base cells, equipment bonus cells,
+ *   and an effective range used by attack checks, previews, and Auto Battle.
+ * - setPlayerRangeBonusCells(unit, bonusCells) updates the shared effective
+ *   range and refreshes affected range/profile UI only when equipment changes.
+ * - The profile can show the base / gear / effective range breakdown without
+ *   changing the existing rounded ranged-area geometry.
  * - Ranged attacks use rounded-corner rectangles: horizontal reach tapers
  *   smoothly near the top / bottom of the vertical band. Preview and hit checks
  *   share the same corner geometry.
@@ -958,11 +964,42 @@
             this.refreshAutoButtons();
         }
 
+        // Equipment systems should pass the combined range bonus from all
+        // equipped items to this method. The live "range" / "rangeCells" fields
+        // remain the single effective values consumed by combat, previews, and AI.
+        setPlayerRangeBonusCells(unit, bonusCells) {
+            if (!unit || !Number.isFinite(Number(unit.baseRangeCells)) ||
+                !this._layout || !Number.isFinite(Number(this._layout.cellWidth))) {
+                return false;
+            }
+            const bonus = Number(bonusCells);
+            if (!Number.isFinite(bonus)) return false;
+
+            const normalizedBonus = Math.round(bonus * 100) / 100;
+            const effectiveCells = Math.max(0,
+                Math.round((Number(unit.baseRangeCells) + normalizedBonus) * 100) / 100);
+            unit.rangeBonusCells = normalizedBonus;
+            unit.rangeCells = effectiveCells;
+            unit.range = this._layout.cellWidth * effectiveCells;
+
+            // Equipment changes are infrequent; refresh overlays only on change.
+            this._rangeDisplaySignature = "";
+            if (this._rangeBitmap && typeof this.refreshRangeDisplay === "function") {
+                this.refreshRangeDisplay();
+            }
+            if (this._ccInfoPanelOpen && this._ccInfoUnit === unit &&
+                typeof this.refreshCharacterInfoPanel === "function") {
+                this.refreshCharacterInfoPanel(true);
+            }
+            return true;
+        }
+
         createPlayers() {
             const initial = [
                 {
                     name: "SERA", className: "ARCHER", row: 0, col: 2,
-                    hp: 100, damage: 13, rangeCells: 4.5,
+                    hp: 100, damage: 13, baseRangeCells: 4.5,
+                    rangeBonusCells: 0, rangeCells: 4.5,
                     range: this._layout.cellWidth * 4.5, interval: 0.92,
                     attackTimer: 0.35, role: "ranged",
                     skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
@@ -977,7 +1014,8 @@
                 },
                 {
                     name: "MIRA", className: "MAGE", row: 2, col: 2,
-                    hp: 90, damage: 12, rangeCells: 4,
+                    hp: 90, damage: 12, baseRangeCells: 4,
+                    rangeBonusCells: 0, rangeCells: 4,
                     range: this._layout.cellWidth * 4, interval: 1.00,
                     attackTimer: 0.65, role: "ranged",
                     skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
