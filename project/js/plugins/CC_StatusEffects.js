@@ -391,19 +391,18 @@
             statusType = "burn";
             statusChance = MAGE_BURN_CHANCE;
             statusSource = "ARCANE NOVA";
-            if (typeof this.skillEffectTargets === "function" && config) {
-                statusTargets = this.skillEffectTargets(unit, config, chosenTarget).slice();
-            } else {
-                const inRange = typeof this.enemiesInPlayerRange === "function"
-                    ? this.enemiesInPlayerRange(unit) : [];
-                const primary = chosenTarget || inRange[0];
-                if (primary && Array.isArray(this._enemies) &&
-                    typeof this.enemyAreaDistance === "function" &&
-                    typeof this.enemyRowDistance === "function") {
-                    statusTargets = this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
-                        !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
-                        this.enemyRowDistance(enemy, primary) <= 1);
-                }
+            // Preserve the original 0.9.9.10 burn application band. The
+            // core Mage damage area intentionally remains wider than this
+            // secondary status-effect eligibility band.
+            const inRange = typeof this.enemiesInPlayerRange === "function"
+                ? this.enemiesInPlayerRange(unit) : [];
+            const primary = chosenTarget || inRange[0];
+            if (primary && Array.isArray(this._enemies) &&
+                typeof this.enemyAreaDistance === "function" &&
+                typeof this.enemyRowDistance === "function") {
+                statusTargets = this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
+                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
+                    this.enemyRowDistance(enemy, primary) <= 1);
             }
         }
 
