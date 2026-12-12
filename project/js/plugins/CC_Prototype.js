@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.7.2 Forward-progress enemy collision steering for unified 2D field (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.7.3 Locked enemy passing lanes for stable collision steering (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.7.2 - FORWARD-PROGRESS COLLISION STEERING
+ * VERSION 0.9.7.3 - LOCKED PASSING LANES
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -3800,17 +3800,19 @@
                 const normalTargetY = targetPlayer ? targetPlayer.y : enemy.y;
                 let nextY = moveTowardY(enemy.y, normalTargetY);
 
-                // Retain a stable avoidance slot while the direct path would
-                // bring the enemy back into another enemy's physical space.
+                // Keep the chosen passing lane locked for the entire encounter.
+                // Releasing it as soon as one frame's step looks clear makes the
+                // enemy turn back toward its ally, collide again, and rapidly
+                // alternate its vertical correction (visible as vibration).
+                // Release only after the paired blocker is gone or has actually
+                // fallen behind the enemy's full collision footprint.
                 let avoidanceEnemy = enemy.avoidanceEnemy;
-                const directPathBlocked = !!this.enemyBlockingAt(enemy, nextX, nextY);
                 const hasPassedBlocker = avoidanceEnemy &&
                     nextX > avoidanceEnemy.x +
                         this.enemyWidthPx(enemy) * 0.38 +
                         this.enemyWidthPx(avoidanceEnemy) * 0.38 + 14;
                 if (avoidanceEnemy &&
-                    (!avoidanceEnemy.active || !avoidanceEnemy.alive ||
-                        !directPathBlocked || hasPassedBlocker)) {
+                    (!avoidanceEnemy.active || !avoidanceEnemy.alive || hasPassedBlocker)) {
                     enemy.avoidanceEnemy = null;
                     enemy.avoidanceDirection = 0;
                     enemy.avoidanceAnchorY = null;
