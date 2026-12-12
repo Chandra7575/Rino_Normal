@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.1 Configurable quality, reliable death and victory animations (MZ 1.8.0).
+ * @plugindesc v0.5.2 Configurable quality, reliable death and victory animations (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.5.1
+ * CC_ActorAnimation.js v0.5.2
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -50,7 +50,8 @@
  * party panel; the transparent battlefield anchor preserves movement, collision,
  * targeting, damage popups, buff/debuff indicators and plugin load order.
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
- * A defeated actor holds the final death frame until the battle scene closes.
+ * A defeated actor holds the final death frame, then fades out over 1.2 seconds.
+ * Its current and pending formation cells are released as the fade begins.
  *
  * The source images are 3240x3200 atlases. Idle, run, attack, all three skill
  * sheets, and damage use all 30 cells; death plays through cell 13 and holds.
@@ -299,6 +300,8 @@
     // Preserve the requested logical death frame 2-8 (cell 13) as the final
     // downed pose; play the preceding frames as the transition into it.
     const DEATH_FRAMES = Object.freeze(ALL_FRAMES.slice(0, 14));
+    // Fade the defeated Archer over 72 scene updates (about 1.2 seconds at 60 Hz).
+    const DEATH_FADE_DURATION_FRAMES = 72;
 
     const ANIMATIONS = Object.freeze({
         idle:   Object.freeze({ base: "actor_01_idle",   frames: ALL_FRAMES, fps: 10, loop: true }),
@@ -758,6 +761,9 @@
             ticks: 0,
             loop: true,
             finished: false,
+            deathFadeFrame: 0,
+            deathFadeFinished: false,
+            deathCellReleased: false,
             lastX: card ? (Number(card.x) || 0) : (Number(unit.x) || 0),
             lastY: card ? (Number(card.y) || 0) : (Number(unit.y) || 0),
             lastCardOpacity: null,
@@ -875,6 +881,12 @@
         animation.ticks = 0;
         animation.loop = definition.loop;
         animation.finished = false;
+        if (state === "death") {
+            unit.deathCellReserved = true;
+            animation.deathFadeFrame = 0;
+            animation.deathFadeFinished = false;
+            animation.deathCellReleased = false;
+        }
         applyAnimationFrame(unit, animation);
     }
 
@@ -894,8 +906,42 @@
         setAnimation(unit, state, true, skillSlot);
     }
 
-    function stepAnimation(unit, animation) {
-        if (!animation || animation.finished) return;
+    function stepAnimation(scene, unit, animation) {
+        if (!animation) return;
+
+        // Keep the final death pose for one complete playback, then release
+        // the unit's formation reservations as the visual fade begins. This
+        // lets Auto Battle reassign the freed cell while the sprite disappears.
+        if (animation.state === "death" && animation.finished) {
+            if (!animation.deathCellReleased) {
+                unit.deathCellReserved = false;
+                animation.deathCellReleased = true;
+                if (scene && scene._autoBattle) {
+                    scene._autoPlanForced = true;
+                    scene._autoPlanTimer = 0;
+                }
+            }
+            if (animation.deathFadeFinished) return;
+
+            animation.deathFadeFrame = Math.min(
+                DEATH_FADE_DURATION_FRAMES,
+                Math.max(0, Math.floor(Number(animation.deathFadeFrame) || 0)) + 1
+            );
+            const remaining = 1 - animation.deathFadeFrame / DEATH_FADE_DURATION_FRAMES;
+            animation.art.opacity = Math.max(0, Math.round(255 * remaining));
+
+            if (animation.deathFadeFrame >= DEATH_FADE_DURATION_FRAMES) {
+                animation.art.opacity = 0;
+                animation.art.visible = false;
+                animation.backdrop.visible = false;
+                animation.deathFadeFinished = true;
+                removeChildIfAttached(scene, animation.backdrop);
+                removeChildIfAttached(scene, animation.art);
+            }
+            return;
+        }
+
+        if (animation.finished) return;
         // Keep the opening pose until the selected atlas is ready. Slow first
         // loads must not consume an action's frames before they can be shown.
         if (animation.pendingSheetName &&
@@ -940,7 +986,7 @@
             if (isDeadUnit(unit)) {
                 if (animation.state !== "death") setAnimation(unit, "death", true);
                 animation.backdrop.visible = false;
-                animation.art.visible = true;
+                animation.art.visible = !animation.deathFadeFinished;
             } else {
                 animation.backdrop.visible = true;
                 animation.art.visible = true;
@@ -951,7 +997,7 @@
                 }
             }
 
-            stepAnimation(unit, animation);
+            stepAnimation(this, unit, animation);
         }
     };
 
@@ -1030,6 +1076,7 @@
                 Number.isFinite(hpAfter) && hpAfter < oldHp;
             if (wasAlive && tookDamage && isTargetActor(unit)) {
                 if (!unit._ccActorAnimation) createAnimation(this, unit);
+                if (isDeadUnit(unit)) unit.deathCellReserved = true;
                 playAction(unit, isDeadUnit(unit) ? "death" : "damage");
             }
             return result;
@@ -1075,7 +1122,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.5.1",
+        version: "0.5.2",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -1086,5 +1133,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.5.1 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.5.2 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
