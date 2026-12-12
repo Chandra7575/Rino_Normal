@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.6.6 Ranged firing-position attack lock (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.6.7 Ranged movement and lane-alignment attack lock (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.6.6 - RANGED FIRING-POSITION ATTACK LOCK
+ * VERSION 0.9.6.7 - RANGED MOVEMENT / LANE-ALIGNMENT ATTACK LOCK
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -3249,26 +3249,36 @@
             for (const player of this._players) {
                 if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer)) continue;
 
-                // Ranged allies must first reach the free firing cell selected
-                // by planAutoFormation(). Otherwise they can fire from an
-                // arbitrary point along their path, which looks like shooting
-                // while running and makes the firing-position planner pointless.
-                // Pause, rather than reset, the attack timer during repositioning
-                // so the normal cadence resumes as soon as the unit arrives.
+                // Ranged allies must reach their assigned firing cell before
+                // attacking. Keep the lock active during Auto Battle movement
+                // and while returning to formation after Auto Battle is disabled.
+                // Also require lane alignment so a stale destination cannot allow
+                // a shot during a visible vertical transition. Pause, do not reset,
+                // the timer so the normal cadence resumes after arrival.
                 const hasActiveManualOrder = player.manualTargetEnemy &&
                     player.manualTargetEnemy.active && player.manualTargetEnemy.alive;
-                const shouldHoldRangedFire = this._autoBattle &&
-                    player.role === "ranged" &&
-                    player.autoOverrideTimer <= 0 &&
-                    !hasActiveManualOrder &&
+                const isAutoRepositioning = this._autoBattle &&
+                    player.autoOverrideTimer <= 0 && !hasActiveManualOrder;
+                const isReturningToFormation = !this._autoBattle && player.manualReturnToFormation;
+                const shouldHoldRangedFire = player.role === "ranged" &&
+                    (isAutoRepositioning || isReturningToFormation) &&
                     Number.isInteger(player.autoTargetRow) &&
                     Number.isInteger(player.autoTargetCol);
                 if (shouldHoldRangedFire) {
                     const firingX = this._layout.playerGridXs[player.autoTargetCol];
                     const firingY = this._layout.laneYs[player.autoTargetRow];
+                    const laneY = Number.isInteger(player.lane)
+                        ? this._layout.laneYs[player.lane] : NaN;
                     const hasValidFiringCell = Number.isFinite(firingX) && Number.isFinite(firingY);
-                    if (hasValidFiringCell &&
-                        (Math.abs(player.x - firingX) > 3 || Math.abs(player.y - firingY) > 3)) {
+                    // During a vertical transition player.lane remains the last
+                    // committed lane (or the nearest lane while returning home).
+                    // Do not let a stale/current-row target selection bypass the
+                    // firing lock while the sprite is visibly between two lanes.
+                    const isBetweenLanes = Number.isFinite(laneY) &&
+                        Math.abs(player.y - laneY) > 3;
+                    const isAwayFromFiringCell = hasValidFiringCell &&
+                        (Math.abs(player.x - firingX) > 3 || Math.abs(player.y - firingY) > 3);
+                    if (isBetweenLanes || isAwayFromFiringCell) {
                         continue;
                     }
                 }
