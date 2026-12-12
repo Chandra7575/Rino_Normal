@@ -65,9 +65,9 @@ This repository folder is a source snapshot of the custom battle prototype plugi
 Automated checks use simulated RPG Maker APIs. A Playtest in the actual RPG Maker MZ 1.8.0 installation is still required for final visual and input verification.
 
 
-## Archer range balance in 0.9.9.3
+## Archer horizontal range balance (introduced in 0.9.9.2)
 
-The allied Archer's basic attack and VOLLEY range are now 4.5 cells (10% shorter than the previous 5-cell radius). The Mage remains at 4 cells. Enemy Archer / SCOUT range is unchanged at 5 cells. Replace `CC_Prototype.js` with the 0.9.9.3 file to apply this change; no plugin load-order changes are required.
+The allied Archer's basic attack and VOLLEY range were reduced to 4.5 cells (10% shorter than the previous 5-cell radius). The Mage remains at 4 cells. Enemy Archer / SCOUT horizontal range remains at 5 cells. This earlier balance change is included in the current 0.9.9.3 plugin.
 
 
 ## Ranged vertical reach in 0.9.9.3
