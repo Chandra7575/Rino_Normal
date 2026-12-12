@@ -1943,7 +1943,7 @@
                     this._rangeDisplaySignature = "";
                     this.refreshRangeDisplay();
                     const rangeLabel = enemyHit.attackRangeCells
-                        ? `${enemyHit.attackRangeCells} CELLS / OPEN FIELD`
+                        ? `${enemyHit.attackRangeCells} CELLS / STRAIGHT ROW`
                         : `${Math.round(enemyHit.attackRange)} PX`;
                     this.showStatusMessage(`INSPECT ${enemyHit.name} | RANGE ${rangeLabel} | ${this.enemyPatternLabel(enemyHit)} | FOOTPRINT ${enemyHit.footprintKey}`);
                     return;
@@ -4161,7 +4161,7 @@
                 }
             } else if (this._selectedEnemy && this._selectedEnemy.active && this._selectedEnemy.alive) {
                 const enemy = this._selectedEnemy;
-                const rangeLabel = enemy.attackRangeCells ? `${enemy.attackRangeCells} CELLS / OPEN FIELD REACH` : `${Math.round(enemy.attackRange)} PX`;
+                const rangeLabel = enemy.attackRangeCells ? `${enemy.attackRangeCells} CELLS / STRAIGHT ROW` : `${Math.round(enemy.attackRange)} PX`;
                 line2 = `INSPECT ${enemy.name}  |  RANGE ${rangeLabel}  |  ${this.enemyPatternLabel(enemy)}  |  FOOTPRINT ${enemy.footprintKey}  |  FIELD Y ${Math.round(enemy.y)}`;
             } else {
                 const arenaLabel = this._settings.battlefieldSize === "boss" ? "EXTRA WIDE ARENA" :
