@@ -181,22 +181,6 @@
         }
     }
 
-    function loadFrameBounds(bitmapName, frameIndex, callback) {
-        const cacheKey = `${bitmapName}:${frameIndex}`;
-        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
-        const finish = () => {
-            let bounds = FRAME_BOUNDS_CACHE.get(cacheKey);
-            if (!bounds) {
-                bounds = getFrameBounds(source, frameIndex);
-                FRAME_BOUNDS_CACHE.set(cacheKey, bounds);
-            }
-            callback(source, bounds);
-        };
-        if (source && typeof source.isReady === "function" && source.isReady()) finish();
-        else if (source && typeof source.addLoadListener === "function") source.addLoadListener(finish);
-        else callback(source, getFrameBounds(null, frameIndex));
-    }
-
     function removeChildIfAttached(scene, child) {
         if (child && child.parent && scene && typeof scene.removeChild === "function") {
             scene.removeChild(child);
@@ -256,6 +240,7 @@
             sheetName: ANIMATIONS.idle.base,
             frames: ANIMATIONS.idle.frames,
             skillSlot: 0,
+            pendingSheetName: "",
             frame: 0,
             ticks: 0,
             loop: true,
@@ -334,25 +319,56 @@
         if (!animation) return;
         const bitmapName = frameBitmapName(animation.state, animation);
         const frameIndex = animation.frames[animation.frame];
-        loadFrameBounds(bitmapName, frameIndex, (source, bounds) => {
-            const current = unit && unit._ccActorAnimation;
-            if (!current || current !== animation ||
-                frameBitmapName(current.state, current) !== bitmapName ||
-                current.frames[current.frame] !== frameIndex) return;
+        const cacheKey = `${bitmapName}:${frameIndex}`;
+        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
+        const ready = source && (typeof source.isReady === "function"
+            ? source.isReady()
+            : Number(source.width) > 0 && Number(source.height) > 0);
 
-            // Keep the previous cropped frame visible until the atlas is ready.
-            if (animation.art.bitmap !== source) animation.art.bitmap = source;
-            animation.frameBounds = bounds;
-            if (typeof animation.art.setFrame === "function") {
-                animation.art.setFrame(
-                    bounds.cellX + bounds.x,
-                    bounds.cellY + bounds.y,
-                    bounds.width,
-                    bounds.height
-                );
+        if (!ready) {
+            // Register only one load listener per pending sheet. If the pose
+            // changes while decoding, the listener applies the latest frame,
+            // not a stale frame captured when loading began.
+            if (source && typeof source.addLoadListener === "function" &&
+                animation.pendingSheetName !== bitmapName) {
+                animation.pendingSheetName = bitmapName;
+                source.addLoadListener(() => {
+                    const current = unit && unit._ccActorAnimation;
+                    if (!current || current !== animation ||
+                        animation.pendingSheetName !== bitmapName) return;
+                    animation.pendingSheetName = "";
+                    applyAnimationFrame(unit, animation);
+                });
             }
-            syncAnimationPosition(unit, animation);
-        });
+            return;
+        }
+
+        animation.pendingSheetName = "";
+        const current = unit && unit._ccActorAnimation;
+        if (!current || current !== animation ||
+            frameBitmapName(current.state, current) !== bitmapName ||
+            current.frames[current.frame] !== frameIndex) return;
+
+        let bounds = FRAME_BOUNDS_CACHE.get(cacheKey);
+        if (!bounds) {
+            bounds = getFrameBounds(source, frameIndex);
+            FRAME_BOUNDS_CACHE.set(cacheKey, bounds);
+        }
+
+        // Keep the previous cropped frame visible until the atlas is ready.
+        // Only set bitmap when switching sheets to avoid unnecessary Sprite
+        // frame resets on every animation tick.
+        if (animation.art.bitmap !== source) animation.art.bitmap = source;
+        animation.frameBounds = bounds;
+        if (typeof animation.art.setFrame === "function") {
+            animation.art.setFrame(
+                bounds.cellX + bounds.x,
+                bounds.cellY + bounds.y,
+                bounds.width,
+                bounds.height
+            );
+        }
+        syncAnimationPosition(unit, animation);
     }
 
     function setAnimation(unit, state, forceRestart = false, skillSlot = 0) {
