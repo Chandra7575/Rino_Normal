@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.0 Rino atlas animation with three slot-specific skill sheets (MZ 1.8.0).
+ * @plugindesc v0.4.0 Full 30-frame Rino atlas animation with optimized shared frame processing (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.3.0
+ * CC_ActorAnimation.js v0.4.0
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -37,13 +37,13 @@
  * the game's img/actor-animations/ folder. Keep all eight atlas PNG filenames.
  *
  * RINO FRAME MAPPING (6 columns x 5 rows, 540x640 cells)
- *   Idle:      row 1, columns 1-4
- *   Normal:    row 3, columns 1-6
- *   Attack:    row 1, columns 5-6
- *   Skill 1-3: row 2, columns 1-3 in skill0 / skill1 / skill2 respectively
- *   Damaged:   row 2, columns 4-6
- *   Death:     logical frame 2-8 -> zero-based atlas cell 13
- *              (physical row 3, column 2 in this 6-column atlas)
+ *   Idle:      all 30 cells, loop
+ *   Run:       all 30 cells, loop
+ *   Attack:    all 30 cells, one-shot
+ *   Skill 1-3: all 30 cells in their matching skill0 / skill1 / skill2 atlas
+ *   Damaged:   all 30 cells, one-shot
+ *   Death:     cells 0-13, ending at the requested logical frame 2-8
+ *              (zero-based cell 13 = physical row 3, column 2)
  *
  * The add-on draws the animated figure centered on the actor's battlefield
  * anchor. Ally name, HP, status and skill controls are presented in the bottom
@@ -52,11 +52,12 @@
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * A defeated actor holds the final death frame until the battle scene closes.
  *
- * The source images are 3240x3200 atlases. Only the active animation sheet is
- * loaded on demand; the next frame is already in that same atlas. Per-cell
- * alpha bounds are scanned once and cached, avoiding full-sheet pixel scans
- * and per-frame image allocations. The prior v0.2.0 shared center-bottom
- * anchor compensation is preserved to prevent pose drift.
+ * The source images are 3240x3200 atlases. The full action sequences use all
+ * valid cells instead of the old 2-6-frame excerpts. Only the active sheet is
+ * loaded on demand. Bounds are sampled through one shared quarter-scale canvas
+ * and cached per atlas cell; a unit reuses its current Bitmap between frames.
+ * Position / crop transforms are skipped when neither the unit nor frame moved.
+ * The shared center-bottom anchor compensation is preserved to prevent drift.
  *
  * This optional add-on targets the battle unit whose className is ARCHER
  * (Gale's slot). The configured ActorId is used only if className is missing.
@@ -99,17 +100,42 @@
     const BACKDROP_COLOR = "#142635";
     const FRAME_BOUNDS_CACHE = new Map();
 
-    // Atlas cells are row-major and zero-based:
-    // idle 1-1..1-4 = 0..3; attack 1-5..1-6 = 4..5;
-    // skill 2-1..2-3 = 6..8; damage 2-4..2-6 = 9..11;
-    // run 3-1..3-6 = 12..17; logical death 2-8 = cell 13 (physical row 3, col 2).
+    // A shared quarter-scale readback canvas keeps alpha-bound sampling light:
+    // roughly 86 KB per cell instead of 1.38 MB at the source resolution.
+    const BOUNDS_SAMPLE_WIDTH = Math.ceil(FRAME_WIDTH / 4);
+    const BOUNDS_SAMPLE_HEIGHT = Math.ceil(FRAME_HEIGHT / 4);
+    const FRAME_BOUNDS_CANVAS = typeof document !== "undefined"
+        ? document.createElement("canvas") : null;
+    if (FRAME_BOUNDS_CANVAS) {
+        FRAME_BOUNDS_CANVAS.width = BOUNDS_SAMPLE_WIDTH;
+        FRAME_BOUNDS_CANVAS.height = BOUNDS_SAMPLE_HEIGHT;
+    }
+    const FRAME_BOUNDS_CONTEXT = FRAME_BOUNDS_CANVAS
+        ? FRAME_BOUNDS_CANVAS.getContext("2d") : null;
+
+    let sharedBackdropBitmap = null;
+    function getSharedBackdropBitmap() {
+        if (!sharedBackdropBitmap) {
+            sharedBackdropBitmap = new Bitmap(BACKDROP_WIDTH, BACKDROP_HEIGHT);
+            sharedBackdropBitmap.fillRect(0, 0, BACKDROP_WIDTH, BACKDROP_HEIGHT, BACKDROP_COLOR);
+        }
+        return sharedBackdropBitmap;
+    }
+
+    // Each atlas contains a complete 6x5 action sequence. Share this immutable
+    // frame index list across actors and action states.
+    const ALL_FRAMES = Object.freeze(Array.from({ length: FRAME_COUNT }, (_, index) => index));
+    // Preserve the requested logical death frame 2-8 (cell 13) as the final
+    // downed pose; play the preceding frames as the transition into it.
+    const DEATH_FRAMES = Object.freeze(ALL_FRAMES.slice(0, 14));
+
     const ANIMATIONS = Object.freeze({
-        idle:   Object.freeze({ base: "actor_01_idle",   frames: Object.freeze([0, 1, 2, 3]), fps: 8,  loop: true }),
-        walk:   Object.freeze({ base: "actor_01_run",    frames: Object.freeze([12, 13, 14, 15, 16, 17]), fps: 12, loop: true }),
-        attack: Object.freeze({ base: "actor_01_attack", frames: Object.freeze([4, 5]), fps: 16, loop: false }),
-        skill:  Object.freeze({ base: "actor_01_skill0", frames: Object.freeze([6, 7, 8]), fps: 14, loop: false }),
-        damage: Object.freeze({ base: "actor_01_damage", frames: Object.freeze([9, 10, 11]), fps: 16, loop: false }),
-        death:  Object.freeze({ base: "actor_01_die",    frames: Object.freeze([13]), fps: 12, loop: false })
+        idle:   Object.freeze({ base: "actor_01_idle",   frames: ALL_FRAMES, fps: 10, loop: true }),
+        walk:   Object.freeze({ base: "actor_01_run",    frames: ALL_FRAMES, fps: 24, loop: true }),
+        attack: Object.freeze({ base: "actor_01_attack", frames: ALL_FRAMES, fps: 30, loop: false }),
+        skill:  Object.freeze({ base: "actor_01_skill0", frames: ALL_FRAMES, fps: 24, loop: false }),
+        damage: Object.freeze({ base: "actor_01_damage", frames: ALL_FRAMES, fps: 24, loop: false }),
+        death:  Object.freeze({ base: "actor_01_die",    frames: DEATH_FRAMES, fps: 18, loop: false })
     });
 
     const SceneClass = window.Scene_CCPrototype;
@@ -148,17 +174,47 @@
             cellX: origin.x, cellY: origin.y };
         if (!source || !(source.width > 0) || !(source.height > 0)) return fallback;
         try {
-            const context = source.context || source._context ||
-                (source._canvas && source._canvas.getContext ? source._canvas.getContext("2d") : null);
-            if (!context || typeof context.getImageData !== "function") return fallback;
+            let pixels;
+            let sampleWidth;
+            let sampleHeight;
+            let scaleX;
+            let scaleY;
 
-            // Read one 540x640 cell only. Scanning the full 3240x3200 atlas for
-            // every animation frame was unnecessary and caused avoidable stalls.
-            const pixels = context.getImageData(origin.x, origin.y, FRAME_WIDTH, FRAME_HEIGHT).data;
-            let minX = FRAME_WIDTH, minY = FRAME_HEIGHT, maxX = -1, maxY = -1;
-            for (let y = 0; y < FRAME_HEIGHT; y += 2) {
-                for (let x = 0; x < FRAME_WIDTH; x += 2) {
-                    if (pixels[(y * FRAME_WIDTH + x) * 4 + 3] > 8) {
+            // Downsample the active cell into one reusable scratch canvas before
+            // reading alpha. This avoids allocating a 1.38 MB ImageData block
+            // for every newly encountered frame on mobile devices.
+            if (FRAME_BOUNDS_CONTEXT && source._canvas) {
+                FRAME_BOUNDS_CONTEXT.clearRect(0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT);
+                FRAME_BOUNDS_CONTEXT.drawImage(
+                    source._canvas,
+                    origin.x, origin.y, FRAME_WIDTH, FRAME_HEIGHT,
+                    0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT
+                );
+                pixels = FRAME_BOUNDS_CONTEXT.getImageData(
+                    0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT
+                ).data;
+                sampleWidth = BOUNDS_SAMPLE_WIDTH;
+                sampleHeight = BOUNDS_SAMPLE_HEIGHT;
+                scaleX = FRAME_WIDTH / sampleWidth;
+                scaleY = FRAME_HEIGHT / sampleHeight;
+            } else {
+                const context = source.context || source._context ||
+                    (source._canvas && source._canvas.getContext
+                        ? source._canvas.getContext("2d") : null);
+                if (!context || typeof context.getImageData !== "function") return fallback;
+                pixels = context.getImageData(
+                    origin.x, origin.y, FRAME_WIDTH, FRAME_HEIGHT
+                ).data;
+                sampleWidth = FRAME_WIDTH;
+                sampleHeight = FRAME_HEIGHT;
+                scaleX = 1;
+                scaleY = 1;
+            }
+
+            let minX = sampleWidth, minY = sampleHeight, maxX = -1, maxY = -1;
+            for (let y = 0; y < sampleHeight; y++) {
+                for (let x = 0; x < sampleWidth; x++) {
+                    if (pixels[(y * sampleWidth + x) * 4 + 3] > 8) {
                         if (x < minX) minX = x;
                         if (x > maxX) maxX = x;
                         if (y < minY) minY = y;
@@ -167,11 +223,14 @@
                 }
             }
             if (maxX < minX || maxY < minY) return fallback;
-            const padding = 5;
-            minX = Math.max(0, minX - padding);
-            minY = Math.max(0, minY - padding);
-            maxX = Math.min(FRAME_WIDTH - 1, maxX + padding);
-            maxY = Math.min(FRAME_HEIGHT - 1, maxY + padding);
+
+            // Convert sampled bounds back to source pixels and pad enough to
+            // preserve fine bow/string details missed by quarter-scale sampling.
+            const padding = 8;
+            minX = Math.max(0, Math.floor(minX * scaleX) - padding);
+            minY = Math.max(0, Math.floor(minY * scaleY) - padding);
+            maxX = Math.min(FRAME_WIDTH - 1, Math.ceil((maxX + 1) * scaleX) - 1 + padding);
+            maxY = Math.min(FRAME_HEIGHT - 1, Math.ceil((maxY + 1) * scaleY) - 1 + padding);
             return {
                 x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1,
                 cellX: origin.x, cellY: origin.y
@@ -210,9 +269,8 @@
         if (!isTargetActor(unit) || !unit.sprite || !scene) return null;
         if (unit._ccActorAnimation) return unit._ccActorAnimation;
 
-        const backdropBitmap = new Bitmap(BACKDROP_WIDTH, BACKDROP_HEIGHT);
-        backdropBitmap.fillRect(0, 0, BACKDROP_WIDTH, BACKDROP_HEIGHT, BACKDROP_COLOR);
-        const backdrop = new Sprite(backdropBitmap);
+        // Reuse one tiny backdrop bitmap for every animated actor.
+        const backdrop = new Sprite(getSharedBackdropBitmap());
         if (backdrop.anchor && typeof backdrop.anchor.set === "function") {
             backdrop.anchor.set(0.5, 0.5);
         }
@@ -248,6 +306,12 @@
             finished: false,
             lastX: Number(unit.sprite.x) || 0,
             lastY: Number(unit.sprite.y) || 0,
+            lastCardOpacity: null,
+            lastAliveState: null,
+            syncedFrameBounds: null,
+            hasSyncedPosition: false,
+            cachedBitmapName: "",
+            cachedBitmap: null,
             scaleX,
             scaleY
         };
@@ -261,26 +325,11 @@
     function syncAnimationPosition(unit, animation) {
         if (!animation) return;
         const card = unit && unit.sprite;
-        if (card) {
-            animation.lastX = Number(card.x) || 0;
-            animation.lastY = Number(card.y) || 0;
-            // Keep the battler at its configured visual size even when the
-            // underlying 112px card is horizontally compressed for the grid.
-            animation.scaleX = 1;
-            animation.scaleY = 1;
-        }
-
-        const sx = Math.max(0.01, animation.scaleX || 1);
-        const sy = Math.max(0.01, animation.scaleY || 1);
-        const x = animation.lastX + ART_OFFSET_X;
-        const y = animation.lastY;
-
-        animation.backdrop.x = x;
-        animation.backdrop.y = y;
-        animation.backdrop.scale.x = sx;
-        animation.backdrop.scale.y = sy;
-
-        const bitmap = animation.art.bitmap;
+        const cardX = card ? (Number(card.x) || 0) : animation.lastX;
+        const cardY = card ? (Number(card.y) || 0) : animation.lastY;
+        const opacity = card && Number.isFinite(Number(card.opacity))
+            ? Number(card.opacity) : 255;
+        const alive = !!(unit && unit.alive);
         const bounds = animation.frameBounds || {
             x: 0,
             y: 0,
@@ -289,6 +338,35 @@
             cellX: 0,
             cellY: 0
         };
+
+        const positionChanged = !animation.hasSyncedPosition ||
+            cardX !== animation.lastX || cardY !== animation.lastY;
+        const frameChanged = bounds !== animation.syncedFrameBounds;
+        const opacityChanged = opacity !== animation.lastCardOpacity;
+        const lifeStateChanged = alive !== animation.lastAliveState;
+        if (!positionChanged && !frameChanged && !opacityChanged && !lifeStateChanged) return;
+
+        animation.lastX = cardX;
+        animation.lastY = cardY;
+        animation.lastCardOpacity = opacity;
+        animation.lastAliveState = alive;
+        animation.syncedFrameBounds = bounds;
+        animation.hasSyncedPosition = true;
+
+        // Keep the battler at its configured visual size even when the
+        // underlying 112px card is horizontally compressed for the grid.
+        animation.scaleX = 1;
+        animation.scaleY = 1;
+        const sx = Math.max(0.01, animation.scaleX || 1);
+        const sy = Math.max(0.01, animation.scaleY || 1);
+        const x = cardX + ART_OFFSET_X;
+        const y = cardY;
+
+        animation.backdrop.x = x;
+        animation.backdrop.y = y;
+        animation.backdrop.scale.x = sx;
+        animation.backdrop.scale.y = sy;
+
         const sourceWidth = FRAME_WIDTH;
         const sourceHeight = FRAME_HEIGHT;
         const frameScale = Math.min(
@@ -296,12 +374,8 @@
             ART_HEIGHT / Math.max(1, bounds.height)
         );
 
-        // Alpha trimming changes the crop's center and bottom from frame to
-        // frame. Restore the original 540x640 canvas center-bottom anchor:
-        // - horizontal compensation is mirrored with the sprite's facing;
-        // - vertical compensation keeps the original canvas bottom on one line.
-        // This is what keeps Rino centered even when a bow/pose makes the
-        // transparent crop asymmetric.
+        // Restore the original 540x640 canvas center-bottom anchor after alpha
+        // trimming. Mirroring X compensation keeps every pose on the same root.
         const cropCenterOffsetX =
             (bounds.x + bounds.width * 0.5 - sourceWidth * 0.5) * frameScale;
         const cropBottomOffsetY =
@@ -311,8 +385,7 @@
         animation.art.scale.x = FLIP_HORIZONTALLY ? -frameScale : frameScale;
         animation.art.scale.y = frameScale;
 
-        const opacity = card && Number.isFinite(Number(card.opacity)) ? Number(card.opacity) : 255;
-        animation.backdrop.opacity = unit && unit.alive ? opacity : 0;
+        animation.backdrop.opacity = alive ? opacity : 0;
         animation.art.opacity = 255;
     }
 
@@ -321,7 +394,15 @@
         const bitmapName = frameBitmapName(animation.state, animation);
         const frameIndex = animation.frames[animation.frame];
         const cacheKey = `${bitmapName}:${frameIndex}`;
-        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
+        const source = animation.cachedBitmapName === bitmapName && animation.cachedBitmap
+            ? animation.cachedBitmap
+            : ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
+        if (source && animation.cachedBitmapName !== bitmapName) {
+            // Keep only the current sheet reference per actor. ImageManager
+            // remains the shared cache, so repeated actors reuse one Bitmap.
+            animation.cachedBitmapName = bitmapName;
+            animation.cachedBitmap = source;
+        }
         const ready = source && (typeof source.isReady === "function"
             ? source.isReady()
             : Number(source.width) > 0 && Number(source.height) > 0);
@@ -402,6 +483,10 @@
         const animation = unit._ccActorAnimation;
         if (animation.state === "death") return;
         if (animation.state === "skill" && state === "attack") return;
+        // Do not restart an in-progress attack/flinch on every closely spaced
+        // hit. Let the full one-shot finish instead of snapping to its opening pose.
+        if ((state === "attack" || state === "damage") &&
+            animation.state === state && !animation.loop && !animation.finished) return;
         setAnimation(unit, state, true, skillSlot);
     }
 
@@ -554,7 +639,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.3.0",
+        version: "0.4.0",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -565,5 +650,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.3.0 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.4.0 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
