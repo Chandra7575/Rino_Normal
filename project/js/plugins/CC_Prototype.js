@@ -3943,9 +3943,11 @@
                     // that is currently touching this enemy.
                     const introducesOverlap = nextOverlaps.some(other =>
                         !currentOverlaps.includes(other));
-                    const currentScore = currentOverlaps.reduce((sum, other) =>
+                    const otherEnemies = this._enemies.filter(other =>
+                        other && other !== enemy && other.active && other.alive);
+                    const currentScore = otherEnemies.reduce((sum, other) =>
                         sum + separationScore(enemy.x, enemy.y, other), 0);
-                    const nextScore = nextOverlaps.reduce((sum, other) =>
+                    const nextScore = otherEnemies.reduce((sum, other) =>
                         sum + separationScore(destination.x, destination.y, other), 0);
                     const isSeparating = currentOverlaps.length > 0 &&
                         !introducesOverlap && nextScore > currentScore + 0.00000001;
