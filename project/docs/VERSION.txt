@@ -1,16 +1,16 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.8.1
+Current test candidate: 0.9.9.0
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.8.1
-Database bridge: CC_DatabaseBridge.js v0.8.8
+Core: CC_Prototype.js v0.9.9.0
+Database bridge: CC_DatabaseBridge.js v0.8.9
 Core plugin load order: unchanged (eight plugins)
 
-Optional add-on: CC_ActorAnimation.js v0.1.8
+Optional add-on: CC_ActorAnimation.js v0.1.9
 Animation target: ARCHER battle role (Gale; Database Actor ID 3 by default)
 Default horizontal flip: enabled
 Animation frame assets: project/img/actor-animations/
@@ -24,7 +24,7 @@ Behavior fixes in this candidate:
 - Melee keeps its existing horizontal range (180px Knight / 185px Warrior) but can attack only when the enemy's visible body edge is within 48px vertically. The melee preview displays the corresponding horizontal band.
 
 Validation:
-- All nine plugin JavaScript files pass syntax compilation.
+- All nine plugin JavaScript files pass syntax compilation after the interface changes.
 - Simulated collision-steering tests cover 2-, 3-, and 4-enemy groups in centered and edge collisions, processed in both forward and reverse order; the tested outcomes are order-independent, with no vertical direction reversals and no residual overlaps.
 - All collision checks use a shared frame-start position snapshot, so enemy update order no longer changes their steering decisions.
 - Enemies already overlapping may move monotonically toward their assigned passing lane even when the aggregate spacing score temporarily fluctuates, provided the step creates no new collision.
@@ -33,6 +33,14 @@ Validation:
 - Ranged ally attacks, manual focus, skills, and firing-cell planning retain 2D behavior across all enemy Y positions.
 - Melee basic attacks, manual focus, and melee-targeted skills preserve horizontal reach but require vertical alignment within 48px beyond the enemy's visible body edge.
 - Melee range preview uses the same narrow vertical band, while enemy target acquisition remains unchanged.
+- The 0.9.9.0 top HUD shows base HP, current wave, remaining enemies and mana; the boss gets a separate top-center HP bar.
+- Six ally cards are arranged in one bottom row, each with portrait, name, HP, status indicators and three skill slots. Only the currently implemented class skill in slot 1 can activate; slots 2 and 3 are reserved for future real skills.
+- Passive skill configurations are labeled PASSIVE / ALWAYS ON and cannot be manually activated. Variable mana cost is read from each active skill configuration.
+- Bottom portrait taps open the character information panel. Battlefield ally clicks remain for battlefield selection / drag / focus and do not open the profile.
+- Holding a skill slot for about 0.45 seconds opens a preview; release closes the preview without activation or resource use. A short tap follows the existing skill activation flow.
+- Ally name/HP/status plates are removed from battlefield anchors. Static actor graphics and the optional animated Archer are centered on their battlefield anchors.
+- Normal enemy floating HP bars appear only after damage or when the enemy is selected. Boss HP is shown in the dedicated top bar.
+- Ally panel, skill state and top HUD bitmaps are redrawn only when signature data changes; portraits and battler art use the standard MZ ImageManager cache.
 - Regular enemies spawn at randomized continuous Y positions across the full enemy field rather than three lane-centered bands.
 - Selected allied-unit and enemy threat previews display 2D range areas.
 - Layout rendering test confirms enemy grid dividers are gone and the allied 3x3 dividers remain.
@@ -48,5 +56,7 @@ Additional MZ test focus: visually confirm smooth separation and no vibration in
 
 - Static geometry checks cover aligned melee hits, melee rejection outside the vertical tolerance, horizontal range limits, and unchanged ranged 2D reach.
 
-Free-movement experiment branch: feature/free-enemy-movement
+Layout experiment branch: feature/free-enemy-movement
+Pre-layout backup: backup/pre-next-change-v0.9.8.1
+Earlier confirmed rollback: backup/pre-free-enemy-movement-v0.9.7.9
 Backup of previous working build: backup/pre-free-enemy-movement-v0.9.7.9
