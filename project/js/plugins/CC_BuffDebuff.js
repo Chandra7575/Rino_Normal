@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.2 Timed ATK/DEF/SPD buffs and debuffs with movement-tracking battlefield indicators for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.1.3 Timed ATK/DEF/SPD buffs and debuffs with movement-tracking battlefield indicators for CC_Prototype (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -132,7 +132,7 @@
  * @help
  * CC_BuffDebuff.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.1.2 - UNIT MOVEMENT TRACKING HOTFIX
+ * VERSION 0.9.1.3 - UNIT MOVEMENT TRACKING HOTFIX
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
  *
@@ -542,8 +542,8 @@
     // acting unit during skill resolution so its ATK status modifies that hit.
     // The normal attack loop uses the recalculated unit.damage property instead.
     const originalActivateSkill = proto.activateSkill;
-    proto.activateSkill = function(unit) {
-        if (!unit) return originalActivateSkill.call(this, unit);
+    proto.activateSkill = function(unit, chosenTarget = null, skillSlot = 0) {
+        if (!unit) return originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
         const previousSource = this._ccBuffDebuffCurrentAttacker;
         this._ccBuffDebuffCurrentAttacker = unit;
         let result;
@@ -560,7 +560,7 @@
             }
         }
         try {
-            result = originalActivateSkill.call(this, unit);
+            result = originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
         } finally {
             this._ccBuffDebuffCurrentAttacker = previousSource || null;
         }
