@@ -1,12 +1,12 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.9.3
+Current test candidate: 0.9.9.4
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.9.3
+Core: CC_Prototype.js v0.9.9.4
 Database bridge: CC_DatabaseBridge.js v0.8.9
 Core plugin load order: unchanged (eight plugins)
 
@@ -79,3 +79,10 @@ Ranged vertical reach update 0.9.9.3:
 - Attack previews, SCOUT threat preview, direct attack checks, VOLLEY target selection, and Auto Battle ranged firing-cell planning use the same geometry.
 - Standard enemy attacks, boss attack geometry / AoE, melee alignment, and all attack damage / intervals remain unchanged.
 - This is syntax-checked source only; confirm movement and balance feel in the local RPG Maker MZ 1.8.0 Playtest.
+
+
+Rounded ranged attack area update 0.9.9.4:
+- Allied ranged and enemy ranged SCOUT attack areas now have rounded corners using a quarter-circle taper. Horizontal reach is preserved through the middle of the band and tapers smoothly near its top / bottom edges.
+- Actual hit checks and range previews use the same rounded geometry; range preview scanlines use 2px rows for smoother edges.
+- Existing 0.8 lane-height vertical cap and configured horizontal ranges remain unchanged. Melee, standard enemy and boss / AoE geometry remain unchanged.
+- This is a syntax-checked candidate. Verify the rounded area appearance and edge hit behavior in the local RPG Maker MZ 1.8.0 Playtest.
