@@ -68,7 +68,7 @@ The optional animation plugin reads eight 3240×3200 atlases from `img/actor-ani
 | Skill 2 | `actor_01_skill1.png` | Row 2, columns 1–3 |
 | Skill 3 | `actor_01_skill2.png` | Row 2, columns 1–3 |
 | Damage | `actor_01_damage.png` | Row 2, columns 4–6 |
-| Death | `actor_01_die.png` | Row 2, column 8 |
+| Death | `actor_01_die.png` | Logical frame 2-8 → atlas cell 13 (physical row 3, column 2) |
 
 The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves the v0.2.0 shared center-bottom anchor correction. Skill animations are chosen directly from slots 1–3; no animation rotation is used.
 
