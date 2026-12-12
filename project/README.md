@@ -11,7 +11,7 @@ This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Mak
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
-- Optional animation add-on: `CC_ActorAnimation.js` v0.1.4 (ARCHER role; Database Actor ID 3 by default)
+- Optional animation add-on: `CC_ActorAnimation.js` v0.1.5 (ARCHER role; Database Actor ID 3 by default)
 
 Version 0.9.6.5 remains the stable backup snapshot. The optional animation add-on is separate and does not modify the stable eight-plugin set or its existing load order.
 
@@ -38,7 +38,7 @@ To use Gale's animated Archer battler, add `CC_ActorAnimation` as **plugin 9**, 
 
 ## Gale / Archer animation mapping
 
-The optional add-on maps the six uploaded frame sets to Gale's Archer unit as follows:
+The optional add-on alpha-crops the transparent margins in each PNG and maps the six frame sets to Gale's ARCHER battle unit (approximately 150px visible height) as follows:
 
 | State | Frame set |
 |---|---|
