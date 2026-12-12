@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.13  
+**Candidate:** 0.9.9.14  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** The 0.9.9.10 baseline was confirmed by the user in MZ 1.8.0. The 0.9.9.13 animation-scale correction passes source syntax checks, but has not yet been Playtested in the user's MZ project. Treat it as a development candidate until the in-editor checks are complete.
+> **Testing status:** The 0.9.9.10 baseline was confirmed by the user in MZ 1.8.0. The 0.9.9.14 animation-quality menu and texture presets pass source syntax checks, but have not yet been Playtested in the user's MZ project. Treat it as a development candidate until the in-editor checks are complete.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -24,9 +24,9 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.10 | Actor 1 → ARCHER / Actor 3 → WARRIOR |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.4.1 | Optional Rino atlas animation add-on with shared frame scale |
+| `CC_ActorAnimation.js` | 0.5.0 | Rino atlas animation with Low / Medium / High quality presets |
 
-The stable eight-plugin load order is unchanged. `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`.
+The stable eight-plugin load order is unchanged. `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`. Its Animation Quality setting is added to RPG Maker's standard Options screen and is saved with the normal MZ configuration.
 
 ## Database actor mapping
 
@@ -74,6 +74,18 @@ The add-on flips Rino horizontally by default, centers the animated battler on t
 
 This add-on currently animates the ARCHER / Rino battle role only. Enemy battlers continue to use their existing database graphics; their animation support will need their own atlases and role-specific mapping.
 
+### Animation quality and performance
+
+The standard MZ Options screen includes **Animation Quality** with three settings:
+
+| Setting | Texture resolution | Approx. atlas memory vs Low |
+|---|---:|---:|
+| Low (default) | 1× | 1× |
+| Medium | 1.5× | 2.25× |
+| High | 2× | 4× |
+
+These are relative pixel-count estimates for the compact atlas textures, not guaranteed total-memory or frame-rate measurements. Higher presets increase texture sampling detail while the Sprite is scaled down by the inverse factor, so character size, positioning, 30-frame playback and FPS remain unchanged. The setting is stored by RPG Maker MZ's normal ConfigManager.
+
 ### Animation performance work
 
 - Loads large source atlases one at a time through MZ `Bitmap.load`; actions not yet used remain unloaded.
@@ -95,4 +107,4 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 The updated `CC_Prototype.js` and `CC_ActorAnimation.js` files pass source syntax compilation. The earlier integration checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the eight atlas filenames, and the removal of the previous 72 extracted frame PNGs.
 
-These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. Confirm full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.13 as confirmed.
+These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. Confirm full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.14 as confirmed.
