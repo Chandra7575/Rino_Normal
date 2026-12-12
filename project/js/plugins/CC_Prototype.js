@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.11 Three independent Archer skills and optimized Rino animation integration (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.12 Three independent Archer skills and optimized Rino animation integration (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.11 - THREE ARCHER SKILLS / INDEPENDENT COOLDOWNS
+ * VERSION 0.9.9.12 - FULL RINO ATLAS / SLOT COOLDOWN UI
  * - Manual placement may claim an unoccupied cell reserved only as another
  *   ally's pending Auto Battle destination; the displaced ally is replanned.
  * - Cells physically occupied by another ally remain blocked.
@@ -73,6 +73,7 @@
  *   patterns remain unchanged.
  * - Ally names, HP, status and skill controls live in a six-slot bottom panel;
  *   battlefield ally anchors contain no name/HP information.
+ * - Each skill button uses its own slot cooldown for its dimmed / ready state.
  * - Archer has three independent active skills with separate cooldowns; other
  *   classes retain their existing slot-1 skill until additional abilities are designed.
  * - A compact top HUD shows base HP, wave, remaining enemies and mana. Boss HP
