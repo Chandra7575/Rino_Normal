@@ -13,7 +13,7 @@ All eight images are 3240×3200 (6 columns × 5 rows, 540×640 pixels per cell).
 | Skill slot 2 | `actor_01_skill1.png` | Row 2, columns 1–3 |
 | Skill slot 3 | `actor_01_skill2.png` | Row 2, columns 1–3 |
 | Damage | `actor_01_damage.png` | Row 2, columns 4–6 |
-| Death | `actor_01_die.png` | Row 2, column 8 |
+| Death | `actor_01_die.png` | Logical frame 2-8 → atlas cell 13 (physical row 3, column 2) |
 
 Skill slots are mapped directly to their respective files; the animation never cycles between them. Horizontal flipping is enabled so Rino faces the enemy side.
 
