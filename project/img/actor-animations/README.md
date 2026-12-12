@@ -1,16 +1,20 @@
-# Actor 1 animation frames
+# Archer Rino animation atlases
 
-Extracted from the six ZIP archives in the repository's top-level `animation/` folder.
+The optional `CC_ActorAnimation.js` v0.3.0 add-on reads the eight atlas PNG files in `actor_01/`. Copy that complete folder to your game's `img/actor-animations/actor_01/` directory.
 
-Each action set contains 12 transparent PNG frames at 540×640. Keep the filenames unchanged and copy this folder's PNG files into your game's `img/actor-animations/` directory.
+Each atlas is 3240×3200 pixels, arranged as 6 columns × 5 rows. Each cell is 540×640 pixels. Atlas cells are zero-based internally and are cropped from the active atlas at runtime.
 
-| State | Base filename |
-|---|---|
-| Idle | `101161_101161_0_97` |
-| Walk / movement | `101161_101161_0_66` |
-| Normal attack | `101161_101161_0_125` |
-| Skill | `101161_101161_1_291` |
-| Damage | `101161_101161_0_41` |
-| Death / downed | `101161_101161_0_116` |
+| State | File | Cells (1-based row / columns) |
+|---|---|---|
+| Idle | `actor_01_idle.png` | Row 1, columns 1–4 |
+| Run | `actor_01_run.png` | Row 3, columns 1–6 |
+| Normal attack | `actor_01_attack.png` | Row 1, columns 5–6 |
+| Skill 1 | `actor_01_skill0.png` | Row 2, columns 1–3 |
+| Skill 2 | `actor_01_skill1.png` | Row 2, columns 1–3 |
+| Skill 3 | `actor_01_skill2.png` | Row 2, columns 1–3 |
+| Damage | `actor_01_damage.png` | Row 2, columns 4–6 |
+| Death | `actor_01_die.png` | Row 2, column 8 |
 
-The optional `CC_ActorAnimation.js` plug-in loads these image basenames from the matching game folder. Horizontal flipping is enabled by default.
+Rino faces toward the enemy side, so horizontal flipping is enabled by default. The skill sheet is selected directly from the activated skill slot; there is no successive-skill rotation.
+
+For lower decoding and CPU overhead, the plug-in scans alpha bounds only in the current 540×640 cell, caches the result, keeps the existing center-bottom crop compensation, and registers only one load listener per pending atlas per actor.
