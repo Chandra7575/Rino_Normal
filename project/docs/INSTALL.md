@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.11 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.12 candidate
 
 **Source branch:** [`feature/rino-actor1-skills`](https://github.com/Chandra7575/Rino_Normal/tree/feature/rino-actor1-skills)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.11 development candidate**, based on the user-confirmed 0.9.9.10 core. The new Rino skills and atlas animation have passed source syntax checks but still require an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
+This install guide applies to the **0.9.9.12 development candidate**, based on the user-confirmed 0.9.9.10 core. The new Rino skills and full 30-frame atlas animation have passed source syntax checks but still require an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
 
 ## Install the stable prototype
 
@@ -45,9 +45,9 @@ The animated actor is a separate add-on. It does not replace or change the stabl
 6. Confirm the animation parameters: Enabled = true, Flip Horizontally = true. The add-on follows the `ARCHER` battle role, which the Database Bridge maps to Actor 1.
 7. Save and run Playtest. Confirm Rino's idle, run, normal attack, three separate skill animations, damage, and death animations.
 
-Copy the complete `project/img/actor-animations/actor_01/` folder into your game's `img/actor-animations/actor_01/` folder. Keep all eight atlas PNG filenames. Each atlas is 3240×3200, arranged as 6 columns × 5 rows of 540×640 cells. The atlas frame mapping is documented in [CHANGELOG_0.9.9.11.md](CHANGELOG_0.9.9.11.md).
+Copy the complete `project/img/actor-animations/actor_01/` folder into your game's `img/actor-animations/actor_01/` folder. Keep all eight atlas PNG filenames. Each atlas is 3240×3200, arranged as 6 columns × 5 rows of 540×640 cells. Full-frame playback and optimization details are documented in [CHANGELOG_0.9.9.12.md](CHANGELOG_0.9.9.12.md).
 
-## Three Archer skills in 0.9.9.11
+## Three Archer skills in 0.9.9.12
 
 Archer's three bottom-card skill slots are active and have independent cooldowns. The initial candidate values are:
 
@@ -57,9 +57,11 @@ Archer's three bottom-card skill slots are active and have independent cooldowns
 | 2 | PIERCING SHOT | 1 | 10s | 52 damage to one in-range enemy |
 | 3 | ARROW STORM | 2 | 14s | 34 damage to clustered enemies near the primary target |
 
-These are starter tuning values. Slot 1 plays `actor_01_skill0.png`, slot 2 plays `actor_01_skill1.png`, and slot 3 plays `actor_01_skill2.png`. No animation rotation is used. Other classes retain their existing slot-1 skill; slots 2 and 3 are still reserved for future designs.
+These are starter tuning values. Slot 1 plays all 30 frames of `actor_01_skill0.png`, slot 2 all 30 frames of `actor_01_skill1.png`, and slot 3 all 30 frames of `actor_01_skill2.png`. No animation rotation is used. Other classes retain their existing slot-1 skill; slots 2 and 3 are still reserved for future designs.
 
 ## Quick UI verification
+
+- Each skill button's dimmed / ready appearance follows that specific slot's cooldown, not slot 1's cooldown.
 
 - Ally sprites should not overlap while Auto Battle repositions allies or while melee allies approach the same enemy. The movement collision pass does not block deliberate manual dragging.
 
@@ -75,7 +77,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-Automated checks for 0.9.9.11 include JavaScript syntax and source-invariant checks; they are not a live RPG Maker MZ 1.8.0 Playtest. Test all three Archer skills, independent cooldowns, skill-chain/popups/status wrappers, atlas loading, pose anchoring, and Auto Skill behavior in the actual editor/runtime before treating this candidate as confirmed.
+The updated core and animation plug-ins pass JavaScript syntax checks, and the atlas mapping / optimization changes have been source-reviewed. These are not a live RPG Maker MZ 1.8.0 Playtest. Test all three Archer skills, independent cooldowns, skill-chain/popups/status wrappers, atlas loading, pose anchoring, and Auto Skill behavior in the actual editor/runtime before treating this candidate as confirmed.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
