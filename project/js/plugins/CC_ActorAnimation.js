@@ -103,8 +103,11 @@
     const BACKDROP_HEIGHT = 112;
     const BACKDROP_COLOR = "#142635";
     const COMPACT_ATLAS_CACHE = new Map();
-    // One source Bitmap and one waiter group per action atlas, shared by actors.
+    // Large source atlases are decoded serially. All actors waiting for the
+    // same action share one load and one compact runtime atlas.
     const PENDING_ATLAS_LOADS = new Map();
+    const ATLAS_LOAD_QUEUE = [];
+    let ACTIVE_ATLAS_LOAD = "";
 
     // A shared half-scale readback canvas keeps alpha-bound sampling light:
     // roughly 345 KB per cell instead of 1.38 MB at the source resolution.
@@ -296,6 +299,60 @@
         }
     }
 
+    function failCompactAtlasLoad(bitmapName, pending, error = null) {
+        if (PENDING_ATLAS_LOADS.get(bitmapName) !== pending) return;
+        PENDING_ATLAS_LOADS.delete(bitmapName);
+        if (ACTIVE_ATLAS_LOAD === bitmapName) ACTIVE_ATLAS_LOAD = "";
+        const source = pending && pending.source;
+        if (source && typeof source.destroy === "function") source.destroy();
+
+        for (const [animation, unit] of pending.waiters) {
+            if (unit && unit._ccActorAnimation === animation &&
+                animation.pendingSheetName === bitmapName) {
+                animation.pendingSheetName = "";
+                animation.failedSheetName = bitmapName;
+            }
+        }
+        if (error) console.error(`[${PLUGIN_NAME}] Atlas load failed: ${bitmapName}.`, error);
+        startNextCompactAtlasLoad();
+    }
+
+    function startNextCompactAtlasLoad() {
+        if (ACTIVE_ATLAS_LOAD) return;
+
+        while (ATLAS_LOAD_QUEUE.length > 0) {
+            const bitmapName = ATLAS_LOAD_QUEUE.shift();
+            const pending = PENDING_ATLAS_LOADS.get(bitmapName);
+            if (!pending || pending.started) continue;
+            if (pending.waiters.size === 0) {
+                PENDING_ATLAS_LOADS.delete(bitmapName);
+                continue;
+            }
+
+            if (typeof Bitmap.load !== "function") {
+                failCompactAtlasLoad(bitmapName, pending,
+                    new Error("Bitmap.load is unavailable in this RPG Maker MZ runtime."));
+                continue;
+            }
+
+            pending.started = true;
+            ACTIVE_ATLAS_LOAD = bitmapName;
+            try {
+                const source = Bitmap.load(ASSET_FOLDER + bitmapName + ".png");
+                if (!source || typeof source.addLoadListener !== "function") {
+                    failCompactAtlasLoad(bitmapName, pending,
+                        new Error("Bitmap.load did not return a loadable Bitmap."));
+                    continue;
+                }
+                pending.source = source;
+                source.addLoadListener(() => finishCompactAtlasLoad(bitmapName, pending));
+                return;
+            } catch (error) {
+                failCompactAtlasLoad(bitmapName, pending, error);
+            }
+        }
+    }
+
     function finishCompactAtlasLoad(bitmapName, pending) {
         if (PENDING_ATLAS_LOADS.get(bitmapName) !== pending) return;
         const source = pending.source;
@@ -314,12 +371,20 @@
             console.error(`[${PLUGIN_NAME}] Could not compact atlas ${bitmapName}.`, error);
         } finally {
             PENDING_ATLAS_LOADS.delete(bitmapName);
-            // The large source atlas is temporary. Destroy it after the compact
-            // shared bitmap has been built so it cannot accumulate per actor.
+            if (ACTIVE_ATLAS_LOAD === bitmapName) ACTIVE_ATLAS_LOAD = "";
+            // Keep only the much smaller compact atlas in memory.
             if (source && typeof source.destroy === "function") source.destroy();
         }
 
-        if (!compact) {
+        if (compact) {
+            for (const [animation, unit] of pending.waiters) {
+                if (!unit || unit._ccActorAnimation !== animation ||
+                    animation.pendingSheetName !== bitmapName) continue;
+                animation.pendingSheetName = "";
+                animation.failedSheetName = "";
+                applyAnimationFrame(unit, animation);
+            }
+        } else {
             for (const [animation, unit] of pending.waiters) {
                 if (unit && unit._ccActorAnimation === animation &&
                     animation.pendingSheetName === bitmapName) {
@@ -327,16 +392,11 @@
                     animation.failedSheetName = bitmapName;
                 }
             }
-            return;
         }
 
-        for (const [animation, unit] of pending.waiters) {
-            if (!unit || unit._ccActorAnimation !== animation ||
-                animation.pendingSheetName !== bitmapName) continue;
-            animation.pendingSheetName = "";
-            animation.failedSheetName = "";
-            applyAnimationFrame(unit, animation);
-        }
+        // Start the next large PNG only after the previous source bitmap has
+        // been compacted and destroyed. This caps source-atlas peak memory.
+        startNextCompactAtlasLoad();
     }
 
     function requestCompactAtlas(unit, animation, bitmapName) {
@@ -347,36 +407,20 @@
             return;
         }
 
-        if (typeof Bitmap.load !== "function") {
-            console.error(`[${PLUGIN_NAME}] Bitmap.load is unavailable; cannot load ${bitmapName}.`);
-            animation.pendingSheetName = "";
-            animation.failedSheetName = bitmapName;
-            return;
-        }
-
-        const source = Bitmap.load(ASSET_FOLDER + bitmapName + ".png");
-        pending = { source, waiters: new Map([[animation, unit]]) };
+        pending = { source: null, started: false, waiters: new Map([[animation, unit]]) };
         PENDING_ATLAS_LOADS.set(bitmapName, pending);
-        if (source && typeof source.addLoadListener === "function") {
-            source.addLoadListener(() => finishCompactAtlasLoad(bitmapName, pending));
-        }
+        ATLAS_LOAD_QUEUE.push(bitmapName);
+        startNextCompactAtlasLoad();
     }
 
     function updateFailedAtlasLoads() {
-        for (const [bitmapName, pending] of PENDING_ATLAS_LOADS) {
-            const source = pending && pending.source;
-            if (!source || typeof source.isError !== "function" || !source.isError()) continue;
-            PENDING_ATLAS_LOADS.delete(bitmapName);
-            if (typeof source.destroy === "function") source.destroy();
-            for (const [animation, unit] of pending.waiters) {
-                if (unit && unit._ccActorAnimation === animation &&
-                    animation.pendingSheetName === bitmapName) {
-                    animation.pendingSheetName = "";
-                    animation.failedSheetName = bitmapName;
-                }
-            }
-            console.error(`[${PLUGIN_NAME}] Atlas load failed: ${bitmapName}.`);
-        }
+        if (!ACTIVE_ATLAS_LOAD) return;
+        const bitmapName = ACTIVE_ATLAS_LOAD;
+        const pending = PENDING_ATLAS_LOADS.get(bitmapName);
+        const source = pending && pending.source;
+        if (!source || typeof source.isError !== "function" || !source.isError()) return;
+        failCompactAtlasLoad(bitmapName, pending,
+            new Error("The PNG could not be decoded or loaded."));
     }
     function removeChildIfAttached(scene, child) {
         if (child && child.parent && scene && typeof scene.removeChild === "function") {
