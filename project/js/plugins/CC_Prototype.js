@@ -1501,6 +1501,39 @@
                     }
                 }
             }
+            // Use the configured custom portrait when the Actor has no database
+            // face image. The same ImageManager cache is shared with the profile UI.
+            const customFile = typeof this.characterInfoPortraitFile === "function"
+                ? this.characterInfoPortraitFile(unit) : "";
+            if (customFile && typeof ImageManager !== "undefined" &&
+                typeof ImageManager.loadBitmap === "function") {
+                const source = ImageManager.loadBitmap("img/cc/portraits/", customFile);
+                if (source) {
+                    const ready = typeof source.isReady === "function" ? source.isReady() :
+                        !!(source.width && source.height);
+                    if (!ready && !card.portraitPending && typeof source.addLoadListener === "function") {
+                        card.portraitPending = true;
+                        source.addLoadListener(() => {
+                            card.portraitPending = false;
+                            card.signature = "";
+                            this.refreshSkillButtons();
+                        });
+                    }
+                    if (ready && source.width > 0 && source.height > 0) {
+                        if (typeof this.blitCharacterPortraitCover === "function") {
+                            this.blitCharacterPortraitCover(bitmap, source, rect);
+                        } else {
+                            const scale = Math.min(rect.width / source.width, rect.height / source.height);
+                            const dw = Math.max(1, Math.round(source.width * scale));
+                            const dh = Math.max(1, Math.round(source.height * scale));
+                            bitmap.blt(source, 0, 0, source.width, source.height,
+                                rect.x + Math.floor((rect.width - dw) / 2),
+                                rect.y + Math.floor((rect.height - dh) / 2), dw, dh);
+                        }
+                        return;
+                    }
+                }
+            }
             const colors = { WARRIOR: "#64404a", KNIGHT: "#62533b", ARCHER: "#31596d", MAGE: "#55416c" };
             bitmap.fillRect(rect.x, rect.y, rect.width, rect.height, colors[unit.className] || "#30495c");
             bitmap.fontSize = 20;
