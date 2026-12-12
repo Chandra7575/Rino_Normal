@@ -477,5 +477,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] v0.7.1 installed. Types: normal, critical, skill, chain, status. Duration=${DURATION}s.`);
+    console.info(`[${PLUGIN_NAME}] v0.7.2 installed. Types: normal, critical, skill, chain, status. Duration=${DURATION}s.`);
 })();
