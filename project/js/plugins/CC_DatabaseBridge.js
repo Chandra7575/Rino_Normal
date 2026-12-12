@@ -562,6 +562,7 @@
             art._ccDatabaseEnemyArtwork = true;
             unit._ccDatabaseBattlerSprite = art;
             unit._ccDatabaseBattlerAssetKey = assetKey;
+            unit._ccDatabaseArtScaleSignature = "";
             scene.addChild(art);
             source.addLoadListener(() => {
                 if (unit._ccDatabaseBattlerSprite !== art || art.bitmap !== source ||
@@ -573,10 +574,14 @@
                 const maxHeight = dimensions.sharedCell
                     ? Math.max(10, dimensions.height - 2)
                     : Math.max(36, dimensions.height - 8);
-                const scale = Math.min(maxWidth / source.width, maxHeight / source.height);
-                // Uniform scaling keeps each database battler's true aspect ratio.
-                art.scale.x = scale;
-                art.scale.y = scale;
+                const scaleSignature = `${source.width}x${source.height}:${maxWidth}x${maxHeight}`;
+                if (unit._ccDatabaseArtScaleSignature !== scaleSignature) {
+                    const scale = Math.min(maxWidth / source.width, maxHeight / source.height);
+                    // Uniform scaling keeps each database battler's true aspect ratio.
+                    art.scale.x = scale;
+                    art.scale.y = scale;
+                    unit._ccDatabaseArtScaleSignature = scaleSignature;
+                }
                 const anchor = enemyVisualAnchor(unit);
                 art.x = anchor.x;
                 art.y = anchor.y - dimensions.height / 2 + maxHeight / 2 +
@@ -593,9 +598,13 @@
             ? Math.max(10, dimensions.height - 2)
             : Math.max(36, dimensions.height - 8);
         if (art.bitmap && art.bitmap.width > 0 && art.bitmap.height > 0) {
-            const scale = Math.min(maxWidth / art.bitmap.width, maxHeight / art.bitmap.height);
-            art.scale.x = scale;
-            art.scale.y = scale;
+            const scaleSignature = `${art.bitmap.width}x${art.bitmap.height}:${maxWidth}x${maxHeight}`;
+            if (unit._ccDatabaseArtScaleSignature !== scaleSignature) {
+                const scale = Math.min(maxWidth / art.bitmap.width, maxHeight / art.bitmap.height);
+                art.scale.x = scale;
+                art.scale.y = scale;
+                unit._ccDatabaseArtScaleSignature = scaleSignature;
+            }
         }
         const anchor = enemyVisualAnchor(unit);
         art.x = anchor.x;
@@ -676,7 +685,9 @@
     if (typeof originalPositionUnitSprite === "function") {
         proto.positionUnitSprite = function(unit) {
             const result = originalPositionUnitSprite.call(this, unit);
-            if (unit && unit.databaseEnemyId && unit.sprite) {
+            const usesEnemyCellPath = unit && unit.isEnemyUnit && !unit.isBoss &&
+                !(Number(unit.footprintCols || 1) > 1 || Number(unit.footprintRows || 1) > 1);
+            if (!usesEnemyCellPath && unit && unit.databaseEnemyId && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
@@ -711,7 +722,6 @@
             const result = originalDamageEnemy.call(this, enemy, amount);
             if (enemy && enemy.databaseEnemyId) {
                 if (!enemy.alive || enemy.hp <= 0) removeDatabaseEnemyVisuals(this, enemy);
-                else if (enemy.sprite) ensureDatabaseEnemyArtwork(this, enemy);
             }
             return result;
         };
