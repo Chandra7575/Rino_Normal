@@ -526,8 +526,9 @@
         }
         const anchor = enemyVisualAnchor(unit);
         plate.x = anchor.x;
-        const top = anchor.y - dimensions.height * 0.5 - height * 0.5 - 5;
-        plate.y = Math.max((scene._layout && scene._layout.top || 0) + 5, top);
+        // Leave the bar just above the enemy footprint. The small reserved
+        // header gap provides room even for enemies in the upper field row.
+        plate.y = anchor.y - dimensions.height * 0.5 - height * 0.5 - 5;
         plate.visible = show;
         return plate;
     }
