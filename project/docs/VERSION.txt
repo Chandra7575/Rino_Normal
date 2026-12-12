@@ -49,7 +49,7 @@ OPTIMIZATION NOTES
 - The Rino animation plug-in loads one large 3240x3200 source atlas at a time through MZ Bitmap.load.
 - Alpha bounds are sampled through one shared half-resolution scratch canvas and cached per atlas cell during compact-atlas conversion.
 - Each source atlas is compacted once to a shared 1032x750 runtime Bitmap (about 3.1 MB decoded) and then the 3240x3200 source Bitmap is destroyed. The 1,032x750 compact atlas retains all 30 frame cells and stores each frame's original crop-anchor offsets separately.
-- The current 1440x1100 compact atlas is shared by all actors using that action. One small backdrop Bitmap is shared by all animated actors; unchanged position / frame transforms are skipped.
+- The current 1032x750 compact atlas is shared by all actors using that action. One small backdrop Bitmap is shared by all animated actors; per-frame anchor metadata and unchanged-position checks keep drawing work low.
 - The v0.2.0 shared center-bottom anchor compensation is preserved to minimize pose drift.
 
 INHERITED CORE BEHAVIOR FROM 0.9.9.10
