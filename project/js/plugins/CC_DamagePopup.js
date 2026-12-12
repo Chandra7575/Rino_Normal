@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.1 Floating damage numbers with boss-safe overlay for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.2 Floating damage numbers with boss-safe overlay for CC_Prototype (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnablePopups
@@ -83,7 +83,7 @@
  * @help
  * CC_DamagePopup.js
  * ---------------------------------------------------------------------------
- * VERSION 0.7.1 - BOSS-SAFE FLOATING DAMAGE NUMBERS
+ * VERSION 0.7.2 - SLOT-AWARE SKILL POPUPS
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Intended resolution: 1280x720 (16:9).
  *
@@ -400,8 +400,9 @@
     // Mark damage generated inside the allied skill resolver. Since this plugin
     // loads after CC_SkillChain, the observed HP delta includes the chain bonus.
     const originalActivateSkill = proto.activateSkill;
-    proto.activateSkill = function(unit) {
-        return this.withDamagePopupType("skill", "SKILL", () => originalActivateSkill.call(this, unit));
+    proto.activateSkill = function(unit, chosenTarget = null, skillSlot = 0) {
+        return this.withDamagePopupType("skill", "SKILL", () =>
+            originalActivateSkill.call(this, unit, chosenTarget, skillSlot));
     };
 
     // Enemy AoE telegraphs are special attacks, so their incoming damage uses
