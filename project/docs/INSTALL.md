@@ -1,14 +1,17 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.6.5
+# Installation — Chain Chronicle MZ Prototype 0.9.9.0
 
+**Source branch:** [`feature/free-enemy-movement`](https://github.com/Chandra7575/Rino_Normal/tree/feature/free-enemy-movement)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
+This install guide applies to the **0.9.9.0 candidate** in the source branch above. Do not use the older 0.9.6.x instructions or mix plugin files from `main` with this candidate.
+
 ## Install the stable prototype
 
-1. Back up your RPG Maker project.
-2. Copy the eight stable files in `project/js/plugins/` into your game's `js/plugins/` folder.
-3. Enable them in Plugin Manager in exactly this order:
+1. Back up your existing RPG Maker MZ project.
+2. Copy all eight stable plugin files from `project/js/plugins/` in this branch into your game's `js/plugins/` folder, replacing the older files.
+3. In Plugin Manager, enable the stable plugins in exactly this order:
 
    1. `CC_Prototype`
    2. `CC_CharacterInfo`
@@ -19,27 +22,41 @@
    7. `CC_DatabaseBridge`
    8. `CC_BuffDebuff`
 
-4. Save and run Playtest in RPG Maker MZ 1.8.0.
+4. Save the Plugin Manager settings and run Playtest in RPG Maker MZ 1.8.0.
+
+### Important: replace these two older plugins
+
+Both files must come from the same 0.9.9.0 candidate branch:
+
+- **`CC_CharacterInfo.js` v0.4.25** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
+- **`CC_DatabaseBridge.js` v0.8.9** — ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
+
+Do not leave an older copy of either plugin enabled. Check Plugin Manager for duplicate entries and make sure each plugin is enabled only once. Keep `CC_CharacterInfo` below `CC_Prototype` and preserve the eight-plugin order above.
 
 ## Optional: animated Actor 1
 
-The animated actor is a separate add-on. It does not replace or change any of the stable eight plugins.
+The animated actor is a separate add-on. It does not replace or change the stable eight plugins.
 
 1. Copy `project/js/plugins/CC_ActorAnimation.js` into your game's `js/plugins/` folder.
-2. Copy all PNG files from `project/img/actor-animations/` into a matching `img/actor-animations/` folder in your game.
+2. Copy all PNG files from `project/img/actor-animations/` into the matching `img/actor-animations/` folder in your game.
 3. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as plugin number 9.
 4. Keep the stable eight-plugin order unchanged.
-5. Open the add-on's parameters. Defaults are: Enabled = true, Actor ID = 1, Flip Horizontally = true.
-6. Save and run Playtest. Confirm that Actor 1's idle, movement, normal attack, skill, damage, and death animations display correctly.
+5. Confirm the add-on parameters: Enabled = true, Actor ID = 1, Flip Horizontally = true.
+6. Save and run Playtest. Confirm Actor 1's idle, movement, normal attack, skill, damage, and death animations display correctly.
 
 The add-on uses 12 PNG frames for each state. Its frame mapping and image naming convention are documented in [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
 
-## Update note for 0.9.6.5
+## Quick UI verification
 
-If updating from 0.9.6.4, replace only `CC_Prototype.js`. Keep `CC_DatabaseBridge.js` at v0.8.8 and preserve the existing stable eight-plugin load order. Install the optional animation add-on separately only when you want animated Actor 1.
+After installing the matching files, verify the intended behavior:
+
+- Tapping an ally battler on the battlefield selects it; it does not open the profile.
+- Tapping an ally portrait in the bottom party panel opens that ally's profile.
+- Ally battlefield anchors do not display the ally name, class, HP number, or HP bar.
+- The bottom party panel continues to display ally portraits, names, classes, HP, status markers, and skill slots.
 
 ## Important scope note
 
-This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets were not available for this upload. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
+This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-Automated tests use simulated RPG Maker APIs. A playtest in the actual RPG Maker MZ 1.8.0 installation is still required.
+Automated checks use simulated RPG Maker APIs. A Playtest in the actual RPG Maker MZ 1.8.0 installation is still required for final visual and input verification.
