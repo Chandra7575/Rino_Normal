@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.0 Configurable High / Medium / Low Rino animation quality (MZ 1.8.0).
+ * @plugindesc v0.5.1 Configurable quality, reliable death and victory animations (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.5.0
+ * CC_ActorAnimation.js v0.5.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -67,6 +67,10 @@
  * Low uses baseline texture resolution, Medium uses 1.5x, and High uses 2x.
  * Display size, animation FPS and frame count remain identical. The selected
  * preset is saved with the normal MZ configuration and defaults to Low.
+ *
+ * DEATH AND VICTORY
+ * The death atlas plays when Archer HP reaches zero and holds its final pose.
+ * On VICTORY, the result atlas plays through once and holds its final frame.
  *
  * This optional add-on targets the battle unit whose className is ARCHER
  * (Gale's slot). The configured ActorId is used only if className is missing.
@@ -302,7 +306,8 @@
         attack: Object.freeze({ base: "actor_01_attack", frames: ALL_FRAMES, fps: 30, loop: false }),
         skill:  Object.freeze({ base: "actor_01_skill0", frames: ALL_FRAMES, fps: 20, loop: false }),
         damage: Object.freeze({ base: "actor_01_damage", frames: ALL_FRAMES, fps: 20, loop: false }),
-        death:  Object.freeze({ base: "actor_01_die",    frames: DEATH_FRAMES, fps: 15, loop: false })
+        death:  Object.freeze({ base: "actor_01_die",    frames: DEATH_FRAMES, fps: 15, loop: false }),
+        result: Object.freeze({ base: "actor_01_result", frames: ALL_FRAMES, fps: 20, loop: false })
     });
 
     const SceneClass = window.Scene_CCPrototype;
@@ -320,6 +325,13 @@
 
     function isTargetActor(unit) {
         return !!unit && String(unit.className || "").trim().toUpperCase() === "ARCHER";
+    }
+
+    function isDeadUnit(unit) {
+        if (!unit) return false;
+        if (unit.alive === false) return true;
+        const hp = Number(unit.hp);
+        return Number.isFinite(hp) && hp <= 0;
     }
 
     function frameBitmapName(state, animation = null) {
@@ -706,8 +718,9 @@
     }
 
     function createAnimation(scene, unit) {
-        if (!isTargetActor(unit) || !unit.sprite || !scene) return null;
+        if (!isTargetActor(unit) || !scene) return null;
         if (unit._ccActorAnimation) return unit._ccActorAnimation;
+        const card = unit.sprite || null;
 
         // Reuse one tiny backdrop bitmap for every animated actor.
         const backdrop = new Sprite(getSharedBackdropBitmap());
@@ -745,8 +758,8 @@
             ticks: 0,
             loop: true,
             finished: false,
-            lastX: Number(unit.sprite.x) || 0,
-            lastY: Number(unit.sprite.y) || 0,
+            lastX: card ? (Number(card.x) || 0) : (Number(unit.x) || 0),
+            lastY: card ? (Number(card.y) || 0) : (Number(unit.y) || 0),
             lastCardOpacity: null,
             lastAliveState: null,
             currentFrameAnchor: null,
@@ -870,6 +883,8 @@
         if (!unit._ccActorAnimation) return;
         const animation = unit._ccActorAnimation;
         if (animation.state === "death") return;
+        if (state !== "death" && isDeadUnit(unit)) return;
+        if (animation.state === "result" && state !== "death" && state !== "result") return;
         if (animation.state === "skill" && state === "attack") return;
         // Do not restart an in-progress attack/flinch on every closely spaced
         // hit. Let the full one-shot finish instead of snapping to its opening pose.
@@ -896,7 +911,7 @@
         if (animation.frame >= frameCount) {
             if (animation.loop) {
                 animation.frame = 0;
-            } else if (animation.state === "death") {
+            } else if (animation.state === "death" || animation.state === "result") {
                 animation.frame = Math.max(0, frameCount - 1);
                 animation.finished = true;
             } else {
@@ -922,10 +937,10 @@
                 syncAnimationPosition(unit, animation);
             }
 
-            if (!unit.alive) {
-                animation.backdrop.visible = false;
-                animation.art.visible = animation.state === "death" || !animation.finished;
+            if (isDeadUnit(unit)) {
                 if (animation.state !== "death") setAnimation(unit, "death", true);
+                animation.backdrop.visible = false;
+                animation.art.visible = true;
             } else {
                 animation.backdrop.visible = true;
                 animation.art.visible = true;
@@ -1010,9 +1025,34 @@
             const wasAlive = !!(unit && unit.alive);
             const oldHp = unit ? Number(unit.hp) || 0 : 0;
             const result = originalDamagePlayer.apply(this, arguments);
-            if (wasAlive && unit && (Number(unit.hp) || 0) < oldHp && isTargetActor(unit)) {
-                if (!unit._ccActorAnimation && unit.sprite) createAnimation(this, unit);
-                playAction(unit, unit.alive ? "damage" : "death");
+            const hpAfter = unit ? Number(unit.hp) : NaN;
+            const tookDamage = unit && Number.isFinite(oldHp) &&
+                Number.isFinite(hpAfter) && hpAfter < oldHp;
+            if (wasAlive && tookDamage && isTargetActor(unit)) {
+                if (!unit._ccActorAnimation) createAnimation(this, unit);
+                playAction(unit, isDeadUnit(unit) ? "death" : "damage");
+            }
+            return result;
+        };
+    }
+
+    const originalShowResult = proto.showResult;
+    if (typeof originalShowResult === "function") {
+        proto.showResult = function(title, message) {
+            const result = originalShowResult.apply(this, arguments);
+            if (String(title || "").trim().toUpperCase() === "VICTORY" &&
+                !this._ccWinResultAnimationPlayed) {
+                this._ccWinResultAnimationPlayed = true;
+                for (const unit of this._players || []) {
+                    if (!isTargetActor(unit) || isDeadUnit(unit)) continue;
+                    const animation = unit._ccActorAnimation || createAnimation(this, unit);
+                    if (!animation) continue;
+                    animation.backdrop.visible = true;
+                    animation.art.visible = true;
+                    playAction(unit, "result");
+                    if (animation.backdrop.parent === this) this.addChild(animation.backdrop);
+                    if (animation.art.parent === this) this.addChild(animation.art);
+                }
             }
             return result;
         };
@@ -1035,7 +1075,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.5.0",
+        version: "0.5.1",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -1046,5 +1086,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.5.0 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.5.1 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
