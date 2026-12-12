@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.9 Auto Battle enforces unique formation-cell destinations (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.10 Manual Auto Battle override lasts 3 seconds, then resumes safely (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.9 - AUTO BATTLE CELL INTEGRITY
+ * VERSION 0.9.9.10 - THREE-SECOND MANUAL OVERRIDE
  * - Manual placement may claim an unoccupied cell reserved only as another
  *   ally's pending Auto Battle destination; the displaced ally is replanned.
  * - Cells physically occupied by another ally remain blocked.
@@ -105,7 +105,8 @@
  * - Auto Skill remains independently toggleable. The chosen strategy also
  *   influences Auto Skill decisions when Auto Skill is ON, even if Auto Battle
  *   itself is OFF.
- * - When Auto Battle is ON, a manually dragged ally is left alone for 4 sec.
+ * - When Auto Battle is ON, a manually dragged ally is left alone for 3 seconds,
+ *   then Auto Battle immediately resumes control of that ally.
  * - To assign a melee focus target: tap a Warrior or Knight, release, then tap
  *   an active enemy. The melee ally pursues that specific enemy across rows.
  * - Manual focus orders work with Auto Battle ON or OFF and override normal
@@ -167,8 +168,9 @@
  * - AUTO SKILL is OFF by default. When ON, the AI activates useful skills
  *   automatically using the same universal mana and skill cooldowns.
  * - AUTO SKILL can be ON while AUTO BATTLE is OFF, and vice versa.
- * - Manual dragging while AUTO BATTLE is ON gives that ally a 4-second
- *   movement override before the AI may reposition it again.
+ * - Manual dragging while AUTO BATTLE is ON gives that ally a 3-second
+ *   movement override. If it is not moved again, Auto Battle resumes control
+ *   and replans its position immediately when the timer expires.
  * - Ranged units prefer a useful backline cell while a target is in range;
  *   when a target is too far away, they move toward the front-most legal cell
  *   to close the distance without entering enemy deployment.
@@ -533,7 +535,7 @@
             this._autoPlanForced = false;
             this._autoSkillTimer = 0;
             this._autoMoveSpeed = 260;
-            this._autoOverrideDuration = 4;
+            this._autoOverrideDuration = 3;
             this._autoButtons = [];
             this._autoUiSignature = "";
             this._lastAutoDangerSignature = "";
@@ -3226,12 +3228,28 @@
         }
 
         updateAutoBattle(dt) {
+            const overrideExpired = [];
             for (const unit of this._players) {
-                if (unit.autoOverrideTimer > 0) {
-                    unit.autoOverrideTimer = Math.max(0, unit.autoOverrideTimer - dt);
+                const remaining = Math.max(0, Number(unit.autoOverrideTimer) || 0);
+                if (remaining > 0) {
+                    unit.autoOverrideTimer = Math.max(0, remaining - dt);
+                    if (unit.autoOverrideTimer <= 0) overrideExpired.push(unit);
                 }
             }
             if (!this._autoBattle) return;
+
+            // A manually moved ally is fixed only during its three-second
+            // override. Force a new formation plan on the exact frame that its
+            // timer expires, even when other allies are still moving and the
+            // normal planner's periodic timer has not elapsed.
+            if (overrideExpired.length > 0) {
+                this._autoPlanForced = true;
+                this._autoPlanTimer = 0;
+                const names = overrideExpired.map(unit => unit.name).filter(Boolean);
+                this.showStatusMessage(names.length > 0
+                    ? `AUTO CONTROL RESUMED: ${names.join(", ")}`
+                    : "AUTO CONTROL RESUMED");
+            }
 
             // Follow moving automatic melee targets continuously. If the target dies or
             // breaches, force a fresh plan instead of walking to an empty spot.
