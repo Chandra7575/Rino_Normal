@@ -3908,14 +3908,21 @@
                 }
 
                 if (avoidanceEnemy) {
-                    const avoidanceX = Number.isFinite(enemy.avoidanceTargetX)
-                        ? enemy.avoidanceTargetX : enemy.x;
                     const avoidanceY = Number.isFinite(enemy.avoidanceTargetY)
                         ? enemy.avoidanceTargetY : enemy.y;
-                    const horizontalStep = Math.max(80, enemy.speed || 100) * dt;
-                    const dx = Math.max(-horizontalStep,
-                        Math.min(horizontalStep, avoidanceX - enemy.x));
-                    nextX = enemy.x + dx;
+                    // X is used only to create initial spacing. Once the enemy
+                    // reaches its slot, release that temporary X target and
+                    // keep advancing normally while preserving its Y offset.
+                    if (Number.isFinite(enemy.avoidanceTargetX)) {
+                        const horizontalStep = Math.max(80, enemy.speed || 100) * dt;
+                        const dx = enemy.avoidanceTargetX - enemy.x;
+                        if (Math.abs(dx) > 2) {
+                            nextX = enemy.x + Math.max(-horizontalStep,
+                                Math.min(horizontalStep, dx));
+                        } else {
+                            enemy.avoidanceTargetX = null;
+                        }
+                    }
                     nextY = moveTowardY(enemy.y, avoidanceY);
                 }
 
