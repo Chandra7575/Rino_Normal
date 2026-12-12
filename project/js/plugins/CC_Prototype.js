@@ -2184,9 +2184,9 @@
             if (unit.className === "MAGE") {
                 const primary = chosenTarget || this.currentSkillTarget(unit, config);
                 if (!primary || Array.isArray(primary)) return [];
+                // Preserve the original 0.9.9.10 Mage Nova target geometry.
                 return this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
-                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
-                    this.enemyRowDistance(enemy, primary) <= 1);
+                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125);
             }
             if (unit.className === "WARRIOR") {
                 const primary = chosenTarget || this.currentSkillTarget(unit, config);
