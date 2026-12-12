@@ -78,7 +78,7 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
- * VERSION 0.8.9 - CENTERED ALLIES / FLOATING ENEMY HP
+ * VERSION 0.8.10 - ACTOR 1 ARCHER RINO MAPPING
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
  *
