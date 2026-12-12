@@ -4155,7 +4155,6 @@
             });
             if (movable.length === 0) return;
 
-            const threatened = new Set(movable);
             const movableSet = new Set(movable);
             const reserved = new Set();
 
