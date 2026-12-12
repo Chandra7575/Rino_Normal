@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.0 Animated Archer battler overlay using Actor 1 sprite sheets for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.3.0 Animated Archer battler overlay using Actor 1 sprite sheets for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -56,9 +56,8 @@
  * APIs. Each 540x640 cell is alpha-cropped before display. No third-party
  * libraries or newer MZ APIs are required.
  *
- * This optional add-on targets the battle unit whose className is ARCHER
- * (Rino's Archer slot). The configured database ActorId is read from
- * CC_DatabaseBridge's ArcherActorId mapping.
+ * This optional add-on targets the ARCHER role mapped to database Actor 1
+ * through CC_DatabaseBridge's ArcherActorId parameter.
  */
 
 (() => {
@@ -98,13 +97,16 @@
     const BACKDROP_COLOR = "#142635";
     const FRAME_BOUNDS_CACHE = new Map();
 
+    // Frame indices are zero-based, row-major positions in the 6x5 atlas.
+    // Rino mapping: idle 1-1..1-4, attack 1-5..1-6, run 3-1..3-6,
+    // skill 2-1..2-3, damage 2-4..2-6, death 2-8.
     const ANIMATIONS = Object.freeze({
-        idle:   Object.freeze({ base: "actor_01_idle",   fps: 8,  loop: true }),
-        walk:   Object.freeze({ base: "actor_01_run",    fps: 12, loop: true }),
-        attack: Object.freeze({ base: "actor_01_attack", fps: 16, loop: false }),
-        skill:  Object.freeze({ base: "actor_01_skill0", fps: 14, loop: false }),
-        damage: Object.freeze({ base: "actor_01_damage", fps: 16, loop: false }),
-        death:  Object.freeze({ base: "actor_01_die",    fps: 12, loop: false })
+        idle:   Object.freeze({ base: "actor_01_idle",   frames: Object.freeze([0, 1, 2, 3]), fps: 8,  loop: true }),
+        walk:   Object.freeze({ base: "actor_01_run",    frames: Object.freeze([12, 13, 14, 15, 16, 17]), fps: 12, loop: true }),
+        attack: Object.freeze({ base: "actor_01_attack", frames: Object.freeze([4, 5]), fps: 16, loop: false }),
+        skill:  Object.freeze({ base: "actor_01_skill0", frames: Object.freeze([6, 7, 8]), fps: 14, loop: false }),
+        damage: Object.freeze({ base: "actor_01_damage", frames: Object.freeze([9, 10, 11]), fps: 16, loop: false }),
+        death:  Object.freeze({ base: "actor_01_die",    frames: Object.freeze([13]), fps: 12, loop: false })
     });
 
     const SceneClass = window.Scene_CCPrototype;
@@ -250,6 +252,7 @@
             state: "idle",
             sheetName: ANIMATIONS.idle.base,
             frame: 0,
+            frames: ANIMATIONS.idle.frames,
             ticks: 0,
             loop: true,
             finished: false,
@@ -349,6 +352,7 @@
             animation.sheetName = definition.base;
         }
         animation.frame = 0;
+        animation.frames = definition.frames;
         animation.ticks = 0;
         animation.loop = definition.loop;
         animation.finished = false;
@@ -373,11 +377,12 @@
 
         animation.ticks = 0;
         animation.frame += 1;
-        if (animation.frame >= FRAME_COUNT) {
+        const frameCount = Array.isArray(animation.frames) ? animation.frames.length : FRAME_COUNT;
+        if (animation.frame >= frameCount) {
             if (animation.loop) {
                 animation.frame = 0;
             } else if (animation.state === "death") {
-                animation.frame = FRAME_COUNT - 1;
+                animation.frame = frameCount - 1;
                 animation.finished = true;
             } else {
                 setAnimation(unit, "idle");
