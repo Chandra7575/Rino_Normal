@@ -98,9 +98,9 @@
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const BACKDROP_COLOR = "#142635";
-    const FRAME_BOUNDS_CACHE = new Map();
-    // One pending-load callback per atlas filename, shared by every actor.
-    const PENDING_ATLAS_WAITERS = new Map();
+    const COMPACT_ATLAS_CACHE = new Map();
+    // One source Bitmap and one waiter group per action atlas, shared by actors.
+    const PENDING_ATLAS_LOADS = new Map();
 
     // A shared half-scale readback canvas keeps alpha-bound sampling light:
     // roughly 345 KB per cell instead of 1.38 MB at the source resolution.
@@ -182,13 +182,13 @@
             let scaleX;
             let scaleY;
 
-            // Downsample the active cell into one reusable scratch canvas before
-            // reading alpha. This avoids allocating a 1.38 MB ImageData block
-            // for every newly encountered frame on mobile devices.
-            if (FRAME_BOUNDS_CONTEXT && source._canvas) {
+            // Accessing context ensures MZ has materialized the source canvas.
+            const sourceContext = source.context || source._context;
+            const sourceCanvas = source.canvas || source._canvas;
+            if (FRAME_BOUNDS_CONTEXT && sourceCanvas) {
                 FRAME_BOUNDS_CONTEXT.clearRect(0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT);
                 FRAME_BOUNDS_CONTEXT.drawImage(
-                    source._canvas,
+                    sourceCanvas,
                     origin.x, origin.y, FRAME_WIDTH, FRAME_HEIGHT,
                     0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT
                 );
@@ -200,11 +200,8 @@
                 scaleX = FRAME_WIDTH / sampleWidth;
                 scaleY = FRAME_HEIGHT / sampleHeight;
             } else {
-                const context = source.context || source._context ||
-                    (source._canvas && source._canvas.getContext
-                        ? source._canvas.getContext("2d") : null);
-                if (!context || typeof context.getImageData !== "function") return fallback;
-                pixels = context.getImageData(
+                if (!sourceContext || typeof sourceContext.getImageData !== "function") return fallback;
+                pixels = sourceContext.getImageData(
                     origin.x, origin.y, FRAME_WIDTH, FRAME_HEIGHT
                 ).data;
                 sampleWidth = FRAME_WIDTH;
@@ -226,9 +223,8 @@
             }
             if (maxX < minX || maxY < minY) return fallback;
 
-            // Convert sampled bounds back to source pixels and pad enough to
-            // preserve fine bow/string details missed by half-scale sampling.
-            const padding = 8;
+            // Convert sampled bounds to source pixels and preserve fine edges.
+            const padding = 6;
             minX = Math.max(0, Math.floor(minX * scaleX) - padding);
             minY = Math.max(0, Math.floor(minY * scaleY) - padding);
             maxX = Math.min(FRAME_WIDTH - 1, Math.ceil((maxX + 1) * scaleX) - 1 + padding);
@@ -243,6 +239,126 @@
         }
     }
 
+    // Build a compact 6x5 atlas once per action sheet. The original 3240x3200
+    // source is reduced to a 1032x750 bitmap, retaining all 30 frame cells.
+    function buildCompactAtlas(source) {
+        const compact = new Bitmap(FRAME_COLUMNS * ART_WIDTH, FRAME_ROWS * ART_HEIGHT);
+        compact.smooth = true;
+        try {
+            for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
+                const bounds = getFrameBounds(source, frameIndex);
+                const scale = Math.min(
+                    ART_WIDTH / Math.max(1, bounds.width),
+                    ART_HEIGHT / Math.max(1, bounds.height)
+                );
+                const drawWidth = Math.max(1, Math.min(ART_WIDTH, Math.round(bounds.width * scale)));
+                const drawHeight = Math.max(1, Math.min(ART_HEIGHT, Math.round(bounds.height * scale)));
+                const col = frameIndex % FRAME_COLUMNS;
+                const row = Math.floor(frameIndex / FRAME_COLUMNS);
+                const dx = col * ART_WIDTH + Math.round((ART_WIDTH - drawWidth) / 2);
+                const dy = row * ART_HEIGHT + (ART_HEIGHT - drawHeight);
+
+                compact.blt(
+                    source,
+                    bounds.cellX + bounds.x,
+                    bounds.cellY + bounds.y,
+                    bounds.width,
+                    bounds.height,
+                    dx,
+                    dy,
+                    drawWidth,
+                    drawHeight
+                );
+            }
+            return compact;
+        } catch (error) {
+            if (typeof compact.destroy === "function") compact.destroy();
+            throw error;
+        }
+    }
+
+    function finishCompactAtlasLoad(bitmapName, pending) {
+        if (PENDING_ATLAS_LOADS.get(bitmapName) !== pending) return;
+        const source = pending.source;
+        let compact = null;
+        const hasCurrentWaiter = Array.from(pending.waiters.entries()).some(([animation, unit]) =>
+            unit && unit._ccActorAnimation === animation &&
+            animation.pendingSheetName === bitmapName
+        );
+
+        try {
+            if (hasCurrentWaiter) {
+                compact = buildCompactAtlas(source);
+                COMPACT_ATLAS_CACHE.set(bitmapName, compact);
+            }
+        } catch (error) {
+            console.error(`[${PLUGIN_NAME}] Could not compact atlas ${bitmapName}.`, error);
+        } finally {
+            PENDING_ATLAS_LOADS.delete(bitmapName);
+            // The large source atlas is temporary. Destroy it after the compact
+            // shared bitmap has been built so it cannot accumulate per actor.
+            if (source && typeof source.destroy === "function") source.destroy();
+        }
+
+        if (!compact) {
+            for (const [animation, unit] of pending.waiters) {
+                if (unit && unit._ccActorAnimation === animation &&
+                    animation.pendingSheetName === bitmapName) {
+                    animation.pendingSheetName = "";
+                    animation.failedSheetName = bitmapName;
+                }
+            }
+            return;
+        }
+
+        for (const [animation, unit] of pending.waiters) {
+            if (!unit || unit._ccActorAnimation !== animation ||
+                animation.pendingSheetName !== bitmapName) continue;
+            animation.pendingSheetName = "";
+            animation.failedSheetName = "";
+            applyAnimationFrame(unit, animation);
+        }
+    }
+
+    function requestCompactAtlas(unit, animation, bitmapName) {
+        animation.pendingSheetName = bitmapName;
+        let pending = PENDING_ATLAS_LOADS.get(bitmapName);
+        if (pending) {
+            pending.waiters.set(animation, unit);
+            return;
+        }
+
+        if (typeof Bitmap.load !== "function") {
+            console.error(`[${PLUGIN_NAME}] Bitmap.load is unavailable; cannot load ${bitmapName}.`);
+            animation.pendingSheetName = "";
+            animation.failedSheetName = bitmapName;
+            return;
+        }
+
+        const source = Bitmap.load(ASSET_FOLDER + bitmapName + ".png");
+        pending = { source, waiters: new Map([[animation, unit]]) };
+        PENDING_ATLAS_LOADS.set(bitmapName, pending);
+        if (source && typeof source.addLoadListener === "function") {
+            source.addLoadListener(() => finishCompactAtlasLoad(bitmapName, pending));
+        }
+    }
+
+    function updateFailedAtlasLoads() {
+        for (const [bitmapName, pending] of PENDING_ATLAS_LOADS) {
+            const source = pending && pending.source;
+            if (!source || typeof source.isError !== "function" || !source.isError()) continue;
+            PENDING_ATLAS_LOADS.delete(bitmapName);
+            if (typeof source.destroy === "function") source.destroy();
+            for (const [animation, unit] of pending.waiters) {
+                if (unit && unit._ccActorAnimation === animation &&
+                    animation.pendingSheetName === bitmapName) {
+                    animation.pendingSheetName = "";
+                    animation.failedSheetName = bitmapName;
+                }
+            }
+            console.error(`[${PLUGIN_NAME}] Atlas load failed: ${bitmapName}.`);
+        }
+    }
     function removeChildIfAttached(scene, child) {
         if (child && child.parent && scene && typeof scene.removeChild === "function") {
             scene.removeChild(child);
@@ -251,9 +367,8 @@
 
     function removePendingAtlasWaiter(animation) {
         if (!animation) return;
-        for (const [bitmapName, waiters] of PENDING_ATLAS_WAITERS) {
-            waiters.delete(animation);
-            if (waiters.size === 0) PENDING_ATLAS_WAITERS.delete(bitmapName);
+        for (const pending of PENDING_ATLAS_LOADS.values()) {
+            pending.waiters.delete(animation);
         }
     }
 
@@ -286,7 +401,7 @@
         }
         backdrop._ccActorAnimationBackdrop = true;
 
-        const art = new Sprite(ImageManager.loadBitmap(ASSET_FOLDER, frameBitmapName("idle")));
+        const art = new Sprite();
         if (art.anchor && typeof art.anchor.set === "function") {
             // The visible crop is bottom-center anchored. syncAnimationPosition
             // compensates for the crop's offset from the shared source-canvas
@@ -320,8 +435,7 @@
             lastAliveState: null,
             syncedFrameBounds: null,
             hasSyncedPosition: false,
-            cachedBitmapName: "",
-            cachedBitmap: null,
+            failedSheetName: "",
             scaleX,
             scaleY
         };
@@ -340,139 +454,60 @@
         const opacity = card && Number.isFinite(Number(card.opacity))
             ? Number(card.opacity) : 255;
         const alive = !!(unit && unit.alive);
-        const bounds = animation.frameBounds || {
-            x: 0,
-            y: 0,
-            width: FRAME_WIDTH,
-            height: FRAME_HEIGHT,
-            cellX: 0,
-            cellY: 0
-        };
 
         const positionChanged = !animation.hasSyncedPosition ||
             cardX !== animation.lastX || cardY !== animation.lastY;
-        const frameChanged = bounds !== animation.syncedFrameBounds;
         const opacityChanged = opacity !== animation.lastCardOpacity;
         const lifeStateChanged = alive !== animation.lastAliveState;
-        if (!positionChanged && !frameChanged && !opacityChanged && !lifeStateChanged) return;
+        if (!positionChanged && !opacityChanged && !lifeStateChanged) return;
 
         animation.lastX = cardX;
         animation.lastY = cardY;
         animation.lastCardOpacity = opacity;
         animation.lastAliveState = alive;
-        animation.syncedFrameBounds = bounds;
         animation.hasSyncedPosition = true;
 
-        // Keep the battler at its configured visual size even when the
-        // underlying 112px card is horizontally compressed for the grid.
-        animation.scaleX = 1;
-        animation.scaleY = 1;
-        const sx = Math.max(0.01, animation.scaleX || 1);
-        const sy = Math.max(0.01, animation.scaleY || 1);
         const x = cardX + ART_OFFSET_X;
         const y = cardY;
-
         animation.backdrop.x = x;
         animation.backdrop.y = y;
-        animation.backdrop.scale.x = sx;
-        animation.backdrop.scale.y = sy;
-
-        const sourceWidth = FRAME_WIDTH;
-        const sourceHeight = FRAME_HEIGHT;
-        const frameScale = Math.min(
-            ART_WIDTH / Math.max(1, bounds.width),
-            ART_HEIGHT / Math.max(1, bounds.height)
-        );
-
-        // Restore the original 540x640 canvas center-bottom anchor after alpha
-        // trimming. Mirroring X compensation keeps every pose on the same root.
-        const cropCenterOffsetX =
-            (bounds.x + bounds.width * 0.5 - sourceWidth * 0.5) * frameScale;
-        const cropBottomOffsetY =
-            (bounds.y + bounds.height - sourceHeight) * frameScale;
-        animation.art.x = x + (FLIP_HORIZONTALLY ? -cropCenterOffsetX : cropCenterOffsetX);
-        animation.art.y = y + ART_BOTTOM_OFFSET + cropBottomOffsetY;
-        animation.art.scale.x = FLIP_HORIZONTALLY ? -frameScale : frameScale;
-        animation.art.scale.y = frameScale;
-
         animation.backdrop.opacity = alive ? opacity : 0;
+        animation.art.x = x;
+        animation.art.y = y + ART_BOTTOM_OFFSET;
+        animation.art.scale.x = FLIP_HORIZONTALLY ? -1 : 1;
+        animation.art.scale.y = 1;
         animation.art.opacity = 255;
     }
-
     function applyAnimationFrame(unit, animation) {
         if (!animation) return;
         const bitmapName = frameBitmapName(animation.state, animation);
-        const frameIndex = animation.frames[animation.frame];
-        const cacheKey = `${bitmapName}:${frameIndex}`;
-        const source = animation.cachedBitmapName === bitmapName && animation.cachedBitmap
-            ? animation.cachedBitmap
-            : ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
-        if (source && animation.cachedBitmapName !== bitmapName) {
-            // Keep only the current sheet reference per actor. ImageManager
-            // remains the shared cache, so repeated actors reuse one Bitmap.
-            animation.cachedBitmapName = bitmapName;
-            animation.cachedBitmap = source;
-        }
-        const ready = source && (typeof source.isReady === "function"
-            ? source.isReady()
-            : Number(source.width) > 0 && Number(source.height) > 0);
-
-        if (!ready) {
-            // Coalesce every actor waiting on this shared ImageManager Bitmap
-            // behind one load listener. Each waiter applies its latest pose.
-            if (source && typeof source.addLoadListener === "function" &&
-                animation.pendingSheetName !== bitmapName) {
-                animation.pendingSheetName = bitmapName;
-                let waiters = PENDING_ATLAS_WAITERS.get(bitmapName);
-                if (!waiters) {
-                    waiters = new Map();
-                    PENDING_ATLAS_WAITERS.set(bitmapName, waiters);
-                    source.addLoadListener(() => {
-                        const pending = PENDING_ATLAS_WAITERS.get(bitmapName);
-                        PENDING_ATLAS_WAITERS.delete(bitmapName);
-                        if (!pending) return;
-                        for (const [pendingAnimation, pendingUnit] of pending) {
-                            if (!pendingUnit ||
-                                pendingUnit._ccActorAnimation !== pendingAnimation ||
-                                pendingAnimation.pendingSheetName !== bitmapName) continue;
-                            pendingAnimation.pendingSheetName = "";
-                            applyAnimationFrame(pendingUnit, pendingAnimation);
-                        }
-                    });
-                }
-                waiters.set(animation, unit);
-            }
+        if (animation.failedSheetName === bitmapName) return;
+        const compact = COMPACT_ATLAS_CACHE.get(bitmapName);
+        if (!compact) {
+            requestCompactAtlas(unit, animation, bitmapName);
             return;
         }
 
         animation.pendingSheetName = "";
         const current = unit && unit._ccActorAnimation;
+        const frameIndex = animation.frames[animation.frame];
         if (!current || current !== animation ||
             frameBitmapName(current.state, current) !== bitmapName ||
             current.frames[current.frame] !== frameIndex) return;
 
-        let bounds = FRAME_BOUNDS_CACHE.get(cacheKey);
-        if (!bounds) {
-            bounds = getFrameBounds(source, frameIndex);
-            FRAME_BOUNDS_CACHE.set(cacheKey, bounds);
-        }
-
-        // Keep the previous cropped frame visible until the atlas is ready.
-        // Only set bitmap when switching sheets to avoid unnecessary Sprite
-        // frame resets on every animation tick.
-        if (animation.art.bitmap !== source) animation.art.bitmap = source;
-        animation.frameBounds = bounds;
+        if (animation.art.bitmap !== compact) animation.art.bitmap = compact;
         if (typeof animation.art.setFrame === "function") {
+            const col = frameIndex % FRAME_COLUMNS;
+            const row = Math.floor(frameIndex / FRAME_COLUMNS);
             animation.art.setFrame(
-                bounds.cellX + bounds.x,
-                bounds.cellY + bounds.y,
-                bounds.width,
-                bounds.height
+                col * ART_WIDTH,
+                row * ART_HEIGHT,
+                ART_WIDTH,
+                ART_HEIGHT
             );
         }
         syncAnimationPosition(unit, animation);
     }
-
     function setAnimation(unit, state, forceRestart = false, skillSlot = 0) {
         const animation = unit && unit._ccActorAnimation;
         const definition = ANIMATIONS[state];
@@ -541,6 +576,7 @@
 
     proto.updateActorAnimations = function() {
         if (!ENABLED || !Array.isArray(this._players)) return;
+        updateFailedAtlasLoads();
         for (const unit of this._players) {
             if (!isTargetActor(unit)) continue;
             const animation = createAnimation(this, unit);
@@ -658,8 +694,6 @@
                 removePendingAtlasWaiter(animation);
                 removeChildIfAttached(this, animation.backdrop);
                 removeChildIfAttached(this, animation.art);
-                animation.cachedBitmap = null;
-                animation.cachedBitmapName = "";
                 animation.art.bitmap = null;
                 delete unit._ccActorAnimation;
             }
