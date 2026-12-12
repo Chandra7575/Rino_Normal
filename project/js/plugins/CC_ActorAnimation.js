@@ -101,7 +101,7 @@
     // Atlas cells are row-major and zero-based:
     // idle 1-1..1-4 = 0..3; attack 1-5..1-6 = 4..5;
     // skill 2-1..2-3 = 6..8; damage 2-4..2-6 = 9..11;
-    // run 3-1..3-6 = 12..17; death 2-8 = 13.
+    // run 3-1..3-6 = 12..17; logical death 2-8 = cell 13 (physical row 3, col 2).
     const ANIMATIONS = Object.freeze({
         idle:   Object.freeze({ base: "actor_01_idle",   frames: Object.freeze([0, 1, 2, 3]), fps: 8,  loop: true }),
         walk:   Object.freeze({ base: "actor_01_run",    frames: Object.freeze([12, 13, 14, 15, 16, 17]), fps: 12, loop: true }),
