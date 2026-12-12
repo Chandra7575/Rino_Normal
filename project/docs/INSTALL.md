@@ -45,7 +45,7 @@ The animated actor is a separate add-on. It does not replace or change the stabl
 6. Confirm the animation parameters: Enabled = true, Flip Horizontally = true. The add-on follows the `ARCHER` battle role, which the Database Bridge maps to Actor 1.
 7. Save and run Playtest. Confirm Rino's idle, run, normal attack, three separate skill animations, damage, and death animations.
 
-Copy the complete `project/img/actor-animations/actor_01/` folder into your game's `img/actor-animations/actor_01/` folder. Keep all eight atlas PNG filenames. Each atlas is 3240×3200, arranged as 6 columns × 5 rows of 540×640 cells. The plug-in converts each used atlas to a shared 1440×1100 runtime sheet and discards the large source bitmap after conversion; it processes large source sheets one at a time. Full-frame playback and optimization details are documented in [CHANGELOG_0.9.9.12.md](CHANGELOG_0.9.9.12.md).
+Copy the complete `project/img/actor-animations/actor_01/` folder into your game's `img/actor-animations/actor_01/` folder. Keep all eight atlas PNG filenames. Each atlas is 3240×3200, arranged as 6 columns × 5 rows of 540×640 cells. The plug-in converts each used atlas to a shared 1032×750 runtime sheet and discards the large source bitmap after conversion; it processes large source sheets one at a time and stores the per-frame anchor corrections separately. Full-frame playback and optimization details are documented in [CHANGELOG_0.9.9.12.md](CHANGELOG_0.9.9.12.md).
 
 ## Three Archer skills in 0.9.9.12
 
