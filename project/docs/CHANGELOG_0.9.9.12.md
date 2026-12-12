@@ -51,6 +51,7 @@ These optimizations reduce repeated per-actor work and decoded texture size. The
 - The three Archer skills, their independent cooldowns, Auto Skill selection, and slot-specific animation sheets remain intact.
 - The existing battlefield layout, unique ally-cell reservations, movement, targeting, collision, Auto Battle override, bottom party panel, floating normal-enemy HP bars, and boss HP bar are preserved.
 - `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`.
+- This release animates the ARCHER / Rino role only. Enemy battlers continue to use their existing database graphics; enemy animation atlases and hooks are not part of this change.
 
 ## Validation status
 
