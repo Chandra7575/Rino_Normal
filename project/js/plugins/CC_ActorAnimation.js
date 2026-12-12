@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.0 Full 30-frame Rino atlas animation with optimized shared frame processing (MZ 1.8.0).
+ * @plugindesc v0.4.1 Uniform-scale 30-frame Rino atlas animation (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.4.0
+ * CC_ActorAnimation.js v0.4.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -55,9 +55,11 @@
  * The source images are 3240x3200 atlases. Idle, run, attack, all three skill
  * sheets, and damage use all 30 cells; death plays through cell 13 and holds.
  * Large source PNGs are decoded one at a time, compacted once into 1032x750
- * runtime atlases, then destroyed. Compact atlases are shared by all actors
- * using the same action. Half-scale alpha sampling reduces conversion work;
- * unchanged sprite transforms are skipped to preserve CPU time.
+ * runtime atlases at one shared pixels-to-screen scale, then destroyed.
+ * Compact atlases are shared by all actors using the same action. Half-scale
+ * alpha sampling reduces conversion work; unchanged sprite transforms are
+ * skipped to preserve CPU time. Every action sheet reuses the first atlas's
+ * scale, preventing per-frame and action-transition zoom changes.
  *
  * This optional add-on targets the battle unit whose className is ARCHER
  * (Gale's slot). The configured ActorId is used only if className is missing.
@@ -104,6 +106,13 @@
     const PENDING_ATLAS_LOADS = new Map();
     const ATLAS_LOAD_QUEUE = [];
     let ACTIVE_ATLAS_LOAD = "";
+
+    // Every action atlas uses one shared pixels-to-screen scale. The first
+    // loaded atlas (normally idle) establishes the reference scale; subsequent
+    // sheets may have different transparent crop bounds, but never get their
+    // own independent zoom factor.
+    let GLOBAL_FRAME_SCALE = 0;
+    let GLOBAL_FRAME_SCALE_SOURCE = "";
 
     // A shared half-scale readback canvas keeps alpha-bound sampling light:
     // roughly 345 KB per cell instead of 1.38 MB at the source resolution.
@@ -224,7 +233,9 @@
                     }
                 }
             }
-            if (maxX < minX || maxY < minY) return fallback;
+            if (maxX < minX || maxY < minY) {
+                return { ...fallback, empty: true };
+            }
 
             // Convert sampled bounds to source pixels and preserve fine edges.
             const padding = 6;
@@ -242,16 +253,58 @@
         }
     }
 
-    // Build a compact 6x5 atlas once per action sheet. Each frame occupies
-    // only its visible 172x150 drawing area; crop-anchor offsets are stored as
-    // small metadata instead of wasting transparent padding in the texture.
-    function buildCompactAtlas(source) {
+    // Build a compact 6x5 atlas once per action sheet. A single global scale
+    // is established from the first atlas and reused by every action sheet.
+    // The compact cells retain the scaled source-cell dimensions, so even a
+    // wider attack pose cannot be clipped when it exceeds the reference pose.
+    // Cropped frame bounds and center-bottom anchor compensation are preserved.
+    function buildCompactAtlas(source, bitmapName) {
+        const frameBounds = new Array(FRAME_COUNT);
+        let maxFrameWidth = 0;
+        let maxFrameHeight = 0;
+
+        // Inspect all 30 cells before drawing so one frame cannot receive a
+        // different zoom factor from another frame in the same atlas.
+        for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
+            const bounds = getFrameBounds(source, frameIndex);
+            frameBounds[frameIndex] = bounds;
+            if (!bounds.empty) {
+                maxFrameWidth = Math.max(maxFrameWidth, bounds.width);
+                maxFrameHeight = Math.max(maxFrameHeight, bounds.height);
+            }
+        }
+
+        if (!(maxFrameWidth > 0) || !(maxFrameHeight > 0)) {
+            throw new Error("The source atlas contains no visible animation frames.");
+        }
+
+        // The first requested sheet (normally idle) defines the character's
+        // pixels-to-screen ratio. Keep it unchanged for run, attack, skills,
+        // damage and death to prevent zooming at action transitions.
+        if (!(GLOBAL_FRAME_SCALE > 0)) {
+            GLOBAL_FRAME_SCALE = Math.min(
+                ART_WIDTH / maxFrameWidth,
+                ART_HEIGHT / maxFrameHeight
+            );
+            GLOBAL_FRAME_SCALE_SOURCE = bitmapName || "first-loaded-atlas";
+            console.info(
+                `[${PLUGIN_NAME}] Shared frame scale established from ${GLOBAL_FRAME_SCALE_SOURCE}: ${GLOBAL_FRAME_SCALE.toFixed(4)}.`
+            );
+        }
+
+        const scale = GLOBAL_FRAME_SCALE;
+        // Keep the full source-cell footprint at the shared scale. This gives
+        // every sheet identical frame dimensions and leaves room for extended
+        // poses without clipping them to the reference 172x150 visible bounds.
+        const cellWidth = Math.max(1, Math.ceil(FRAME_WIDTH * scale));
+        const cellHeight = Math.max(1, Math.ceil(FRAME_HEIGHT * scale));
         const compact = new Bitmap(
-            FRAME_COLUMNS * ART_WIDTH,
-            FRAME_ROWS * ART_HEIGHT
+            FRAME_COLUMNS * cellWidth,
+            FRAME_ROWS * cellHeight
         );
         compact.smooth = true;
         const anchors = new Array(FRAME_COUNT);
+
         try {
             const sourceCanvas = source.canvas || source._canvas;
             const compactContext = compact.context || compact._context;
@@ -260,24 +313,30 @@
             }
 
             for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
-                const bounds = getFrameBounds(source, frameIndex);
-                const scale = Math.min(
-                    ART_WIDTH / Math.max(1, bounds.width),
-                    ART_HEIGHT / Math.max(1, bounds.height)
-                );
-                const drawWidth = Math.max(1, Math.round(bounds.width * scale));
-                const drawHeight = Math.max(1, Math.round(bounds.height * scale));
+                const bounds = frameBounds[frameIndex];
                 const col = frameIndex % FRAME_COLUMNS;
                 const row = Math.floor(frameIndex / FRAME_COLUMNS);
+
+                if (bounds.empty) {
+                    anchors[frameIndex] = { centerX: 0, bottomY: 0 };
+                    continue;
+                }
+
+                // All poses use the same pixels-to-screen scale. Only their
+                // transparent crop bounds differ; crop alignment never changes
+                // the character's actual zoom.
+                const drawWidth = Math.max(1, Math.round(bounds.width * scale));
+                const drawHeight = Math.max(1, Math.round(bounds.height * scale));
                 const cropCenterOffsetX =
                     (bounds.x + bounds.width * 0.5 - FRAME_WIDTH * 0.5) * scale;
                 const cropBottomOffsetY =
                     (bounds.y + bounds.height - FRAME_HEIGHT) * scale;
 
-                // Frames are tightly packed. Original crop-center / bottom
-                // compensation is stored separately, preserving the anchor.
-                const dx = col * ART_WIDTH + Math.round((ART_WIDTH - drawWidth) / 2);
-                const dy = row * ART_HEIGHT + ART_HEIGHT - drawHeight;
+                // Center horizontally and align the crop bottom inside each
+                // identically-sized compact cell. Compensate back to the
+                // original source-cell center-bottom anchor when positioning.
+                const dx = col * cellWidth + Math.round((cellWidth - drawWidth) / 2);
+                const dy = row * cellHeight + cellHeight - drawHeight;
                 anchors[frameIndex] = {
                     centerX: cropCenterOffsetX,
                     bottomY: cropBottomOffsetY
@@ -300,7 +359,7 @@
             if (compact.baseTexture && typeof compact.baseTexture.update === "function") {
                 compact.baseTexture.update();
             }
-            return { bitmap: compact, anchors };
+            return { bitmap: compact, anchors, cellWidth, cellHeight, scale };
         } catch (error) {
             if (typeof compact.destroy === "function") compact.destroy();
             throw error;
@@ -371,7 +430,7 @@
 
         try {
             if (hasCurrentWaiter) {
-                compact = buildCompactAtlas(source);
+                compact = buildCompactAtlas(source, bitmapName);
                 COMPACT_ATLAS_CACHE.set(bitmapName, compact);
             }
         } catch (error) {
@@ -580,11 +639,13 @@
         if (typeof animation.art.setFrame === "function") {
             const col = frameIndex % FRAME_COLUMNS;
             const row = Math.floor(frameIndex / FRAME_COLUMNS);
+            const cellWidth = compactEntry.cellWidth;
+            const cellHeight = compactEntry.cellHeight;
             animation.art.setFrame(
-                col * ART_WIDTH,
-                row * ART_HEIGHT,
-                ART_WIDTH,
-                ART_HEIGHT
+                col * cellWidth,
+                row * cellHeight,
+                cellWidth,
+                cellHeight
             );
         }
         syncAnimationPosition(unit, animation);
@@ -783,7 +844,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.4.0",
+        version: "0.4.1",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -794,5 +855,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.4.0 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.4.1 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
