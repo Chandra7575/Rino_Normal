@@ -1,12 +1,12 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.9.8
+Current test candidate: 0.9.9.9
 Rollback baseline: 0.9.7.9 (backup/pre-free-enemy-movement-v0.9.7.9)
 Older confirmed checkpoint: 0.9.6.7 (backup/battle-layout-pre-v0.9.6.7)
 Target: RPG Maker MZ 1.8.0
 Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.9.8
+Core: CC_Prototype.js v0.9.9.9
 Character profile: CC_CharacterInfo.js v0.4.26
 Database bridge: CC_DatabaseBridge.js v0.8.9
 Core plugin load order: unchanged (eight plugins)
@@ -123,3 +123,12 @@ Unique ally-cell reservations during AoE evacuation — v0.9.9.8:
 - An evacuation candidate cannot use another ally's current cell, even when the pursuing sprite is physically outside the formation. A duplicate legacy current-cell claim is moved to an available cell during evacuation.
 - Manual takeover of a pending Auto Battle destination, single-cell planner reservations, and separate melee pursuit lanes remain unchanged.
 - Source-level validation passed; actual RPG Maker MZ 1.8.0 Playtest is still required.
+
+
+Auto Battle destination integrity guard — v0.9.9.9:
+- A final integrity check now runs immediately before Auto Battle movement on every frame, after normal formation planning and AoE evacuation.
+- It reserves each living ally's committed formation cell and each accepted destination. Duplicate destinations and destinations owned by another ally's current cell are reassigned to an available cell.
+- Existing duplicate current-cell claims are detected. One deterministic owner keeps priority; another non-locked ally is directed to a unique formation cell and its conflicting melee pursuit is cleared so it can physically leave the duplicate cell.
+- Manual drag overrides and active manual focus orders keep priority; other automated allies route around their cells / destinations.
+- The check is bounded to the small 3x3 formation and four allies; no per-frame bitmap redraw or extra image loading is introduced.
+- JavaScript syntax and targeted reservation regression simulations passed. Actual RPG Maker MZ 1.8.0 Playtest is still required.
