@@ -3747,6 +3747,7 @@
                     unit.autoTargetRow = best.row;
                     unit.autoTargetCol = best.col;
                     unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoPursuitSide = null;
