@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.7 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.8 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.1.7
+ * CC_ActorAnimation.js v0.1.8
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -159,23 +159,22 @@
     }
 
     function loadFrameBounds(bitmapName, callback) {
-        if (FRAME_BOUNDS_CACHE.has(bitmapName)) {
-            callback(FRAME_BOUNDS_CACHE.get(bitmapName));
-            return;
-        }
+        // Do not assign an unloaded Bitmap to the live Sprite. In MZ, changing
+        // Sprite.bitmap resets its frame to the full image when the load event
+        // fires; assigning it before setFrame() can briefly flash the uncropped
+        // canvas. Keep the previous frame visible until the next one is ready.
         const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
         const finish = () => {
-            if (FRAME_BOUNDS_CACHE.has(bitmapName)) {
-                callback(FRAME_BOUNDS_CACHE.get(bitmapName));
-                return;
+            let bounds = FRAME_BOUNDS_CACHE.get(bitmapName);
+            if (!bounds) {
+                bounds = getFrameBounds(source);
+                FRAME_BOUNDS_CACHE.set(bitmapName, bounds);
             }
-            const bounds = getFrameBounds(source);
-            FRAME_BOUNDS_CACHE.set(bitmapName, bounds);
-            callback(bounds);
+            callback(source, bounds);
         };
         if (source && typeof source.isReady === "function" && source.isReady()) finish();
         else if (source && typeof source.addLoadListener === "function") source.addLoadListener(finish);
-        else callback({ x: 0, y: 0, width: 540, height: 640 });
+        else callback(source, { x: 0, y: 0, width: 540, height: 640 });
     }
 
     function removeChildIfAttached(scene, child) {
@@ -290,19 +289,29 @@
     function applyAnimationFrame(unit, animation) {
         if (!animation) return;
         const bitmapName = frameBitmapName(animation.state, animation.frame);
-        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName);
-        animation.art.bitmap = source;
-        animation.frameBounds = null;
-        syncAnimationPosition(unit, animation);
-        loadFrameBounds(bitmapName, bounds => {
+        loadFrameBounds(bitmapName, (source, bounds) => {
             const current = unit && unit._ccActorAnimation;
             if (!current || current !== animation ||
                 frameBitmapName(current.state, current.frame) !== bitmapName) return;
+
+            // Sprite.bitmap may synchronously reset its frame when the loaded
+            // Bitmap is assigned. Set the cropped frame immediately afterwards,
+            // before the renderer gets another frame to draw.
+            animation.art.bitmap = source;
             animation.frameBounds = bounds;
             if (typeof animation.art.setFrame === "function") {
                 animation.art.setFrame(bounds.x, bounds.y, bounds.width, bounds.height);
             }
             syncAnimationPosition(unit, animation);
+
+            // Warm one frame ahead. ImageManager caches it, so the next animation
+            // tick is less likely to wait on disk/network decoding.
+            const definition = ANIMATIONS[animation.state] || ANIMATIONS.idle;
+            let nextFrame = animation.frame + 1;
+            if (nextFrame >= FRAME_COUNT) nextFrame = definition.loop ? 0 : -1;
+            if (nextFrame >= 0) {
+                ImageManager.loadBitmap(ASSET_FOLDER, frameBitmapName(animation.state, nextFrame));
+            }
         });
     }
 
@@ -478,7 +487,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.7",
+        version: "0.1.8",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -489,5 +498,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.1.7 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.1.8 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
