@@ -3695,7 +3695,9 @@
 
                 // Retain the existing close-range lane-threat Guard behavior.
                 const rowThreat = this._enemies.some(enemy => enemy.active && enemy.alive &&
-                    this.enemyDistanceToPlayer(enemy, knight) <= enemy.attackRange + 42);
+                    (enemy.isRangedEnemy
+                        ? this.enemyCanAttackPlayer(enemy, knight)
+                        : this.enemyDistanceToPlayer(enemy, knight) <= enemy.attackRange + 42));
                 if (rowAllies.length > 0 && needsGuard && rowThreat && this.activateSkill(knight)) return;
             }
 
