@@ -94,6 +94,6 @@ When an equipment system changes the combined bonus, call `setPlayerRangeBonusCe
 
 ## Single ally per grid cell in 0.9.9.6
 
-Auto Battle now keeps a melee ally's reserved formation cell separate from its temporary combat-pursuit position. The sprite can follow an enemy into a different lane without changing the ally's legal `row` / `col` reservation. This prevents enemy lane changes from assigning multiple allies to one grid cell. Ranged planning also chooses an available cell when its current targets have no reachable vertical band, instead of reusing a potentially occupied old destination.
+Auto Battle now keeps a melee ally's reserved formation cell separate from its temporary combat-pursuit position. The sprite can follow an enemy into a different lane without changing the ally's legal `row` / `col` reservation. In addition, each ally keeps both its current cell and pending destination reserved while moving; another ally cannot claim its old cell until it physically arrives at the new one. Ranged planning also chooses an available cell when its current targets have no reachable vertical band, instead of reusing a potentially occupied old destination.
 
 Replace `CC_Prototype.js` with v0.9.9.6. Keep the existing eight-plugin load order unchanged. The actual RPG Maker MZ 1.8.0 Playtest is still required.
