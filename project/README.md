@@ -1,12 +1,12 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **current plugin-source snapshot 0.9.9.7** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
+This folder contains the **current plugin-source snapshot 0.9.9.8** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
 
 > This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
 
 ## Release snapshot
 
-- Core prototype: `CC_Prototype.js` v0.9.9.7
+- Core prototype: `CC_Prototype.js` v0.9.9.8
 - Database bridge: `CC_DatabaseBridge.js` v0.8.9
 - Character profile: `CC_CharacterInfo.js` v0.4.26 (base / gear / effective attack range)
 - Target engine: RPG Maker MZ 1.8.0
@@ -14,12 +14,12 @@ This folder contains the **current plugin-source snapshot 0.9.9.7** for **RPG Ma
 - Platforms in scope: Windows / Android
 - Optional animation add-on: `CC_ActorAnimation.js` v0.1.9 (ARCHER role; Database Actor ID 3 by default)
 
-Version 0.9.8.1 is preserved unchanged in `backup/pre-next-change-v0.9.8.1` as the pre-layout rollback point. Version 0.9.9.7 keeps the free-enemy-movement experiment, confirmed ally collision separation, and the redesigned battle HUD: centered battlefield ally visuals, a six-slot one-row bottom party panel, a compact top HUD, floating normal-enemy HP bars, and a dedicated boss HP bar. The prior 0.9.9.2 candidate is preserved in `backup/pre-ranged-vertical-reach-v0.9.9.2` as the immediate rollback point; older 0.9.7.9 and 0.9.6.7 checkpoints also remain preserved.
+Version 0.9.8.1 is preserved unchanged in `backup/pre-next-change-v0.9.8.1` as the pre-layout rollback point. Version 0.9.9.8 keeps the free-enemy-movement experiment, confirmed ally collision separation, and the redesigned battle HUD: centered battlefield ally visuals, a six-slot one-row bottom party panel, a compact top HUD, floating normal-enemy HP bars, and a dedicated boss HP bar. The prior 0.9.9.2 candidate is preserved in `backup/pre-ranged-vertical-reach-v0.9.9.2` as the immediate rollback point; older 0.9.7.9 and 0.9.6.7 checkpoints also remain preserved.
 
 ## Current behavior fixes
 
 - `CC_ActorAnimation.js` v0.1.9 keeps the last cropped frame visible until the next image is fully loaded, then applies the crop before rendering. It also warms the next frame from MZ's image cache to reduce frame-load stalls. Gale's animated battler is now centered on the battlefield anchor.
-- `CC_Prototype.js` v0.9.9.7 keeps continuous enemy movement and 2D enemy target acquisition from v0.9.8.1. It separates allied movement footprints after Auto Battle / manual-focus movement and staggers melee allies assigned to the same enemy. Auto Battle keeps each ally's current cell and pending destination reserved until physical arrival; melee pursuit uses a separate lane value so following enemies cannot overwrite formation-cell reservations. Manual dragging can take over a pending Auto Battle destination and immediately triggers replanning, while actually occupied cells remain blocked. Its top HUD displays base HP, wave, enemies remaining and mana.
+- `CC_Prototype.js` v0.9.9.8 keeps continuous enemy movement and 2D enemy target acquisition from v0.9.8.1. It separates allied movement footprints after Auto Battle / manual-focus movement and staggers melee allies assigned to the same enemy. Auto Battle keeps each ally's current cell and pending destination reserved until physical arrival; melee pursuit uses a separate lane value so following enemies cannot overwrite formation-cell reservations. Manual dragging can take over a pending Auto Battle destination and immediately triggers replanning, while actually occupied cells remain blocked. AoE evacuation now uses each ally's committed legal `row` / `col` for cell reservations, so melee allies pursuing enemies cannot make their actual formation cells appear vacant. Its top HUD displays base HP, wave, enemies remaining and mana.
 - Enemy spacing uses world-space collision checks. Enemies at different heights can pass one another, while overlapping positions are blocked.
 - All enemies evaluate collision avoidance against the same frame-start position snapshot, removing movement-order bias. Crowded enemies retain locked vertical passing lanes, and can continue toward those lanes while separating even when the group-wide spacing score temporarily fluctuates.
 - Enemy collision and spacing use continuous 2D geometry. Standard enemies and bosses retain their existing 2D attack geometry; ranged SCOUTs keep 5-cell horizontal reach but are limited vertically to 0.8 lane heights beyond an ally's body edge.
@@ -73,4 +73,4 @@ Back up your RPG Maker project before installing plugins or assets. Keep the MZ 
 
 The automated checks for this layout candidate are simulated-engine tests covering enemy movement, 2D range, spatial collision, spawn positions, and battlefield grid drawing. Playtesting in the actual RPG Maker MZ 1.8.0 installation is still required for movement feel, target behavior, animation timing, and 1280x720 visual fit.
 
-See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), [CHANGELOG_0.9.9.7.md](docs/CHANGELOG_0.9.9.7.md), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
+See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), [CHANGELOG_0.9.9.8.md](docs/CHANGELOG_0.9.9.7.md), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
