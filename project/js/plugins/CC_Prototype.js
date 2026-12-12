@@ -1815,57 +1815,6 @@
             return !!target;
         }
 
-        refreshSkillButtons() {
-            if (!this._skillButtons || this._skillButtons.length === 0) return;
-            const signature = this._skillButtons.map((entry, index) => {
-                const unit = entry.unit;
-                const config = this.skillConfig(unit.className);
-                if (!config) return `${unit.name}:none`;
-                const cooldown = Math.max(0, Math.ceil(unit.skillCooldown * 10) / 10);
-                const hasTarget = this.hasSkillTarget(unit);
-                return [unit.name, unit.alive, this._mana, cooldown,
-                    unit.guardTimer > 0, unit.damageBoostTimer > 0, hasTarget,
-                    this._pendingSkillUnit === unit].join(":");
-            }).join("|");
-            if (signature === this._skillUiSignature) return;
-            this._skillUiSignature = signature;
-
-            for (let index = 0; index < this._skillButtons.length; index++) {
-                const entry = this._skillButtons[index];
-                const unit = entry.unit;
-                const config = this.skillConfig(unit.className);
-                const bitmap = entry.bitmap;
-                bitmap.clear();
-                bitmap.fillRect(0, 0, entry.rect.width, entry.rect.height, "#07111b");
-
-                const mana = this._mana;
-                const hasTarget = this.hasSkillTarget(unit);
-                const waitingForTarget = this._pendingSkillUnit === unit;
-                const ready = !!config && unit.alive && unit.skillCooldown <= 0 &&
-                    mana >= config.cost && hasTarget;
-                const cooling = !!config && unit.skillCooldown > 0;
-                const fill = !unit.alive ? "#303943" :
-                    (ready ? config.color : (cooling ? "#46505b" : "#35424d"));
-                bitmap.fillRect(2, 2, entry.rect.width - 4, entry.rect.height - 4, fill);
-                bitmap.fillRect(2, 2, entry.rect.width - 4, 3, ready ? "#ffe28a" : "#718391");
-
-                bitmap.fontSize = 13;
-                bitmap.textColor = unit.alive ? "#ffffff" : "#a0aab2";
-                bitmap.drawText(`${unit.name}  ${config ? config.name : "NO SKILL"}`,
-                    6, 1, entry.rect.width - 12, 17, "center");
-                bitmap.fontSize = 11;
-                let status;
-                if (!unit.alive) status = "UNIT DEFEATED";
-                else if (cooling) status = `MANA ${mana}/${this._manaMax}  |  CD ${unit.skillCooldown.toFixed(1)}s`;
-                else if (mana < config.cost) status = `MANA ${mana}/${this._manaMax}  |  NEED ${config.cost}`;
-                else if (waitingForTarget) status = `MANA ${mana}/${this._manaMax}  |  WAITING TARGET`;
-                else if (!hasTarget) status = `MANA ${mana}/${this._manaMax}  |  NO TARGET`;
-                else status = `MANA ${mana}/${this._manaMax}  |  READY [${index + 1}]`;
-                bitmap.textColor = ready ? "#fff0bc" : "#d0d9df";
-                bitmap.drawText(status, 5, 21, entry.rect.width - 10, 15, "center");
-            }
-        }
-
         updateSkillTimers(dt) {
             for (const unit of this._players) {
                 const previousCooldown = unit.skillCooldown;
