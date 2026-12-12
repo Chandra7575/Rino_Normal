@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.2 Archer range balance update (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.3 Ranged vertical reach balance (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.2 - ARCHER RANGE BALANCE
+ * VERSION 0.9.9.3 - RANGED VERTICAL REACH
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -46,9 +46,10 @@
  * - Enemy spacing uses continuous world-space collision checks. Enemies can
  *   pass one another at different heights but cannot occupy the same physical
  *   space or pile into one another.
- * - Enemy attacks and ranged ally attacks use 2D range. Melee allies retain
- *   their horizontal reach but must align within 48px of the enemy body's
- *   vertical edge before attacking; the melee preview shows this narrow band.
+ * - Allied ranged attacks and ranged SCOUT attacks keep their full horizontal
+ *   reach but are limited to a narrow vertical band: 0.8 allied lane heights
+ *   beyond the target's visible body edge. Melee alignment and boss attack
+ *   patterns remain unchanged.
  * - Ally names, HP, status and skill controls live in a six-slot bottom panel;
  *   battlefield ally anchors contain no name/HP information.
  * - The first implemented class skill occupies slot 1; slots 2 and 3 remain
@@ -172,9 +173,9 @@
  * - Archer / Mage cannot receive melee focus orders and retain range-based AI.
  * - Ranged-position planning evaluates every fixed allied 3x3 cell against all
  *   active enemies using 2D distance; the selected ally formation remains 3x3.
- * - Allied Archer basic attacks and VOLLEY use a 4.5-cell 2D range; enemy
- *   Archer / SCOUT basic attacks retain their 5-cell range, and allied Mage
- *   basic attacks retain 4 cells. Attacks connect across rows within 2D range.
+ * - Allied Archer basic attacks / VOLLEY use 4.5-cell horizontal reach, Mage
+ *   uses 4 cells, and enemy SCOUT uses 5 cells. These ranged attacks may cross
+ *   one adjacent lane but cannot hit targets several lanes away vertically.
  * - Regular enemies and bosses can acquire any living ally in the continuous
  *   field. Enemy movement gradually follows the chosen ally's actual Y position.
  * - Brute / boss AoE telegraphs still resolve against exact cells in the fixed
@@ -1360,6 +1361,39 @@
             return this.enemyDistanceToPosition(enemy, player.x, player.y);
         }
 
+        rangedAttackVerticalReachPx() {
+            // Keep full horizontal reach, but stop ranged attacks from crossing
+            // several allied lanes. 0.8 lane heights allows a shot near one
+            // adjacent lane without enabling field-wide vertical sniping.
+            return Math.max(1, this._layout.laneHeight * 0.80);
+        }
+
+        playerAttackDistanceToPosition(enemy, player, x, y) {
+            if (!enemy || !player || !Number.isFinite(x) || !Number.isFinite(y)) {
+                return Infinity;
+            }
+            if (player.role !== "ranged") {
+                return this.enemyDistanceToPosition(enemy, x, y);
+            }
+            const horizontalGap = this.enemyDistanceToX(enemy, x);
+            const verticalGap = Math.max(0,
+                Math.abs(enemy.y - y) - this.enemyHeightPx(enemy) * 0.40);
+            if (verticalGap > this.rangedAttackVerticalReachPx()) return Infinity;
+            // Max-axis distance preserves full horizontal reach inside the band.
+            return Math.max(horizontalGap, verticalGap);
+        }
+
+        enemyCanAttackPlayer(enemy, player) {
+            if (!enemy || !player || !player.alive) return false;
+            if (enemy.isRangedEnemy) {
+                const horizontalGap = this.enemyDistanceToX(enemy, player.x);
+                const verticalGap = this.enemyVerticalGapToPlayer(enemy, player);
+                return horizontalGap <= enemy.attackRange &&
+                    verticalGap <= this.rangedAttackVerticalReachPx();
+            }
+            return this.enemyDistanceToPlayer(enemy, player) <= enemy.attackRange;
+        }
+
         meleeVerticalReachPx() {
             // Extra vertical tolerance beyond the enemy's visible body edge.
             // This keeps melee attacks aligned without forcing pixel-perfect overlap.
@@ -1368,7 +1402,9 @@
 
         playerAttackDistanceToEnemy(enemy, player) {
             if (!enemy || !player) return Infinity;
-            if (player.role !== "melee") return this.enemyDistanceToPlayer(enemy, player);
+            if (player.role !== "melee") {
+                return this.playerAttackDistanceToPosition(enemy, player, player.x, player.y);
+            }
 
             const verticalGap = this.enemyVerticalGapToPlayer(enemy, player);
             if (verticalGap > this.meleeVerticalReachPx()) return Infinity;
@@ -2360,7 +2396,7 @@
                     this._rangeDisplaySignature = "";
                     this.refreshRangeDisplay();
                     const rangeLabel = enemyHit.attackRangeCells
-                        ? `${enemyHit.attackRangeCells} CELLS / 2D FIELD`
+                        ? `${enemyHit.attackRangeCells} CELLS H / 0.8 LANE V`
                         : `${Math.round(enemyHit.attackRange)} PX`;
                     this.showStatusMessage(`INSPECT ${enemyHit.name} | RANGE ${rangeLabel} | ${this.enemyPatternLabel(enemyHit)} | FOOTPRINT ${enemyHit.footprintKey}`);
                     return;
@@ -2831,14 +2867,14 @@
                 const rangeColor = occupied ? "#a94c56" :
                     (unit.role === "ranged" ? "#4587a4" : "#a1844e");
                 const isMelee = unit.role === "melee";
-                const verticalReach = isMelee ? this.meleeVerticalReachPx() : unit.range;
+                const verticalReach = isMelee
+                    ? this.meleeVerticalReachPx() : this.rangedAttackVerticalReachPx();
                 const previewTop = Math.max(layout.top, originY - verticalReach - bodyHalfHeight);
                 const previewBottom = Math.min(layout.bottom, originY + verticalReach + bodyHalfHeight);
                 for (let y = previewTop; y <= previewBottom; y += 4) {
                     const verticalGap = Math.max(0, Math.abs(y - originY) - bodyHalfHeight);
                     if (verticalGap > verticalReach) continue;
-                    const radiusX = isMelee ? unit.range :
-                        Math.sqrt(Math.max(0, unit.range * unit.range - verticalGap * verticalGap));
+                    const radiusX = unit.range;
                     const left = Math.max(layout.left, originX - radiusX);
                     const right = Math.min(originX, layout.baseX);
                     if (right > left) this._rangeBitmap.fillRect(left, y, right - left, 4, rangeColor);
@@ -2863,7 +2899,7 @@
                     this._rangeBitmap.textColor = "#ffffff";
                     this._rangeBitmap.drawText(
                         unit.rangeCells
-                            ? `${unit.className} RANGE ${unit.rangeCells} CELLS | 2D FIELD`
+                            ? `${unit.className} ${unit.rangeCells} CELLS H / 0.8 LANE V`
                             : (unit.role === "melee"
                                 ? `MELEE ${Math.round(unit.range)} PX | VERTICAL ALIGNMENT`
                                 : `2D RANGE ${Math.round(unit.range)} PX`),
@@ -2883,8 +2919,10 @@
             const range = Math.max(0, enemy.attackRange || 0);
             const bodyHalfWidth = this.enemyHasLargeFootprint(enemy) ? footprintWidth * 0.5 : 0;
             const bodyHalfHeight = footprintHeight * 0.40;
-            const threatTop = Math.max(layout.top, enemyVisualY - bodyHalfHeight - range);
-            const threatBottom = Math.min(layout.bottom, enemyVisualY + bodyHalfHeight + range);
+            const verticalReach = enemy.isRangedEnemy
+                ? this.rangedAttackVerticalReachPx() : range;
+            const threatTop = Math.max(layout.top, enemyVisualY - bodyHalfHeight - verticalReach);
+            const threatBottom = Math.min(layout.bottom, enemyVisualY + bodyHalfHeight + verticalReach);
             let bandLeft = layout.baseX;
             let bandRight = layout.left;
 
@@ -2892,8 +2930,9 @@
             // naturally gain extra reach from their larger physical footprint.
             for (let y = threatTop; y <= threatBottom; y += 4) {
                 const verticalGap = Math.max(0, Math.abs(y - enemyVisualY) - bodyHalfHeight);
-                if (verticalGap > range) continue;
-                const horizontalRadius = Math.sqrt(Math.max(0, range * range - verticalGap * verticalGap));
+                if (verticalGap > verticalReach) continue;
+                const horizontalRadius = enemy.isRangedEnemy
+                    ? range : Math.sqrt(Math.max(0, range * range - verticalGap * verticalGap));
                 const left = Math.max(layout.left, enemy.x - horizontalRadius - bodyHalfWidth);
                 const right = Math.min(layout.baseX, enemy.x + horizontalRadius + bodyHalfWidth);
                 if (right <= left) continue;
@@ -2917,7 +2956,7 @@
                 this._rangeBitmap.fontSize = 13;
                 this._rangeBitmap.textColor = "#ffffff";
                 const rangeLabel = enemy.attackRangeCells
-                    ? `2D RANGE ${enemy.attackRangeCells} CELLS`
+                    ? `${enemy.attackRangeCells} CELLS H / 0.8 LANE V`
                     : `2D RANGE ${Math.round(range)} PX`;
                 this._rangeBitmap.drawText(
                     `${rangeLabel} | ${this.enemyPatternLabel(enemy)}`,
@@ -3213,7 +3252,7 @@
                 const candidateX = this._layout.playerGridXs[col];
                 const candidateY = this._layout.laneYs[row];
                 return unitTargets.some(enemy =>
-                    this.enemyDistanceToPosition(enemy, candidateX, candidateY) <= unit.range
+                    this.playerAttackDistanceToPosition(enemy, unit, candidateX, candidateY) <= unit.range
                 );
             };
 
@@ -3221,7 +3260,7 @@
                 const candidateX = this._layout.playerGridXs[col];
                 const candidateY = this._layout.laneYs[row];
                 const gaps = unitTargets.map(enemy =>
-                    this.enemyDistanceToPosition(enemy, candidateX, candidateY)
+                    this.playerAttackDistanceToPosition(enemy, unit, candidateX, candidateY)
                 ).filter(Number.isFinite);
                 return gaps.length > 0 ? Math.min(...gaps) : Infinity;
             };
@@ -3534,7 +3573,7 @@
                         const candidateY = this._layout.laneYs[row];
                         const rowTargets = activeEnemies;
                         const rowDistances = rowTargets
-                            .map(enemy => this.enemyDistanceToPosition(enemy, candidateX, candidateY))
+                            .map(enemy => this.playerAttackDistanceToPosition(enemy, unit, candidateX, candidateY))
                             .filter(Number.isFinite);
                         const inRangeDistances = rowDistances.filter(distance => distance <= unit.range);
                         let rangeScore = -28;
@@ -3998,7 +4037,7 @@
                         const candidateY = this._layout.laneYs[row];
                         const validTargets = this._enemies.filter(enemy => enemy.active && enemy.alive &&
                             !enemy.isEntering)
-                            .map(enemy => this.enemyDistanceToPosition(enemy, candidateX, candidateY))
+                            .map(enemy => this.playerAttackDistanceToPosition(enemy, unit, candidateX, candidateY))
                             .some(distance => distance <= unit.range);
                         const rearPreference = unit.role === "ranged" ? col * 12 : (2 - col) * 12;
                         const attackPreference = validTargets ? 45 : -12;
@@ -4360,7 +4399,7 @@
                     ? target.distance : Infinity;
                 enemy.targetPlayer = targetPlayer;
 
-                if (targetPlayer && targetDistance <= enemy.attackRange) {
+                if (targetPlayer && this.enemyCanAttackPlayer(enemy, targetPlayer)) {
                     enemy.attackTimer -= dt;
                     if (enemy.attackTimer <= 0) {
                         const pattern = enemy.isBoss ? this.chooseEnemyAttackPattern(enemy) :
