@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.6.7 Ranged movement and lane-alignment attack lock (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.7.0 Unified 2D enemy field with fixed allied formation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.6.7 - RANGED MOVEMENT / LANE-ALIGNMENT ATTACK LOCK
+ * VERSION 0.9.7.0 - UNIFIED 2D ENEMY FIELD
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -26,13 +26,13 @@
  *      Plugin Command > CC_Prototype > Start Prototype Battle
  *
  * BATTLEFIELD
- * - Both sides always have three rows.
+ * - The ally formation remains a fixed three-row grid; enemies move freely in continuous X/Y space across the open enemy field.
  * - The ALLY formation is always 3x3 in Normal, Wide, and Boss encounters.
- * - Enemy deployment expands independently: Normal 3x3, Wide 4x3, Extra Wide 5x3.
+ * - Enemy field width expands independently: Normal, Wide, and Extra Wide; the enemy side is one continuous 2D movement field.
  * - Encounter type is independent of arena size: Normal/Wide/Extra Wide can each
  *   host a standard wave or a boss encounter.
  * - Enemy deployment is on the LEFT; the fixed 3x3 ally formation is on the RIGHT.
- * - Regular enemies spawn in randomized lanes using a shuffled 3-lane bag;
+ * - Regular enemies spawn in varied vertical positions across the open field;
  *   the first enemy is not hard-coded to the top row, and consecutive entries
  *   avoid repeating a lane when another lane is available. Bosses choose a
  *   random valid starting row for their footprint (large footprints that span
@@ -43,7 +43,7 @@
  *   need to enter enemy deployment cells.
  * - A selected ranged ally no longer becomes frozen merely because it is
  *   selected for inspection; only an active drag pauses its movement.
- * - The divider moves with the enemy-grid width; the ally grid remains exactly three columns.
+ * - The divider moves with the enemy-field width; the ally grid remains exactly three columns.
  * - Four allied units always begin in distinct cells within the same 3x3 formation.
  * - Enemy wave capacity follows the active enemy grid width (9 / 12 / 15 cells).
  * - Enemies enter one at a time from the LEFT edge, with a right-pointing gold
@@ -624,7 +624,6 @@
             const width = Graphics.width;
             const height = Graphics.height;
             const bitmap = new Bitmap(width, height);
-            bitmap.fillRect(0, 0, width, height, "#101a29");
             bitmap.fillRect(0, 0, width, 88, "#17283b");
             bitmap.fillRect(0, height - 66, width, 66, "#111c2a");
 
@@ -648,35 +647,29 @@
                 boardLeft + cellWidth * (this._enemyCols + col + 0.5)
             );
 
-            // Enemy deployment zone (left) and active player formation (right).
-            bitmap.fillRect(boardLeft, boardTop, splitX - boardLeft, boardHeight, "#1d2b38");
+            // The entire enemy deployment is one open field. Only the ally
+            // deployment keeps the 3x3 cell boundaries and row separators.
+            bitmap.fillRect(boardLeft, boardTop, splitX - boardLeft, boardHeight, "#263744");
             bitmap.fillRect(splitX, boardTop, boardRight - splitX, boardHeight, "#1b303d");
             for (let row = 0; row < PLAYER_ROWS; row++) {
                 const y = boardTop + row * laneHeight;
-                bitmap.fillRect(boardLeft, y, splitX - boardLeft, laneHeight,
-                    row % 2 === 0 ? "#263744" : "#223441");
                 bitmap.fillRect(splitX, y, boardRight - splitX, laneHeight,
                     row % 2 === 0 ? "#24404b" : "#203944");
             }
 
-            // Draw all tactical column boundaries. The enemy/player divider is brighter.
-            for (let col = 0; col <= totalCols; col++) {
-                const x = boardLeft + col * cellWidth;
-                const isDivider = col === this._enemyCols;
-                const color = isDivider ? "#78909c" : "#3b505d";
-                bitmap.fillRect(x - (isDivider ? 2 : 1), boardTop,
-                    isDivider ? 4 : 2, boardHeight, color);
+            // Draw only the divider and the fixed allied grid boundaries.
+            bitmap.fillRect(splitX - 2, boardTop, 4, boardHeight, "#78909c");
+            for (let col = 0; col <= this._playerCols; col++) {
+                const x = splitX + col * cellWidth;
+                bitmap.fillRect(x - 1, boardTop, 2, boardHeight, "#3b505d");
             }
             for (let row = 0; row <= PLAYER_ROWS; row++) {
                 const y = boardTop + row * laneHeight;
-                bitmap.fillRect(boardLeft, y - 1, boardWidth, 2, "#3b505d");
+                bitmap.fillRect(splitX, y - 1, boardRight - splitX, 2, "#3b505d");
             }
 
-            // Subtle markers show every enemy and player deployment cell.
+            // Subtle cell markers remain on the allied 3x3 only.
             for (let row = 0; row < PLAYER_ROWS; row++) {
-                for (let col = 0; col < this._enemyCols; col++) {
-                    bitmap.fillRect(enemyGridXs[col] - 3, laneYs[row] - 3, 6, 6, "#80545a");
-                }
                 for (let col = 0; col < this._playerCols; col++) {
                     bitmap.fillRect(playerGridXs[col] - 3, laneYs[row] - 3, 6, 6, "#4d8198");
                 }
@@ -686,11 +679,11 @@
             bitmap.fillRect(defenseX, boardTop, 4, boardHeight, "#e1b86b");
             bitmap.fontSize = 16;
             bitmap.textColor = "#e5b8b8";
-            bitmap.drawText(`ENEMY ZONE ${this._enemyCols}x${ENEMY_ROWS}`, boardLeft + 4, boardTop - 26,
+            bitmap.drawText("OPEN ENEMY FIELD", boardLeft + 4, boardTop - 26,
                 splitX - boardLeft - 8, 22, "center");
             bitmap.textColor = "#b8e3f0";
             bitmap.drawText(`PLAYER ${this._playerCols}x${PLAYER_ROWS} FORMATION`, splitX + 2,
-                boardTop - 26, boardRight - splitX - 4, 22, "center");
+                boardRight - splitX - 4, 22, "center");
             bitmap.textColor = "#f1d9a5";
             bitmap.drawText("BASE", defenseX - 54, boardTop - 26, 58, 22, "right");
 
@@ -720,12 +713,6 @@
 
         createBattlefieldLayer() {
             const bitmap = new Bitmap(Graphics.width, Graphics.height);
-            bitmap.fontSize = 14;
-            bitmap.textColor = "#9eb2bf";
-            ["TOP ROW", "MIDDLE ROW", "BOTTOM ROW"].forEach((label, index) => {
-                bitmap.drawText(label, this._layout.left + 4,
-                    this._layout.laneYs[index] - 45, 110, 20, "left");
-            });
             bitmap.fontSize = 12;
             bitmap.textColor = "#7894a4";
             bitmap.drawText("ENEMIES ADVANCE →", this._layout.left + 12,
@@ -778,9 +765,6 @@
 
         refreshSpawnIndicators() {
             if (!this._spawnIndicatorBitmap || !this._spawnIndicatorSprite) return;
-            // Preview the complete next entrance group, not just one enemy.
-            // Group members can share a row; duplicate outlines are harmless
-            // and make every intended entry lane visible before the group moves.
             const nextEnemy = this._enemies
                 .filter(enemy => !enemy.active && enemy.alive &&
                     (!enemy.isBoss || this._bossSpawnScheduled) &&
@@ -793,9 +777,9 @@
                     enemy.groupId === nextEnemy.groupId)
                 : [];
             const signature = pending.map(enemy => [
-                this._enemies.indexOf(enemy), enemy.spawnCol, enemy.row,
+                this._enemies.indexOf(enemy), enemy.x.toFixed(1), enemy.y.toFixed(1),
                 enemy.footprintCols || 1, enemy.footprintRows || 1
-            ].join(":" )).sort().join("|");
+            ].join(":")).sort().join("|");
             if (signature === this._spawnIndicatorSignature) return;
             this._spawnIndicatorSignature = signature;
             this._spawnIndicatorBitmap.clear();
@@ -804,14 +788,10 @@
 
             const layout = this._layout;
             for (const enemy of pending) {
-                const cols = Math.max(1, enemy.footprintCols || 1);
-                const rows = Math.max(1, enemy.footprintRows || 1);
-                const col = Math.max(0, enemy.spawnCol || 0);
-                const row = Math.max(0, Number.isFinite(enemy.row) ? enemy.row : enemy.lane || 0);
-                const left = layout.left + col * layout.cellWidth + 4;
-                const top = layout.top + row * layout.laneHeight + 4;
-                const width = Math.max(12, cols * layout.cellWidth - 8);
-                const height = Math.max(12, rows * layout.laneHeight - 8);
+                const width = this.enemyWidthPx(enemy) - 8;
+                const height = this.enemyHeightPx(enemy) - 8;
+                const left = layout.left + 4;
+                const top = enemy.y - height / 2;
                 const border = enemy.isBoss ? 4 : 3;
                 const color = enemy.isBoss ? "#ffe28a" : "#edc66f";
                 this._spawnIndicatorBitmap.fillRect(left, top, width, border, color);
@@ -1216,8 +1196,6 @@
             const regularCount = this._settings.enemyCount - (hasBoss ? 1 : 0);
             const bossFootprint = BOSS_FOOTPRINT_PROFILES[this._settings.bossFootprint] ||
                 BOSS_FOOTPRINT_PROFILES["2x1"];
-            // Defensive validation protects old / edited event commands. All
-            // published profiles fit every supported enemy grid and three rows.
             const validBossFootprint = bossFootprint.cols <= this._enemyCols &&
                 bossFootprint.rows <= ENEMY_ROWS;
             if (hasBoss && !validBossFootprint) {
@@ -1238,20 +1216,25 @@
                 const isScout = !isBoss && !isBrute && i % 5 === 3;
                 const footprint = isBoss ? bossFootprint : { cols: 1, rows: 1, key: "1x1" };
 
-                // Every regular enemy receives a randomized lane from a fair
-                // shuffled bag, rather than always starting at the top. Boss
-                // rows are randomized among all valid top rows for the selected
-                // footprint. All enemies still enter through the LEFT edge.
+                // Group templates still influence the initial spread, but a
+                // random offset removes rigid row starts. After entering, each
+                // enemy can steer continuously to any vertical position.
                 const row = isBoss ? bossSpawnRow : regularLaneSequence[regularLaneIndex++];
                 const deploymentCol = isBoss ? 0 : Math.floor(slot / ENEMY_ROWS);
                 const spawnCol = 0;
                 const spawnX = this._layout.left + footprint.cols * this._layout.cellWidth * 0.5 - 8;
-                const spawnY = this._layout.laneYs[row] + ((footprint.rows - 1) * this._layout.laneHeight / 2);
+                const spawnHeight = this._layout.laneHeight * footprint.rows;
+                const laneCenterY = this._layout.laneYs[row] +
+                    ((footprint.rows - 1) * this._layout.laneHeight / 2);
+                const verticalJitter = isBoss ? 0 :
+                    (Math.random() - 0.5) * this._layout.laneHeight * 0.86;
+                const spawnY = Math.max(
+                    this._layout.top + spawnHeight * 0.42 + 4,
+                    Math.min(this._layout.bottom - spawnHeight * 0.42 - 4, laneCenterY + verticalJitter)
+                );
                 const group = isBoss ? {
                     waveIndex: -1, groupId: "BOSS", groupIndex: 0, groupSize: 1, groupOffset: 0
                 } : groupSchedule[i];
-                // Only the opening wave is initially released. Later waves are
-                // armed by updateWaveProgression after the current wave clears.
                 const spawnDelay = isBoss || group.waveIndex > 0
                     ? Number.MAX_SAFE_INTEGER
                     : ENEMY_SPAWN_WARNING_DURATION + group.groupOffset;
@@ -1269,13 +1252,10 @@
                     deploymentCol,
                     x: spawnX,
                     y: spawnY,
-                    // Boss statistics come from the selected footprint profile.
-                    // Larger profiles are progressively tankier and move more
-                    // slowly; their attack cadence is faster and AoE damage is
-                    // scaled per target to keep multi-cell attacks fair.
                     hp: isBoss ? footprint.hp : (isBrute ? 66 : (isScout ? 34 : 42)),
                     maxHp: isBoss ? footprint.hp : (isBrute ? 66 : (isScout ? 34 : 42)),
                     speed: isBoss ? footprint.speed : (isBrute ? 32 : (isScout ? 48 : 41)),
+                    verticalSpeed: isBoss ? 82 : (isBrute ? 104 : (isScout ? 142 : 118)),
                     damage: isBoss ? footprint.damage : (isBrute ? 14 : 9),
                     aoeDamageRate: isBoss ? footprint.aoeDamageRate : 1,
                     isRangedEnemy: isScout,
@@ -1288,6 +1268,7 @@
                     attackCycleIndex: 0,
                     pendingAttack: null,
                     attackWindup: isBoss ? footprint.attackWindup : 0.72,
+                    targetPlayer: null,
                     spawnDelay,
                     waveIndex: group.waveIndex,
                     groupId: group.groupId,
@@ -1302,16 +1283,11 @@
                     isEntering: false,
                     entryTargetX: null,
                     entrySpeed: 0,
-                    // Dynamic lane movement is enabled for bosses shorter than
-                    // the full three-row field, plus the SCOUT special enemy.
-                    // The actual destination is selected at runtime and always
-                    // moves by one adjacent row after a visible warning.
-                    canChangeLane: isBoss ? footprint.rows < ENEMY_ROWS : isScout,
-                    laneMoveKind: isBoss ? "boss" : (isScout ? "scout" : "none"),
-                    laneMoveTimer: isBoss ? 3.2 + Math.random() * 1.4 :
-                        (isScout ? 2.8 + Math.random() * 1.2 : Number.POSITIVE_INFINITY),
-                    laneMoveCooldown: isBoss ? 5.2 + Math.random() * 1.8 : 4.0 + Math.random() * 1.0,
-                    laneMoveSpeed: isBoss ? 210 : 285,
+                    canChangeLane: false,
+                    laneMoveKind: "free",
+                    laneMoveTimer: Number.POSITIVE_INFINITY,
+                    laneMoveCooldown: 0,
+                    laneMoveSpeed: isBoss ? 82 : 118,
                     pendingLaneMove: null,
                     laneMove: null,
                     laneMoveCount: 0,
@@ -1319,6 +1295,8 @@
                     alive: true,
                     sprite: null
                 };
+                enemy.lane = this.nearestPlayerLane(enemy.y);
+                enemy.row = enemy.lane;
                 this._enemies.push(enemy);
             }
         }
@@ -1340,65 +1318,49 @@
         }
 
         enemyOccupiesRow(enemy, row) {
-            // During a visible vertical transition, the body still spans both
-            // its origin and destination footprint bands. Treat either band as
-            // a valid firing row until the animation completes, so Archer,
-            // Mage, and melee allies can keep attacking the same enemy identity
-            // instead of losing their target halfway through its lane change.
-            if (!enemy || !Number.isInteger(row)) return false;
-            const bands = this.enemyOccupiedRowBands(enemy);
-            return bands.some(band => row >= band.top && row < band.top + band.rows);
+            if (!enemy || !Number.isInteger(row) || row < 0 || row >= PLAYER_ROWS) return false;
+            const laneY = this._layout.laneYs[row];
+            const verticalReach = this.enemyHeightPx(enemy) * 0.42 +
+                this._layout.laneHeight * 0.22;
+            return Math.abs(enemy.y - laneY) <= verticalReach;
         }
 
         enemyRowDistanceToLane(enemy, lane) {
-            const firstRow = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
-            const lastRow = firstRow + Math.max(1, enemy.footprintRows || 1) - 1;
-            if (lane < firstRow) return firstRow - lane;
-            if (lane > lastRow) return lane - lastRow;
-            return 0;
+            if (!enemy || !Number.isInteger(lane) || lane < 0 || lane >= PLAYER_ROWS) return Infinity;
+            const verticalGap = Math.max(0,
+                Math.abs(enemy.y - this._layout.laneYs[lane]) - this.enemyHeightPx(enemy) * 0.42);
+            return verticalGap / Math.max(1, this._layout.laneHeight);
         }
 
         canPlayerTargetEnemyFromLane(player, enemy, lane = player.lane) {
             if (!player || !enemy) return false;
-            // Basic attacks always travel in one straight horizontal row.
-            // Multi-row bosses can be hit from any row their footprint actually
-            // occupies, but an adjacent row is never a valid basic-attack lane.
+            // Basic attacks still originate from the fixed allied formation row,
+            // but the open enemy field no longer constrains enemies to discrete
+            // lanes. A small vertical envelope lets nearby off-row targets be hit.
             return this.enemyOccupiesRow(enemy, lane);
         }
 
         enemyOccupiedRowBands(enemy) {
             if (!enemy) return [];
-            const rows = Math.max(1, enemy.footprintRows || 1);
-            const bands = [{ top: Number.isFinite(enemy.lane) ? enemy.lane : enemy.row, rows }];
-            // During a tell, reserve both the origin and destination. During
-            // animation, the body visually spans the transition, so keep both
-            // row bands collision-reserved until movement finishes.
-            if (enemy.pendingLaneMove) {
-                bands.push({ top: enemy.pendingLaneMove.fromRow, rows });
-                bands.push({ top: enemy.pendingLaneMove.toRow, rows });
-            }
-            if (enemy.laneMove) {
-                bands.push({ top: enemy.laneMove.fromRow, rows });
-                bands.push({ top: enemy.laneMove.toRow, rows });
+            const bands = [];
+            for (let row = 0; row < PLAYER_ROWS; row++) {
+                if (this.enemyOccupiesRow(enemy, row)) bands.push({ top: row, rows: 1 });
             }
             return bands;
         }
 
         enemyRowsOverlap(a, b) {
-            const bandsA = this.enemyOccupiedRowBands(a);
-            const bandsB = this.enemyOccupiedRowBands(b);
-            return bandsA.some(aBand => bandsB.some(bBand =>
-                aBand.top <= bBand.top + bBand.rows - 1 &&
-                bBand.top <= aBand.top + aBand.rows - 1));
+            if (!a || !b) return false;
+            const verticalSeparation = Math.abs(a.y - b.y);
+            const combinedHalfHeight = (this.enemyHeightPx(a) + this.enemyHeightPx(b)) * 0.38;
+            return verticalSeparation < combinedHalfHeight + 8;
         }
 
         enemyRowDistance(a, b) {
-            if (this.enemyRowsOverlap(a, b)) return 0;
-            const aTop = Number.isFinite(a.lane) ? a.lane : a.row;
-            const bTop = Number.isFinite(b.lane) ? b.lane : b.row;
-            const aBottom = aTop + Math.max(1, a.footprintRows || 1) - 1;
-            const bBottom = bTop + Math.max(1, b.footprintRows || 1) - 1;
-            return aBottom < bTop ? bTop - aBottom : aTop - bBottom;
+            if (!a || !b) return Infinity;
+            const verticalGap = Math.max(0,
+                Math.abs(a.y - b.y) - (this.enemyHeightPx(a) + this.enemyHeightPx(b)) * 0.42);
+            return verticalGap / Math.max(1, this._layout.laneHeight);
         }
 
         enemyHasLargeFootprint(enemy) {
@@ -1416,6 +1378,19 @@
             return 0;
         }
 
+        enemyVerticalGapToPlayer(enemy, player) {
+            if (!enemy || !player) return Infinity;
+            return Math.max(0,
+                Math.abs(enemy.y - player.y) - this.enemyHeightPx(enemy) * 0.40);
+        }
+
+        enemyDistanceToPlayer(enemy, player) {
+            if (!enemy || !player) return Infinity;
+            const dx = this.enemyDistanceToX(enemy, player.x);
+            const dy = this.enemyVerticalGapToPlayer(enemy, player);
+            return Math.hypot(dx, dy);
+        }
+
         enemyHorizontalGap(a, b) {
             // Lane changes use the actual normal display footprint (88% of the
             // logical cell width), while cell occupancy separately prevents two
@@ -1426,12 +1401,12 @@
         }
 
         enemyAreaDistance(a, b) {
-            // Keep existing normal-vs-normal AoE spacing centre-based. Only
-            // subtract the extra width contributed by cells beyond each
-            // enemy's original 1x1 footprint.
-            const extraHalfWidth = ((Math.max(1, a.footprintCols || 1) - 1) +
-                (Math.max(1, b.footprintCols || 1) - 1)) * this._layout.cellWidth / 2;
-            return Math.max(0, Math.abs(a.x - b.x) - extraHalfWidth);
+            if (!a || !b) return Infinity;
+            const horizontalGap = Math.max(0,
+                Math.abs(a.x - b.x) - (this.enemyWidthPx(a) + this.enemyWidthPx(b)) * 0.42);
+            const verticalGap = Math.max(0,
+                Math.abs(a.y - b.y) - (this.enemyHeightPx(a) + this.enemyHeightPx(b)) * 0.42);
+            return Math.hypot(horizontalGap, verticalGap);
         }
 
         signedEnemyDistanceFromPlayer(enemy, playerX) {
@@ -1935,8 +1910,7 @@
         positionEnemyCellSprite(enemy) {
             const sprite = enemy && enemy.sprite;
             if (!sprite) return;
-            // One logical cell has one enemy. Keep the battler artwork centered
-            // on its true grid coordinate and at the normal footprint scale.
+            // Keep the battler artwork centered on its continuous world position.
             this.applyEnemySpriteScale(enemy);
             sprite.x = enemy.x;
             sprite.y = enemy.y;
@@ -2225,26 +2199,10 @@
         }
 
         nearestEnemyFootprintRow(enemy, referenceY) {
-            // Include both footprint bands while the enemy is visibly moving.
-            // This keeps an ally attached to the nearest valid side of the same
-            // target instead of snapping its chase destination to the new row.
-            const occupiedRows = new Set();
-            for (const band of this.enemyOccupiedRowBands(enemy)) {
-                for (let row = Math.max(0, band.top);
-                    row < Math.min(PLAYER_ROWS, band.top + band.rows); row++) {
-                    occupiedRows.add(row);
-                }
-            }
-            const rows = Array.from(occupiedRows);
-            if (rows.length === 0) return Math.max(0, Math.min(PLAYER_ROWS - 1,
-                Number.isFinite(enemy && enemy.lane) ? enemy.lane : (enemy && enemy.row) || 0));
-            let best = rows[0];
-            let bestDistance = Infinity;
-            for (const row of rows) {
-                const distance = Math.abs(this._layout.laneYs[row] - referenceY);
-                if (distance < bestDistance) { bestDistance = distance; best = row; }
-            }
-            return best;
+            if (!enemy || !this._layout || !this._layout.laneYs.length) return 1;
+            // Melee pursuit keeps its legal ally-grid row, choosing the lane
+            // nearest the enemy's actual continuous Y position.
+            return this.nearestPlayerLane(enemy.y);
         }
 
         updateManualTargetOrders(dt) {
@@ -3784,23 +3742,22 @@
 
         bossCanAcquirePlayerInLane(enemy, player) {
             if (!enemy || !player) return false;
-            // Regular enemies, including the SCOUT enemy-Archer, target only
-            // allies in the same row. Bosses may threaten occupied footprint
-            // rows and one adjacent row as a boss-specific exception.
-            if (!enemy.isBoss) return this.enemyOccupiesRow(enemy, player.lane);
-            // Bosses can threaten their footprint rows and one adjacent row,
-            // allowing them to punish melee units that over-extend across lanes.
-            return this.enemyRowDistanceToLane(enemy, player.lane) <= 1;
+            const verticalReach = this.enemyHeightPx(enemy) * 0.42 +
+                this._layout.laneHeight * (enemy.isBoss ? 1.0 : 0.50);
+            return Math.abs(enemy.y - player.y) <= verticalReach;
         }
 
         updateEnemyAttacksAndMovement(dt) {
+            const clampY = (enemy, value) => {
+                const halfHeight = this.enemyHeightPx(enemy) * 0.40;
+                return Math.max(this._layout.top + halfHeight + 2,
+                    Math.min(this._layout.bottom - halfHeight - 2, value));
+            };
+
             for (const enemy of this._enemies) {
                 if (!enemy.active || !enemy.alive) continue;
 
                 if (enemy.isEntering) {
-                    // Recalculate the queue position from earlier enemies only.
-                    // If that position is still outside the grid, stop there and
-                    // wait; once the earlier enemy advances, this one follows.
                     const desiredX = this.findEnemyEntryX(enemy);
                     enemy.entryTargetX = desiredX;
                     const entryStep = Math.max(1, enemy.entrySpeed || 180) * dt;
@@ -3818,14 +3775,9 @@
                         this._autoPlanForced = true;
                         this.showStatusMessage(`${enemy.name} HAS ENTERED THE BATTLE`);
                     }
-                    // No attack, lane change, forward movement, or breach checks
-                    // occur until the complete enemy body is inside the grid.
                     continue;
                 }
 
-                // A telegraphed attack is committed and resolves at its marked
-                // cells even if its target starts moving. This gives the party
-                // a clear dodge window and prevents homing warning zones.
                 if (enemy.pendingAttack) {
                     enemy.pendingAttack.remaining = Math.max(0, enemy.pendingAttack.remaining - dt);
                     if (enemy.pendingAttack.remaining <= 0) {
@@ -3835,47 +3787,41 @@
                     continue;
                 }
 
-                // Vertical lane changes are animated without a separate move
-                // indicator or warning pause. While moving, the enemy pauses its
-                // attack and horizontal advance so its footprint never snaps or
-                // attacks from a stale row.
-                if (this.updateEnemyLaneMovement(enemy, dt)) continue;
-
                 if (this.isEnemyAtBase(enemy)) {
                     this.handleBaseBreach(enemy);
                     if (this._result) return;
                     continue;
                 }
-                if (this.isEnemyBlocked(enemy)) continue;
 
-                const target = this._players
-                    .filter(player => player.alive && this.bossCanAcquirePlayerInLane(enemy, player))
-                    .map(player => ({
+                const livingPlayers = this._players.filter(player => player.alive);
+                let target = null;
+                if (livingPlayers.length > 0) {
+                    const ranked = livingPlayers.map(player => ({
                         player,
-                        distance: this.enemyDistanceToX(enemy, player.x),
+                        distance: this.enemyDistanceToPlayer(enemy, player),
                         invading: enemy.isBoss && this.isPlayerInsideEnemyDeployment(player)
-                    }))
-                    .filter(entry => entry.distance <= enemy.attackRange)
-                    .sort((a, b) => {
-                        // Boss aggro deliberately prioritizes an ally who has
-                        // entered enemy territory, even if another defender is
-                        // marginally closer. Distance breaks ties within the
-                        // same priority group.
+                    })).sort((a, b) => {
                         if (enemy.isBoss && a.invading !== b.invading) return a.invading ? -1 : 1;
                         return a.distance - b.distance;
-                    })[0];
+                    });
+                    const best = ranked[0];
+                    const current = enemy.targetPlayer && enemy.targetPlayer.alive
+                        ? ranked.find(entry => entry.player === enemy.targetPlayer) : null;
+                    // A small target-retention margin prevents enemies from
+                    // oscillating between nearby allies as they move around.
+                    target = current && current.distance <= best.distance +
+                        this._layout.laneHeight * 0.35 ? current : best;
+                    enemy.targetPlayer = target.player;
+                } else {
+                    enemy.targetPlayer = null;
+                }
 
-                if (target) {
+                if (target && target.distance <= enemy.attackRange) {
                     enemy.attackTimer -= dt;
                     if (enemy.attackTimer <= 0) {
                         const pattern = enemy.isBoss ? this.chooseEnemyAttackPattern(enemy) :
                             (enemy.attackPattern || "single");
-                        // chooseEnemyAttackPattern already advanced a cycle.
                         if (pattern !== "single" || enemy.isBoss) {
-                            // Boss single-target attacks are telegraphed too, so
-                            // the faster boss cadence never becomes an invisible
-                            // instant hit. Regular single-target enemies retain
-                            // their existing immediate attack behavior.
                             const targetCell = this.playerGridCell(target.player);
                             const cells = this.getAoEAttackCells(pattern, targetCell.row, targetCell.col);
                             enemy.pendingAttack = {
@@ -3895,10 +3841,44 @@
                             }
                         }
                     }
-                } else {
-                    enemy.x += enemy.speed * dt;
-                    this.positionUnitSprite(enemy);
+                    continue;
                 }
+
+                const targetPlayer = target ? target.player : null;
+                const horizontalGap = targetPlayer
+                    ? this.enemyDistanceToX(enemy, targetPlayer.x) : Infinity;
+                // Enemies advance toward the base until they are close enough
+                // horizontally, then spend their movement aligning vertically.
+                const moveX = !targetPlayer || horizontalGap > enemy.attackRange * 0.78
+                    ? enemy.speed * dt : 0;
+                const nextX = enemy.x + moveX;
+                let nextY = enemy.y;
+                if (targetPlayer) {
+                    const dy = targetPlayer.y - enemy.y;
+                    const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
+                    nextY = clampY(enemy, enemy.y + Math.max(-verticalStep, Math.min(verticalStep, dy)));
+                }
+
+                let destination = { x: nextX, y: nextY };
+                if (this.isEnemyBlocked(enemy, destination.x, destination.y)) {
+                    const sidestep = Math.max(18, this.enemyHeightPx(enemy) * 0.34);
+                    const alternatives = [
+                        { x: nextX, y: clampY(enemy, nextY - sidestep) },
+                        { x: nextX, y: clampY(enemy, nextY + sidestep) },
+                        { x: enemy.x, y: nextY }
+                    ].filter((candidate, index, list) =>
+                        !list.slice(0, index).some(previous =>
+                            Math.abs(previous.x - candidate.x) < 1 &&
+                            Math.abs(previous.y - candidate.y) < 1));
+                    destination = alternatives.find(candidate =>
+                        !this.isEnemyBlocked(enemy, candidate.x, candidate.y)) || { x: enemy.x, y: enemy.y };
+                }
+
+                enemy.x = destination.x;
+                enemy.y = destination.y;
+                enemy.lane = this.nearestPlayerLane(enemy.y);
+                enemy.row = enemy.lane;
+                this.positionUnitSprite(enemy);
 
                 if (this.isEnemyAtBase(enemy)) {
                     this.handleBaseBreach(enemy);
@@ -3941,41 +3921,20 @@
             if (this._baseHp <= 0) this.checkBattleResult();
         }
 
-        isEnemyBlocked(enemy) {
+        isEnemyBlocked(enemy, candidateX = enemy && enemy.x, candidateY = enemy && enemy.y) {
             if (!enemy) return false;
-            const step = Math.max(1, enemy.speed || 1) / 60;
-            const probeX = enemy.x + step;
-            const row = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
-            const minGap = Math.max(12, this._layout.cellWidth * 0.08);
-
-            if (!enemy.isBoss && !this.enemyHasLargeFootprint(enemy)) {
-                const probeCol = this.enemyCellColumnAtX(probeX);
-                // Exclusive occupancy applies to the destination cell, not just
-                // the enemy's current cell. Boss footprints count in every cell
-                // their rectangle intersects.
-                if (this.enemyCellOccupancyCount(row, probeCol, enemy) >= 1) return true;
-
-                // Keep a small physical safety margin when bodies in overlapping
-                // row bands approach each other across a cell boundary.
-                const projectedFront = probeX + this.enemyWidthPx(enemy) * 0.44;
-                return this._enemies.some(other => {
-                    if (other === enemy || !other.active || !other.alive ||
-                        other.x <= enemy.x || !this.enemyRowsOverlap(other, enemy)) return false;
-                    const otherRear = other.x - this.enemyWidthPx(other) * 0.44;
-                    return otherRear - projectedFront < minGap;
-                });
+            const halfWidth = this.enemyWidthPx(enemy) * 0.38;
+            const halfHeight = this.enemyHeightPx(enemy) * 0.36;
+            for (const other of this._enemies) {
+                if (!other || other === enemy || !other.active || !other.alive) continue;
+                const otherHalfWidth = this.enemyWidthPx(other) * 0.38;
+                const otherHalfHeight = this.enemyHeightPx(other) * 0.36;
+                const gapX = halfWidth + otherHalfWidth + 8;
+                const gapY = halfHeight + otherHalfHeight + 8;
+                if (Math.abs(candidateX - other.x) < gapX &&
+                    Math.abs(candidateY - other.y) < gapY) return true;
             }
-
-            // Large multi-cell enemies retain their original footprint collision.
-            const legacyCenterGap = Math.max(78, this._layout.cellWidth * 0.9);
-            const minimumEdgeGap = legacyCenterGap - this._layout.cellWidth;
-            return this._enemies.some(other => {
-                if (other === enemy || !other.active || !other.alive ||
-                    !this.enemyRowsOverlap(other, enemy) || other.x <= enemy.x) return false;
-                const projectedFront = probeX + this.enemyWidthPx(enemy) / 2;
-                const gap = this.enemyRearEdge(other) - projectedFront;
-                return gap < minimumEdgeGap;
-            });
+            return false;
         }
         updateSprites() {
             for (const player of this._players) {
@@ -3989,7 +3948,7 @@
             const remaining = this._enemies.filter(enemy => enemy.alive).length;
             const livingPlayers = this._players.filter(player => player.alive).length;
             const manaTotal = this.getManaTotal();
-            const gridLabel = `ALLY ${this._playerCols}x${PLAYER_ROWS} / ENEMY ${this._enemyCols}x${ENEMY_ROWS}`;
+            const gridLabel = `ALLY ${this._playerCols}x${PLAYER_ROWS} / ENEMY OPEN FIELD`;
             const line1 = `BASE ${this._baseHp}  |  ENEMIES ${remaining}  |  KILLS ${this._kills}/${this._settings.enemyCount}  |  MANA ${manaTotal}/${this._manaMax}`;
             let line2;
             if (this._statusMessage) {
