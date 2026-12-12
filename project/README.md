@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.12  
+**Candidate:** 0.9.9.13  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** The 0.9.9.10 baseline was confirmed by the user in MZ 1.8.0. This 0.9.9.12 full-atlas integration has passed source syntax checks, but has not yet been Playtested in the user's MZ project. Treat it as a development candidate until the in-editor checks are complete.
+> **Testing status:** The 0.9.9.10 baseline was confirmed by the user in MZ 1.8.0. The 0.9.9.13 animation-scale correction passes source syntax checks, but has not yet been Playtested in the user's MZ project. Treat it as a development candidate until the in-editor checks are complete.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -24,7 +24,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.10 | Actor 1 → ARCHER / Actor 3 → WARRIOR |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.4.0 | Optional Rino atlas animation add-on |
+| `CC_ActorAnimation.js` | 0.4.1 | Optional Rino atlas animation add-on with shared frame scale |
 
 The stable eight-plugin load order is unchanged. `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`.
 
@@ -79,7 +79,7 @@ This add-on currently animates the ARCHER / Rino battle role only. Enemy battler
 - Loads large source atlases one at a time through MZ `Bitmap.load`; actions not yet used remain unloaded.
 - Uses one shared half-resolution scratch canvas for alpha-bound reads, reducing temporary readback from about 1.38 MB to about 345 KB per cell.
 - Caches alpha bounds per atlas cell across actors, so a shared frame is inspected only once per session.
-- Compacts each source atlas once to a 1032×750 runtime sheet, destroys the 3240×3200 source, and shares the compact result across actors. Per-frame crop offsets are stored as small metadata, keeping each runtime sheet near 3.1 MB decoded.
+- Compacts each used source atlas once using one shared pixels-to-screen scale established by the first (normally idle) atlas. All 30 frames and all eight action sheets retain that scale; only alpha-crop bounds and center-bottom anchor offsets vary. Compact cells preserve the scaled source-cell footprint so extended poses are not clipped. The 3240×3200 source is destroyed after conversion, and compact atlases are shared across actors.
 - Skips sprite transform work when position, frame bounds, opacity, and life state are unchanged.
 - Coalesces all actors waiting for the same atlas behind one load callback; prevents rapid hit events from restarting an in-progress one-shot.
 
@@ -95,4 +95,4 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 The updated `CC_Prototype.js` and `CC_ActorAnimation.js` files pass source syntax compilation. The earlier integration checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the eight atlas filenames, and the removal of the previous 72 extracted frame PNGs.
 
-These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. Confirm full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.12 as confirmed.
+These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. Confirm full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.13 as confirmed.
