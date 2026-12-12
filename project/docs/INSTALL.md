@@ -26,7 +26,7 @@ This install guide applies to the **0.9.9.1 candidate** in the source branch abo
 
 ### Important: replace these two older plugins
 
-Both files must come from the same 0.9.9.0 candidate branch:
+Both files must come from the same 0.9.9.1 candidate branch:
 
 - **`CC_CharacterInfo.js` v0.4.25** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
 - **`CC_DatabaseBridge.js` v0.8.9** — ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
