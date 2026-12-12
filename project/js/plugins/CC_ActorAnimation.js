@@ -516,7 +516,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.3.0",
+        version: "0.3.1",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
