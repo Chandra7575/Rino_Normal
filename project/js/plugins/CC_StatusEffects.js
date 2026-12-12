@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.0 Poison and Burn status effects for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.1 Poison and Burn status effects for CC_Prototype (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableStatusEffects
@@ -84,7 +84,7 @@
  * @help
  * CC_StatusEffects.js
  * ---------------------------------------------------------------------------
- * VERSION 0.7.0 - POISON AND BURN
+ * VERSION 0.7.1 - SLOT-AWARE ARCHER POISON
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Intended resolution: 1280x720 (16:9).
  *
@@ -365,36 +365,49 @@
     }
 
     const originalActivateSkill = proto.activateSkill;
-    proto.activateSkill = function(unit) {
+    proto.activateSkill = function(unit, chosenTarget = null, skillSlot = 0) {
         if (!ENABLED || this._result || !unit || !unit.alive) {
-            return originalActivateSkill.call(this, unit);
+            return originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
         }
 
         let statusTargets = [];
         let statusType = "";
         let statusChance = 0;
+        let statusSource = "";
+        const config = typeof this.getSkillSlotConfig === "function"
+            ? this.getSkillSlotConfig(unit, skillSlot)
+            : (typeof this.skillConfig === "function" ? this.skillConfig(unit.className) : null);
+
         if (unit.className === "ARCHER") {
             statusType = "poison";
             statusChance = ARCHER_POISON_CHANCE;
-            if (typeof this.enemiesInPlayerRange === "function") {
+            statusSource = config && config.name ? config.name : "ARCHER SKILL";
+            if (typeof this.skillEffectTargets === "function" && config) {
+                statusTargets = this.skillEffectTargets(unit, config, chosenTarget).slice();
+            } else if (typeof this.enemiesInPlayerRange === "function") {
                 statusTargets = this.enemiesInPlayerRange(unit).slice();
             }
         } else if (unit.className === "MAGE") {
             statusType = "burn";
             statusChance = MAGE_BURN_CHANCE;
-            const inRange = typeof this.enemiesInPlayerRange === "function"
-                ? this.enemiesInPlayerRange(unit) : [];
-            const primary = inRange[0];
-            if (primary && Array.isArray(this._enemies) &&
-                typeof this.enemyAreaDistance === "function" &&
-                typeof this.enemyRowDistance === "function") {
-                statusTargets = this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
-                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
-                    this.enemyRowDistance(enemy, primary) <= 1);
+            statusSource = "ARCANE NOVA";
+            if (typeof this.skillEffectTargets === "function" && config) {
+                statusTargets = this.skillEffectTargets(unit, config, chosenTarget).slice();
+            } else {
+                const inRange = typeof this.enemiesInPlayerRange === "function"
+                    ? this.enemiesInPlayerRange(unit) : [];
+                const primary = chosenTarget || inRange[0];
+                if (primary && Array.isArray(this._enemies) &&
+                    typeof this.enemyAreaDistance === "function" &&
+                    typeof this.enemyRowDistance === "function") {
+                    statusTargets = this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
+                        !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
+                        this.enemyRowDistance(enemy, primary) <= 1);
+                }
             }
         }
 
-        const success = originalActivateSkill.call(this, unit);
+        const success = originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
         if (!success || this._result || !statusType || statusChance <= 0) return success;
 
         let appliedCount = 0;
@@ -405,9 +418,8 @@
             }
         }
         if (appliedCount > 0 && typeof this.showStatusMessage === "function") {
-            const source = unit.className === "ARCHER" ? "VOLLEY" : "ARCANE NOVA";
             const chain = this._ccChainCount > 0 ? `CHAIN ${this._ccChainCount} · ` : "";
-            this.showStatusMessage(`${chain}${source} · ${EFFECTS[statusType].label} APPLIED TO ${appliedCount}`);
+            this.showStatusMessage(`${chain}${statusSource} · ${EFFECTS[statusType].label} APPLIED TO ${appliedCount}`);
         }
         return success;
     };
