@@ -1,6 +1,6 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline.
+This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Actor 1 animation add-on.
 
 > This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
 
@@ -11,12 +11,13 @@ This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Mak
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
+- Optional animation add-on: `CC_ActorAnimation.js` v0.1.0 (Actor ID 1)
 
-Version 0.9.6.5 is the stable backup snapshot. It includes the manual/auto basic-attack cadence parity hotfix. The experimental actor animation preview is kept separate and is not enabled in this stable plugin set.
+Version 0.9.6.5 remains the stable backup snapshot. The optional animation add-on is separate and does not modify the stable eight-plugin set or its existing load order.
 
 ## Plugin load order
 
-Enable these plugins in RPG Maker MZ Plugin Manager in exactly this order:
+Enable the stable plugins in RPG Maker MZ Plugin Manager in exactly this order:
 
 1. `CC_Prototype`
 2. `CC_CharacterInfo`
@@ -27,15 +28,33 @@ Enable these plugins in RPG Maker MZ Plugin Manager in exactly this order:
 7. `CC_DatabaseBridge`
 8. `CC_BuffDebuff`
 
+To use the optional animated Actor 1, add `CC_ActorAnimation` as **plugin 9**, immediately after `CC_BuffDebuff`. Do not reorder the stable eight plugins.
+
 ## Repository layout
 
-- `js/plugins/` — the eight plugin source files.
-- `docs/` — release notes and technical documentation.
-- `tests/` — automated regression tests from the 0.9.6.5 release archive.
-- `experimental/actor-animation/` — optional Yumi actor-animation preview add-on (not part of the stable eight-plugin load order).
+- `js/plugins/` — the eight stable plugin source files plus the optional `CC_ActorAnimation.js` add-on.
+- `img/actor-animations/` — extracted 540x640 transparent PNG frames for the six Actor 1 action sets.
+- `docs/` — installation instructions, version information, and release notes.
+
+## Actor 1 animation mapping
+
+The optional add-on maps the six uploaded frame sets as follows:
+
+| State | Frame set |
+|---|---|
+| Idle | `101161_101161_0_97` |
+| Walk / movement | `101161_101161_0_66` |
+| Normal attack | `101161_101161_0_125` |
+| Skill | `101161_101161_1_291` |
+| Taking damage | `101161_101161_0_41` |
+| Death / downed | `101161_101161_0_116` |
+
+Each set contains 12 frames. The add-on defaults to horizontal flipping so the actor faces toward the enemy side. Its plugin parameters allow the add-on to be disabled, the actor ID to be changed, or the flip to be turned off.
 
 ## Important
 
-Back up your RPG Maker project before installing or replacing plugins. Keep the MZ database, maps, events, assets, and project settings from your actual game project. The automated checks in this repository are simulated-engine tests; playtesting in RPG Maker MZ 1.8.0 is still required.
+Back up your RPG Maker project before installing plugins or assets. Keep the MZ database, maps, events, audio, and project settings from your actual game project. This repository is not a complete standalone RPG Maker game; copy the required plugins and animation PNGs into your existing MZ project.
 
-See [INSTALL.md](INSTALL.md), [VERSION.txt](VERSION.txt), and [CHANGELOG_0.9.6.5.txt](CHANGELOG_0.9.6.5.txt).
+The automated checks in this repository are simulated-engine tests. Playtesting in the actual RPG Maker MZ 1.8.0 installation is still required, especially for animation timing and visual fit at 1280x720.
+
+See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
