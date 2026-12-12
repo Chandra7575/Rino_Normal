@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.24 Illustrated character showcase with Auto Battle strategy status (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.25 Ally-card portrait opens character showcase independently of battlefield selection (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param FinnPortrait
@@ -115,32 +115,23 @@
         this.updateCharacterInfoPanel();
     };
 
-    // Wrap, rather than replace, the prototype's input handler. All battlefield
-    // commands remain owned by CC_Prototype.js unless the pointer is actually
-    // interacting with the panel itself.
+    // Character inspection is launched from the bottom ally portrait only.
+    // Battlefield sprites remain available for selection / drag / focus commands
+    // and never open the profile just because they were tapped.
     proto.updatePointerInput = function() {
         if (this.handleCharacterInfoPointerInput()) return;
 
-        // Remember the unit hit on pointer-down across frames. MZ reports the
-        // release on a later update tick, so a local variable would be lost.
-        if (TouchInput.isTriggered()) {
-            this._ccInfoPendingAllyTap = this.characterInfoPlayerAt(TouchInput.x, TouchInput.y);
+        if (TouchInput.isTriggered() && Array.isArray(this._allyCards)) {
+            const card = this._allyCards.find(entry => entry.unit && entry.unit.alive &&
+                this.pointInRect(TouchInput.x, TouchInput.y, entry.portraitRect));
+            if (card) {
+                if (typeof this.clearSelectedPlayer === "function") this.clearSelectedPlayer();
+                this.openCharacterInfoPanel(card.unit);
+                return;
+            }
         }
 
         originalPointerInput.call(this);
-
-        // The original handler selects the ally on pointer-down and distinguishes
-        // a short tap from a drag on release. Only a genuine short ally tap opens
-        // the panel; skill-button releases or outside clicks never reopen it.
-        if (TouchInput.isReleased()) {
-            const pendingAllyTap = this._ccInfoPendingAllyTap;
-            this._ccInfoPendingAllyTap = null;
-            const selected = this._selectedPlayer;
-            if (pendingAllyTap && selected === pendingAllyTap &&
-                !this._isDraggingPlayer && pendingAllyTap.alive) {
-                this.openCharacterInfoPanel(pendingAllyTap);
-            }
-        }
     };
 
     proto.createCharacterInfoPanel = function() {
@@ -148,8 +139,8 @@
         this._ccInfoUnit = null;
         this._ccInfoSignature = "";
         this._ccInfoPanelWidth = Math.max(280, Math.min(328, Math.round(Graphics.width * 0.256)));
-        this._ccInfoPanelTop = 82;
-        this._ccInfoPanelHeight = Math.max(420, Graphics.height - 144);
+        this._ccInfoPanelTop = 92;
+        this._ccInfoPanelHeight = Math.max(390, Graphics.height - 282);
         this._ccInfoPanelTargetX = Graphics.width;
 
         const dimBitmap = new Bitmap(Graphics.width, Graphics.height);
