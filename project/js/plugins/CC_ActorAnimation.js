@@ -314,7 +314,6 @@
             }
         }
         if (error) console.error(`[${PLUGIN_NAME}] Atlas load failed: ${bitmapName}.`, error);
-        startNextCompactAtlasLoad();
     }
 
     function startNextCompactAtlasLoad() {
@@ -421,6 +420,7 @@
         if (!source || typeof source.isError !== "function" || !source.isError()) return;
         failCompactAtlasLoad(bitmapName, pending,
             new Error("The PNG could not be decoded or loaded."));
+        startNextCompactAtlasLoad();
     }
     function removeChildIfAttached(scene, child) {
         if (child && child.parent && scene && typeof scene.removeChild === "function") {
