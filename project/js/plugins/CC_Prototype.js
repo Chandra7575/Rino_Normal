@@ -3911,10 +3911,8 @@
                 }
             } else if (this._selectedEnemy && this._selectedEnemy.active && this._selectedEnemy.alive) {
                 const enemy = this._selectedEnemy;
-                const firstRow = Number.isFinite(enemy.lane) ? enemy.lane : enemy.row;
-                const lastRow = firstRow + Math.max(1, enemy.footprintRows || 1) - 1;
                 const rangeLabel = enemy.attackRangeCells ? `${enemy.attackRangeCells} CELLS / OPEN FIELD REACH` : `${Math.round(enemy.attackRange)} PX`;
-                line2 = `INSPECT ${enemy.name}  |  RANGE ${rangeLabel}  |  ${this.enemyPatternLabel(enemy)}  |  FOOTPRINT ${enemy.footprintKey}  |  ROWS ${firstRow + 1}-${lastRow + 1}`;
+                line2 = `INSPECT ${enemy.name}  |  RANGE ${rangeLabel}  |  ${this.enemyPatternLabel(enemy)}  |  FOOTPRINT ${enemy.footprintKey}  |  FIELD Y ${Math.round(enemy.y)}`;
             } else {
                 const arenaLabel = this._settings.battlefieldSize === "boss" ? "EXTRA WIDE ARENA" :
                     (this._settings.battlefieldSize === "wide" ? "WIDE ARENA" : "NORMAL ARENA");
