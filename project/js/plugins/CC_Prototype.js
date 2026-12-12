@@ -3823,62 +3823,68 @@
                 let blocker = this.enemyBlockingAt(enemy, nextX, nextY);
 
                 if (!avoidanceEnemy && blocker) {
-                    const ownIndex = this._enemies.indexOf(enemy);
-                    const blockerIndex = this._enemies.indexOf(blocker);
-                    const separation =
-                        this.enemyHeightPx(enemy) * 0.36 +
-                        this.enemyHeightPx(blocker) * 0.36 + 8;
-                    const anchorY = (enemy.y + blocker.y) * 0.5;
-                    const minY = this._layout.top +
-                        Math.max(this.enemyHeightPx(enemy), this.enemyHeightPx(blocker)) * 0.40 + 2;
-                    const maxY = this._layout.bottom -
-                        Math.max(this.enemyHeightPx(enemy), this.enemyHeightPx(blocker)) * 0.40 - 2;
-                    const availableAbove = Math.max(0, anchorY - minY);
-                    const availableBelow = Math.max(0, maxY - anchorY);
-                    let firstTargetY;
-                    let secondTargetY;
-
-                    // Usually the pair splits around their midpoint. Near an
-                    // edge, leave one unit near the anchor and send the other
-                    // far enough toward the open side to create full clearance.
-                    if (availableAbove >= separation * 0.5 &&
-                        availableBelow >= separation * 0.5) {
-                        firstTargetY = anchorY - separation * 0.5;
-                        secondTargetY = anchorY + separation * 0.5;
-                    } else if (availableBelow >= separation) {
-                        firstTargetY = anchorY;
-                        secondTargetY = anchorY + separation;
-                    } else if (availableAbove >= separation) {
-                        firstTargetY = anchorY - separation;
-                        secondTargetY = anchorY;
-                    } else {
-                        firstTargetY = Math.max(minY, Math.min(maxY, anchorY - separation * 0.5));
-                        secondTargetY = Math.max(minY, Math.min(maxY, anchorY + separation * 0.5));
-                        // A very crowded edge can leave less than the ideal gap.
-                        // Keep the larger available separation and do not reverse it.
-                        if (Math.abs(firstTargetY - secondTargetY) < separation) {
-                            if (availableBelow >= availableAbove) {
-                                firstTargetY = anchorY;
-                                secondTargetY = maxY;
-                            } else {
-                                firstTargetY = minY;
-                                secondTargetY = anchorY;
+                    // Expand the collision into its connected local cluster so
+                    // three or more overlapping enemies receive distinct,
+                    // deterministic vertical slots in one operation. Pair-only
+                    // decisions can otherwise make the middle enemy inherit two
+                    // competing avoidance directions.
+                    const cluster = [enemy, blocker];
+                    let expanded = true;
+                    while (expanded) {
+                        expanded = false;
+                        for (const candidate of this._enemies) {
+                            if (!candidate || candidate === enemy ||
+                                !candidate.active || !candidate.alive || cluster.includes(candidate)) continue;
+                            const touchesCluster = cluster.some(member => {
+                                const gapX = this.enemyWidthPx(candidate) * 0.38 +
+                                    this.enemyWidthPx(member) * 0.38 + 8;
+                                const gapY = this.enemyHeightPx(candidate) * 0.36 +
+                                    this.enemyHeightPx(member) * 0.36 + 8;
+                                return Math.abs(candidate.x - member.x) < gapX &&
+                                    Math.abs(candidate.y - member.y) < gapY;
+                            });
+                            if (touchesCluster) {
+                                cluster.push(candidate);
+                                expanded = true;
                             }
                         }
                     }
+                    cluster.sort((a, b) => this._enemies.indexOf(a) - this._enemies.indexOf(b));
 
-                    const first = ownIndex < blockerIndex ? enemy : blocker;
-                    const second = ownIndex < blockerIndex ? blocker : enemy;
-                    first.avoidanceEnemy = second;
-                    first.avoidanceAnchorY = anchorY;
-                    first.avoidanceTargetY = firstTargetY;
-                    first.avoidanceOffsetY = Math.abs(firstTargetY - anchorY);
-                    first.avoidanceDirection = Math.sign(firstTargetY - first.y);
-                    second.avoidanceEnemy = first;
-                    second.avoidanceAnchorY = anchorY;
-                    second.avoidanceTargetY = secondTargetY;
-                    second.avoidanceOffsetY = Math.abs(secondTargetY - anchorY);
-                    second.avoidanceDirection = Math.sign(secondTargetY - second.y);
+                    const anchorY = cluster.reduce((sum, member) => sum + member.y, 0) / cluster.length;
+                    const maxHeight = Math.max(...cluster.map(member => this.enemyHeightPx(member)));
+                    const minY = this._layout.top + maxHeight * 0.40 + 2;
+                    const maxY = this._layout.bottom - maxHeight * 0.40 - 2;
+                    const gaps = [];
+                    for (let index = 0; index < cluster.length - 1; index++) {
+                        gaps.push(
+                            this.enemyHeightPx(cluster[index]) * 0.36 +
+                            this.enemyHeightPx(cluster[index + 1]) * 0.36 + 8
+                        );
+                    }
+                    const desiredSpan = gaps.reduce((sum, value) => sum + value, 0);
+                    const availableSpan = Math.max(0, maxY - minY);
+                    const gapScale = desiredSpan > availableSpan && desiredSpan > 0
+                        ? availableSpan / desiredSpan : 1;
+                    const scaledGaps = gaps.map(value => value * gapScale);
+                    const actualSpan = scaledGaps.reduce((sum, value) => sum + value, 0);
+                    // Center the group around its current Y, then slide the
+                    // complete formation inside the open field if it is near an edge.
+                    let cursorY = Math.max(minY, Math.min(maxY - actualSpan, anchorY - actualSpan * 0.5));
+                    const targets = [cursorY];
+                    for (const gap of scaledGaps) {
+                        cursorY += gap;
+                        targets.push(cursorY);
+                    }
+
+                    cluster.forEach((member, index) => {
+                        const neighbour = cluster[index === cluster.length - 1 ? index - 1 : index + 1];
+                        member.avoidanceEnemy = neighbour;
+                        member.avoidanceAnchorY = anchorY;
+                        member.avoidanceTargetY = targets[index];
+                        member.avoidanceOffsetY = Math.abs(targets[index] - anchorY);
+                        member.avoidanceDirection = Math.sign(targets[index] - member.y);
+                    });
                     avoidanceEnemy = enemy.avoidanceEnemy;
                 }
 
