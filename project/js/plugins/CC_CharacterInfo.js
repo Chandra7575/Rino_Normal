@@ -459,7 +459,7 @@
         const skill = this.skillConfig ? this.skillConfig(unit.className) : null;
         const hpRate = unit.maxHp > 0 ? Math.max(0, Math.min(1, unit.hp / unit.maxHp)) : 0;
         const role = unit.role === "melee" ? "MELEE / FRONTLINE" : "RANGED / BACKLINE";
-        const formatRangeCells = value => Number(value).toFixed(2).replace(/\\.?0+$/, "");
+        const formatRangeCells = value => String(Number(Number(value).toFixed(2)));
         const hasCellRange = Number.isFinite(Number(unit.rangeCells)) && unit.role !== "melee";
         const baseRangeCells = Number.isFinite(Number(unit.baseRangeCells))
             ? Number(unit.baseRangeCells) : Number(unit.rangeCells || 0);
