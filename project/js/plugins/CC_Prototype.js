@@ -3803,7 +3803,7 @@
                 // Retain a stable avoidance slot while the direct path would
                 // bring the enemy back into another enemy's physical space.
                 let avoidanceEnemy = enemy.avoidanceEnemy;
-                const directPathBlocked = !!this.enemyBlockingAt(enemy, nextX, normalTargetY);
+                const directPathBlocked = !!this.enemyBlockingAt(enemy, nextX, nextY);
                 const hasPassedBlocker = avoidanceEnemy &&
                     nextX > avoidanceEnemy.x +
                         this.enemyWidthPx(enemy) * 0.38 +
