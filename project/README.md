@@ -77,7 +77,7 @@ The add-on flips Rino horizontally by default, centers the animated battler on t
 - Loads large source atlases one at a time through MZ `Bitmap.load`; actions not yet used remain unloaded.
 - Uses one shared half-resolution scratch canvas for alpha-bound reads, reducing temporary readback from about 1.38 MB to about 345 KB per cell.
 - Caches alpha bounds per atlas cell across actors, so a shared frame is inspected only once per session.
-- Compacts each source atlas once to a 1440×1100 runtime sheet, destroys the 3240×3200 source, and shares the compact result across actors.
+- Compacts each source atlas once to a 1032×750 runtime sheet, destroys the 3240×3200 source, and shares the compact result across actors. Per-frame crop offsets are stored as small metadata, keeping each runtime sheet near 3.1 MB decoded.
 - Skips sprite transform work when position, frame bounds, opacity, and life state are unchanged.
 - Coalesces all actors waiting for the same atlas behind one load callback; prevents rapid hit events from restarting an in-progress one-shot.
 
