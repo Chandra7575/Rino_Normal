@@ -3866,8 +3866,12 @@
                     const minY = this._layout.top + maxHeight * 0.40 + 2;
                     const maxY = this._layout.bottom - maxHeight * 0.40 - 2;
                     const fieldAspect = Math.max(0.5, (maxX - minX) / Math.max(1, maxY - minY));
+                    // Keep small groups compact: two columns handles up to
+                    // six enemies, with additional columns only for larger crowds.
+                    // This avoids pushing one enemy far backwards just to spread
+                    // a normal 2-4 member wave group.
                     const columns = Math.min(cluster.length,
-                        Math.max(1, Math.ceil(Math.sqrt(cluster.length * fieldAspect))));
+                        Math.max(1, Math.ceil(Math.sqrt(cluster.length * 0.60))));
                     const rows = Math.ceil(cluster.length / columns);
                     const gapX = maxWidth * 0.76 + 12;
                     const gapY = maxHeight * 0.72 + 12;
