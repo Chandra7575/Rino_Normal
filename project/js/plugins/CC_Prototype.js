@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.8 Auto Battle AoE evacuation preserves unique ally cells (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.9 Auto Battle enforces unique formation-cell destinations (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.8 - UNIQUE CELLS DURING AOE EVACUATION
+ * VERSION 0.9.9.9 - AUTO BATTLE CELL INTEGRITY
  * - Manual placement may claim an unoccupied cell reserved only as another
  *   ally's pending Auto Battle destination; the displaced ally is replanned.
  * - Cells physically occupied by another ally remain blocked.
@@ -3299,6 +3299,11 @@
                 this._autoPlanForced = false;
             }
 
+            // Last-line safety check for every Auto Battle destination.
+            // It runs after both the normal planner and AoE evacuation, so no
+            // assignment path can leave two living allies claiming one cell.
+            this.enforceUniqueAutoBattleDestinations();
+
             const step = this._autoMoveSpeed * dt;
             for (const unit of this._players) {
                 if (!unit.alive || (unit === this._selectedPlayer && this._isDraggingPlayer) || unit.autoOverrideTimer > 0 ||
@@ -3329,6 +3334,158 @@
                     unit.y += dy / distance * step;
                 }
                 this.positionUnitSprite(unit);
+            }
+        }
+
+        enforceUniqueAutoBattleDestinations() {
+            if (!this._autoBattle || !Array.isArray(this._players)) return;
+            const living = this._players.filter(unit => unit && unit.alive);
+            if (living.length < 2) return;
+
+            const validCell = (row, col) =>
+                Number.isInteger(row) && row >= 0 && row < PLAYER_ROWS &&
+                Number.isInteger(col) && col >= 0 && col < this._playerCols;
+            const keyOf = (row, col) => `${row},${col}`;
+            const rolePriority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
+            const isLocked = unit =>
+                (unit === this._selectedPlayer && this._isDraggingPlayer) ||
+                unit.autoOverrideTimer > 0 ||
+                (unit.manualTargetEnemy && unit.manualTargetEnemy.active &&
+                    unit.manualTargetEnemy.alive && !unit.autoEvading);
+
+            // Count committed formation cells separately from visual positions.
+            // Pursuing melee sprites can be outside the allied grid, but their
+            // row/col still owns the legal formation cell.
+            const currentOwners = new Map();
+            for (const unit of living) {
+                if (!validCell(unit.row, unit.col)) continue;
+                const key = keyOf(unit.row, unit.col);
+                if (!currentOwners.has(key)) currentOwners.set(key, []);
+                currentOwners.get(key).push(unit);
+            }
+
+            const ordered = living.slice().sort((a, b) =>
+                Number(isLocked(b)) - Number(isLocked(a)) ||
+                (rolePriority[a.className] ?? 4) - (rolePriority[b.className] ?? 4) ||
+                this._players.indexOf(a) - this._players.indexOf(b)
+            );
+            const currentKeepers = new Map();
+            for (const unit of ordered) {
+                const key = keyOf(unit.row, unit.col);
+                if (validCell(unit.row, unit.col) && !currentKeepers.has(key)) {
+                    currentKeepers.set(key, unit);
+                }
+            }
+
+            const claimedTargets = new Map();
+            const dangerCells = typeof this.activeTelegraphCells === "function"
+                ? this.activeTelegraphCells() : new Map();
+            const isDanger = (row, col) => dangerCells &&
+                typeof dangerCells.has === "function" &&
+                dangerCells.has(keyOf(row, col));
+
+            // Locked/manual units retain their current assignment. Their targets
+            // are reserved first so automated allies route around them.
+            for (const unit of ordered) {
+                if (!isLocked(unit)) continue;
+                const row = validCell(unit.autoTargetRow, unit.autoTargetCol)
+                    ? unit.autoTargetRow : unit.row;
+                const col = validCell(unit.autoTargetRow, unit.autoTargetCol)
+                    ? unit.autoTargetCol : unit.col;
+                if (validCell(row, col)) claimedTargets.set(keyOf(row, col), unit);
+            }
+
+            for (const unit of ordered) {
+                if (isLocked(unit)) continue;
+
+                const currentKey = keyOf(unit.row, unit.col);
+                const duplicateCurrent = (currentOwners.get(currentKey) || []).length > 1;
+                const isCurrentKeeper = currentKeepers.get(currentKey) === unit;
+                const targetValid = validCell(unit.autoTargetRow, unit.autoTargetCol);
+                const targetRow = targetValid ? unit.autoTargetRow : unit.row;
+                const targetCol = targetValid ? unit.autoTargetCol : unit.col;
+                const targetKey = keyOf(targetRow, targetCol);
+                const anotherCurrentOwner = (currentOwners.get(targetKey) || [])
+                    .some(other => other !== unit);
+                const anotherTargetOwner = claimedTargets.has(targetKey) &&
+                    claimedTargets.get(targetKey) !== unit;
+                const targetDanger = isDanger(targetRow, targetCol);
+                const mustLeaveDuplicateCell = duplicateCurrent && !isCurrentKeeper;
+                const needsRepair = !targetValid || anotherCurrentOwner ||
+                    anotherTargetOwner || targetDanger || mustLeaveDuplicateCell;
+
+                if (!needsRepair) {
+                    claimedTargets.set(targetKey, unit);
+                    continue;
+                }
+
+                let best = null;
+                let bestScore = -Infinity;
+                const preferredRow = targetRow;
+                const preferredCol = targetCol;
+                for (let row = 0; row < PLAYER_ROWS; row++) {
+                    for (let col = 0; col < this._playerCols; col++) {
+                        const candidateKey = keyOf(row, col);
+                        const occupiedByOther = (currentOwners.get(candidateKey) || [])
+                            .some(other => other !== unit);
+                        const reservedByOther = claimedTargets.has(candidateKey) &&
+                            claimedTargets.get(candidateKey) !== unit;
+                        if (occupiedByOther || reservedByOther || isDanger(row, col)) continue;
+
+                        const targetDistance = Math.abs(row - preferredRow) +
+                            Math.abs(col - preferredCol);
+                        const homeDistance = Math.abs(row - unit.row) +
+                            Math.abs(col - unit.col);
+                        const sameLaneBonus = row === unit.row ? 4 : 0;
+                        const score = 100 - targetDistance * 20 - homeDistance * 3 +
+                            sameLaneBonus;
+                        if (score > bestScore) {
+                            bestScore = score;
+                            best = { row, col };
+                        }
+                    }
+                }
+
+                // If every safe cell is unavailable during a full-field AoE,
+                // use any unclaimed cell that is not occupied by another ally.
+                if (!best) {
+                    for (let row = 0; row < PLAYER_ROWS; row++) {
+                        for (let col = 0; col < this._playerCols; col++) {
+                            const candidateKey = keyOf(row, col);
+                            const occupiedByOther = (currentOwners.get(candidateKey) || [])
+                                .some(other => other !== unit);
+                            const reservedByOther = claimedTargets.has(candidateKey) &&
+                                claimedTargets.get(candidateKey) !== unit;
+                            if (occupiedByOther || reservedByOther) continue;
+                            const distance = Math.abs(row - preferredRow) +
+                                Math.abs(col - preferredCol);
+                            const score = 100 - distance * 20;
+                            if (score > bestScore) {
+                                bestScore = score;
+                                best = { row, col };
+                            }
+                        }
+                    }
+                }
+
+                if (!best) {
+                    // A normal four-ally / nine-cell formation always has room.
+                    // Keep this guard defensive rather than forcing an invalid cell.
+                    continue;
+                }
+
+                unit.autoTargetRow = best.row;
+                unit.autoTargetCol = best.col;
+                // If the unit held a duplicate legal cell or invalid destination,
+                // return it to a unique formation target instead of continuing a
+                // pursuit whose logical reservation has already conflicted.
+                unit.autoPursuitX = null;
+                unit.autoPursuitRow = null;
+                unit.autoPursuitEnemy = null;
+                unit.autoPursuitOffset = 0;
+                unit.autoPursuitSide = null;
+                unit.autoRangedTargetEnemy = null;
+                claimedTargets.set(keyOf(best.row, best.col), unit);
             }
         }
 
