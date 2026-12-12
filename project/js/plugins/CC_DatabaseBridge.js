@@ -671,7 +671,7 @@
                 // bar are independent sprites added after spawn.
                 sprite.bitmap = new Bitmap(112, 74);
                 sprite._ccDatabaseEnemyHitAnchor = true;
-            } else if (!isPlayer && unit && unit.databaseEnemyId) {
+            } else if (!isPlayer && unit && unit.isEnemyUnit) {
                 redrawDatabaseCardText(sprite.bitmap, unit, false, this);
             }
             return sprite;
@@ -684,7 +684,7 @@
             const result = originalPositionUnitSprite.call(this, unit);
             const usesEnemyCellPath = unit && unit.isEnemyUnit && !unit.isBoss &&
                 !(Number(unit.footprintCols || 1) > 1 || Number(unit.footprintRows || 1) > 1);
-            if (!usesEnemyCellPath && unit && unit.databaseEnemyId && unit.sprite) {
+            if (!usesEnemyCellPath && unit && unit.isEnemyUnit && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
@@ -695,7 +695,7 @@
     if (typeof originalPositionEnemyCellSprite === "function") {
         proto.positionEnemyCellSprite = function(unit) {
             const result = originalPositionEnemyCellSprite.call(this, unit);
-            if (unit && unit.databaseEnemyId && unit.sprite) {
+            if (unit && unit.isEnemyUnit && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
@@ -706,7 +706,7 @@
     if (typeof originalRefreshUnitSprite === "function") {
         proto.refreshUnitSprite = function(unit, isPlayer) {
             const result = originalRefreshUnitSprite.call(this, unit, isPlayer);
-            if (!isPlayer && unit && unit.databaseEnemyId && unit.sprite) {
+            if (!isPlayer && unit && unit.isEnemyUnit && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
@@ -717,7 +717,7 @@
     if (typeof originalDamageEnemy === "function") {
         proto.damageEnemy = function(enemy, amount) {
             const result = originalDamageEnemy.call(this, enemy, amount);
-            if (enemy && enemy.databaseEnemyId) {
+            if (enemy && enemy.isEnemyUnit) {
                 if (!enemy.alive || enemy.hp <= 0) removeDatabaseEnemyVisuals(this, enemy);
             }
             return result;
@@ -728,7 +728,7 @@
     if (typeof originalHandleBaseBreach === "function") {
         proto.handleBaseBreach = function(enemy) {
             const result = originalHandleBaseBreach.call(this, enemy);
-            if (enemy && enemy.databaseEnemyId) removeDatabaseEnemyVisuals(this, enemy);
+            if (enemy && enemy.isEnemyUnit) removeDatabaseEnemyVisuals(this, enemy);
             return result;
         };
     }
