@@ -46,10 +46,10 @@ ARCHER ACTIVE SKILLS (initial balancing values)
 - Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
 
 OPTIMIZATION NOTES
-- The Rino animation plug-in loads atlas images on demand through MZ ImageManager.
-- Alpha bounds are sampled through one shared half-resolution scratch canvas and cached per atlas cell across actors.
-- Only the active atlas is loaded on demand; each actor keeps only its current atlas reference, and pending loads resolve to the latest pose.
-- One small backdrop Bitmap is shared by all animated actors; unchanged position / frame transforms are skipped.
+- The Rino animation plug-in loads one large 3240x3200 source atlas at a time through MZ Bitmap.load.
+- Alpha bounds are sampled through one shared half-resolution scratch canvas and cached per atlas cell during compact-atlas conversion.
+- Each source atlas is compacted once to a shared 1440x1100 runtime Bitmap (about 6.3 MB decoded) and then the 3240x3200 source Bitmap is destroyed. The 1,440x1,100 compact atlas retains all 30 frame cells.
+- The current 1440x1100 compact atlas is shared by all actors using that action. One small backdrop Bitmap is shared by all animated actors; unchanged position / frame transforms are skipped.
 - The v0.2.0 shared center-bottom anchor compensation is preserved to minimize pose drift.
 
 INHERITED CORE BEHAVIOR FROM 0.9.9.10
@@ -62,7 +62,7 @@ INHERITED CORE BEHAVIOR FROM 0.9.9.10
 - Character profile opens from a bottom portrait; battlefield ally taps remain for selection/focus/drag.
 
 VALIDATION
-- The updated CC_Prototype.js and CC_ActorAnimation.js candidate files pass source syntax compilation; the previous integration checks remain applicable.
+- The updated CC_Prototype.js and CC_ActorAnimation.js candidate files pass source syntax compilation. The animation source uses a serial load queue so only one large source atlas is decoded at a time.
 - Source checks verify the Actor 1 / Archer and Actor 3 / Warrior mapping.
 - Source checks verify three Archer skill configs, independent cooldown slots, pending-slot propagation, Auto Skill selection, and skill-slot argument forwarding through wrappers.
 - Source checks verify the eight Rino atlas assets and that the prior 72 extracted frame PNGs are absent from the candidate folder.
