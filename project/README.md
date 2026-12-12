@@ -11,7 +11,7 @@ This folder contains the **stable plugin-source snapshot 0.9.6.5** for **RPG Mak
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
-- Optional animation add-on: `CC_ActorAnimation.js` v0.1.5 (ARCHER role; Database Actor ID 3 by default)
+- Optional animation add-on: `CC_ActorAnimation.js` v0.1.6 (ARCHER role; Database Actor ID 3 by default)
 
 Version 0.9.6.5 remains the stable backup snapshot. The optional animation add-on is separate and does not modify the stable eight-plugin set or its existing load order.
 
@@ -49,7 +49,7 @@ The optional add-on alpha-crops the transparent margins in each PNG and maps the
 | Taking damage | `101161_101161_0_41` |
 | Death / downed | `101161_101161_0_116` |
 
-Each set contains 12 frames. The add-on defaults to horizontal flipping so the actor faces toward the enemy side. Its plugin parameters allow the add-on to be disabled, the actor ID to be changed, or the flip to be turned off.
+Each set contains 12 frames. The add-on defaults to horizontal flipping so Gale faces toward the enemy side. Its plugin parameters allow the add-on to be disabled or the flip to be turned off; targeting follows the `ARCHER` battle role rather than a fixed Actor ID.
 
 ## Important
 
