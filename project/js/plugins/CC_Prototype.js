@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.7.3 Locked enemy passing lanes for stable collision steering (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.7.4 One-way enemy passing corrections for stable collisions (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.7.3 - LOCKED PASSING LANES
+ * VERSION 0.9.7.4 - ONE-WAY PASSING CORRECTIONS
  * - Ranged allies hold their attack timer while moving to an AI-assigned free
  *   firing cell; they begin attacking only after arriving at that position.
  * - Manual focus orders no longer shorten the basic-attack timer; normal
@@ -3925,7 +3925,19 @@
                     sum + separationScore(enemy.x, enemy.y, other), 0);
                 const passingY = avoidanceEnemy && Number.isFinite(enemy.avoidanceTargetY)
                     ? enemy.avoidanceTargetY : normalTargetY;
-                const yCandidates = [
+                // Once a passing lane is assigned, never consider a vertical
+                // correction that moves away from that lane. Allow a half-step
+                // toward it as a fallback when the full sidestep is obstructed.
+                // This prevents the solver from alternating between opposite
+                // vertical candidates as neighbouring sprites move.
+                const avoidanceHalfStepY = clampY(enemy, enemy.y +
+                    Math.max(-verticalStep * 0.5,
+                        Math.min(verticalStep * 0.5, passingY - enemy.y)));
+                const yCandidates = avoidanceEnemy ? [
+                    nextY,
+                    avoidanceHalfStepY,
+                    enemy.y
+                ] : [
                     nextY,
                     moveTowardY(enemy.y, passingY),
                     clampY(enemy, enemy.y - verticalStep),
