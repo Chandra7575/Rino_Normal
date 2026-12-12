@@ -1,26 +1,26 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This folder contains the **current plugin-source snapshot 0.9.7.1** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
+This folder contains the **current plugin-source snapshot 0.9.7.2** for **RPG Maker MZ 1.8.0**, with a 1280x720 (16:9) baseline, plus an optional Archer (Gale) animation add-on.
 
 > This is the battle-system prototype source package, not a complete RPG Maker game project. The original MZ project directory (for example, `Game.rmmzproject`, `data/`, `maps/`, and the project's full `img/` and `audio/` assets) was not present in the files available for this upload.
 
 ## Release snapshot
 
-- Core prototype: `CC_Prototype.js` v0.9.7.1
+- Core prototype: `CC_Prototype.js` v0.9.7.2
 - Database bridge: `CC_DatabaseBridge.js` v0.8.8
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720
 - Platforms in scope: Windows / Android
 - Optional animation add-on: `CC_ActorAnimation.js` v0.1.8 (ARCHER role; Database Actor ID 3 by default)
 
-Version 0.9.6.7 remains the previous confirmed working checkpoint and is preserved in the separate backup branch. Version 0.9.7.1 is a layout experiment: the enemy side is now one continuous 2D field, while the allied formation remains a fixed 3x3 grid. The optional Gale animation add-on and existing plugin load order are preserved.
+Version 0.9.6.7 remains the previous confirmed working checkpoint and is preserved in the separate backup branch. Version 0.9.7.2 is a layout experiment: the enemy side is now one continuous 2D field, while the allied formation remains a fixed 3x3 grid. The optional Gale animation add-on and existing plugin load order are preserved.
 
 ## Current behavior fixes
 
 - `CC_ActorAnimation.js` v0.1.8 keeps the last cropped frame visible until the next image is fully loaded, then applies the crop before rendering. It also warms the next frame from MZ's image cache to reduce frame-load stalls.
-- `CC_Prototype.js` v0.9.7.1 removes the enemy-side row and column dividers; enemies move continuously in X/Y space and steer toward living allies.
+- `CC_Prototype.js` v0.9.7.2 removes the enemy-side row and column dividers; enemies move continuously in X/Y space and steer toward living allies.
 - Enemy spacing uses world-space collision checks. Enemies at different heights can pass one another, while overlapping positions are blocked.
-- A crowded enemy group receives a stable compact 2-column avoidance spread. The chosen positions stay consistent while the group separates, then enemies resume their forward movement.
+- Crowded enemies receive separate vertical passing paths instead of temporary horizontal formation slots. They prioritize forward movement, sidestep when the diagonal path is blocked, and resume advancing once clear.
 - Enemy attack distance and enemy clustering use 2D geometry. Brute and boss telegraphs still resolve against the unchanged allied 3x3 grid.
 - The allied 3x3 grid, manual placement, Auto Battle assignments, Gale's animation add-on, and ranged attack movement locks are retained.
 
@@ -66,4 +66,4 @@ Back up your RPG Maker project before installing plugins or assets. Keep the MZ 
 
 The automated checks for this layout candidate are simulated-engine tests covering enemy movement, 2D range, spatial collision, spawn positions, and battlefield grid drawing. Playtesting in the actual RPG Maker MZ 1.8.0 installation is still required for movement feel, target behavior, animation timing, and 1280x720 visual fit.
 
-See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), [CHANGELOG_0.9.7.1.md](docs/CHANGELOG_0.9.7.1.md), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
+See [INSTALL.md](docs/INSTALL.md), [VERSION.txt](docs/VERSION.txt), [CHANGELOG_0.9.7.2.md](docs/CHANGELOG_0.9.7.2.md), and [CHANGELOG_0.1.0_ACTOR_ANIMATION.md](docs/CHANGELOG_0.1.0_ACTOR_ANIMATION.md).
