@@ -661,8 +661,8 @@
             } else if (!isPlayer && unit && unit.databaseEnemyId &&
                 unit.databaseBattlerName && SHOW_ENEMY_GRAPHICS) {
                 // Keep the engine's scaled sprite as a transparent tactical
-                // footprint / hit anchor. Real battler art and the info plaque
-                // are separate, independently-sized sprites added after spawn.
+                // footprint / hit anchor. Real battler art and its floating HP
+                // bar are independent sprites added after spawn.
                 sprite.bitmap = new Bitmap(112, 74);
                 sprite._ccDatabaseEnemyHitAnchor = true;
             } else if (!isPlayer && unit && unit.databaseEnemyId) {
