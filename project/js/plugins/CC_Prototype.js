@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.10 Manual Auto Battle override lasts 3 seconds, then resumes safely (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.11 Three independent Archer skills and optimized Rino animation integration (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.10 - THREE-SECOND MANUAL OVERRIDE
+ * VERSION 0.9.9.11 - THREE ARCHER SKILLS / INDEPENDENT COOLDOWNS
  * - Manual placement may claim an unoccupied cell reserved only as another
  *   ally's pending Auto Battle destination; the displaced ally is replanned.
  * - Cells physically occupied by another ally remain blocked.
@@ -73,8 +73,8 @@
  *   patterns remain unchanged.
  * - Ally names, HP, status and skill controls live in a six-slot bottom panel;
  *   battlefield ally anchors contain no name/HP information.
- * - The first implemented class skill occupies slot 1; slots 2 and 3 remain
- *   visible placeholders until their actual skill actions are implemented.
+ * - Archer has three independent active skills with separate cooldowns; other
+ *   classes retain their existing slot-1 skill until additional abilities are designed.
  * - A compact top HUD shows base HP, wave, remaining enemies and mana. Boss HP
  *   is displayed in a dedicated top-center bar.
  * - Boss footprints remain larger physical rectangles with one HP pool and
@@ -467,6 +467,26 @@
         });
     }
 
+    // Three Archer abilities are independent skills with their own cooldowns.
+    // Damage values are prototype baselines and remain subject to balance tuning.
+    const ARCHER_SKILL_CONFIGS = Object.freeze([
+        Object.freeze({
+            name: "VOLLEY", cost: 1, cooldown: 8, color: "#397b9b",
+            targetType: "multipleEnemies", effect: "archerVolley", damage: 26,
+            description: "Shoots every enemy currently within attack range."
+        }),
+        Object.freeze({
+            name: "PIERCING SHOT", cost: 1, cooldown: 10, color: "#397b9b",
+            targetType: "singleEnemy", effect: "archerPiercingShot", damage: 52,
+            description: "A focused arrow that deals heavy damage to one enemy."
+        }),
+        Object.freeze({
+            name: "ARROW STORM", cost: 2, cooldown: 14, color: "#397b9b",
+            targetType: "multipleEnemies", effect: "archerArrowStorm", damage: 34,
+            description: "Rains arrows over enemies clustered near the primary target."
+        })
+    ]);
+
     function clampInt(value, min, max, fallback) {
         const number = Number(value);
         if (!Number.isFinite(number)) return fallback;
@@ -508,6 +528,7 @@
             this._selectedPlayer = null;
             this._selectedEnemy = null;
             this._pendingSkillUnit = null;
+            this._pendingSkillSlot = 0;
             this._rangeDisplaySignature = "";
             this._dragStartCell = null;
             this._dragPreviewCell = null;
@@ -1592,8 +1613,29 @@
             if (!unit || !Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex > 2) return null;
             const slots = Array.isArray(unit.skillSlots) ? unit.skillSlots :
                 (Array.isArray(unit.skills) ? unit.skills : null);
-            if (slots && slots[slotIndex]) return slots[slotIndex];
+            if (slots) return slots[slotIndex] || null;
+            if (String(unit.className || "").toUpperCase() === "ARCHER") {
+                return ARCHER_SKILL_CONFIGS[slotIndex] || null;
+            }
             return slotIndex === 0 ? this.skillConfig(unit.className) : null;
+        }
+
+        ensureSkillCooldowns(unit) {
+            if (!unit) return [0, 0, 0];
+            if (!Array.isArray(unit.skillCooldowns)) {
+                unit.skillCooldowns = [Math.max(0, Number(unit.skillCooldown) || 0), 0, 0];
+            }
+            while (unit.skillCooldowns.length < 3) unit.skillCooldowns.push(0);
+            for (let i = 0; i < 3; i++) {
+                unit.skillCooldowns[i] = Math.max(0, Number(unit.skillCooldowns[i]) || 0);
+            }
+            unit.skillCooldown = unit.skillCooldowns[0];
+            return unit.skillCooldowns;
+        }
+
+        skillCooldownRemaining(unit, slotIndex = 0) {
+            if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex > 2) return 0;
+            return this.ensureSkillCooldowns(unit)[slotIndex] || 0;
         }
 
         isPassiveSkillConfig(config) {
@@ -1787,12 +1829,12 @@
                 bitmap.textColor = "#e3d7f0";
                 bitmap.drawText("ALWAYS ON", x + 2, y + 25, w - 4, 14, "center");
             } else {
-                const cd = Math.max(0, Math.ceil((Number(unit.skillCooldown) || 0) * 10) / 10);
+                const cd = Math.max(0, Math.ceil(this.skillCooldownRemaining(unit, slotIndex) * 10) / 10);
                 let state = `MANA ${Math.max(0, Math.floor(Number(config.cost) || 0))}`;
                 if (!unit.alive) state = "DOWN";
                 else if (cd > 0) state = `${cd.toFixed(1)}s`;
                 else if (this._mana < Number(config.cost || 0)) state = "NO MANA";
-                else if (slotIndex === 0 && !this.hasSkillTarget(unit)) state = "NO TARGET";
+                else if (!this.hasSkillTarget(unit, slotIndex)) state = "NO TARGET";
                 bitmap.textColor = state === "NO MANA" || state === "NO TARGET" || state === "DOWN"
                     ? "#d18d8d" : "#c9dfeb";
                 bitmap.drawText(state, x + 2, y + 25, w - 4, 14, "center");
@@ -1807,7 +1849,8 @@
                 const skillSignature = slots.map(config => config
                     ? [config.name, config.cost, config.cooldown, config.passive, config.type].join(":")
                     : "EMPTY").join("|");
-                const cooldown = unit ? Math.max(0, Math.ceil((unit.skillCooldown || 0) * 10) / 10) : 0;
+                const cooldowns = unit ? [0, 1, 2].map(index =>
+                    Math.max(0, Math.ceil(this.skillCooldownRemaining(unit, index) * 10) / 10)) : [0, 0, 0];
                 const effects = unit && unit._ccStatusEffects || {};
                 const isSelected = !!unit &&
                     (this._selectedPlayer === unit || this._ccInfoUnit === unit);
@@ -1822,7 +1865,7 @@
                     unit.name, unit.className, unit.alive, isSelected,
                     Math.ceil(unit.hp), Math.ceil(unit.maxHp),
                     Number(unit.guardTimer || 0).toFixed(1), Number(unit.damageBoostTimer || 0).toFixed(1),
-                    unit.autoEvading, skillSignature, cooldown, this._mana, buffSignature,
+                    unit.autoEvading, skillSignature, cooldowns.join(","), this._mana, buffSignature,
                     effects.poison && effects.poison.remaining > 0 ? Math.ceil(effects.poison.remaining) : 0,
                     effects.burn && effects.burn.remaining > 0 ? Math.ceil(effects.burn.remaining) : 0
                 ].join(":");
@@ -1872,15 +1915,14 @@
                     const config = this.getSkillSlotConfig(press.entry.unit, press.entry.slotIndex);
                     if (!config) this.showStatusMessage("EMPTY SKILL SLOT");
                     else if (this.isPassiveSkillConfig(config)) this.showStatusMessage("PASSIVE SKILL - ALWAYS ACTIVE");
-                    else if (press.entry.slotIndex === 0) this.beginSkillTargeting(press.entry.unit, press.entry.slotIndex);
-                    else this.showStatusMessage("THIS SKILL SLOT IS RESERVED FOR A FUTURE ABILITY");
+                    else this.beginSkillTargeting(press.entry.unit, press.entry.slotIndex);
                 }
                 return true;
             }
             return false;
         }
 
-        skillPreviewSummary(unit, config) {
+        skillPreviewSummary(unit, config, slotIndex = 0) {
             if (!unit || !config) return {
                 description: "No skill is assigned to this slot.",
                 result: "EMPTY SLOT",
@@ -1900,9 +1942,10 @@
                     result: target ? `ESTIMATED DAMAGE: 52 · ${target.name}` : "NO VALID ENEMY IN RANGE", footer };
             }
             if (unit.className === "ARCHER") {
-                const targets = this.enemiesInPlayerRange(unit);
-                return { description: config.description || "Damages every enemy currently in attack range.",
-                    result: targets.length ? `26 DAMAGE × ${targets.length} ENEMY(IES)` : "NO ENEMIES IN RANGE", footer };
+                const targets = this.skillEffectTargets(unit, config);
+                const damage = Math.max(0, Number(config.damage) || 0);
+                return { description: config.description || "Archer skill.",
+                    result: targets.length ? `${damage} DAMAGE × ${targets.length} ENEMY(IES)` : "NO VALID TARGETS", footer };
             }
             if (unit.className === "MAGE") {
                 const primary = this.currentSkillTarget(unit, config);
@@ -1923,7 +1966,7 @@
         showSkillPreview(entry) {
             if (!this._skillPreviewBitmap || !entry) return;
             const config = this.getSkillSlotConfig(entry.unit, entry.slotIndex);
-            const summary = this.skillPreviewSummary(entry.unit, config);
+            const summary = this.skillPreviewSummary(entry.unit, config, entry.slotIndex);
             const bitmap = this._skillPreviewBitmap;
             bitmap.clear();
             bitmap.fillRect(0, 0, 258, 116, "#07121e");
@@ -1978,16 +2021,18 @@
 
         skillConfig(className) {
             const configs = {
-                WARRIOR: { name: "POWER SLASH", cost: 1, cooldown: 7, color: "#a94c56", targetType: "singleEnemy",
+                WARRIOR: { name: "POWER SLASH", cost: 1, cooldown: 7, color: "#a94c56",
+                    targetType: "singleEnemy", effect: "warriorPowerSlash",
                     description: "A heavy strike against one enemy." },
-                KNIGHT: { name: "GUARD", cost: 1, cooldown: 12, color: "#a1844e", targetType: "self",
+                KNIGHT: { name: "GUARD", cost: 1, cooldown: 12, color: "#a1844e",
+                    targetType: "self", effect: "knightGuard",
                     description: "Reduces damage taken by allies in the Knight's row for 5 seconds." },
-                ARCHER: { name: "VOLLEY", cost: 1, cooldown: 8, color: "#397b9b", targetType: "multipleEnemies",
-                    description: "Shoots every enemy currently within attack range." },
-                MAGE: { name: "ARCANE NOVA", cost: 1, cooldown: 10, color: "#76549c", targetType: "multipleEnemies",
+                MAGE: { name: "ARCANE NOVA", cost: 1, cooldown: 10, color: "#76549c",
+                    targetType: "multipleEnemies", effect: "mageNova",
                     description: "Damages enemies clustered around the primary target." }
             };
-            return configs[className] || null;
+            const role = String(className || "").toUpperCase();
+            return role === "ARCHER" ? ARCHER_SKILL_CONFIGS[0] : (configs[role] || null);
         }
 
         getManaTotal() {
@@ -2013,24 +2058,30 @@
             return true;
         }
 
-        hasSkillTarget(unit) {
+        hasSkillTarget(unit, skillSlot = 0) {
             if (!unit || !unit.alive) return false;
-            const config = this.skillConfig(unit.className);
+            const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config) return false;
-            if (config.targetType === "self") return true;
+            if (config.targetType === "self" || config.targetType === "allAllies") return true;
             const target = this.currentSkillTarget(unit, config);
             return !!target;
         }
 
         updateSkillTimers(dt) {
             for (const unit of this._players) {
-                const previousCooldown = unit.skillCooldown;
-                unit.skillCooldown = Math.max(0, unit.skillCooldown - dt);
+                const cooldowns = this.ensureSkillCooldowns(unit);
+                let cooldownExpired = false;
+                for (let i = 0; i < 3; i++) {
+                    const previousCooldown = cooldowns[i];
+                    cooldowns[i] = Math.max(0, previousCooldown - dt);
+                    if (previousCooldown > 0 && cooldowns[i] === 0) cooldownExpired = true;
+                }
+                unit.skillCooldown = cooldowns[0];
                 const previousGuard = unit.guardTimer;
                 const previousBoost = unit.damageBoostTimer;
                 unit.guardTimer = Math.max(0, unit.guardTimer - dt);
                 unit.damageBoostTimer = Math.max(0, unit.damageBoostTimer - dt);
-                if ((previousCooldown > 0 && unit.skillCooldown === 0) ||
+                if (cooldownExpired ||
                     (previousGuard > 0 && unit.guardTimer === 0) ||
                     (previousBoost > 0 && unit.damageBoostTimer === 0)) {
                     if (unit.alive && unit.sprite) this.refreshUnitSprite(unit, true);
@@ -2114,15 +2165,47 @@
             }
         }
 
+        skillEffectTargets(unit, config, chosenTarget = null) {
+            if (!unit || !config || !unit.alive) return [];
+            if (unit.className === "ARCHER") {
+                const candidates = this.skillEnemyCandidates(unit);
+                const primary = chosenTarget && candidates.includes(chosenTarget)
+                    ? chosenTarget : this.currentSkillTarget(unit, config);
+                if (config.effect === "archerVolley") return candidates;
+                if (config.effect === "archerPiercingShot") return primary ? [primary] : [];
+                if (config.effect === "archerArrowStorm") {
+                    if (!primary) return [];
+                    return this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
+                        !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
+                        this.enemyRowDistance(enemy, primary) <= 1);
+                }
+                return candidates;
+            }
+            if (unit.className === "MAGE") {
+                const primary = chosenTarget || this.currentSkillTarget(unit, config);
+                if (!primary || Array.isArray(primary)) return [];
+                return this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
+                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
+                    this.enemyRowDistance(enemy, primary) <= 1);
+            }
+            if (unit.className === "WARRIOR") {
+                const primary = chosenTarget || this.currentSkillTarget(unit, config);
+                return primary && !Array.isArray(primary) ? [primary] : [];
+            }
+            return this.skillEnemyCandidates(unit);
+        }
+
         tryResolvePendingSkill() {
             const unit = this._pendingSkillUnit;
             if (!unit || !unit.alive) return false;
-            const config = this.skillConfig(unit.className);
+            const skillSlot = Number.isInteger(this._pendingSkillSlot) ? this._pendingSkillSlot : 0;
+            const config = this.getSkillSlotConfig(unit, skillSlot);
             const target = this.currentSkillTarget(unit, config);
             if (!target || Array.isArray(target)) return false;
-            const activated = this.activateSkill(unit, target);
+            const activated = this.activateSkill(unit, target, skillSlot);
             if (!activated) return false;
             this._pendingSkillUnit = null;
+            this._pendingSkillSlot = 0;
             if (this._targetBitmap) this._targetBitmap.clear();
             if (this._targetSprite) this._targetSprite.visible = false;
             return true;
@@ -2140,11 +2223,7 @@
                 this.showStatusMessage("PASSIVE SKILLS CANNOT BE ACTIVATED MANUALLY");
                 return false;
             }
-            if (skillSlot !== 0) {
-                this.showStatusMessage("THIS SKILL SLOT IS RESERVED FOR A FUTURE ABILITY");
-                return false;
-            }
-            if (unit.skillCooldown > 0) {
+            if (this.skillCooldownRemaining(unit, skillSlot) > 0) {
                 this.showStatusMessage(`${unit.name}: SKILL ON COOLDOWN`);
                 return false;
             }
@@ -2153,16 +2232,19 @@
                 return false;
             }
             if (this._pendingSkillUnit) this.cancelSkillTargeting("PREVIOUS SKILL CANCELLED");
-            if (config.targetType === "self") return this.activateSkill(unit);
+            if (config.targetType === "self" || config.targetType === "allAllies") {
+                return this.activateSkill(unit, null, skillSlot);
+            }
 
             const currentTarget = this.currentSkillTarget(unit, config);
             if (currentTarget && !Array.isArray(currentTarget)) {
-                return this.activateSkill(unit, currentTarget);
+                return this.activateSkill(unit, currentTarget, skillSlot);
             }
 
             // Do not spend mana or start cooldown yet. Keep the command queued
             // until a manual focus order or automatic target becomes available.
             this._pendingSkillUnit = unit;
+            this._pendingSkillSlot = skillSlot;
             this._skillUiSignature = "";
             this._selectedPlayer = null;
             this._selectedEnemy = null;
@@ -2176,6 +2258,7 @@
         cancelSkillTargeting(message = "SKILL TARGETING CANCELLED") {
             if (!this._pendingSkillUnit) return false;
             this._pendingSkillUnit = null;
+            this._pendingSkillSlot = 0;
             this._skillUiSignature = "";
             if (this._targetBitmap) this._targetBitmap.clear();
             if (this._targetSprite) this._targetSprite.visible = false;
@@ -2186,7 +2269,8 @@
         refreshTargetHighlights() {
             if (!this._targetBitmap || !this._pendingSkillUnit) return;
             const unit = this._pendingSkillUnit;
-            const config = this.skillConfig(unit.className);
+            const skillSlot = Number.isInteger(this._pendingSkillSlot) ? this._pendingSkillSlot : 0;
+            const config = this.getSkillSlotConfig(unit, skillSlot);
             const targets = this.skillTargets(unit, config);
             this._targetBitmap.clear();
             this._targetSprite.visible = true;
@@ -2204,25 +2288,30 @@
         resolvePendingSkillTarget(target) {
             const unit = this._pendingSkillUnit;
             if (!unit) return false;
-            const config = this.skillConfig(unit.className);
+            const skillSlot = Number.isInteger(this._pendingSkillSlot) ? this._pendingSkillSlot : 0;
+            const config = this.getSkillSlotConfig(unit, skillSlot);
             const valid = this.skillTargets(unit, config).includes(target);
             if (!valid) {
                 this.showStatusMessage("INVALID TARGET - CHOOSE A HIGHLIGHTED TARGET");
                 return true;
             }
             this._pendingSkillUnit = null;
+            this._pendingSkillSlot = 0;
             if (this._targetBitmap) this._targetBitmap.clear();
             if (this._targetSprite) this._targetSprite.visible = false;
-            this.activateSkill(unit, target);
+            this.activateSkill(unit, target, skillSlot);
             return true;
         }
 
-        activateSkill(unit, chosenTarget = null) {
+        activateSkill(unit, chosenTarget = null, skillSlot = 0) {
             if (this._result || !unit || !unit.alive) return false;
-            const config = this.skillConfig(unit.className);
-            if (!config) return false;
-            if (unit.skillCooldown > 0) {
-                this.showStatusMessage(`${unit.name}: SKILL ON COOLDOWN`);
+            if (!Number.isInteger(skillSlot) || skillSlot < 0 || skillSlot > 2) return false;
+            const config = this.getSkillSlotConfig(unit, skillSlot);
+            if (!config || this.isPassiveSkillConfig(config)) return false;
+
+            const cooldown = this.skillCooldownRemaining(unit, skillSlot);
+            if (cooldown > 0) {
+                this.showStatusMessage(`${unit.name}: ${config.name} ON COOLDOWN`);
                 return false;
             }
             if (this._mana < config.cost) {
@@ -2246,12 +2335,15 @@
 
             let affected = 0;
             let message = "";
-            if (unit.className === "WARRIOR") {
+            if (config.effect === "warriorPowerSlash" || unit.className === "WARRIOR") {
                 const target = primaryTarget;
-                this.damageEnemy(target, 52);
-                affected = 1;
-                message = `POWER SLASH! ${target.name} -52 HP`;
-            } else if (unit.className === "KNIGHT") {
+                if (target) {
+                    const damage = Math.max(0, Number(config.damage) || 52);
+                    this.damageEnemy(target, damage);
+                    affected = 1;
+                    message = `${config.name}! ${target.name} -${damage} HP`;
+                }
+            } else if (config.effect === "knightGuard" || unit.className === "KNIGHT") {
                 const protectedUnits = this._players.filter(player => player.alive && player.lane === unit.lane);
                 for (const player of protectedUnits) {
                     player.guardTimer = Math.max(player.guardTimer, 5);
@@ -2260,27 +2352,34 @@
                 affected = protectedUnits.length;
                 message = `GUARD! ROW ${unit.lane + 1} TAKES 50% LESS DAMAGE FOR 5s`;
             } else if (unit.className === "ARCHER") {
-                for (const target of inRangeEnemies) this.damageEnemy(target, 26);
-                affected = inRangeEnemies.length;
-                message = `VOLLEY! ${affected} ENEMY(IES) HIT`;
-            } else if (unit.className === "MAGE") {
-                const primary = primaryTarget;
-                const targets = this._enemies.filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
-                    this.enemyAreaDistance(enemy, primary) <= 125
-                );
-                for (const target of targets) this.damageEnemy(target, 38);
+                const targets = this.skillEffectTargets(unit, config, primaryTarget);
+                const damage = Math.max(0, Number(config.damage) || 0);
+                for (const target of targets) this.damageEnemy(target, damage);
+                affected = targets.length;
+                if (config.effect === "archerVolley") {
+                    message = `VOLLEY! ${affected} ENEMY(IES) HIT`;
+                } else if (config.effect === "archerPiercingShot") {
+                    message = targets[0] ? `PIERCING SHOT! ${targets[0].name} -${damage} HP` : "PIERCING SHOT!";
+                } else if (config.effect === "archerArrowStorm") {
+                    message = `ARROW STORM! ${affected} ENEMY(IES) HIT`;
+                }
+            } else if (config.effect === "mageNova" || unit.className === "MAGE") {
+                const targets = this.skillEffectTargets(unit, config, primaryTarget);
+                const damage = Math.max(0, Number(config.damage) || 38);
+                for (const target of targets) this.damageEnemy(target, damage);
                 affected = targets.length;
                 message = `ARCANE NOVA! ${affected} ENEMY(IES) HIT`;
             }
 
             if (affected <= 0) {
-                // Defensive fallback. Current skill branches should all produce
-                // an effect after validation; refund mana if a future skill does not.
+                // Defensive fallback. A failed effect never consumes mana or cooldown.
                 this._mana = Math.min(this._manaMax, this._mana + config.cost);
                 this._skillUiSignature = "";
                 return false;
             }
-            unit.skillCooldown = config.cooldown;
+            const cooldowns = this.ensureSkillCooldowns(unit);
+            cooldowns[skillSlot] = Math.max(0, Number(config.cooldown) || 0);
+            unit.skillCooldown = cooldowns[0];
             this.showStatusMessage(message);
             this._skillUiSignature = "";
             this.refreshSkillButtons();
@@ -4006,7 +4105,7 @@
             const aggressive = this._autoStrategy === "aggressive";
 
             const findPlayer = className => this._players.find(unit =>
-                unit.alive && unit.className === className && unit.skillCooldown <= 0
+                unit.alive && unit.className === className && this.skillCooldownRemaining(unit, 0) <= 0
             );
 
             // First priority: use Guard if an imminent telegraphed AoE will hit
@@ -4047,13 +4146,21 @@
                 }
             }
 
-            const archer = findPlayer("ARCHER");
+            const archer = this._players.find(unit =>
+                unit.alive && unit.className === "ARCHER");
             if (archer) {
                 const archerTargets = this.enemiesInPlayerRange(archer);
+                const primary = archerTargets[0] || null;
+                const stormConfig = this.getSkillSlotConfig(archer, 2);
+                const stormTargets = primary ? this.skillEffectTargets(archer, stormConfig, primary) : [];
                 const bossInRange = archerTargets.some(enemy => enemy.isBoss);
-                if (archerTargets.length >= 2 || (aggressive && bossInRange)) {
-                    if (this.activateSkill(archer)) return;
-                }
+                const useArrowStorm = stormTargets.length >= 3 &&
+                    this.skillCooldownRemaining(archer, 2) <= 0 && this._mana >= 2 &&
+                    (aggressive || bossInRange || stormTargets.length >= 4);
+                if (useArrowStorm && this.activateSkill(archer, null, 2)) return;
+                const useVolley = archerTargets.length >= 2 || (aggressive && bossInRange);
+                if (useVolley && this.skillCooldownRemaining(archer, 0) <= 0 &&
+                    this.activateSkill(archer, null, 0)) return;
             }
 
             // Use Power Slash as an execution / emergency strike. Aggressive
