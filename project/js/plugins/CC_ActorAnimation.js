@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.4 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.1.5 Optional animated Archer battler overlay for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -93,7 +93,7 @@
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const BACKDROP_COLOR = "#142635";
-    const TRIMMED_FRAME_CACHE = new Map();
+    const FRAME_BOUNDS_CACHE = new Map();
 
     const ANIMATIONS = Object.freeze({
         idle:   Object.freeze({ base: "101161_101161_0_97",  fps: 8,  loop: true }),
@@ -129,18 +129,24 @@
         return `${definition.base}_${String(frame).padStart(3, "0")}`;
     }
 
-    function trimLoadedFrame(source) {
-        if (!source || !(source.width > 0) || !(source.height > 0)) return source;
+    function getFrameBounds(source) {
+        if (!source || !(source.width > 0) || !(source.height > 0)) {
+            return { x: 0, y: 0, width: 540, height: 640 };
+        }
         try {
             const context = source._context ||
                 (source._canvas && source._canvas.getContext ? source._canvas.getContext("2d") : null);
-            if (!context || typeof context.getImageData !== "function") return source;
+            if (!context || typeof context.getImageData !== "function") {
+                return { x: 0, y: 0, width: source.width, height: source.height };
+            }
             const width = Math.floor(source.width);
             const height = Math.floor(source.height);
             const pixels = context.getImageData(0, 0, width, height).data;
             let minX = width, minY = height, maxX = -1, maxY = -1;
-            for (let y = 0; y < height; y++) {
-                for (let x = 0; x < width; x++) {
+            // Scan every second pixel; the 5px safety margin below restores
+            // the small edge detail while keeping the first-use cost low.
+            for (let y = 0; y < height; y += 2) {
+                for (let x = 0; x < width; x += 2) {
                     if (pixels[(y * width + x) * 4 + 3] > 8) {
                         if (x < minX) minX = x;
                         if (x > maxX) maxX = x;
@@ -149,42 +155,39 @@
                     }
                 }
             }
-            if (maxX < minX || maxY < minY) return source;
+            if (maxX < minX || maxY < minY) {
+                return { x: 0, y: 0, width, height };
+            }
             const padding = 5;
             minX = Math.max(0, minX - padding);
             minY = Math.max(0, minY - padding);
             maxX = Math.min(width - 1, maxX + padding);
             maxY = Math.min(height - 1, maxY + padding);
-            const cropWidth = maxX - minX + 1;
-            const cropHeight = maxY - minY + 1;
-            if (cropWidth === width && cropHeight === height) return source;
-            const trimmed = new Bitmap(cropWidth, cropHeight);
-            trimmed.blt(source, minX, minY, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
-            return trimmed;
+            return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
         } catch (error) {
-            console.warn(`[${PLUGIN_NAME}] Could not trim transparent frame margins; using source frame.`, error);
-            return source;
+            console.warn(`[${PLUGIN_NAME}] Could not inspect transparent frame margins; using full frame.`, error);
+            return { x: 0, y: 0, width: source.width, height: source.height };
         }
     }
 
-    function loadTrimmedFrame(bitmapName, callback) {
-        if (TRIMMED_FRAME_CACHE.has(bitmapName)) {
-            callback(TRIMMED_FRAME_CACHE.get(bitmapName));
+    function loadFrameBounds(bitmapName, callback) {
+        if (FRAME_BOUNDS_CACHE.has(bitmapName)) {
+            callback(FRAME_BOUNDS_CACHE.get(bitmapName));
             return;
         }
         const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName, 0, true);
         const finish = () => {
-            if (TRIMMED_FRAME_CACHE.has(bitmapName)) {
-                callback(TRIMMED_FRAME_CACHE.get(bitmapName));
+            if (FRAME_BOUNDS_CACHE.has(bitmapName)) {
+                callback(FRAME_BOUNDS_CACHE.get(bitmapName));
                 return;
             }
-            const trimmed = trimLoadedFrame(source);
-            TRIMMED_FRAME_CACHE.set(bitmapName, trimmed);
-            callback(trimmed);
+            const bounds = getFrameBounds(source);
+            FRAME_BOUNDS_CACHE.set(bitmapName, bounds);
+            callback(bounds);
         };
         if (source && typeof source.isReady === "function" && source.isReady()) finish();
         else if (source && typeof source.addLoadListener === "function") source.addLoadListener(finish);
-        else callback(source);
+        else callback({ x: 0, y: 0, width: 540, height: 640 });
     }
 
     function removeChildIfAttached(scene, child) {
@@ -283,8 +286,10 @@
         animation.art.x = x;
         animation.art.y = y + ART_BOTTOM_OFFSET;
         const bitmap = animation.art.bitmap;
-        const bitmapWidth = bitmap && Number(bitmap.width) > 0 ? Number(bitmap.width) : 540;
-        const bitmapHeight = bitmap && Number(bitmap.height) > 0 ? Number(bitmap.height) : 640;
+        const bitmapWidth = animation.frameBounds ? animation.frameBounds.width :
+            (bitmap && Number(bitmap.width) > 0 ? Number(bitmap.width) : 540);
+        const bitmapHeight = animation.frameBounds ? animation.frameBounds.height :
+            (bitmap && Number(bitmap.height) > 0 ? Number(bitmap.height) : 640);
         const frameScale = Math.min(ART_WIDTH / bitmapWidth, ART_HEIGHT / bitmapHeight);
         animation.art.scale.x = FLIP_HORIZONTALLY ? -frameScale : frameScale;
         animation.art.scale.y = frameScale;
@@ -297,13 +302,18 @@
     function applyAnimationFrame(unit, animation) {
         if (!animation) return;
         const bitmapName = frameBitmapName(animation.state, animation.frame);
-        animation.art.bitmap = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName, 0, true);
+        const source = ImageManager.loadBitmap(ASSET_FOLDER, bitmapName, 0, true);
+        animation.art.bitmap = source;
+        animation.frameBounds = null;
         syncAnimationPosition(unit, animation);
-        loadTrimmedFrame(bitmapName, trimmedBitmap => {
+        loadFrameBounds(bitmapName, bounds => {
             const current = unit && unit._ccActorAnimation;
             if (!current || current !== animation ||
                 frameBitmapName(current.state, current.frame) !== bitmapName) return;
-            animation.art.bitmap = trimmedBitmap;
+            animation.frameBounds = bounds;
+            if (typeof animation.art.setFrame === "function") {
+                animation.art.setFrame(bounds.x, bounds.y, bounds.width, bounds.height);
+            }
             syncAnimationPosition(unit, animation);
         });
     }
@@ -480,7 +490,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.1.4",
+        version: "0.1.5",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
