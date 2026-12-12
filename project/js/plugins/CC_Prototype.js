@@ -2325,14 +2325,16 @@
                 this._rangeBitmap.fillRect(cellLeft + layout.cellWidth - borderSize, cellTop,
                     borderSize, layout.laneHeight, borderColor);
 
-                if (rangeWidth >= 96) {
+                const rangeLabelWidth = originX - layout.left - 12;
+                if (rangeLabelWidth >= 96) {
                     this._rangeBitmap.fontSize = 13;
                     this._rangeBitmap.textColor = "#ffffff";
                     this._rangeBitmap.drawText(
                         unit.rangeCells
-                            ? `${unit.className} RANGE ${unit.rangeCells} CELLS | OPEN FIELD`
-                            : `MELEE RANGE ${Math.round(unit.range)} PX`,
-                        rangeLeft + 6, rowTop + 5, Math.max(80, rangeWidth - 12), 20, "left"
+                            ? `${unit.className} RANGE ${unit.rangeCells} CELLS | 2D FIELD`
+                            : `2D RANGE ${Math.round(unit.range)} PX`,
+                        layout.left + 6, Math.max(layout.top + 2, originY - 20),
+                        Math.max(80, rangeLabelWidth), 20, "left"
                     );
                 }
                 return;
