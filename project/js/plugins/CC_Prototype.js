@@ -10,6 +10,8 @@
  *   temporary melee pursuit lane / position.
  * - Following an enemy's lane no longer overwrites the ally's grid reservation
  *   or assigns multiple allies to the same cell.
+ * - Current cells and pending destinations stay reserved throughout movement;
+ *   an old cell is freed only when the ally physically reaches its new cell.
  * - Ranged planner fallback chooses an unreserved cell instead of restoring
  *   a stale destination that may belong to another ally.
  * - Allied Archer / Mage range now stores base cells, equipment bonus cells,
@@ -3374,8 +3376,9 @@
                 // reserved, preventing Archer/Mage or a manual ally from being
                 // assigned the same destination.
                 // Keep this unit's current and pending cells reserved while
-                // evaluating candidates. isReservedByOther() ignores this unit's
-                // own reservations; release them only after choosing a new cell.
+                // evaluating candidates. isReservedByOther() ignores its own
+                // reservations. When replacing a destination, release only the
+                // old pending cell; the current cell stays reserved until arrival.
 
                 // Hysteresis: if the current destination is still a legal cell
                 // and can attack at least one living enemy, keep it. This is the
@@ -3630,14 +3633,11 @@
                 rowAssigned[unit.row]++;
             }
 
-            // Keep every ally's CURRENT and pending cells reserved while
-            // Archer/Mage choose firing positions. Releasing a melee ally's
-            // current cell before it has physically left can let a ranged unit
-            // claim that same cell; the two units then temporarily share the
-            // same legal row/column during movement. Melee units release their
-            // own cells later, one at a time, immediately before their own
-            // destination search. This preserves stable ranged planning without
-            // allowing an ally to reserve a cell another ally still occupies.
+            // Every ally's CURRENT cell stays reserved until physical arrival
+            // updates row/col. A newly chosen autoTarget is reserved in addition
+            // to that current cell. When re-planning, only the old pending target
+            // is released; another ally can never claim a cell that its occupant
+            // has not actually left.
 
             // Apply the same stable, range-aware firing planner during regular
             // waves and boss encounters. The previous build used this logic only
