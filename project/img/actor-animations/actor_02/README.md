@@ -1,6 +1,6 @@
 # Saren / Actor 2 animation atlases
 
-These nine atlas PNGs are used by the KNIGHT / Saren profile in `CC_ActorAnimation.js` v0.6.7. The Database Bridge default mapping is Actor ID 2 → KNIGHT. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
+These nine atlas PNGs are used by the KNIGHT / Saren profile in `CC_ActorAnimation.js` v0.6.8. The Database Bridge default mapping is Actor ID 2 → KNIGHT. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
 
 All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each cell is 540×640 pixels. Frame indices are zero-based internally.
 
@@ -16,7 +16,7 @@ All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each ce
 | Death / downed | `actor_02_die.png` | All 30 cells, one-shot at 15 FPS; holds the final pose |
 | Victory result | `actor_02_result.png` | All 30 cells, one-shot at 20 FPS; holds the final frame |
 
-Saren's source artwork is mirrored horizontally so he faces the enemy side. This uses the shared `FlipAllAllyAnimations = true` default, which applies to every supported ally actor profile. Saren uses the shared default visual offsets: X = -20px and bottom = 90px. His visible sprite is bottom-aligned to the same baseline for every frame, so changes in transparent crop bounds do not pull attack or skill poses upward. Horizontal per-frame crop compensation is retained. Fixed-bottom alignment is the default for future actor profiles unless they opt into preserving source per-frame vertical movement. Rino is the current exception for both settings: X = 0px / bottom = 35px, with his original per-frame bottom-anchor compensation preserved. None of these visual adjustments moves the battlefield anchor.
+Saren's source artwork is mirrored horizontally so he faces the enemy side. This uses the shared `FlipAllAllyAnimations = true` default, which applies to every supported ally actor profile. Saren uses the shared default visual offsets: X = -20px and bottom = 90px. His idle animation keeps its original per-frame vertical positioning. The first visible idle frame establishes the reference baseline used by attack, run, skill, damage, death and victory animations, preventing transparent-crop differences from shifting those poses upward or downward. Horizontal per-frame crop compensation is retained. New actor profiles use this idle-reference alignment by default unless configured to preserve their own per-frame bottom anchors. Rino remains the exception: X = 0px / bottom = 35px, with his original per-frame bottom-anchor compensation preserved. None of these visual adjustments moves the battlefield anchor.
 
 Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. The current KNIGHT slot-1 ability is GUARD, so it uses `actor_02_skill0.png`. Saren's normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 
@@ -28,7 +28,7 @@ The animation plug-in establishes Saren's display scale from his first loaded at
 2. Keep all nine PNG filenames unchanged.
 3. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`.
 4. Verify `KnightActorId = 2` in `CC_DatabaseBridge`.
-5. In `CC_ActorAnimation`, keep `Enabled = true` and `FlipAllAllyAnimations = true`. Saren uses fixed-bottom anchoring automatically.
+5. In `CC_ActorAnimation`, keep `Enabled = true` and `FlipAllAllyAnimations = true`. Saren's idle-baseline alignment is automatic.
 6. Playtest idle, run, sword attack, skill, damage, death, and victory states in RPG Maker MZ 1.8.0.
 
 The plug-in does not alter Saren's melee damage, range, attack interval, targeting, collision, formation movement, or skill effects. Only the visual animation layer is added.
