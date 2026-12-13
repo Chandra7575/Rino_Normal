@@ -1340,6 +1340,7 @@
                     _ccMovementLastY: this._layout.laneYs[data.row],
                     _ccIsMoving: false,
                     _ccHitStunTimer: 0,
+                    _ccBossCollisionOffsetY: 0,
                     maxHp: data.hp,
                     alive: true,
                     deathCellReserved: false,
@@ -3092,6 +3093,7 @@
                 unit.manualTargetOffset = Math.min(spacingIndex * 118, maxOffset);
             }
 
+            if (previous !== enemy) unit._ccBossCollisionOffsetY = 0;
             unit.manualTargetEnemy = enemy;
             unit.manualReturnToFormation = false;
             unit.autoPursuitEnemy = null;
@@ -3123,6 +3125,7 @@
             unit.manualTargetEnemy = null;
             unit.manualTargetOffset = 0;
             unit.manualTargetSide = null;
+            unit._ccBossCollisionOffsetY = 0;
             unit.manualReturnToFormation = !!returnToFormation;
             if (previous.active && previous.alive) this.refreshEnemyTargetMarker(previous);
             if (this._autoBattle) this._autoPlanTimer = 0;
@@ -3149,6 +3152,176 @@
             // Melee pursuit keeps its legal ally-grid row, choosing the lane
             // nearest the enemy's actual continuous Y position.
             return this.nearestPlayerLane(enemy.y);
+        }
+
+        bossPursuitTargetFor(unit) {
+            if (!unit || !unit.alive) return null;
+            const manual = unit.manualTargetEnemy;
+            if (manual && manual.active && manual.alive) {
+                return manual.isBoss ? manual : null;
+            }
+            const automatic = unit.autoPursuitEnemy;
+            return automatic && automatic.active && automatic.alive && automatic.isBoss
+                ? automatic : null;
+        }
+
+        bossPursuitTargetRow(unit, boss) {
+            if (unit && unit.manualTargetEnemy === boss) {
+                return this.nearestEnemyFootprintRow(boss, unit.y);
+            }
+            if (unit && unit.autoPursuitEnemy === boss &&
+                Number.isInteger(unit.autoPursuitRow)) {
+                return Math.max(0, Math.min(PLAYER_ROWS - 1, unit.autoPursuitRow));
+            }
+            return this.nearestEnemyFootprintRow(boss, unit ? unit.y : boss.y);
+        }
+
+        bossPursuitTargetY(unit, boss, row = null) {
+            if (!unit || !boss || !this._layout) return unit ? unit.y : 0;
+            const targetRow = Number.isInteger(row)
+                ? Math.max(0, Math.min(PLAYER_ROWS - 1, row))
+                : this.bossPursuitTargetRow(unit, boss);
+            const baseY = this._layout.laneYs[targetRow];
+            const offset = Number(unit._ccBossCollisionOffsetY) || 0;
+            const reach = this.enemyHeightPx(boss) * 0.40 +
+                this.meleeVerticalReachPx() - 2;
+            const halfHeight = this.playerCollisionHalfHeight(unit);
+            const minY = Math.max(
+                this._layout.top + halfHeight + 2,
+                boss.y - reach
+            );
+            const maxY = Math.min(
+                this._layout.bottom - halfHeight - 2,
+                boss.y + reach
+            );
+            if (minY > maxY) return Math.max(
+                this._layout.top + halfHeight + 2,
+                Math.min(this._layout.bottom - halfHeight - 2, baseY + offset)
+            );
+            return Math.max(minY, Math.min(maxY, baseY + offset));
+        }
+
+        bossPursuitTargetPoint(unit, boss) {
+            if (!unit || !boss) return null;
+            const manual = unit.manualTargetEnemy === boss;
+            const side = manual ? unit.manualTargetSide : unit.autoPursuitSide;
+            const offset = manual ? unit.manualTargetOffset : unit.autoPursuitOffset;
+            const x = side === "rear"
+                ? this.meleePursuitRearTargetX(boss, offset)
+                : this.meleePursuitTargetX(boss, offset);
+            const row = this.bossPursuitTargetRow(unit, boss);
+            const baseY = this._layout.laneYs[row];
+            return {
+                x,
+                y: this.bossPursuitTargetY(unit, boss, row),
+                baseY,
+                row
+            };
+        }
+
+        stabilizeBossMeleePursuitTargets(boss) {
+            if (!boss || !boss.active || !boss.alive || !boss.isBoss) return;
+            const group = this._players.filter(unit =>
+                unit && unit.alive && unit.role === "melee" &&
+                this.bossPursuitTargetFor(unit) === boss
+            );
+            if (group.length < 2) {
+                if (group.length === 1) group[0]._ccBossCollisionOffsetY = 0;
+                return;
+            }
+
+            // Stable order keeps the same ally in the same vertical slot from
+            // frame to frame. This matters when both horizontal approach points
+            // are squeezed by the base-side battlefield clamp.
+            group.sort((a, b) => {
+                const sideA = a.manualTargetEnemy === boss
+                    ? a.manualTargetSide : a.autoPursuitSide;
+                const sideB = b.manualTargetEnemy === boss
+                    ? b.manualTargetSide : b.autoPursuitSide;
+                if (sideA !== sideB) return sideA === "front" ? -1 : 1;
+                return sideA === "rear"
+                    ? Number(a.x) - Number(b.x)
+                    : Number(b.x) - Number(a.x);
+            });
+
+            for (let i = 0; i < group.length; i++) {
+                const a = group[i];
+                for (let j = i + 1; j < group.length; j++) {
+                    const b = group[j];
+                    const pointA = this.bossPursuitTargetPoint(a, boss);
+                    const pointB = this.bossPursuitTargetPoint(b, boss);
+                    const minX = this.playerCollisionHalfWidth(a) +
+                        this.playerCollisionHalfWidth(b) + 2;
+                    const minY = this.playerCollisionHalfHeight(a) +
+                        this.playerCollisionHalfHeight(b) + 2;
+                    // Keep a small horizontal safety margin. A four-pixel
+                    // nominal gap is too fragile when the moving boss reaches
+                    // the base-side clamp and both X targets collapse together.
+                    if (Math.abs(pointA.x - pointB.x) >= minX + 12 ||
+                        Math.abs(pointA.y - pointB.y) >= minY + 2) continue;
+
+                    const separation = minY + 4;
+                    const halfSeparation = separation * 0.5;
+                    const baseReach = this.enemyHeightPx(boss) * 0.40 +
+                        this.meleeVerticalReachPx() - 2;
+                    const tryPairs = [
+                        [boss.y - halfSeparation, boss.y + halfSeparation],
+                        [boss.y + halfSeparation, boss.y - halfSeparation]
+                    ];
+                    let best = null;
+                    for (const pair of tryPairs) {
+                        const yA = pair[0], yB = pair[1];
+                        const minA = this._layout.top + this.playerCollisionHalfHeight(a) + 2;
+                        const maxA = this._layout.bottom - this.playerCollisionHalfHeight(a) - 2;
+                        const minB = this._layout.top + this.playerCollisionHalfHeight(b) + 2;
+                        const maxB = this._layout.bottom - this.playerCollisionHalfHeight(b) - 2;
+                        if (yA < minA || yA > maxA || yB < minB || yB > maxB ||
+                            Math.abs(yA - boss.y) > baseReach ||
+                            Math.abs(yB - boss.y) > baseReach ||
+                            Math.abs(yA - yB) < minY + 2) continue;
+                        const cost = Math.abs(yA - pointA.y) + Math.abs(yB - pointB.y);
+                        if (!best || cost < best.cost) best = { yA, yB, cost };
+                    }
+                    if (best) {
+                        a._ccBossCollisionOffsetY = best.yA - pointA.baseY;
+                        b._ccBossCollisionOffsetY = best.yB - pointB.baseY;
+                    }
+                }
+            }
+        }
+
+        stabilizeActiveBossMeleePursuit() {
+            const activeBosses = new Set();
+            for (const unit of this._players) {
+                const boss = this.bossPursuitTargetFor(unit);
+                if (boss) activeBosses.add(boss);
+                else if (unit) unit._ccBossCollisionOffsetY = 0;
+            }
+            for (const boss of activeBosses) {
+                this.stabilizeBossMeleePursuitTargets(boss);
+            }
+        }
+
+        shouldStageBossPursuitMovement(unit, targetX, targetY) {
+            const boss = this.bossPursuitTargetFor(unit);
+            if (!boss) return false;
+            for (const other of this._players) {
+                if (!other || other === unit || !other.alive ||
+                    this.bossPursuitTargetFor(other) !== boss) continue;
+                const otherPoint = this.bossPursuitTargetPoint(other, boss);
+                if (!otherPoint) continue;
+                const minX = this.playerCollisionHalfWidth(unit) +
+                    this.playerCollisionHalfWidth(other) + 2;
+                const minY = this.playerCollisionHalfHeight(unit) +
+                    this.playerCollisionHalfHeight(other) + 2;
+                if (Math.abs(targetX - otherPoint.x) >= minX + 12 ||
+                    Math.abs(targetY - otherPoint.y) < minY + 2) continue;
+                // Separate vertically before closing the horizontal gap. This
+                // prevents two allies from converging on a clamped boss slot
+                // before the post-move collision resolver gets a chance to act.
+                if (Math.abs(unit.y - other.y) < minY) return true;
+            }
+            return false;
         }
 
         isPlayerHitStunned(unit) {
@@ -3204,6 +3377,7 @@
 
         updateManualTargetOrders(dt) {
             const step = this._manualPursuitSpeed * dt;
+            this.stabilizeActiveBossMeleePursuit();
             for (const unit of this._players) {
                 if (!unit.alive || unit === this._selectedPlayer && this._isDraggingPlayer ||
                     this.isPlayerActionLocked(unit)) continue;
@@ -3224,19 +3398,30 @@
                     const targetX = unit.manualTargetSide === "rear"
                         ? this.meleePursuitRearTargetX(enemy, unit.manualTargetOffset)
                         : this.meleePursuitTargetX(enemy, unit.manualTargetOffset);
-                    const targetY = this._layout.laneYs[targetRow];
+                    const targetY = enemy.isBoss
+                        ? this.bossPursuitTargetY(unit, enemy, targetRow)
+                        : this._layout.laneYs[targetRow];
                     const dx = targetX - unit.x;
                     const dy = targetY - unit.y;
-                    const distance = Math.sqrt(dx * dx + dy * dy);
-                    if (distance <= step || distance < 0.5) {
-                        unit.x = targetX;
-                        unit.y = targetY;
+                    const staged = enemy.isBoss &&
+                        this.shouldStageBossPursuitMovement(unit, targetX, targetY);
+                    if (staged) {
+                        if (Math.abs(dy) <= step || Math.abs(dy) < 0.5) {
+                            unit.y = targetY;
+                        } else {
+                            unit.y += Math.sign(dy) * step;
+                        }
                     } else {
-                        unit.x += dx / distance * step;
-                        unit.y += dy / distance * step;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        if (distance <= step || distance < 0.5) {
+                            unit.x = targetX;
+                            unit.y = targetY;
+                        } else {
+                            unit.x += dx / distance * step;
+                            unit.y += dy / distance * step;
+                        }
                     }
-                    unit.lane = distance <= step || distance < 0.5
-                        ? targetRow : this.nearestPlayerLane(unit.y);
+                    unit.lane = this.nearestPlayerLane(unit.y);
                     // Pursuit movement must not reset the attack cooldown each
                     // frame. updatePlayerAttacks() owns the shared cadence.
                     unit.manualReturnToFormation = false;
@@ -3305,6 +3490,7 @@
                 const corrections = new Map(units.map(unit => [
                     unit, { x: 0, y: 0 }
                 ]));
+                const bossOffsetCorrections = new Map(units.map(unit => [unit, 0]));
                 let resolvedAny = false;
 
                 for (let i = 0; i < units.length; i++) {
@@ -3327,6 +3513,9 @@
                         const cb = corrections.get(b);
                         const aActionLocked = this.isPlayerActionLocked(a);
                         const bActionLocked = this.isPlayerActionLocked(b);
+                        const sharedBoss = this.bossPursuitTargetFor(a);
+                        const sharesBossPursuit = !!sharedBoss &&
+                            sharedBoss === this.bossPursuitTargetFor(b);
                         if (aActionLocked && bActionLocked) continue;
 
                         // Prefer a vertical sidestep when possible. Pushing
@@ -3351,9 +3540,19 @@
 
                         if (roomA + roomB >= overlapY) {
                             if (aActionLocked) {
-                                cb.y += bDirection * Math.min(roomB, overlapY);
+                                const pushB = bDirection * Math.min(roomB, overlapY);
+                                cb.y += pushB;
+                                if (sharesBossPursuit) {
+                                    bossOffsetCorrections.set(b,
+                                        bossOffsetCorrections.get(b) + pushB);
+                                }
                             } else if (bActionLocked) {
-                                ca.y += aDirection * Math.min(roomA, overlapY);
+                                const pushA = aDirection * Math.min(roomA, overlapY);
+                                ca.y += pushA;
+                                if (sharesBossPursuit) {
+                                    bossOffsetCorrections.set(a,
+                                        bossOffsetCorrections.get(a) + pushA);
+                                }
                             } else {
                                 let pushA = Math.min(roomA, overlapY * 0.5);
                                 let pushB = Math.min(roomB, overlapY - pushA);
@@ -3361,8 +3560,16 @@
                                     pushA = Math.min(roomA, overlapY - pushB);
                                     pushB = Math.min(roomB, overlapY - pushA);
                                 }
-                                ca.y += aDirection * pushA;
-                                cb.y += bDirection * pushB;
+                                const deltaA = aDirection * pushA;
+                                const deltaB = bDirection * pushB;
+                                ca.y += deltaA;
+                                cb.y += deltaB;
+                                if (sharesBossPursuit) {
+                                    bossOffsetCorrections.set(a,
+                                        bossOffsetCorrections.get(a) + deltaA);
+                                    bossOffsetCorrections.set(b,
+                                        bossOffsetCorrections.get(b) + deltaB);
+                                }
                             }
                         } else {
                             // The battlefield edge leaves too little room for a
@@ -3394,6 +3601,13 @@
                     unit.y = Math.max(minY, Math.min(maxY, unit.y));
                     unit.lane = this.nearestPlayerLane(unit.y);
                     this.positionUnitSprite(unit);
+                }
+                for (const unit of units) {
+                    const persistentY = bossOffsetCorrections.get(unit) || 0;
+                    if (Math.abs(persistentY) > 0.01) {
+                        unit._ccBossCollisionOffsetY =
+                            (Number(unit._ccBossCollisionOffsetY) || 0) + persistentY;
+                    }
                 }
             }
         }
@@ -3803,6 +4017,7 @@
                     unit.autoPursuitRow = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoPursuitSide = null;
+                    unit._ccBossCollisionOffsetY = 0;
                     pursuitTargetLost = true;
                 } else {
                     unit.autoPursuitX = unit.autoPursuitSide === "rear"
@@ -3832,10 +4047,17 @@
             this._autoPlanTimer = Math.max(0, this._autoPlanTimer - dt);
             const targetXFor = unit => Number.isFinite(unit.autoPursuitX)
                 ? unit.autoPursuitX : this._layout.playerGridXs[unit.autoTargetCol];
-            const targetYFor = unit => this._layout.laneYs[
-                Number.isFinite(unit.autoPursuitX) && Number.isInteger(unit.autoPursuitRow)
-                    ? unit.autoPursuitRow : unit.autoTargetRow
-            ];
+            const targetYFor = unit => {
+                const pursuingBoss = Number.isFinite(unit.autoPursuitX) &&
+                    Number.isInteger(unit.autoPursuitRow) &&
+                    unit.autoPursuitEnemy && unit.autoPursuitEnemy.isBoss;
+                return pursuingBoss
+                    ? this.bossPursuitTargetY(unit, unit.autoPursuitEnemy, unit.autoPursuitRow)
+                    : this._layout.laneYs[
+                        Number.isFinite(unit.autoPursuitX) && Number.isInteger(unit.autoPursuitRow)
+                            ? unit.autoPursuitRow : unit.autoTargetRow
+                    ];
+            };
             const moving = this._players.some(unit => unit.alive &&
                 unit.autoOverrideTimer <= 0 && !(unit === this._selectedPlayer && this._isDraggingPlayer) &&
                 !(unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading) &&
@@ -3861,6 +4083,7 @@
             // It runs after both the normal planner and AoE evacuation, so no
             // assignment path can leave two living allies claiming one cell.
             this.enforceUniqueAutoBattleDestinations();
+            this.stabilizeActiveBossMeleePursuit();
 
             const step = this._autoMoveSpeed * dt;
             for (const unit of this._players) {
@@ -3873,25 +4096,39 @@
                 const targetRow = pursuing ? unit.autoPursuitRow : unit.autoTargetRow;
                 if (targetRow == null || targetCol == null) continue;
                 const targetX = targetXFor(unit);
-                const targetY = this._layout.laneYs[targetRow];
+                const targetY = pursuing && unit.autoPursuitEnemy &&
+                    unit.autoPursuitEnemy.isBoss
+                    ? this.bossPursuitTargetY(unit, unit.autoPursuitEnemy, targetRow)
+                    : this._layout.laneYs[targetRow];
                 const dx = targetX - unit.x;
                 const dy = targetY - unit.y;
-                const distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance <= step || distance < 0.5) {
-                    unit.x = targetX;
-                    unit.y = targetY;
-                    unit.lane = targetRow;
-                    if (!pursuing) {
-                        // Only a true formation move changes the reserved cell.
-                        // Combat pursuit changes the sprite position / lane but
-                        // keeps row+col as the ally's legal formation reservation.
-                        unit.row = targetRow;
-                        unit.col = targetCol;
+                const staged = pursuing && unit.autoPursuitEnemy &&
+                    unit.autoPursuitEnemy.isBoss &&
+                    this.shouldStageBossPursuitMovement(unit, targetX, targetY);
+                if (staged) {
+                    if (Math.abs(dy) <= step || Math.abs(dy) < 0.5) {
+                        unit.y = targetY;
+                    } else {
+                        unit.y += Math.sign(dy) * step;
                     }
                 } else {
-                    unit.x += dx / distance * step;
-                    unit.y += dy / distance * step;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance <= step || distance < 0.5) {
+                        unit.x = targetX;
+                        unit.y = targetY;
+                        if (!pursuing) {
+                            // Only a true formation move changes the reserved cell.
+                            // Combat pursuit changes the sprite position / lane but
+                            // keeps row+col as the ally's legal formation reservation.
+                            unit.row = targetRow;
+                            unit.col = targetCol;
+                        }
+                    } else {
+                        unit.x += dx / distance * step;
+                        unit.y += dy / distance * step;
+                    }
                 }
+                unit.lane = this.nearestPlayerLane(unit.y);
                 this.positionUnitSprite(unit);
             }
         }
@@ -4484,6 +4721,9 @@
                     continue;
                 }
 
+                if (unit.autoPursuitEnemy !== boss) {
+                    unit._ccBossCollisionOffsetY = 0;
+                }
                 unit.autoPursuitRow = best.row;
                 unit.autoPursuitEnemy = boss;
                 unit.autoPursuitOffset = best.offset;
