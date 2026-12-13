@@ -4507,7 +4507,8 @@
                 // queued shot from that completion callback.
                 const archerAnimation = player.className === "ARCHER"
                     ? player._ccActorAnimation : null;
-                if (archerAnimation && archerAnimation.state === "attack" &&
+                if (archerAnimation &&
+                    ["attack", "skill", "damage"].includes(archerAnimation.state) &&
                     !archerAnimation.loop && !archerAnimation.finished) {
                     player.attackTimer = 0;
                     continue;
