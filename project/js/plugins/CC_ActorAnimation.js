@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.6 shared ally-facing and default animation offsets for ally profiles (MZ 1.8.0).
+ * @plugindesc v0.6.7 fixed Saren bottom anchoring across animation frames (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.6.6
+ * CC_ActorAnimation.js v0.6.7
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -327,6 +327,9 @@
             flipHorizontally: FLIP_ALL_ALLY_ANIMATIONS,
             artOffsetX: options.artOffsetX ?? DEFAULT_ART_OFFSET_X,
             artBottomOffset: options.artBottomOffset ?? DEFAULT_ART_BOTTOM_OFFSET,
+            // Fixed-bottom alignment is the default. Set true only for profiles
+            // whose source atlas intentionally encodes per-frame vertical motion.
+            preserveFrameBottomAnchor: options.preserveFrameBottomAnchor === true,
             skillSheets: Object.freeze([
                 `${prefix}_skill0`,
                 `${prefix}_skill1`,
@@ -352,6 +355,7 @@
             prefix: "actor_01",
             artOffsetX: RINO_ART_OFFSET_X,
             artBottomOffset: RINO_ART_BOTTOM_OFFSET,
+            preserveFrameBottomAnchor: true,
             deathFrames: DEATH_FRAMES
         }),
         KNIGHT: createActorProfile({
@@ -876,7 +880,8 @@
         const x = cardX + ART_OFFSET_X;
         const y = cardY;
         const anchorX = frameAnchor ? frameAnchor.centerX : 0;
-        const anchorY = frameAnchor ? frameAnchor.bottomY : 0;
+        const anchorY = animation.profile && animation.profile.preserveFrameBottomAnchor && frameAnchor
+            ? frameAnchor.bottomY : 0;
         animation.backdrop.x = x;
         animation.backdrop.y = y;
         animation.backdrop.opacity = alive ? opacity : 0;
@@ -1215,7 +1220,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.6.6",
+        version: "0.6.7",
         // Report the active visual offsets so the loaded plugin copy can be verified.
         actorArtHorizontalOffsets: Object.freeze({
             ARCHER: RINO_ART_OFFSET_X,
@@ -1228,6 +1233,10 @@
         defaultAllyArtOffsets: Object.freeze({
             x: DEFAULT_ART_OFFSET_X,
             bottom: DEFAULT_ART_BOTTOM_OFFSET
+        }),
+        actorFrameBottomAnchoring: Object.freeze({
+            ARCHER: "preserve-per-frame",
+            KNIGHT: "fixed-bottom"
         }),
         // Keep the original fields for add-ons that identify Rino / ARCHER.
         actorId: targetActorId(),
@@ -1250,6 +1259,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.6.6; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Rino override: X ${RINO_ART_OFFSET_X}px / bottom Y ${RINO_ART_BOTTOM_OFFSET}px; Saren uses the defaults.`
+        `[${PLUGIN_NAME}] Installed v0.6.7; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Rino override: X ${RINO_ART_OFFSET_X}px / bottom Y ${RINO_ART_BOTTOM_OFFSET}px with per-frame bottom anchoring; Saren uses fixed-bottom anchoring.`
     );
 })();
