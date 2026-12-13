@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.33 Full damage-reaction movement lock (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.34 Boss melee path separation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.34 - BOSS MELEE APPROACH PATH SEPARATION
+ * - Melee allies approach from the side of the boss they are already on.
+ * - Front-side allies are assigned outer-to-inner by starting X position;
+ *   rear-side allies use the mirrored order. This prevents their movement
+ *   paths from crossing and meeting in the same lane / cell.
+ * - The 0.9.9.33 full damage-reaction movement lock is retained.
+ *
  * VERSION 0.9.9.33 - FULL DAMAGE-REACTION MOVEMENT LOCK
  * - When CC_ActorAnimation plays a non-looping damage clip, the ally's
  *   battlefield position is locked until that clip finishes. The previous
@@ -4231,9 +4238,28 @@
 
             const living = Array.isArray(livingPlayers) ? livingPlayers : [];
             const fixed = Array.isArray(fixedPlayers) ? fixedPlayers : [];
+            // Keep melee attackers on the side of the boss they are already
+            // approaching from. Sending an ally from the player side to a rear
+            // point makes it cross the boss and the other melee ally's lane.
+            // Within each side, assign outer-to-inner in movement order so two
+            // straight approaches cannot swap places and converge in one cell.
+            const approachSideFor = unit => {
+                const frontX = this.meleePursuitTargetX(boss, 0);
+                const rearX = this.meleePursuitRearTargetX(boss, 0);
+                return Math.abs(frontX - unit.x) <= Math.abs(rearX - unit.x)
+                    ? "front" : "rear";
+            };
             const eligible = living.filter(unit => unit && unit.alive &&
                 unit.role === "melee" && !fixed.includes(unit))
-                .sort((a, b) => (a.className === "KNIGHT" ? 0 : 1) - (b.className === "KNIGHT" ? 0 : 1));
+                .sort((a, b) => {
+                    const sideA = approachSideFor(a);
+                    const sideB = approachSideFor(b);
+                    if (sideA !== sideB) return sideA === "front" ? -1 : 1;
+                    const dx = Number(b.x) - Number(a.x);
+                    if (Math.abs(dx) > 0.5) return sideA === "front" ? dx : -dx;
+                    return (a.className === "KNIGHT" ? 0 : 1) -
+                        (b.className === "KNIGHT" ? 0 : 1);
+                });
             if (eligible.length === 0) return assigned;
 
             const layout = this._layout;
@@ -4339,37 +4365,34 @@
                 rows.sort((a, b) => a.score - b.score);
 
                 const candidates = [];
+                const approachSide = approachSideFor(unit);
                 for (const lane of rows) {
-                    for (const side of ["front", "rear"]) {
-                        for (const offset of offsets) {
-                            const x = side === "rear"
-                                ? this.meleePursuitRearTargetX(boss, offset)
-                                : this.meleePursuitTargetX(boss, offset);
-                            if (!Number.isFinite(x) ||
-                                this.enemyDistanceToX(boss, x) > unit.range - 4) continue;
-                            if (candidates.some(candidate =>
-                                Math.abs(candidate.x - x) < 0.5 &&
-                                candidate.row === lane.row)) continue;
+                    for (const offset of offsets) {
+                        const x = approachSide === "rear"
+                            ? this.meleePursuitRearTargetX(boss, offset)
+                            : this.meleePursuitTargetX(boss, offset);
+                        if (!Number.isFinite(x) ||
+                            this.enemyDistanceToX(boss, x) > unit.range - 4) continue;
+                        if (candidates.some(candidate =>
+                            Math.abs(candidate.x - x) < 0.5 &&
+                            candidate.row === lane.row)) continue;
 
-                            const point = { unit, x, y: lane.y };
-                            if (blockers.some(blocker =>
-                                overlapsAlly(unit, x, lane.y, blocker)
-                            ) || approachPoints.some(otherPoint =>
-                                overlapsAlly(unit, x, lane.y, otherPoint)
-                            )) continue;
+                        if (blockers.some(blocker =>
+                            overlapsAlly(unit, x, lane.y, blocker)
+                        ) || approachPoints.some(otherPoint =>
+                            overlapsAlly(unit, x, lane.y, otherPoint)
+                        )) continue;
 
-                            const sidePenalty = side === "front" ? 0 : 18;
-                            const score = Math.hypot(x - unit.x, lane.y - unit.y) +
-                                sidePenalty + offset * 0.10 + lane.score;
-                            candidates.push({
-                                x,
-                                row: lane.row,
-                                y: lane.y,
-                                side,
-                                offset,
-                                score
-                            });
-                        }
+                        const score = Math.hypot(x - unit.x, lane.y - unit.y) +
+                            offset * 0.10 + lane.score;
+                        candidates.push({
+                            x,
+                            row: lane.row,
+                            y: lane.y,
+                            side: approachSide,
+                            offset,
+                            score
+                        });
                     }
                 }
 
