@@ -41,4 +41,4 @@ The user subsequently tested the movement lock in RPG Maker MZ 1.8.0 and confirm
 3. Basic-attack guard now explicitly waits for the same full damage animation.
 4. These checks do not replace an in-editor RPG Maker MZ 1.8.0 playtest. Verify that a boss hit leaves Rook / Finn completely stationary throughout the visible damage animation, then resumes their previous movement order without sliding or ally overlap.
 
-**Version status:** 0.9.9.30 remains the latest user-confirmed checkpoint. Candidate 0.9.9.33 is pending in-editor validation. Candidate 0.9.9.32 is superseded after the user's playtest found that the reaction lock was incomplete.
+**Version status:** 0.9.9.30 remains the latest broadly confirmed overall checkpoint. In a later MZ 1.8.0 playtest, the user specifically confirmed that the 0.9.9.33 full damage-reaction movement-lock behavior works. This feature-level confirmation does not mean the whole 0.9.9.33 candidate or the separate 0.9.9.34 boss-collision behavior is fully validated.
