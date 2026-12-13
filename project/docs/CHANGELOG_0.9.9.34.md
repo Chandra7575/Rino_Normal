@@ -44,4 +44,4 @@ Keep this candidate open for follow-up. The next investigation should distinguis
 4. The user has performed a partial MZ playtest and reports improvement, but occasional ally-to-ally bumps remain. This is a known unresolved issue, not a successful collision-fix validation.
 5. In the next playtest, observe Rook and Finn separately during approach and while attacking. Also test the boss near the base and a multi-row boss footprint. Record when the bump occurs before changing the movement or collision code.
 
-**Version status:** The damage-reaction movement lock has been confirmed by the user in MZ 1.8.0. Candidate 0.9.9.34 is only partially validated: boss approach behavior improved, but occasional ally-to-ally bumps remain unresolved.
+**Version status:** The damage-reaction movement lock has been confirmed by the user in MZ 1.8.0. The user's playtest found that 0.9.9.34 improved boss approaches but still allowed occasional ally-to-ally bumps. Candidate 0.9.9.35 supersedes this attempt with continuous target-spacing and movement-staging logic; it is still awaiting in-editor validation. See [CHANGELOG_0.9.9.35.md](CHANGELOG_0.9.9.35.md).
