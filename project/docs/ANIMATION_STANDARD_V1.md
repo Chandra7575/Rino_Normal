@@ -146,7 +146,7 @@ A conceptual example:
   "clips": {
     "attack": {
       "sheet": "rino_attack",
-      "frames": [0, 1, 2, 3, 4, 5, 6, 7],
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
       "fps": 30,
       "loop": false,
       "events": [
@@ -160,7 +160,7 @@ A conceptual example:
 }
 ~~~
 
-This example illustrates the intended shape; it is not a drop-in manifest for the current plugin. The example's frame list would need to include frame 20 for the projectile event to fire. In the actual Rino migration, preserve the existing release timing and use the exact tested frame list.
+This example illustrates the intended shape; it is not a drop-in manifest for the current plugin. Its frame list includes frame 20 so the projectile event has a corresponding frame. In the actual Rino migration, preserve the existing release timing and use the exact tested frame list.
 
 Required profile concepts:
 
