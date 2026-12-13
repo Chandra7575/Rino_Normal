@@ -1,10 +1,20 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.28 Actor movement/action synchronization (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.29 Boss melee collision-aware pursuit (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.29 - BOSS MELEE COLLISION-AWARE PURSUIT
+ * - Boss melee approach points are checked against the same animation-aware
+ *   ally collision footprints used by the battlefield collision resolver.
+ * - Ranged firing positions, fixed/manual allies, and other melee approach
+ *   points are reserved before a boss pursuit position is selected.
+ * - Multi-row bosses may be approached from any lane still inside the real
+ *   melee vertical reach; blocked lanes are skipped rather than overlapped.
+ * - If no safe approach is available, the ally keeps its legal formation
+ *   cell instead of being pushed repeatedly into an occupied position.
+
  * VERSION 0.9.9.28 - ACTOR MOVEMENT / ACTION LOCK
  * - Animated actors hold their battlefield position while a basic attack or
  *   active-skill animation is playing. Auto movement, melee pursuit, and
@@ -3147,6 +3157,20 @@
             }
         }
 
+        playerCollisionHalfWidth(unit) {
+            const animated = !!(unit && unit._ccActorAnimation);
+            const scale = unit && unit.sprite && unit.sprite.scale
+                ? Math.abs(Number(unit.sprite.scale.x) || 1) : 1;
+            return animated ? 66 : Math.max(32, 112 * scale * 0.38);
+        }
+
+        playerCollisionHalfHeight(unit) {
+            const animated = !!(unit && unit._ccActorAnimation);
+            const scale = unit && unit.sprite && unit.sprite.scale
+                ? Math.abs(Number(unit.sprite.scale.y) || 1) : 1;
+            return animated ? 54 : Math.max(24, 74 * scale * 0.36);
+        }
+
         resolveAllyCollisions() {
             if (!Array.isArray(this._players) || this._players.length < 2) return;
 
@@ -3159,18 +3183,8 @@
                 !(unit === this._selectedPlayer && this._isDraggingPlayer));
             if (units.length < 2) return;
 
-            const halfWidth = unit => {
-                const animated = !!unit._ccActorAnimation;
-                const scale = unit.sprite && unit.sprite.scale
-                    ? Math.abs(Number(unit.sprite.scale.x) || 1) : 1;
-                return animated ? 66 : Math.max(32, 112 * scale * 0.38);
-            };
-            const halfHeight = unit => {
-                const animated = !!unit._ccActorAnimation;
-                const scale = unit.sprite && unit.sprite.scale
-                    ? Math.abs(Number(unit.sprite.scale.y) || 1) : 1;
-                return animated ? 54 : Math.max(24, 74 * scale * 0.36);
-            };
+            const halfWidth = unit => this.playerCollisionHalfWidth(unit);
+            const halfHeight = unit => this.playerCollisionHalfHeight(unit);
 
             for (let pass = 0; pass < 3; pass++) {
                 const snapshot = new Map(units.map(unit => [
@@ -4171,45 +4185,181 @@
         assignBossMeleePursuit(boss, livingPlayers, fixedPlayers = []) {
             const assigned = new Set();
             if (!boss || !boss.active || !boss.alive || boss.isEntering) return assigned;
-            const eligible = (livingPlayers || []).filter(unit => unit && unit.alive &&
-                unit.role === "melee" && !fixedPlayers.includes(unit))
+
+            const living = Array.isArray(livingPlayers) ? livingPlayers : [];
+            const fixed = Array.isArray(fixedPlayers) ? fixedPlayers : [];
+            const eligible = living.filter(unit => unit && unit.alive &&
+                unit.role === "melee" && !fixed.includes(unit))
                 .sort((a, b) => (a.className === "KNIGHT" ? 0 : 1) - (b.className === "KNIGHT" ? 0 : 1));
             if (eligible.length === 0) return assigned;
-            const baseGap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
-            const spacing = 118;
-            let approachXs = eligible.map((unit, index) =>
-                this.meleePursuitTargetX(boss, index * Math.min(spacing, Math.max(0, unit.range - baseGap - 8)))
+
+            const layout = this._layout;
+            const baseGap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
+            const blockers = [];
+            const approachPoints = [];
+            const addBlocker = (unit, x, y) => {
+                if (!unit || !Number.isFinite(Number(x)) || !Number.isFinite(Number(y))) return;
+                blockers.push({ unit, x: Number(x), y: Number(y) });
+            };
+
+            // Ranged cells are committed before melee pursuit is planned. Reserve
+            // both the current position of a constrained/moving ally and its
+            // planned destination so a melee attacker never targets the same
+            // physical space as an Archer, Mage, manually held ally, or another
+            // existing pursuit order.
+            for (const other of living) {
+                if (!other || !other.alive || eligible.includes(other)) continue;
+
+                const currentX = Number(other.x);
+                const currentY = Number(other.y);
+                const constrained = fixed.includes(other) ||
+                    (Number(other.autoOverrideTimer) || 0) > 0 ||
+                    (other === this._selectedPlayer && this._isDraggingPlayer) ||
+                    this.isPlayerActionLocked(other);
+                if (constrained || this.isPlayerMoving(other)) {
+                    addBlocker(other, currentX, currentY);
+                }
+
+                let plannedX = NaN;
+                let plannedY = NaN;
+                const manualTarget = other.manualTargetEnemy;
+                if (manualTarget && manualTarget.active && manualTarget.alive) {
+                    const row = this.nearestEnemyFootprintRow(manualTarget, other.y);
+                    plannedX = other.manualTargetSide === "rear"
+                        ? this.meleePursuitRearTargetX(manualTarget, other.manualTargetOffset)
+                        : this.meleePursuitTargetX(manualTarget, other.manualTargetOffset);
+                    plannedY = layout.laneYs[row];
+                } else if (Number.isFinite(other.autoPursuitX) &&
+                    Number.isInteger(other.autoPursuitRow)) {
+                    plannedX = other.autoPursuitX;
+                    plannedY = layout.laneYs[other.autoPursuitRow];
+                } else if (Number.isInteger(other.autoTargetRow) &&
+                    Number.isInteger(other.autoTargetCol)) {
+                    plannedX = layout.playerGridXs[other.autoTargetCol];
+                    plannedY = layout.laneYs[other.autoTargetRow];
+                }
+
+                if (Number.isFinite(plannedX) && Number.isFinite(plannedY)) {
+                    addBlocker(other, plannedX, plannedY);
+                } else if (!constrained && !this.isPlayerMoving(other)) {
+                    addBlocker(other, currentX, currentY);
+                }
+            }
+
+            const overlapsAlly = (unit, x, y, otherPoint) => {
+                const minimumX = this.playerCollisionHalfWidth(unit) +
+                    this.playerCollisionHalfWidth(otherPoint.unit) + 2;
+                const minimumY = this.playerCollisionHalfHeight(unit) +
+                    this.playerCollisionHalfHeight(otherPoint.unit) + 2;
+                return Math.abs(x - otherPoint.x) < minimumX &&
+                    Math.abs(y - otherPoint.y) < minimumY;
+            };
+
+            const largestMeleeHalfWidth = Math.max(
+                0, ...eligible.map(unit => this.playerCollisionHalfWidth(unit))
             );
-            // If the boss is already near the base, the normal front-side
-            // approach may clamp several attackers to the same maxX. Use
-            // distinct rear-side positions instead, still within melee range.
-            const collapsed = approachXs.some((value, index) => index > 0 &&
-                Math.abs(value - approachXs[index - 1]) < 96);
-            const approachSide = collapsed ? "rear" : "front";
-            eligible.forEach((unit, index) => {
-                const targetRow = this.nearestEnemyFootprintRow(boss, unit.y);
-                // Keep each approach point inside the unit's legal attack range.
+
+            for (const unit of eligible) {
+                const preferredRow = this.nearestEnemyFootprintRow(boss, unit.y);
                 const maxOffset = Math.max(0, unit.range - baseGap - 8);
-                const offset = Math.min(index * spacing, maxOffset);
-                const targetX = approachSide === "rear"
-                    ? this.meleePursuitRearTargetX(boss, offset)
-                    : this.meleePursuitTargetX(boss, offset);
-                unit.autoPursuitRow = targetRow;
-                // Keep the legal formation reservation independent from this
-                // combat lane. Pursuit must not overwrite the reserved row or
-                // collide with an Archer / Mage destination.
+                const spacing = Math.max(
+                    118,
+                    this.playerCollisionHalfWidth(unit) + largestMeleeHalfWidth + 16
+                );
+                const offsets = [0];
+                for (let offset = spacing; offset < maxOffset - 0.5; offset += spacing) {
+                    offsets.push(offset);
+                }
+                if (maxOffset > 0.5 &&
+                    Math.abs(offsets[offsets.length - 1] - maxOffset) > 0.5) {
+                    offsets.push(maxOffset);
+                }
+
+                // A multi-row boss can be attacked from more than one allied
+                // lane. Consider every lane that satisfies the same vertical
+                // reach test used by actual melee attacks, then prefer the
+                // closest lane to the boss's current center.
+                const rows = [];
+                for (let row = 0; row < PLAYER_ROWS; row++) {
+                    const y = layout.laneYs[row];
+                    const verticalGap = Math.max(0,
+                        Math.abs(boss.y - y) - this.enemyHeightPx(boss) * 0.40);
+                    if (verticalGap <= this.meleeVerticalReachPx()) {
+                        rows.push({
+                            row,
+                            y,
+                            score: Math.abs(row - preferredRow) * 42 +
+                                Math.abs(y - unit.y) * 0.08 + verticalGap * 0.12
+                        });
+                    }
+                }
+                rows.sort((a, b) => a.score - b.score);
+
+                const candidates = [];
+                for (const lane of rows) {
+                    for (const side of ["front", "rear"]) {
+                        for (const offset of offsets) {
+                            const x = side === "rear"
+                                ? this.meleePursuitRearTargetX(boss, offset)
+                                : this.meleePursuitTargetX(boss, offset);
+                            if (!Number.isFinite(x) ||
+                                this.enemyDistanceToX(boss, x) > unit.range - 4) continue;
+                            if (candidates.some(candidate =>
+                                Math.abs(candidate.x - x) < 0.5 &&
+                                candidate.row === lane.row)) continue;
+
+                            const point = { unit, x, y: lane.y };
+                            if (blockers.some(blocker =>
+                                overlapsAlly(unit, x, lane.y, blocker)
+                            ) || approachPoints.some(otherPoint =>
+                                overlapsAlly(unit, x, lane.y, otherPoint)
+                            )) continue;
+
+                            const sidePenalty = side === "front" ? 0 : 18;
+                            const score = Math.hypot(x - unit.x, lane.y - unit.y) +
+                                sidePenalty + offset * 0.10 + lane.score;
+                            candidates.push({
+                                x,
+                                row: lane.row,
+                                y: lane.y,
+                                side,
+                                offset,
+                                score
+                            });
+                        }
+                    }
+                }
+
+                candidates.sort((a, b) => a.score - b.score);
+                const best = candidates[0] || null;
+
                 if (!Number.isInteger(unit.autoTargetRow)) unit.autoTargetRow = unit.row;
                 if (!Number.isInteger(unit.autoTargetCol)) unit.autoTargetCol = unit.col;
-                unit.autoPursuitEnemy = boss;
-                unit.autoPursuitOffset = offset;
-                unit.autoPursuitSide = approachSide;
-                unit.autoPursuitX = targetX;
                 unit.autoRangedTargetEnemy = null;
+
+                if (!best) {
+                    // Never force an ally into an occupied boss approach point.
+                    // Keep its legal formation reservation and let the regular
+                    // attack-range check work from its current safe position.
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    unit.autoPursuitSide = null;
+                    assigned.add(unit);
+                    continue;
+                }
+
+                unit.autoPursuitRow = best.row;
+                unit.autoPursuitEnemy = boss;
+                unit.autoPursuitOffset = best.offset;
+                unit.autoPursuitSide = best.side;
+                unit.autoPursuitX = best.x;
+                approachPoints.push({ unit, x: best.x, y: best.y });
                 assigned.add(unit);
-            });
+            }
             return assigned;
         }
-
         planAutoFormation(enemiesForPlanning = null) {
             const aggressive = this._autoStrategy === "aggressive";
             const activeEnemies = enemiesForPlanning || this._enemies.filter(enemy => enemy.active && enemy.alive);
