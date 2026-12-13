@@ -1,6 +1,6 @@
 # Rino / Actor 1 animation atlases
 
-These nine atlas PNGs are used by the Rino / ARCHER profile in `CC_ActorAnimation.js` v0.7.1. Install this complete folder at `img/actor-animations/actor_01/` in the RPG Maker project.
+These nine atlas PNGs are used by the Rino / ARCHER profile in `CC_ActorAnimation.js` v0.7.2. Install this complete folder at `img/actor-animations/actor_01/` in the RPG Maker project.
 
 All nine images are 3240×3200 (6 columns × 5 rows, 540×640 pixels per cell).
 
@@ -22,8 +22,8 @@ Skill slots are mapped directly to their respective files; the animation never c
 
 Rino's profile declares a fixed **shadow pivot** at source-cell coordinate **X = 270, Y = 380** (zero-based pixels inside each 540×640 cell). The intended anchor is the center of the red base/shadow beneath the character, not the visible body center. Every action atlas uses the same pivot.
 
-The renderer still alpha-trims each frame for compact texture packing. Its crop offset is now measured relative to Rino's declared pivot; trimming does not recalculate or move the pivot. The existing X = 0px / bottom = 35px visual offsets and source-to-screen scale are retained through a compatibility correction, so this source-level migration should not change Rino's current screen placement or animation timing.
+The renderer alpha-trims each frame for compact texture packing, but measures the crop offset relative to Rino's declared pivot. The pivot itself is now the actual positioning origin: its screen position is the battlefield actor anchor plus Rino's existing X = 0px / bottom = 35px art offsets. This correctly moves the red base/shadow down to the battlefield anchor instead of preserving the old cell-bottom placement that left the sprite too high. Display scale and animation timing are unchanged.
 
-**Validation status:** the pivot is implemented in the animation plug-in, but the (270, 380) anchor still needs visual confirmation in the user's RPG Maker MZ 1.8.0 playtest. Check idle, run, all skills (especially airborne poses), damage, death and victory before treating the coordinate as final.
+**Validation status:** the pivot placement correction is implemented, but the (270, 380) coordinate still needs visual confirmation in the user's RPG Maker MZ 1.8.0 playtest. Check idle, run, all skills (especially airborne poses), damage, death and victory before treating the coordinate as final.
 
 The plug-in samples alpha bounds through a shared half-resolution canvas, then packs frames into quality-specific runtime atlases. Low uses the baseline texture resolution, Medium uses 1.5×, and High uses 2×. All presets retain the same character display size and use Rino's own source-to-display scale. Saren has a separate profile scale. Large 3240×3200 source sheets are decoded one at a time and destroyed after conversion. Repeated Rino instances share compact atlases for the same action and quality; one backdrop Bitmap is shared, and unchanged position transforms are skipped.

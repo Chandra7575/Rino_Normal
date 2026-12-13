@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.1 adds Rino's fixed shadow pivot (MZ 1.8.0).
+ * @plugindesc v0.7.2 anchors Rino to his fixed shadow pivot (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.7.1
+ * CC_ActorAnimation.js v0.7.2
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -588,10 +588,7 @@
                 const row = Math.floor(frameIndex / FRAME_COLUMNS);
 
                 if (bounds.empty) {
-                    anchors[frameIndex] = {
-                        centerX: 0, bottomY: 0,
-                        pivotCorrectionX: 0, pivotCorrectionY: 0
-                    };
+                    anchors[frameIndex] = { centerX: 0, bottomY: 0 };
                     continue;
                 }
 
@@ -610,14 +607,9 @@
                     (bounds.x + bounds.width * 0.5 - pivot.x) * displayScale;
                 const cropPivotOffsetY =
                     (bounds.y + bounds.height - pivot.y) * displayScale;
-                // Compatibility correction converts the source pivot back to the
-                // legacy cell-center / cell-bottom render origin. This keeps the
-                // existing Rino placement unchanged while the profile now has a
-                // real, explicit shadow pivot for future alignment work.
-                const pivotCorrectionX =
-                    (pivot.x - FRAME_WIDTH * 0.5) * displayScale;
-                const pivotCorrectionY =
-                    (pivot.y - FRAME_HEIGHT) * displayScale;
+                // The declared pivot is the actual positioning origin. The crop
+                // bottom is positioned relative to this point so the same shadow /
+                // ground anchor lands at the battlefield root in every frame.
 
                 // Center horizontally and align the crop bottom inside each
                 // identically-sized compact cell. Compensate back to the
@@ -626,9 +618,7 @@
                 const dy = row * cellHeight + cellHeight - drawHeight;
                 anchors[frameIndex] = {
                     centerX: cropPivotOffsetX,
-                    bottomY: cropPivotOffsetY,
-                    pivotCorrectionX,
-                    pivotCorrectionY
+                    bottomY: cropPivotOffsetY
                 };
 
                 compactContext.drawImage(
@@ -999,17 +989,8 @@
         const anchorY = profile && profile.preserveFrameBottomAnchor
             ? frameBottomAnchor
             : actionBottomAnchor !== null ? actionBottomAnchor : frameBottomAnchor;
-        // The crop offsets above are measured from the declared profile pivot.
-        // Apply the stored pivot-to-legacy-origin correction only at render time.
-        // This keeps existing screen placement while making the pivot explicit.
-        const pivotCorrectionX = frameAnchor &&
-            Number.isFinite(Number(frameAnchor.pivotCorrectionX))
-            ? Number(frameAnchor.pivotCorrectionX) : 0;
-        const pivotCorrectionY = frameAnchor &&
-            Number.isFinite(Number(frameAnchor.pivotCorrectionY))
-            ? Number(frameAnchor.pivotCorrectionY) : 0;
-        const adjustedAnchorX = anchorX + pivotCorrectionX;
-        const adjustedAnchorY = anchorY + pivotCorrectionY;
+        // Crop offsets are already relative to the profile pivot. That pivot
+        // therefore lands at cardX + artOffsetX / cardY + artBottomOffset.
         animation.backdrop.x = x;
         animation.backdrop.y = y;
         animation.backdrop.opacity = alive ? opacity : 0;
@@ -1017,10 +998,10 @@
         const artOffsetX = animation.profile && Number.isFinite(Number(animation.profile.artOffsetX))
             ? Number(animation.profile.artOffsetX) : DEFAULT_ART_OFFSET_X;
         animation.art.x = x + artOffsetX +
-            (flipHorizontally ? -adjustedAnchorX : adjustedAnchorX);
+            (flipHorizontally ? -anchorX : anchorX);
         const artBottomOffset = animation.profile && Number.isFinite(Number(animation.profile.artBottomOffset))
             ? Number(animation.profile.artBottomOffset) : DEFAULT_ART_BOTTOM_OFFSET;
-        animation.art.y = y + artBottomOffset + adjustedAnchorY + frameArtOffsetY;
+        animation.art.y = y + artBottomOffset + anchorY + frameArtOffsetY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
         animation.art.scale.x = (flipHorizontally ? -1 : 1) / qualityMultiplier;
         animation.art.scale.y = 1 / qualityMultiplier;
@@ -1349,7 +1330,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.7.1",
+        version: "0.7.2",
         // Report the active visual offsets so the loaded plugin copy can be verified.
         actorArtHorizontalOffsets: Object.freeze({
             ARCHER: RINO_ART_OFFSET_X,
@@ -1395,6 +1376,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.7.1; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Saren's normal attack uses the median grounded-frames baseline (0-3); Rino uses a fixed shadow pivot (270,380); idle and other action timing are preserved.`
+        `[${PLUGIN_NAME}] Installed v0.7.2; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Saren's normal attack uses the median grounded-frames baseline (0-3); Rino's shadow pivot (270,380) is the actual positioning origin; Saren retains his legacy baseline.`
     );
 })();
