@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.2 Configurable quality, reliable death and victory animations (MZ 1.8.0).
+ * @plugindesc v0.5.3 Transparent actor backdrop, configurable quality and reliable animations (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.5.2
+ * CC_ActorAnimation.js v0.5.3
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -111,7 +111,6 @@
     const ART_BOTTOM_OFFSET = 36;
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
-    const BACKDROP_COLOR = "#142635";
     const COMPACT_ATLAS_CACHE = new Map();
     // Large source atlases are decoded serially. All actors waiting for the
     // same action share one load and one compact runtime atlas.
@@ -288,8 +287,10 @@
     let sharedBackdropBitmap = null;
     function getSharedBackdropBitmap() {
         if (!sharedBackdropBitmap) {
+            // This shared bitmap is intentionally transparent. It remains as
+            // a lightweight positioning / layer-order companion for the art,
+            // but no longer paints a large solid rectangle behind the actor.
             sharedBackdropBitmap = new Bitmap(BACKDROP_WIDTH, BACKDROP_HEIGHT);
-            sharedBackdropBitmap.fillRect(0, 0, BACKDROP_WIDTH, BACKDROP_HEIGHT, BACKDROP_COLOR);
         }
         return sharedBackdropBitmap;
     }
@@ -725,7 +726,8 @@
         if (unit._ccActorAnimation) return unit._ccActorAnimation;
         const card = unit.sprite || null;
 
-        // Reuse one tiny backdrop bitmap for every animated actor.
+        // Keep the shared transparent alignment layer for stable sprite order;
+        // the visible ground shadow remains on the separate unit anchor.
         const backdrop = new Sprite(getSharedBackdropBitmap());
         if (backdrop.anchor && typeof backdrop.anchor.set === "function") {
             backdrop.anchor.set(0.5, 0.5);
@@ -1122,7 +1124,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.5.2",
+        version: "0.5.3",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
@@ -1133,5 +1135,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.5.2 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.5.3 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
 })();
