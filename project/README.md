@@ -2,7 +2,7 @@
 
 This development branch extends the Archer Rino / Actor 1 animation and impact-based arrow projectile with a second animated melee actor: Saren / Actor 2.
 
-**Development candidate:** 0.9.9.30  
+**Development candidate:** 0.9.9.31 (pending in-editor validation)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
@@ -17,7 +17,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.28 | Core battle system; native battleback, Battle Grid option, range-preview contrast and complete Archer action timing |
+| `CC_Prototype.js` | 0.9.9.29 | Core battle system; actor movement/action synchronization and collision-aware boss melee pursuit |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -152,6 +152,18 @@ Only `CC_Prototype.js` changed for this feature. `CC_ActorAnimation.js`, `CC_Ani
 
 See [CHANGELOG_0.9.9.30.md](docs/CHANGELOG_0.9.9.30.md) for implementation notes and regression checks.
 
+## Boss melee collision-safe pursuit (0.9.9.31)
+
+The boss planner now selects melee approach points using the same animation-aware collision footprints as the ally collision resolver. It checks the current and planned positions of ranged allies, fixed/manual allies, and previously assigned melee attackers before committing an approach point.
+
+- Front and rear approaches are evaluated against actual ally collision dimensions rather than relying only on a fixed spacing offset.
+- A melee ally may use another boss-occupied lane when that lane remains inside the same vertical reach used by its real attack check. This is especially useful for multi-row bosses.
+- Candidate positions must remain within melee attack range and outside other allies' reserved physical footprints.
+- When no safe point is available, the planner does not force a melee ally into an occupied approach position; its legal formation reservation is retained.
+- The existing single-enemy-per-cell rule, enemy footprint collision, action/movement lock, attack cadence, targeting and damage behavior are unchanged.
+
+This candidate passed JavaScript syntax parsing and targeted collision tests for a 2x1 boss with an Archer occupying the same row and a 2x2 boss with an alternate attackable lane. It still needs an in-editor playtest in RPG Maker MZ 1.8.0. See [CHANGELOG_0.9.9.31.md](docs/CHANGELOG_0.9.9.31.md).
+
 ## Core systems retained from 0.9.9.10
 
 This branch is based on the confirmed 0.9.9.10 core. It retains the continuous 2D enemy field, enemy movement and collision avoidance, ally collision separation, unique ally-cell reservations, ranged firing-position rules, melee pursuit spacing, redesigned bottom party panel, top HUD, floating normal-enemy HP bars, dedicated boss HP bar, and the three-second manual Auto Battle override.
@@ -162,6 +174,7 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 ## Validation status
 
-The updated `CC_Prototype.js` and `CC_DatabaseBridge.js` files pass JavaScript syntax compilation. Candidate 0.9.9.25 is **confirmed working in the user's RPG Maker MZ 1.8.0 project**: the black 84x6 ground line is gone from both ally sprite drawing paths, gold selection accents remain, and the translucent attack/threat range overlay at opacity 128 is visible over native battlebacks with Battle Grid OFF. Candidate 0.9.9.24's actor-animation backdrop remains transparent. No plugin order changes.
-
-The user confirmed that candidate 0.9.9.29 worked in their RPG Maker MZ 1.8.0 project and has now confirmed that the 0.9.9.30 movement / action synchronization feature works in the same project. Candidate 0.9.9.30 is the latest user-confirmed feature checkpoint. Source-level review and syntax checks are supplementary; they do not claim that every possible edge case has been exhaustively tested. For future changes, regression-test simultaneous Rino / Saren deployment, Saren's sword attack cadence and alignment, skill and death/result states, Rino's arrow impact, animation quality settings and shared UI layering.
+- **Latest user-confirmed checkpoint:** 0.9.9.30. The movement / action synchronization feature has been confirmed working by the user in RPG Maker MZ 1.8.0.
+- **Current development candidate:** 0.9.9.31. The updated core passes JavaScript syntax parsing. Targeted synthetic boss-pursuit tests pass for the 2x1 and 2x2 boss cases, with no overlapping melee approach points or overlap with the ranged allies' reserved positions.
+- Candidate 0.9.9.31 is **not yet runtime-confirmed** in the user's RPG Maker MZ project. The next validation step is an in-editor boss encounter with Auto Battle enabled, checking that ROOK and FINN approach and attack without colliding with SERA or MIRA, including during boss lane changes and telegraphs.
+- No plugin order, actor animation assets, animation profiles, or Rino projectile callback changes were made for this candidate.
