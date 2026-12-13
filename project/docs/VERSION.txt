@@ -2,10 +2,13 @@ CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 CURRENT USER-CONFIRMED CHECKPOINT
 - Latest user-confirmed feature checkpoint: 0.9.9.30 (movement / action synchronization)
-- Candidate: 0.9.9.30
-- Active development branch: feature/animation-standard-v1
-- Checkpoint commit: eeae749d6626a3568405f32cc7666ad4c1a1ffb2
 - User confirmation: movement / action synchronization works in the user's RPG Maker MZ 1.8.0 project
+
+CURRENT DEVELOPMENT CANDIDATE (NOT YET RUNTIME-CONFIRMED)
+- Candidate: 0.9.9.31 (boss melee collision-safe pursuit)
+- Candidate commit: 1c3c38bd597d7349f94e247315f8ebac5ef06f50
+- Active development branch: feature/animation-standard-v1
+- Validation: JavaScript syntax parsing and targeted 2x1 / 2x2 boss collision tests passed; in-editor RPG Maker MZ 1.8.0 playtest pending
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
 - Platforms in scope: Windows / Android
@@ -14,7 +17,7 @@ CURRENT USER-CONFIRMED CHECKPOINT
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.28
+1. CC_Prototype.js v0.9.9.29
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -81,3 +84,12 @@ VALIDATION
 - Candidate 0.9.9.30 is the latest user-confirmed RPG Maker MZ 1.8.0 feature checkpoint; the user confirms that movement / action synchronization works in their MZ project.
 - Source inspection confirms the Actor 1 / ARCHER, Actor 2 / KNIGHT and Actor 3 / WARRIOR mappings, the role-specific animation selection, and the Archer-only projectile hook.
 - Continue using the regression checklist when changing these systems: simultaneous Rino / Saren deployment, Saren attack alignment and cadence, skill selection, damage / death / victory, animation quality settings, Rino projectile impact, and UI layering.
+
+BOSS MELEE COLLISION-SAFE PURSUIT (0.9.9.31 CANDIDATE)
+- Boss melee approach points use the same animation-aware physical footprints as ally collision resolution.
+- Current and planned positions of ranged allies, fixed/manual allies and other melee attackers are checked before assigning a melee approach.
+- Front/rear positions and lanes within the real melee vertical-reach rule are evaluated; assigned points must also remain inside melee attack range.
+- If no collision-free point is available, the ally retains its legal formation reservation rather than being forced into an occupied position.
+- Single-enemy-per-cell occupancy, enemy collision, attack timing, damage, targeting, movement/action lock, animation profiles and projectile timing are unchanged.
+- JavaScript syntax parsing and targeted 2x1 / 2x2 boss collision tests passed. Runtime playtest in RPG Maker MZ 1.8.0 is still required.
+- See docs/CHANGELOG_0.9.9.31.md.
