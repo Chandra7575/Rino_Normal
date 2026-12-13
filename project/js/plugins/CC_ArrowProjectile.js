@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.1 Rino's impact-based arrow released after the attack animation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.1.2 Rino's impact-based arrow released after attack frame 20 (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.1.1
+ * CC_ArrowProjectile.js v0.1.2
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -18,8 +18,8 @@
  * img/projectiles/ folder. Keep the filename unchanged.
  *
  * BEHAVIOR
- * - Rino's normal ARCHER attack queues an arrow until the final attack
- *   animation frame has completed, then launches it at the target.
+ * - Rino's normal ARCHER attack queues an arrow until attack frame 20 has
+ *   remained visible for its full duration, then launches it at the target.
  * - Damage is applied only when that arrow reaches its target.
  * - The arrow follows its chosen target while it moves.
  * - If the target dies, breaches, or otherwise becomes invalid before impact,
@@ -310,7 +310,20 @@
         return true;
     };
 
-    // Called by CC_ActorAnimation after an action's final frame completes.
+    // Called after Rino's 20th attack frame has been displayed for its full duration.
+    proto.onActorAnimationFrameComplete = function(player, state, frameNumber) {
+        if (!isArcher(player) || state !== "attack" || frameNumber !== 20) return;
+        const queue = player._ccPendingArrowAttacks;
+        if (!Array.isArray(queue) || queue.length === 0) return;
+        const pending = queue.shift();
+        if (queue.length === 0) player._ccPendingArrowAttacks = [];
+        if (!player.alive || !isValidTarget(pending.target)) return;
+        this.launchArrowProjectile(player, pending.target, pending.amount);
+    };
+
+    // Compatibility fallback if an older animation add-on only reports the
+    // one-shot completion event. With v0.5.6, the queue is already consumed
+    // at frame 20, so this callback will not create a second arrow.
     proto.onActorAnimationComplete = function(player, state) {
         if (!isArcher(player) || state !== "attack") return;
         const queue = player._ccPendingArrowAttacks;
@@ -358,12 +371,12 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.1.1",
+        version: "0.1.2",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         damageOnImpact: true
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.1.0. Archer basic attacks resolve damage only on arrow impact.`
+        `[${PLUGIN_NAME}] Installed v0.1.2. Archer arrows release after attack frame 20 and deal damage on impact.`
     );
 })();
