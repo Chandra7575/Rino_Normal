@@ -17,7 +17,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.41 | Core battle system; stable persistent collision offsets for normal-enemy melee pursuit, retaining Saren's front-edge targeting and follow-up |
+| `CC_Prototype.js` | 0.9.9.42 | Core battle system; normal enemies stop at visible body-to-body attack range and melee pursuit points include attacker clearance |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -28,11 +28,11 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_ActorAnimation.js` | 0.9.1.1 | Idle-first calibration, batched atlas bounds, session-persistent compact atlas cache and strict schema-v2 validation |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
-## Saren melee approach — candidate 0.9.9.41
+## Saren melee approach — candidate 0.9.9.42
 
 Saren / KNIGHT approaches the enemy's **front edge** (the base-facing side) in regular-enemy and boss encounters, for Auto Battle and manual focus. When a manually focused target is defeated or breaches, Saren now selects the nearest active, non-entering enemy from her current battlefield position and continues pursuit without returning to her original ally-grid cell. The next target is assigned through the normal focus planner, preserving front-edge targeting and boss collision-safe spacing. If no valid enemy remains, she returns to formation. Explicitly clearing her focus still returns her to formation; other melee classes retain their existing behavior.
 
-Normal-enemy melee pursuit now retains the collision resolver's X/Y separation correction in Saren's normal-enemy pursuit target. This prevents the next movement update from undoing the separation and repeatedly shoving her back into the same ally. Offsets reset when the target changes or disappears. Boss pursuit keeps its existing dedicated spacing logic. This is a source candidate only and requires RPG Maker MZ 1.8.0 playtesting. See [the normal-enemy collision changelog](docs/CHANGELOG_NORMAL_ENEMY_MELEE_COLLISION.md).
+Normal-enemy contact now uses visible body-to-body distance when the enemy is engaging an assigned melee pursuer, instead of center-to-center distance. This makes the enemy stop and attack before walking through Saren's front-side position. Normal-enemy melee approach points also include the attacker's collision half-width, leaving a visual gap between the two sprites. Boss approach calculations remain unchanged. This is a source candidate only and requires RPG Maker MZ 1.8.0 playtesting. See [the enemy contact-distance changelog](docs/CHANGELOG_ENEMY_MELEE_CONTACT_DISTANCE.md).
 
 ### Battle background
 
