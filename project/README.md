@@ -2,7 +2,7 @@
 
 This development branch extends the Archer Rino / Actor 1 animation and impact-based arrow projectile with a second animated melee actor: Saren / Actor 2.
 
-**Development candidate:** 0.9.9.31 (pending in-editor validation)  
+**Development candidate:** 0.9.9.32 (pending in-editor validation)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
@@ -17,7 +17,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.29 | Core battle system; actor movement/action synchronization and collision-aware boss melee pursuit |
+| `CC_Prototype.js` | 0.9.9.30 | Core battle system; collision-aware boss pursuit fallback, actor movement/action synchronization and temporary ally hit-stun |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -152,17 +152,30 @@ Only `CC_Prototype.js` changed for this feature. `CC_ActorAnimation.js`, `CC_Ani
 
 See [CHANGELOG_0.9.9.30.md](docs/CHANGELOG_0.9.9.30.md) for implementation notes and regression checks.
 
-## Boss melee collision-safe pursuit (0.9.9.31)
+## Boss melee pursuit and collision-safe fallback (0.9.9.31–0.9.9.32)
 
-The boss planner now selects melee approach points using the same animation-aware collision footprints as the ally collision resolver. It checks the current and planned positions of ranged allies, fixed/manual allies, and previously assigned melee attackers before committing an approach point.
+The boss planner checks melee approach points against the same animation-aware physical footprints as the ally collision resolver. It checks current and planned positions of ranged allies, fixed/manual allies, and other melee attackers before committing a specialized approach point.
 
-- Front and rear approaches are evaluated against actual ally collision dimensions rather than relying only on a fixed spacing offset.
-- A melee ally may use another boss-occupied lane when that lane remains inside the same vertical reach used by its real attack check. This is especially useful for multi-row bosses.
+- Front and rear approaches are evaluated using actual ally collision dimensions.
+- A melee ally may use another boss-occupied lane when it remains inside the same vertical reach used by its actual attack check.
 - Candidate positions must remain within melee attack range and outside other allies' reserved physical footprints.
-- When no safe point is available, the planner does not force a melee ally into an occupied approach position; its legal formation reservation is retained.
-- The existing single-enemy-per-cell rule, enemy footprint collision, action/movement lock, attack cadence, targeting and damage behavior are unchanged.
+- **0.9.9.32 correction:** when no collision-free specialized point exists, the unit is no longer incorrectly marked as already assigned. If it is already in attack range, it stays at its current safe position; otherwise it is returned to the general Auto Battle planner to find a legal fallback destination.
+- The collision resolver continues to separate real-time movement, while the planner avoids deliberately overlapping destinations.
 
-This candidate passed JavaScript syntax parsing and targeted collision tests for a 2x1 boss with an Archer occupying the same row and a 2x2 boss with an alternate attackable lane. It still needs an in-editor playtest in RPG Maker MZ 1.8.0. See [CHANGELOG_0.9.9.31.md](docs/CHANGELOG_0.9.9.31.md).
+The earlier 0.9.9.31 candidate was not confirmed by the user's playtest. Candidate 0.9.9.32 includes the fallback correction and still needs an in-editor playtest in RPG Maker MZ 1.8.0. See [CHANGELOG_0.9.9.32.md](docs/CHANGELOG_0.9.9.32.md).
+
+## Temporary ally hit-stun (0.9.9.32)
+
+Every living ally now pauses movement for **0.42 seconds** after taking actual HP damage. This applies to animated and non-animated allies.
+
+- Auto Battle movement, manual-target pursuit, return-to-formation movement, manual dragging, and ally-collision correction respect the hit-stun.
+- Basic attacks and active skills wait until the hit-stun ends.
+- The timer refreshes on another damaging hit, but does not stack without limit.
+- The ally's existing destination / target remains stored and movement resumes after the brief reaction.
+- Defeating damage does not start a movement stun on an already-dead unit.
+- The visual damage animation remains handled by the optional actor-animation plugin; the core hit-stun also works when that plugin is disabled.
+
+This is a temporary movement/action lock, not a permanent disable. The 0.42-second duration is a tuning value and can be adjusted after in-editor testing.
 
 ## Core systems retained from 0.9.9.10
 
@@ -174,7 +187,7 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 ## Validation status
 
-- **Latest user-confirmed checkpoint:** 0.9.9.30. The movement / action synchronization feature has been confirmed working by the user in RPG Maker MZ 1.8.0.
-- **Current development candidate:** 0.9.9.31. The updated core passes JavaScript syntax parsing. Targeted synthetic boss-pursuit tests pass for the 2x1 and 2x2 boss cases, with no overlapping melee approach points or overlap with the ranged allies' reserved positions.
-- Candidate 0.9.9.31 is **not yet runtime-confirmed** in the user's RPG Maker MZ project. The next validation step is an in-editor boss encounter with Auto Battle enabled, checking that ROOK and FINN approach and attack without colliding with SERA or MIRA, including during boss lane changes and telegraphs.
+- **Latest user-confirmed checkpoint:** 0.9.9.30. The user confirmed movement / action synchronization in RPG Maker MZ 1.8.0.
+- **Current development candidate:** 0.9.9.32. The updated core passes JavaScript syntax parsing. A targeted hit-stun test confirms a non-animated ally is locked immediately after damage, remains locked after 0.20 seconds, and resumes after 0.43 seconds. A targeted boss-planner test confirms that a melee unit with no safe specialized point is not falsely marked as assigned and can return to the general planner.
+- Candidate 0.9.9.32 is **not yet runtime-confirmed** in the user's RPG Maker MZ project. The next in-editor test should check ROOK / FINN's boss approach and collision, plus all allies' hit reaction and movement resumption after damage.
 - No plugin order, actor animation assets, animation profiles, or Rino projectile callback changes were made for this candidate.
