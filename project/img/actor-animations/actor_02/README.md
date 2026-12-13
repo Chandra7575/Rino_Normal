@@ -16,7 +16,7 @@ All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each ce
 | Death / downed | `actor_02_die.png` | All 30 cells, one-shot at 15 FPS; holds the final pose |
 | Victory result | `actor_02_result.png` | All 30 cells, one-shot at 20 FPS; holds the final frame |
 
-Saren's source artwork is mirrored horizontally so he faces the enemy side. Therefore, `FlipSarenHorizontally` is **true** by default. Saren uses a 125px art-bottom offset (Rino remains at 36px), placing his figure 89px lower without moving the battlefield anchor. This setting is independent of Rino's `FlipHorizontally` setting, which remains enabled.
+Saren's source artwork is mirrored horizontally so he faces the enemy side. Therefore, `FlipSarenHorizontally` is **true** by default. Saren uses a 50px art-bottom offset (Rino remains at 36px), placing his figure 14px lower without moving the battlefield anchor. This setting is independent of Rino's `FlipHorizontally` setting, which remains enabled.
 
 Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. The current KNIGHT slot-1 ability is GUARD, so it uses `actor_02_skill0.png`. Saren's normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 
