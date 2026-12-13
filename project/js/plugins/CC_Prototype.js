@@ -3551,8 +3551,9 @@
 
                         // Prefer a vertical sidestep when possible. Pushing
                         // two crossing allies horizontally can deadlock them at
-                        // the crossing point; a temporary lane offset lets them
-                        // pass, then their own movement returns them to target Y.
+                        // the crossing point. Normal movement may return a unit
+                        // to its target lane after passing; same-boss pursuers
+                        // retain this correction as part of their target offset.
                         const aMinY = this._layout.top + halfHeight(a) + 2;
                         const aMaxY = this._layout.bottom - halfHeight(a) - 2;
                         const bMinY = this._layout.top + halfHeight(b) + 2;
