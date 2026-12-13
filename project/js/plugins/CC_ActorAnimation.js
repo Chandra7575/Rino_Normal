@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.0 Rino + Saren role-specific animation atlases and callbacks (MZ 1.8.0).
+ * @plugindesc v0.6.1 Rino + Saren role-specific animation atlases and callbacks (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -21,7 +21,7 @@
  * @desc Mirror Saren's source artwork so he faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.6.0
+ * CC_ActorAnimation.js v0.6.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -1213,7 +1213,12 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.6.0",
+        version: "0.6.1",
+        // Report the active visual offsets so the loaded plugin copy can be verified.
+        actorArtBottomOffsets: Object.freeze({
+            ARCHER: ART_BOTTOM_OFFSET,
+            KNIGHT: SAREN_ART_BOTTOM_OFFSET
+        }),
         // Keep the original fields for add-ons that identify Rino / ARCHER.
         actorId: targetActorId(),
         actorClass: "ARCHER",
@@ -1234,6 +1239,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.6.0 for ARCHER / Rino (Actor ID ${targetActorId()}) and KNIGHT / Saren (Actor ID ${knightActorId()}).`
+        `[${PLUGIN_NAME}] Installed v0.6.1 for ARCHER / Rino (Actor ID ${targetActorId()}, art offset ${ART_BOTTOM_OFFSET}px) and KNIGHT / Saren (Actor ID ${knightActorId()}, art offset ${SAREN_ART_BOTTOM_OFFSET}px).`
     );
 })();
