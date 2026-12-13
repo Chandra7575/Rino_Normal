@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.26 Native battleback, ally borders, range previews and projectile attack hook (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.27 Native battleback, ally borders, range previews and projectile attack hook (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
@@ -4500,6 +4500,18 @@
 
                 player.attackTimer -= dt;
                 if (player.attackTimer > 0) continue;
+
+                // Rino must finish the current 30-frame attack animation before
+                // another basic attack can restart it. Keep a ready timer at zero
+                // until the final frame completes; the arrow add-on releases the
+                // queued shot from that completion callback.
+                const archerAnimation = player.className === "ARCHER"
+                    ? player._ccActorAnimation : null;
+                if (archerAnimation && archerAnimation.state === "attack" &&
+                    !archerAnimation.loop && !archerAnimation.finished) {
+                    player.attackTimer = 0;
+                    continue;
+                }
 
                 let target = null;
                 if (player.manualTargetEnemy) {
