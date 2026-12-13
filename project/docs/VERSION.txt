@@ -1,14 +1,15 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
-CURRENT DEVELOPMENT CANDIDATE
+CURRENT USER-CONFIRMED CHECKPOINT
+- Latest user-confirmed feature checkpoint: 0.9.9.29
 - Candidate: 0.9.9.29
 - Branch: feature/actor2-sword-melee
+- User confirmation: works in the user's RPG Maker MZ 1.8.0 project
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
 - Platforms in scope: Windows / Android
-- Latest user-confirmed feature checkpoint: 0.9.9.25
 - Core ancestry: confirmed 0.9.9.10 baseline
-- Validation status: source-level review and syntax checks only; the dual-actor candidate is not yet confirmed by an in-editor MZ Playtest.
+- Validation note: the user confirmed the candidate works in MZ; this does not imply that every possible edge case has been exhaustively tested.
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
@@ -55,7 +56,7 @@ SAREN ATTACK ALIGNMENT
 - That single grounded baseline is applied to all 30 attack frames.
 - This prevents transparent crop differences from shifting the attack sequence, but vertical displacement encoded only by transparent padding is normalized.
 - The pose artwork still changes frame by frame. An airborne lift is not automatically preserved by this baseline.
-- Deliberate per-frame vertical motion must be configured explicitly through the profile's frameArtOffsetYByState mapping.
+- Deliberate per-frame vertical motion must be configured explicitly through the profile's frameArtOffsetYByState mapping. The current KNIGHT profile has no attack-frame offsets configured.
 - Other non-idle states use the first visible idle frame as their vertical reference. Rino retains his original per-frame bottom-anchor behavior.
 - These are visual-only adjustments: they do not change melee damage, attack range, targeting, movement or collision.
 
@@ -66,7 +67,6 @@ ASSET LAYOUT
 - Keep all asset filenames unchanged.
 
 VALIDATION
-- 0.9.9.25 remains the latest user-confirmed MZ 1.8.0 feature checkpoint: ground-line removal, gold selection marks and improved translucent range previews.
-- The current 0.9.9.29 candidate adds the Saren / KNIGHT animation profile and retains Rino's animation / arrow behavior in source.
+- Candidate 0.9.9.29 is the latest user-confirmed RPG Maker MZ 1.8.0 feature checkpoint; the user reports that it works in their MZ project.
 - Source inspection confirms the Actor 1 / ARCHER, Actor 2 / KNIGHT and Actor 3 / WARRIOR mappings, the role-specific animation selection, and the Archer-only projectile hook.
-- The current candidate still requires an in-editor RPG Maker MZ 1.8.0 Playtest. Verify simultaneous Rino / Saren deployment, attack frame positioning, skill selection, damage / death / victory, animation quality settings, Rino projectile impact, and UI layering.
+- Continue using the regression checklist when changing these systems: simultaneous Rino / Saren deployment, Saren attack alignment and cadence, skill selection, damage / death / victory, animation quality settings, Rino projectile impact, and UI layering.
