@@ -1,12 +1,12 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This development branch extends the user-confirmed 0.9.9.25 candidate with an impact-based normal-attack projectile for Archer Rino / Actor 1.
+This development branch extends the Archer Rino / Actor 1 animation and impact-based arrow projectile with a second animated melee actor: Saren / Actor 2.
 
-**Development candidate:** 0.9.9.28  
+**Development candidate:** 0.9.9.29  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
-**Development branch:** `feature/rino-actor1-skills`
+**Development branch:** `feature/actor2-sword-melee`
 
 The 0.9.9.25 baseline is **confirmed working in the user's RPG Maker MZ 1.8.0 project**: the large solid actor-animation backing rectangle and the 84x6 black ground line beneath allies are removed, gold selection marks remain, and attack/threat range previews use 128/255 opacity. Candidate 0.9.9.28 restores Rino's original 30 FPS attack animation. The arrow remains 68px long and releases after the final frame has displayed for its full duration. The next basic attack waits for the current one-shot action to finish; this preserves the full animation instead of speeding it up or restarting it early.
 
@@ -22,10 +22,10 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
 | `CC_Critical.js` | 0.6.0 | Critical hit handling |
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
-| `CC_DatabaseBridge.js` | 0.8.11 | Actor 1 → ARCHER / Actor 3 → WARRIOR; clean ally anchors |
+| `CC_DatabaseBridge.js` | 0.8.12 | Actor 1 → ARCHER / Rino; Actor 2 → KNIGHT / Saren; clean ally anchors |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.5.5 | Rino atlas animation at original 30 FPS attack timing, precise one-shot completion signal, Low / Medium / High quality, death fade and victory result states |
-| `CC_ArrowProjectile.js` | 0.1.1 | 68px steel-blue normal-attack arrow; released after the final attack frame, damage on impact |
+| `CC_ActorAnimation.js` | 0.6.0 | Separate Rino / Saren atlases, per-character scale and flip, one-shot timing, quality presets, death fade and victory states |
+| `CC_ArrowProjectile.js` | 0.1.3 | 68px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
 ### Battle background
 
@@ -46,7 +46,7 @@ The Database Bridge defaults on this branch are:
 | ARCHER — Rino | 1 |
 | MAGE | 4 |
 
-RPG Maker may retain previously saved Plugin Manager parameters. Verify `WarriorActorId = 3` and `ArcherActorId = 1` in your local Plugin Manager. The actual Actor 1 name and face/portrait continue to come from your MZ database.
+RPG Maker may retain previously saved Plugin Manager parameters. Verify `ArcherActorId = 1`, `KnightActorId = 2`, and `WarriorActorId = 3` in your local Plugin Manager. The actual Actor 1 / Rino and Actor 2 / Saren names and face portraits continue to come from your MZ database.
 
 ## Three Archer skills
 
@@ -84,9 +84,29 @@ The optional animation plugin reads nine 3240×3200 atlases from `img/actor-anim
 | Death | `actor_01_die.png` | 14-frame transition, holds cell 13, then fades out over ~1.2s |
 | Victory result | `actor_01_result.png` | 30 frames, plays once and holds the final frame |
 
-The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves the shared center-bottom crop compensation. Skill animations are chosen directly from slots 1–3; no animation rotation is used. After the death sequence finishes, Rino fades out over 72 scene updates (~1.2 seconds). His current and pending formation cells remain reserved during the death sequence, then become available as the fade starts; Auto Battle is forced to re-plan immediately.
+The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves center-bottom crop compensation. Skill animations are chosen directly from slots 1–3; no animation rotation is used. After the death sequence finishes, Rino fades out over 72 scene updates (~1.2 seconds). His current and pending formation cells remain reserved during the death sequence, then become available as the fade starts; Auto Battle is forced to re-plan immediately.
 
-This add-on currently animates the ARCHER / Rino battle role only. Enemy battlers continue to use their existing database graphics; their animation support will need their own atlases and role-specific mapping. Version 0.5.3 no longer paints the solid rectangular backing plate behind Rino; the small ground-shadow marker remains on the transparent movement anchor.
+The animation add-on now supports both ARCHER / Rino and KNIGHT / Saren. Each role loads its own atlas folder and has its own display-scale baseline and horizontal-flip setting. Enemies and other unsupported roles continue to use their existing database graphics. The transparent animation backdrop and separate ground-shadow marker behavior are retained.
+
+## Saren animation atlases
+
+The optional animation plug-in supports the KNIGHT / Saren role (default Database Actor ID 2) using nine 3240×3200 atlases in `img/actor-animations/actor_02/`. Each atlas uses six columns × five rows, with 540×640 pixels per cell. All 30 cells are used for every Saren state, including death.
+
+| State | Atlas | Playback |
+|---|---|---|
+| Idle | `actor_02_idle.png` | 30 frames, loop at 10 FPS |
+| Run | `actor_02_run.png` | 30 frames, loop at 20 FPS |
+| Normal sword attack | `actor_02_attack.png` | 30 frames, one-shot at 30 FPS |
+| Skill 1 | `actor_02_skill0.png` | 30 frames, one-shot at 20 FPS |
+| Skill 2 | `actor_02_skill1.png` | 30 frames, one-shot at 20 FPS |
+| Skill 3 | `actor_02_skill2.png` | 30 frames, one-shot at 20 FPS |
+| Damage | `actor_02_damage.png` | 30 frames, one-shot at 20 FPS |
+| Death | `actor_02_die.png` | 30 frames, one-shot at 15 FPS, then fades out over ~1.2s |
+| Victory result | `actor_02_result.png` | 30 frames, one-shot at 20 FPS; holds final frame |
+
+Saren's supplied artwork already faces right, so `FlipSarenHorizontally` defaults to **false**. Keep `FlipHorizontally` enabled for Rino; the two settings are independent. The selected KNIGHT skill slot directly selects its matching Saren skill sheet. The current KNIGHT GUARD skill therefore uses skill slot 1 / `actor_02_skill0.png`; Saren's normal melee attack continues to use the core's direct hit logic and does not create an arrow projectile.
+
+Copy the complete `project/img/actor-animations/actor_02/` folder into your game's `img/actor-animations/actor_02/` directory. See [the Actor 2 atlas notes](img/actor-animations/actor_02/README.md) for the full file list and installation details.
 
 ### Animation quality and performance
 
@@ -105,7 +125,7 @@ These are relative pixel-count estimates for the compact atlas textures, not gua
 - Loads large source atlases one at a time through MZ `Bitmap.load`; actions not yet used remain unloaded.
 - Uses one shared half-resolution scratch canvas for alpha-bound reads, reducing temporary readback from about 1.38 MB to about 345 KB per cell.
 - Caches alpha bounds per atlas cell across actors, so a shared frame is inspected only once per session.
-- Compacts each used source atlas once using one shared pixels-to-screen scale established by the first (normally idle) atlas. All 30 frames and all nine action sheets retain that scale; only alpha-crop bounds and center-bottom anchor offsets vary. Compact cells preserve the scaled source-cell footprint so extended poses are not clipped. The 3240×3200 source is destroyed after conversion, and compact atlases are shared across actors.
+- Compacts each used source atlas once using a pixels-to-screen scale established by that character's first loaded atlas (normally idle). Each character reuses its own scale across all nine action sheets, so Rino and Saren can keep different source proportions without zoom changes between actions. Compact cells preserve the scaled source-cell footprint so extended poses are not clipped. The 3240×3200 source is destroyed after conversion, and same-action atlases are shared where applicable.
 - Skips sprite transform work when position, frame bounds, opacity, and life state are unchanged.
 - Coalesces all actors waiting for the same atlas behind one load callback; prevents rapid hit events from restarting an in-progress one-shot.
 
@@ -121,4 +141,4 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 The updated `CC_Prototype.js` and `CC_DatabaseBridge.js` files pass JavaScript syntax compilation. Candidate 0.9.9.25 is **confirmed working in the user's RPG Maker MZ 1.8.0 project**: the black 84x6 ground line is gone from both ally sprite drawing paths, gold selection accents remain, and the translucent attack/threat range overlay at opacity 128 is visible over native battlebacks with Battle Grid OFF. Candidate 0.9.9.24's actor-animation backdrop remains transparent. No plugin order changes.
 
-These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. The user reports that the two 0.9.9.15 animation issues are fixed. Confirm the new 1.2-second death fade, delayed cell release, immediate Auto Battle re-planning, full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.16 as confirmed.
+These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. The existing Rino animation behavior and arrow release still require local regression testing after this update. The new Rino / Saren actor-profile plug-in and Database Bridge files pass JavaScript syntax compilation, but the dual-actor rendering, Saren's sword attack cadence, skill pose, death sequence and simultaneous use of both characters still need an in-editor MZ Playtest.
