@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.5 shared ally-facing animation orientation and Rino + Saren atlases (MZ 1.8.0).
+ * @plugindesc v0.6.6 shared ally-facing and default animation offsets for ally profiles (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.6.5
+ * CC_ActorAnimation.js v0.6.6
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -116,12 +116,15 @@
     // before drawing, then the visible character is fitted into this larger box.
     const ART_WIDTH = 172;
     const ART_HEIGHT = 150;
+    // Shared positioning origin for the transparent backdrop and sprite anchor.
     const ART_OFFSET_X = 0;
-    const ART_BOTTOM_OFFSET = 35;
-    // Saren's visible animation art is nudged 25px toward the enemy side.
-    const SAREN_ART_OFFSET_X = -20;
-    // Keep Saren's vertical adjustment profile-specific.
-    const SAREN_ART_BOTTOM_OFFSET = 90;
+    // Default visual offsets inherited by every actor profile unless overridden.
+    // These match the tested Saren alignment.
+    const DEFAULT_ART_OFFSET_X = -20;
+    const DEFAULT_ART_BOTTOM_OFFSET = 90;
+    // Rino keeps his explicitly tuned alignment instead of the shared defaults.
+    const RINO_ART_OFFSET_X = 0;
+    const RINO_ART_BOTTOM_OFFSET = 35;
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
@@ -322,8 +325,8 @@
             actorId: options.actorId,
             assetFolder: options.assetFolder,
             flipHorizontally: FLIP_ALL_ALLY_ANIMATIONS,
-            artOffsetX: options.artOffsetX ?? ART_OFFSET_X,
-            artBottomOffset: options.artBottomOffset ?? ART_BOTTOM_OFFSET,
+            artOffsetX: options.artOffsetX ?? DEFAULT_ART_OFFSET_X,
+            artBottomOffset: options.artBottomOffset ?? DEFAULT_ART_BOTTOM_OFFSET,
             skillSheets: Object.freeze([
                 `${prefix}_skill0`,
                 `${prefix}_skill1`,
@@ -347,6 +350,8 @@
             actorId: targetActorId(),
             assetFolder: "img/actor-animations/actor_01/",
             prefix: "actor_01",
+            artOffsetX: RINO_ART_OFFSET_X,
+            artBottomOffset: RINO_ART_BOTTOM_OFFSET,
             deathFrames: DEATH_FRAMES
         }),
         KNIGHT: createActorProfile({
@@ -354,8 +359,6 @@
             actorId: knightActorId(),
             assetFolder: "img/actor-animations/actor_02/",
             prefix: "actor_02",
-            artOffsetX: SAREN_ART_OFFSET_X,
-            artBottomOffset: SAREN_ART_BOTTOM_OFFSET,
             deathFrames: ALL_FRAMES
         })
     });
@@ -879,10 +882,10 @@
         animation.backdrop.opacity = alive ? opacity : 0;
         const flipHorizontally = !!(animation.profile && animation.profile.flipHorizontally);
         const artOffsetX = animation.profile && Number.isFinite(Number(animation.profile.artOffsetX))
-            ? Number(animation.profile.artOffsetX) : ART_OFFSET_X;
+            ? Number(animation.profile.artOffsetX) : DEFAULT_ART_OFFSET_X;
         animation.art.x = x + artOffsetX + (flipHorizontally ? -anchorX : anchorX);
         const artBottomOffset = animation.profile && Number.isFinite(Number(animation.profile.artBottomOffset))
-            ? Number(animation.profile.artBottomOffset) : ART_BOTTOM_OFFSET;
+            ? Number(animation.profile.artBottomOffset) : DEFAULT_ART_BOTTOM_OFFSET;
         animation.art.y = y + artBottomOffset + anchorY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
         animation.art.scale.x = (flipHorizontally ? -1 : 1) / qualityMultiplier;
@@ -1212,15 +1215,19 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.6.5",
+        version: "0.6.6",
         // Report the active visual offsets so the loaded plugin copy can be verified.
         actorArtHorizontalOffsets: Object.freeze({
-            ARCHER: ART_OFFSET_X,
-            KNIGHT: SAREN_ART_OFFSET_X
+            ARCHER: RINO_ART_OFFSET_X,
+            KNIGHT: DEFAULT_ART_OFFSET_X
         }),
         actorArtBottomOffsets: Object.freeze({
-            ARCHER: ART_BOTTOM_OFFSET,
-            KNIGHT: SAREN_ART_BOTTOM_OFFSET
+            ARCHER: RINO_ART_BOTTOM_OFFSET,
+            KNIGHT: DEFAULT_ART_BOTTOM_OFFSET
+        }),
+        defaultAllyArtOffsets: Object.freeze({
+            x: DEFAULT_ART_OFFSET_X,
+            bottom: DEFAULT_ART_BOTTOM_OFFSET
         }),
         // Keep the original fields for add-ons that identify Rino / ARCHER.
         actorId: targetActorId(),
@@ -1243,6 +1250,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.6.5 for ARCHER / Rino and KNIGHT / Saren; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Art offsets: Rino X ${ART_OFFSET_X}px / Y ${ART_BOTTOM_OFFSET}px; Saren X ${SAREN_ART_OFFSET_X}px / bottom Y ${SAREN_ART_BOTTOM_OFFSET}px.`
+        `[${PLUGIN_NAME}] Installed v0.6.6; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Rino override: X ${RINO_ART_OFFSET_X}px / bottom Y ${RINO_ART_BOTTOM_OFFSET}px; Saren uses the defaults.`
     );
 })();
