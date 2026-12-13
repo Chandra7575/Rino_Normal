@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.19  
+**Candidate:** 0.9.9.20  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** Rino's death fade / cell handoff in 0.9.9.16 is user-confirmed in MZ. Candidates 0.9.9.17 and 0.9.9.18 still need in-editor Playtests. Candidate 0.9.9.19 corrects the first attempt's setup: it builds the native, correctly sized battle-field container before creating the battlebacks, and keeps asking MZ to position them until their bitmaps finish loading. The full-screen colored tint is removed when a native background is available. Map Properties > Specify Battleback or the Change Battle Background event command provides the manual map override; otherwise MZ chooses its normal automatic background.
+> **Testing status:** Rino's death fade / cell handoff in 0.9.9.16 is user-confirmed in MZ. Candidates 0.9.9.17 and 0.9.9.18 still need in-editor Playtests. Candidate 0.9.9.20 replaces the earlier partial integration with a real MZ Spriteset_Battle instance, allowing the engine's regular battleback sprites to load, update, and position themselves. It strips the default MZ actor/enemy visuals so only our custom battlers remain. The colored tactical fills now live on a separate Sprite with actual opacity, instead of relying on Bitmap.paintOpacity (which does not make fillRect pixels translucent). Map Properties > Specify Battleback or the Change Battle Background event command provides the manual map override; otherwise MZ chooses its normal automatic background.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -16,7 +16,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.16 | Core battle system; three Archer active skills and independent cooldowns |
+| `CC_Prototype.js` | 0.9.9.17 | Core battle system; three Archer active skills and independent cooldowns |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
