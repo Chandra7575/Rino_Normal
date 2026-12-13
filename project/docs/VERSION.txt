@@ -5,19 +5,19 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - User confirmation: movement / action synchronization works in the user's RPG Maker MZ 1.8.0 project
 
 CURRENT DEVELOPMENT CANDIDATE (NOT YET RUNTIME-CONFIRMED)
-- Candidate: 0.9.9.31 (boss melee collision-safe pursuit)
-- Candidate commit: 1c3c38bd597d7349f94e247315f8ebac5ef06f50
+- Candidate: 0.9.9.32 (boss pursuit fallback + temporary ally hit-stun)
+- Core plugin: CC_Prototype.js v0.9.9.30
+- Core candidate commit: 2efc877ab696173a680d52bf3cac83ba268edbd7
 - Active development branch: feature/animation-standard-v1
-- Validation: JavaScript syntax parsing and targeted 2x1 / 2x2 boss collision tests passed; in-editor RPG Maker MZ 1.8.0 playtest pending
+- Validation: JavaScript syntax parsing and targeted hit-stun / boss fallback tests passed; in-editor RPG Maker MZ 1.8.0 playtest pending
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
 - Platforms in scope: Windows / Android
 - Core ancestry: confirmed 0.9.9.10 baseline
-- Validation note: the user confirmed the candidate works in MZ; this does not imply that every possible edge case has been exhaustively tested.
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.29
+1. CC_Prototype.js v0.9.9.30
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -77,7 +77,7 @@ MOVEMENT / ACTION SYNCHRONIZATION (0.9.9.30)
 - Active skills are blocked while moving; mana and cooldown are not spent.
 - Auto Battle, melee pursuit, return-to-formation, ally-collision correction, and manual dragging respect the attack / skill movement lock.
 - The previous movement destination / target resumes after the one-shot action completes.
-- Damage reactions are not movement-locked. Rino's attack-frame-20 arrow release timing is unchanged.
+- In 0.9.9.30, damage reactions did not impose a movement lock; 0.9.9.32 adds a short universal hit-stun. Rino's attack-frame-20 arrow release timing is unchanged.
 - See docs/CHANGELOG_0.9.9.30.md for behavior details and regression checks.
 
 VALIDATION
@@ -85,11 +85,17 @@ VALIDATION
 - Source inspection confirms the Actor 1 / ARCHER, Actor 2 / KNIGHT and Actor 3 / WARRIOR mappings, the role-specific animation selection, and the Archer-only projectile hook.
 - Continue using the regression checklist when changing these systems: simultaneous Rino / Saren deployment, Saren attack alignment and cadence, skill selection, damage / death / victory, animation quality settings, Rino projectile impact, and UI layering.
 
-BOSS MELEE COLLISION-SAFE PURSUIT (0.9.9.31 CANDIDATE)
-- Boss melee approach points use the same animation-aware physical footprints as ally collision resolution.
-- Current and planned positions of ranged allies, fixed/manual allies and other melee attackers are checked before assigning a melee approach.
-- Front/rear positions and lanes within the real melee vertical-reach rule are evaluated; assigned points must also remain inside melee attack range.
-- If no collision-free point is available, the ally retains its legal formation reservation rather than being forced into an occupied position.
-- Single-enemy-per-cell occupancy, enemy collision, attack timing, damage, targeting, movement/action lock, animation profiles and projectile timing are unchanged.
-- JavaScript syntax parsing and targeted 2x1 / 2x2 boss collision tests passed. Runtime playtest in RPG Maker MZ 1.8.0 is still required.
-- See docs/CHANGELOG_0.9.9.31.md.
+BOSS MELEE PURSUIT FALLBACK (0.9.9.32 CANDIDATE)
+- Boss melee approach points continue to use animation-aware collision footprints and check ranged / fixed / manual ally reservations.
+- If no specialized collision-free approach is available, the melee unit is no longer incorrectly marked as fully assigned.
+- If already in attack range, it holds its current safe position; otherwise it remains eligible for the general Auto Battle planner to choose a legal fallback cell.
+- The single-enemy-per-cell rule remains unchanged.
+
+TEMPORARY ALLY HIT-STUN (0.9.9.32 CANDIDATE)
+- Every ally receives a 0.42-second hit-stun after actual HP damage.
+- Auto Battle movement, manual pursuit, return-to-formation, manual dragging, collision correction, basic attacks and active skills respect the stun.
+- Additional hits refresh the remaining timer up to the configured duration; timers do not accumulate without limit.
+- After hit-stun expires, the previous movement target / order resumes.
+- Applies even when CC_ActorAnimation.js is disabled; visual damage clips remain optional.
+- Syntax and targeted logic tests passed. Runtime validation in RPG Maker MZ 1.8.0 is pending.
+- See docs/CHANGELOG_0.9.9.32.md.
