@@ -20,7 +20,7 @@ Saren's source artwork is mirrored according to the profile-facing rules. Her cu
 
 Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. The current KNIGHT slot-1 ability is GUARD, so it uses `actor_02_skill0.png`. Saren's normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 
-The v0.9.0 add-on and schema-v2 manifest grounding baseline were confirmed in the user's RPG Maker MZ 1.8.0 Playtest. The v0.9.1.1 cache-stutter hotfix has since been tested and the user reports that the lag is gone. The updated Saren perFrame grounding configuration in this pivot-validation change still requires an MZ visual playtest.
+The v0.9.0 add-on and schema-v2 manifest grounding baseline were confirmed in the user's RPG Maker MZ 1.8.0 Playtest. The v0.9.1.1 cache-stutter hotfix has since been tested and the user reports that the lag is gone. The replacement-atlas pivot and updated Saren perFrame grounding configuration are now also visually confirmed in the actual RPG Maker MZ 1.8.0 Playtest (2026-12-14), covering idle, run, normal attack, all three skills, damage, death and victory.
 
 The animation plug-in establishes Saren's display scale from the idle atlas before other sheets are compacted and reuses that scale for his other action sheets. Rino has a separate scale baseline, so the two character sets may use different native proportions. Source sheets are loaded on demand, decoded one at a time, compacted to the selected Low / Medium / High texture quality, and released after conversion.
 
@@ -31,6 +31,6 @@ The animation plug-in establishes Saren's display scale from the idle atlas befo
 3. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`.
 4. Verify `KnightActorId = 2` in `CC_DatabaseBridge`.
 5. Keep `Enabled = true`. Saren's profile now uses `grounding.defaultMode = perFrame` with no state overrides; no attack-specific reference is needed.
-6. Playtest idle, run, sword attack, skill, damage, death, and victory states in RPG Maker MZ 1.8.0.
+6. For a fresh installation or regression check, playtest idle, run, sword attack, all three skills, damage, death, and victory states in RPG Maker MZ 1.8.0.
 
 The plug-in does not alter Saren's melee damage, range, attack interval, targeting, collision, formation movement, or skill effects. Only the visual animation layer is added. Options > Ground Pivot Guides displays cyan logical roots and amber profile pivots during calibration.

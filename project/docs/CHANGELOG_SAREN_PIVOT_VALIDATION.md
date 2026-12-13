@@ -5,7 +5,7 @@ Core plugin: `CC_Prototype.js v0.9.9.37` (unchanged)
 Animation add-on: `CC_ActorAnimation.js v0.9.1.1` (unchanged)  
 Manifest: `CC_AnimationProfiles.json`, schema v2  
 Engine target: RPG Maker MZ 1.8.0  
-Status: Source / manifest update committed; visual MZ playtest required.
+Status: Confirmed by the user in the actual RPG Maker MZ 1.8.0 Playtest on 2026-12-14.
 
 ## Atlas review
 
@@ -28,5 +28,7 @@ The pivot coordinates were retained because the replacement sheets still place t
 - Only `CC_AnimationProfiles.json` and documentation changed.
 - `CC_ActorAnimation.js v0.9.1.1`, core plugins, all nine Saren PNGs, Rino assets and combat logic are unchanged.
 - JSON schema remains v2.
-- The Saren pivot and grounding configuration must still be checked visually in the actual RPG Maker MZ 1.8.0 Playtest. In particular, inspect idle/run contact, the full attack sequence, all three skills, damage, death and victory.
+- The user confirmed that the replacement-atlas pivot and perFrame grounding look correct in the actual RPG Maker MZ 1.8.0 Playtest.
+- The Playtest check covered idle, run, normal attack, all three skills, damage, death and victory; no additional pivot or per-frame offset correction was needed.
+- The fixed ground pivot (270, 380) and art offsets X = -20px / bottom = 30px are therefore the confirmed Saren calibration for the current replacement atlases.
 - The previously confirmed v0.9.1.1 lag fix remains the performance baseline; no cache or plugin runtime changes are part of this calibration.

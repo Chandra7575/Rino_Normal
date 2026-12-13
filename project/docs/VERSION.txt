@@ -59,7 +59,7 @@ ARCHER ACTIVE SKILLS (initial balancing values)
 - Each slot has its own cooldown. Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
 
 SAREN VISUAL PLACEMENT AND DRAG HIT TEST
-- Saren's current visual calibration candidate is X = -20px, bottom = 30px, with a ground pivot at normalized source-cell coordinate (0.5, 0.59375), matching Rino's 380px source-Y pivot.
+- Saren's confirmed visual calibration is X = -20px, bottom = 30px, with a fixed ground pivot at normalized source-cell coordinate (0.5, 0.59375) = (270, 380). The replacement-atlas configuration uses perFrame grounding for all seven states and passed the user's RPG Maker MZ 1.8.0 visual Playtest on 2026-12-14.
 - Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - This uses the same source-Y pivot as Rino while retaining Saren's own art offset and logical battlefield root.
 - Core v0.9.9.37 prioritizes visible animated-art hits over enemy inspection hitboxes when no ally is selected.
@@ -129,7 +129,7 @@ ANIMATION GROUNDING CONFIGURATION (v0.9.0)
 - Manifest schema: v2.
 - Profiles use grounding.defaultMode plus optional grounding.states overrides. Modes: perFrame and idleReference; states: idle, walk, attack, skill, damage, death, result.
 - Rino: perFrame for every state; pivot (0.5, 0.59375); offset (0, 35).
-- Saren: idleReference by default, idle perFrame; pivot (0.5, 0.59375); offset (-20, 30); no attack-specific reference.
+- Saren: perFrame for every state; pivot (0.5, 0.59375); offset (-20, 30); no attack-specific reference.
 - Omitted artOffset values default to neutral (0, 0).
 - Options > Ground Pivot Guides shows cyan logical-root and amber profile-pivot markers; default OFF.
 - Install CC_ActorAnimation.js v0.9.1.1 with the existing CC_AnimationProfiles.json schema v2. Compact atlases now remain cached for the plugin session; manifest values, core plugins and actor assets are unchanged.
@@ -141,3 +141,4 @@ SAREN ATLAS PIVOT VALIDATION (2026-12-14)
 - Kept the fixed ground pivot and existing art offsets X = -20px / bottom = 30px.
 - Updated Saren to perFrame grounding for all seven states so vertical poses remain authored relative to the shared fixed pivot.
 - No plugin JavaScript, combat logic, frame mapping, playback FPS, or actor assets were changed in this calibration step.
+- User-confirmed visual Playtest in RPG Maker MZ 1.8.0 on 2026-12-14: idle, run, normal attack, all three skills, damage, death and victory passed with the replacement-atlas pivot and perFrame grounding.
