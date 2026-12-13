@@ -124,20 +124,15 @@
         "y": 1
       },
       "artOffset": {
-        "x": -20,
-        "bottom": 90
+        "x": 0,
+        "bottom": 0
       },
       "displayBounds": {
         "width": 172,
         "height": 150
       },
       "preserveFrameBottomAnchor": false,
-      "attackGroundReferenceFrames": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "attackGroundReferenceFrames": [],
       "frameArtOffsetYByState": {},
       "clips": {
         "idle": {
