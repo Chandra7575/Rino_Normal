@@ -3299,10 +3299,18 @@
                     } else {
                         // The boss is too close to a battlefield edge to fit
                         // both animated melee footprints inside its legal
-                        // vertical attack band. Do not send the second ally
-                        // into the first one; let it hold until the boss moves
-                        // and a collision-free approach becomes possible.
-                        b._ccBossPursuitHoldPosition = true;
+                        // vertical attack band. Let the ally already closest
+                        // to its slot finish; hold the other ally so it cannot
+                        // walk into the occupied approach point.
+                        const aFixed = this.isPlayerActionLocked(a) ||
+                            (a === this._selectedPlayer && this._isDraggingPlayer);
+                        const bFixed = this.isPlayerActionLocked(b) ||
+                            (b === this._selectedPlayer && this._isDraggingPlayer);
+                        const distanceA = Math.hypot(pointA.x - a.x, pointA.y - a.y);
+                        const distanceB = Math.hypot(pointB.x - b.x, pointB.y - b.y);
+                        const holdUnit = aFixed ? b : bFixed ? a :
+                            (distanceA > distanceB ? a : b);
+                        holdUnit._ccBossPursuitHoldPosition = true;
                     }
                 }
             }
