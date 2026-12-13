@@ -109,7 +109,8 @@
         }
       },
       "idleSourceFacing": "right",
-      "idleFacing": "left"
+      "idleFacing": "left",
+      "walkSourceFacing": "right"
     },
     "saren": {
       "archetype": "humanoid_melee",
@@ -187,7 +188,8 @@
         }
       },
       "idleSourceFacing": "right",
-      "idleFacing": "left"
+      "idleFacing": "left",
+      "walkSourceFacing": "right"
     }
   }
 }
