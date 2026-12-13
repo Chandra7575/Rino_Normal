@@ -8,7 +8,7 @@ This development branch extends the Archer Rino / Actor 1 animation and impact-b
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/actor2-sword-melee`
 
-The 0.9.9.25 baseline is **confirmed working in the user's RPG Maker MZ 1.8.0 project**: the large solid actor-animation backing rectangle and the 84x6 black ground line beneath allies are removed, gold selection marks remain, and attack/threat range previews use 128/255 opacity. Candidate 0.9.9.28 restores Rino's original 30 FPS attack animation. The arrow remains 68px long and releases after the final frame has displayed for its full duration. The next basic attack waits for the current one-shot action to finish; this preserves the full animation instead of speeding it up or restarting it early.
+The 0.9.9.25 baseline is **confirmed working in the user's RPG Maker MZ 1.8.0 project**: the large solid actor-animation backing rectangle and the 84x6 black ground line beneath allies are removed, gold selection marks remain, and attack/threat range previews use 128/255 opacity. Candidate 0.9.9.29 adds the Saren / KNIGHT animation profile while preserving Rino's original 30 FPS attack timing. Rino's 78px arrow releases after attack frame 20 has been displayed for its full duration. The next basic attack still waits for the current one-shot action to finish; this preserves the full animation instead of speeding it up or restarting it early.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -25,7 +25,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_DatabaseBridge.js` | 0.8.12 | Actor 1 → ARCHER / Rino; Actor 2 → KNIGHT / Saren; clean ally anchors |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
 | `CC_ActorAnimation.js` | 0.6.0 | Separate Rino / Saren atlases, per-character scale and flip, one-shot timing, quality presets, death fade and victory states |
-| `CC_ArrowProjectile.js` | 0.1.3 | 68px steel-blue Rino arrow; released after attack frame 20, damage on impact |
+| `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
 ### Battle background
 
@@ -66,7 +66,7 @@ The other battle classes retain their existing slot-1 skills; their slots 2 and 
 
 The optional `CC_ArrowProjectile.js` add-on makes Rino's **normal ARCHER attack** launch `img/projectiles/arrow_steel_blue.png`. Damage is applied only when the arrow reaches its selected enemy. The projectile tracks that enemy's current battlefield position; if the enemy dies or breaches before impact, the projectile disappears without damage. The existing attack interval, range / target selection, damage calculation, damage popup, defeat handling, and mana reward remain in the core combat system. Archer skills and all non-Archer basic attacks are unchanged.
 
-Install the add-on as plugin **10**, after `CC_ActorAnimation`. Copy `project/img/projectiles/arrow_steel_blue.png` into your game's `img/projectiles/arrow_steel_blue.png` path. The projectile waits for the animation-completion callback after the final attack frame has remained visible for its full frame duration. The 30-frame attack sheet keeps its original 30 FPS timing (about 1 second). If Rino's 0.92-second attack timer expires before the animation finishes, the ready timer holds at zero until the one-shot animation completes. This prevents the attack animation from being restarted before the arrow-release callback. The arrow's display length is 68px, about 21% larger than v0.1.0. The first in-editor Playtest should check the release point, scale, orientation, impact timing, and target movement.
+Install the add-on as plugin **10**, after `CC_ActorAnimation`. Copy `project/img/projectiles/arrow_steel_blue.png` into your game's `img/projectiles/arrow_steel_blue.png` path. The projectile releases from the animation frame-completion callback after attack frame 20 has remained visible for its full duration. The 30-frame attack sheet keeps its original 30 FPS timing (about 1 second). If Rino's 0.92-second attack timer expires before the one-shot animation completes, the ready timer holds at zero until the animation returns to idle. The arrow's display length is 78px, about 39% larger than v0.1.0. The first in-editor Playtest should check the release point, scale, orientation, impact timing, and target movement.
 
 ## Rino animation atlases
 
