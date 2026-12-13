@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.29 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.43
 
-**Source branch:** [`feature/actor2-sword-melee`](https://github.com/Chandra7575/Rino_Normal/tree/feature/actor2-sword-melee)  
+**Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the **0.9.9.29 battle-system baseline** with the manifest-based animation add-on from `feature/animation-standard-v1`. The core candidate and the v0.8.0 manifest loader were confirmed in RPG Maker MZ 1.8.0. The v0.8.1 movement-facing addition has passed source/manifest checks but requires a fresh MZ playtest. `CC_DatabaseBridge.js` remains v0.8.12. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups.
+This guide applies to the current **v0.9.9.43 source candidate**, which is now confirmed working in RPG Maker MZ 1.8.0. The current mapping is Actor 1 → ARCHER / Rino and Actor 2 → WARRIOR / Saren. `CC_DatabaseBridge.js` is v0.8.13; `CC_ActorAnimation.js` is v0.9.1.1 with manifest schema v2. Use matching files from `checkpoint/0.9.9.35`; do not mix plugin files from `main`, older feature branches, or backups.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
@@ -31,7 +31,7 @@ This guide applies to the **0.9.9.29 battle-system baseline** with the manifest-
 Both files must come from the same `feature/actor2-sword-melee` branch:
 
 - **`CC_CharacterInfo.js` v0.4.26** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
-- **`CC_DatabaseBridge.js` v0.8.12** — Actor 1 / ARCHER and Actor 2 / KNIGHT are both recognized by the animation add-on; ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
+- **`CC_DatabaseBridge.js` v0.8.13** — Actor 1 / ARCHER and Actor 2 / WARRIOR are mapped to Rino and Saren respectively; the animation add-on resolves the Actor 2 / WARRIOR profile. Ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
 
 Do not leave an older copy of either plugin enabled. Check Plugin Manager for duplicate entries and make sure each plugin is enabled only once. Keep `CC_CharacterInfo` below `CC_Prototype` and preserve the eight-plugin order above.
 
@@ -44,7 +44,7 @@ The animation add-on is optional and does not replace or change the stable eight
 3. Copy both complete asset folders, `project/img/actor-animations/actor_01/` and `project/img/actor-animations/actor_02/`, into the matching `img/actor-animations/` folder in your game.
 4. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as optional plugin number 9.
 4. Keep the stable eight-plugin order unchanged.
-5. Verify the saved Database Bridge parameters: `ArcherActorId = 1`, `KnightActorId = 2`, `WarriorActorId = 3`, and `MageActorId = 4`. Saved Plugin Manager values can override source defaults.
+5. Verify the saved Database Bridge parameters: `ArcherActorId = 1`, `WarriorActorId = 2`, `KnightActorId = 0`, and `MageActorId = 4`. Saved Plugin Manager values can override source defaults. Existing projects must change the old saved values (`KnightActorId = 2`, `WarriorActorId = 3`) manually.
 6. Confirm `Enabled = true`. Normal battle orientation is defined by each profile's `defaultFacing` in `data/CC_AnimationProfiles.json`. For attack / skill art, both profiles use `sourceFacing = left` and `defaultFacing = right`. Idle source art faces right and is displayed left (`idleSourceFacing = right`, `idleFacing = left`); run art faces right and follows horizontal movement. The old `FlipAllAllyAnimations` setting is not used. Only animated artwork is mirrored; vertical-only movement does not change facing and the logical root, UI and projectile direction remain unchanged. Shadows, UI and projectile direction are not mirrored.
 7. Save and run Playtest. Check both actors' idle, run, normal attack, skill, damage, death, and victory animations.
 
@@ -117,7 +117,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-`CC_ActorAnimation.js` v0.9.1.1, `CC_DatabaseBridge.js` v0.8.12 and `CC_ArrowProjectile.js` v0.1.3 are the versions documented for this candidate. Both actors use the same generic renderer and per-state grounding schema while keeping independent display scales. Saren has no attack-specific reference frames; her attack inherits the configured state mode. Other classes need profile data and atlases before displaying animated artwork. The user has confirmed that candidate 0.9.9.29 works in their RPG Maker MZ 1.8.0 project. When making further changes, use the checks above as a regression checklist for both actors, Rino's arrow behavior and the shared UI layers.
+`CC_ActorAnimation.js` v0.9.1.1, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 are the versions documented for this confirmed v0.9.9.43 branch. Both actors use the same generic renderer and per-state grounding schema while keeping independent display scales. Saren has no attack-specific reference frames; her attack inherits the configured state mode. Other classes need profile data and atlases before displaying animated artwork. The user has confirmed that v0.9.9.43 works in their RPG Maker MZ 1.8.0 project, including Saren's WARRIOR reclassification. When making further changes, use the checks above as a regression checklist for both actors, Rino's arrow behavior and the shared UI layers.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)

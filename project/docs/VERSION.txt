@@ -1,13 +1,14 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 CURRENT USER-CONFIRMED CHECKPOINT
-- Latest user-tested behavior baseline: CC_Prototype.js v0.9.9.42; the user reports enemy pushing is now very rare, though not fully eliminated.
-- Current source candidate: CC_Prototype.js v0.9.9.43 reclassifies Saren / Actor 2 from KNIGHT to WARRIOR and updates the database / animation role mapping; RPG Maker MZ 1.8.0 playtest is pending.
+- Latest user-confirmed working checkpoint: CC_Prototype.js v0.9.9.43; Saren / Actor 2 is reclassified as WARRIOR and the user confirms this build works in RPG Maker MZ 1.8.0.
+- Previous behavior baseline: CC_Prototype.js v0.9.9.42; the user reports normal-enemy pushing is now very rare, though not fully eliminated.
+- v0.9.9.43 role / database / animation mapping is now playtest-confirmed; no pending runtime validation remains for this reclassification.
 - Superseded candidate: CC_Prototype.js v0.9.9.38 assigned KNIGHT / Saren to the enemy rear edge due to a misunderstood front/rear requirement.
 - Superseded candidate: CC_Prototype.js v0.9.9.39 assigns KNIGHT / Saren to the enemy's front edge for regular enemies and bosses.
 - Superseded candidate: CC_Prototype.js v0.9.9.40 adds Saren's nearest-enemy follow-up after manual focus target defeat.
 - Superseded candidate: CC_Prototype.js v0.9.9.41 retains ally-collision corrections for normal-enemy melee pursuit.
-- v0.9.9.42 contact-distance behavior was playtested: enemy pushing is now very rare. v0.9.9.43 preserves this behavior and changes Saren's tactical role to WARRIOR; verify the role mapping and all combat / animation states in MZ 1.8.0.
+- v0.9.9.42 contact-distance behavior was playtested: enemy pushing is now very rare. v0.9.9.43 preserves this behavior and changes Saren's tactical role to WARRIOR; the user has now confirmed the reclassification works in MZ 1.8.0.
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
 - CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 cache-stutter hotfix has now also been tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
@@ -156,3 +157,10 @@ SAREN WARRIOR RECLASSIFICATION (0.9.9.43 CANDIDATE)
 - KNIGHT keeps its defensive Guard skill and its database actor mapping is set to 0 until a future defensive character is assigned.
 - Existing MZ Plugin Manager values must be changed manually: WarriorActorId = 2; KnightActorId = 0.
 - See docs/CHANGELOG_SAREN_WARRIOR_RECLASS.md. Runtime playtest of this reclassification is pending.
+
+
+SAREN WARRIOR RECLASSIFICATION — PLAYTEST CONFIRMED (2026-12-14)
+- User-confirmed in RPG Maker MZ 1.8.0: v0.9.9.43 works with Actor 2 / Saren assigned to WARRIOR.
+- Saren's WARRIOR role uses the existing actor_02 animation profile and the offensive Power Slash skill.
+- Enemy-front-edge targeting and nearest-enemy continuation remain assigned to WARRIOR; Knight's defensive Guard behavior remains separate.
+- The user reports the reclassification build is working. The rare enemy-contact issue from v0.9.9.42 remains documented as very rare, not fully eliminated.

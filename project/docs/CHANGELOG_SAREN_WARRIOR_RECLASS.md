@@ -1,4 +1,4 @@
-# Saren reclassified as WARRIOR — v0.9.9.43 candidate
+# Saren reclassified as WARRIOR — v0.9.9.43 (playtest confirmed)
 
 ## Summary
 
@@ -29,4 +29,5 @@ Do not leave the old values (`WarriorActorId = 3` and `KnightActorId = 2`) in th
 
 - V8 syntax parsing passed for the updated JavaScript plugins.
 - JSON parsing and targeted role / ID consistency checks passed for `CC_AnimationProfiles.json`.
-- RPG Maker MZ 1.8.0 runtime playtest is pending. Test Saren's Warrior label and Actor 2 portrait, idle / run / sword attack / Power Slash / damage / death / victory animations, manual and Auto Battle front-edge pursuit, retargeting after a focused target dies or breaches, and KNIGHT Guard behavior.
+- **User-confirmed working in RPG Maker MZ 1.8.0:** the Saren WARRIOR reclassification and updated Actor 2 role / animation mapping work in the actual project.
+- The user confirmed the build is working after applying the updated Plugin Manager mapping. The earlier v0.9.9.42 enemy-contact adjustment remains in place; enemy pushing was previously reported as very rare.
