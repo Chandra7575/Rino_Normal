@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.27 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.28 candidate
 
 **Source branch:** [`feature/rino-actor1-skills`](https://github.com/Chandra7575/Rino_Normal/tree/feature/rino-actor1-skills)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the **0.9.9.27 development candidate** on `feature/rino-actor1-skills`. The underlying 0.9.9.25 visuals and first impact-based projectile version are user-confirmed in RPG Maker MZ 1.8.0. Actor Animation v0.5.4 and Arrow Projectile v0.1.1 add final-frame release timing and a larger arrow; these changes pass JavaScript syntax and timing-harness checks but still require an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
+This guide applies to the **0.9.9.28 development candidate** on `feature/rino-actor1-skills`. The underlying 0.9.9.25 visuals and first impact-based projectile version are user-confirmed in RPG Maker MZ 1.8.0. Candidate 0.9.9.28 restores the original 30 FPS attack animation and waits for the final frame before releasing the arrow; this change passes JavaScript syntax and behavior-harness checks but still requires an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
 
 ## Install the stable prototype
 
@@ -43,7 +43,7 @@ The animated actor is a separate add-on. It does not replace or change the stabl
 4. Keep the stable eight-plugin order unchanged.
 5. In Plugin Manager, verify `WarriorActorId = 3` and `ArcherActorId = 1`. Saved Plugin Manager values can override changed source defaults. Keep KnightActorId = 2 and MageActorId = 4.
 
-The current Actor Animation v0.5.4 plays the 30-frame normal-attack atlas at an actual 34 FPS using a fractional frame accumulator. This takes about 0.88 seconds, allowing the complete animation to finish before Rino's normal 0.92-second attack interval. Its completion hook is called only after the final attack frame has been displayed for its full duration.
+Actor Animation v0.5.5 restores the normal-attack atlas to its original 30 FPS playback using the original two scene updates per frame. Its completion hook is called only after the final attack frame has been displayed for its full duration. If Rino's 0.92-second attack timer reaches zero while a one-shot attack, skill, or damage animation is still playing, the core holds the ready timer at zero until that animation returns to idle. This prevents an animation from being cut off or sped up just to release the arrow.
 6. Confirm the animation parameters: Enabled = true, Flip Horizontally = true. The add-on follows the `ARCHER` battle role, which the Database Bridge maps to Actor 1.
 7. Save and run Playtest. Confirm Rino's idle, run, normal attack, three separate skill animations, damage, and death animations.
 
@@ -112,7 +112,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-The updated core, Actor Animation v0.5.4, and Arrow Projectile v0.1.1 pass JavaScript syntax checks. A timing harness confirms the 34 FPS attack animation completes before the 0.92-second Archer cooldown and that arrow release follows the animation-completion callback. This is not a live RPG Maker MZ 1.8.0 Playtest. In addition to the existing quality selector, skill, cooldown, popup, status, atlas, pose, and Auto Skill checks, test projectile launch alignment, 68px display size, final-frame release timing, movement, target invalidation, and one-time impact damage in the actual editor/runtime before treating candidate 0.9.9.26 as confirmed.
+The updated core, Actor Animation v0.5.5, and Arrow Projectile v0.1.1 pass JavaScript syntax checks. The original 30 FPS attack animation is preserved, and the Archer's ready attack timer waits for one-shot animation completion before another basic attack begins. The arrow is released from the completion callback after the final frame's full display duration. This is not a live RPG Maker MZ 1.8.0 Playtest. In addition to the existing quality selector, skill, cooldown, popup, status, atlas, pose, and Auto Skill checks, test projectile launch alignment, 68px display size, original 30 FPS animation timing, final-frame release, movement, target invalidation, and one-time impact damage in the actual editor/runtime before treating candidate 0.9.9.26 as confirmed.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
