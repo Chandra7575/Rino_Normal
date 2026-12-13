@@ -1,11 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.14 Archer skills with unique ally-cell reservations (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.15 Native RPG Maker map battlebacks (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.14 - UNIQUE ALLY-CELL RESERVATIONS
+ * VERSION 0.9.9.15 - NATIVE RPG MAKER BATTLEBACKS
+ * - The prototype now creates its background with MZ's native
+ *   Spriteset_Battle.createBattleback(), so map battleback settings and the
+ *   engine's automatic terrain / map background selection are respected.
+ * - The existing tactical field and HUD panels are translucent, allowing the
+ *   engine battleback to remain visible beneath the prototype layout.
+ * - Map Properties > Specify Battleback and the Change Battle Background
+ *   event command remain the manual override paths; no extra plugin setting
+ *   or plugin-order change is required.
  * - Manual placement cannot take a pending cell held by a locked/manual ally.
  * - The final Auto Battle guard repairs duplicate locked destinations instead
  *   of silently allowing two allies to claim the same formation cell.
@@ -630,11 +638,52 @@
             this.checkBattleResult();
         }
 
+        createEngineBattlebackLayer() {
+            // Delegate selection, bitmap loading, and battleback scaling to the
+            // RPG Maker MZ engine. This uses the current map's explicit battleback
+            // when configured, otherwise the engine's automatic map/terrain choice.
+            if (typeof Spriteset_Battle === "undefined" ||
+                !Spriteset_Battle.prototype ||
+                typeof Spriteset_Battle.prototype.createBattleback !== "function") {
+                console.warn("[CC_Prototype] Native MZ battleback factory is unavailable.");
+                return false;
+            }
+
+            // createBattleback() only needs the standard battle-field container.
+            // Reuse the native factory without constructing a full Spriteset_Battle,
+            // which would also create normal actor/enemy battlers we do not use.
+            const nativeFactory = Object.create(Spriteset_Battle.prototype);
+            nativeFactory._battleField = this;
+            Spriteset_Battle.prototype.createBattleback.call(nativeFactory);
+
+            this._ccNativeBattlebackSprites = [
+                nativeFactory._back1Sprite,
+                nativeFactory._back2Sprite
+            ].filter(Boolean);
+            return this._ccNativeBattlebackSprites.length > 0;
+        }
+
         createBackgroundLayer() {
             const width = Graphics.width;
             const height = Graphics.height;
+
+            // Add MZ's two native battleback sprites first so every prototype
+            // overlay, battler, popup, and HUD element naturally renders above them.
+            const hasNativeBattleback = this.createEngineBattlebackLayer();
             const bitmap = new Bitmap(width, height);
-            bitmap.fillRect(0, 0, width, height, "#101a29");
+
+            // Keep a restrained dark tint for readability without hiding the
+            // terrain / map battleback rendered underneath.
+            if (!hasNativeBattleback) {
+                bitmap.paintOpacity = 255;
+                bitmap.fillRect(0, 0, width, height, "#101a29");
+            } else {
+                bitmap.paintOpacity = 76;
+                bitmap.fillRect(0, 0, width, height, "#101a29");
+            }
+
+            // HUD bands remain dark enough for text, but are no longer opaque.
+            bitmap.paintOpacity = 190;
             bitmap.fillRect(0, 0, width, 92, "#17283b");
             bitmap.fillRect(0, height - 172, width, 172, "#111c2a");
 
@@ -658,13 +707,19 @@
                 boardLeft + cellWidth * (this._enemyCols + col + 0.5)
             );
 
+            // The tactical regions are tinted glass over the actual map battleback.
+            bitmap.paintOpacity = hasNativeBattleback ? 112 : 255;
             bitmap.fillRect(boardLeft, boardTop, splitX - boardLeft, boardHeight, "#263744");
             bitmap.fillRect(splitX, boardTop, boardRight - splitX, boardHeight, "#1b303d");
+            bitmap.paintOpacity = hasNativeBattleback ? 132 : 255;
             for (let row = 0; row < PLAYER_ROWS; row++) {
                 const y = boardTop + row * laneHeight;
                 bitmap.fillRect(splitX, y, boardRight - splitX, laneHeight,
                     row % 2 === 0 ? "#24404b" : "#203944");
             }
+
+            // Borders, grid dividers, cell markers, and labels stay crisp.
+            bitmap.paintOpacity = 255;
             bitmap.fillRect(splitX - 2, boardTop, 4, boardHeight, "#78909c");
             for (let col = 1; col <= this._playerCols; col++) {
                 const x = splitX + col * cellWidth;
@@ -691,6 +746,7 @@
                 boardTop - 26, boardRight - splitX - 4, 22, "center");
             bitmap.textColor = "#f1d9a5";
             bitmap.drawText("BASE", defenseX - 54, boardTop - 26, 58, 22, "right");
+            bitmap.paintOpacity = 255;
 
             this._layout = {
                 width, height, left: boardLeft, right: boardRight, top: boardTop, bottom: boardBottom,
