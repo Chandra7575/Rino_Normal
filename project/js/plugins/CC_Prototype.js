@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.27 Native battleback, ally borders, range previews and projectile attack hook (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.28 Actor movement/action synchronization (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.28 - ACTOR MOVEMENT / ACTION LOCK
+ * - Animated actors hold their battlefield position while a basic attack or
+ *   active-skill animation is playing. Auto movement, melee pursuit, and
+ *   collision correction resume after the one-shot action completes.
+ * - Basic attacks and active skills wait while an actor is physically moving.
+ *   Attack timers pause during movement and resume without being reset.
+ * - Manual dragging cannot reposition an actor during attack / skill playback.
+ *
  * VERSION 0.9.9.26 - BASIC ATTACK PROJECTILE HOOK
  * - Basic attacks now pass through performPlayerBasicAttack(player, enemy, amount).
  *   Its default implementation remains immediate damage; add-ons may replace
@@ -1295,6 +1303,9 @@
                     manualReturnToFormation: false,
                     x: this._layout.playerGridXs[startCol],
                     y: this._layout.laneYs[data.row],
+                    _ccMovementLastX: this._layout.playerGridXs[startCol],
+                    _ccMovementLastY: this._layout.laneYs[data.row],
+                    _ccIsMoving: false,
                     maxHp: data.hp,
                     alive: true,
                     deathCellReserved: false,
@@ -2428,6 +2439,14 @@
                 this.cancelSkillTargeting();
                 return true;
             }
+            if (this.isPlayerMoving(unit)) {
+                this.showStatusMessage(`${unit.name}: WAIT UNTIL MOVEMENT STOPS TO USE A SKILL`);
+                return false;
+            }
+            if (this.isPlayerActionLocked(unit)) {
+                this.showStatusMessage(`${unit.name}: FINISH THE CURRENT ACTION FIRST`);
+                return false;
+            }
             const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config) return false;
             if (this.isPassiveSkillConfig(config)) {
@@ -2517,6 +2536,7 @@
         activateSkill(unit, chosenTarget = null, skillSlot = 0) {
             if (this._result || !unit || !unit.alive) return false;
             if (!Number.isInteger(skillSlot) || skillSlot < 0 || skillSlot > 2) return false;
+            if (this.isPlayerMoving(unit) || this.isPlayerActionLocked(unit)) return false;
             const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config || this.isPassiveSkillConfig(config)) return false;
 
@@ -2810,6 +2830,10 @@
                         return da - db;
                     })[0] || null;
                 if (hit) {
+                    if (this.isPlayerActionLocked(hit)) {
+                        this.showStatusMessage(`${hit.name}: CANNOT MOVE DURING AN ATTACK OR SKILL`);
+                        return;
+                    }
                     if (this._pendingSkillUnit) {
                         this.showStatusMessage(`${this._pendingSkillUnit.name}: WAITING FOR A VALID ENEMY TARGET`);
                         return;
@@ -2848,7 +2872,9 @@
             }
 
             if (this._selectedPlayer && TouchInput.isPressed()) {
-                if (!this._isDraggingPlayer) {
+                if (this.isPlayerActionLocked(this._selectedPlayer)) {
+                    this._isDraggingPlayer = false;
+                } else if (!this._isDraggingPlayer) {
                     const pointerDistance = Math.hypot(
                         TouchInput.x - this._pointerDownX,
                         TouchInput.y - this._pointerDownY
@@ -3027,10 +3053,38 @@
             return this.nearestPlayerLane(enemy.y);
         }
 
+        isPlayerActionLocked(unit) {
+            const animation = unit && unit._ccActorAnimation;
+            return !!(animation && !animation.loop && !animation.finished &&
+                (animation.state === "attack" || animation.state === "skill"));
+        }
+
+        isPlayerMoving(unit) {
+            return !!(unit && (unit._ccIsMoving === true ||
+                (unit === this._selectedPlayer && this._isDraggingPlayer)));
+        }
+
+        updatePlayerMovementStates() {
+            for (const unit of this._players || []) {
+                if (!unit || !Number.isFinite(Number(unit.x)) || !Number.isFinite(Number(unit.y))) continue;
+                const x = Number(unit.x);
+                const y = Number(unit.y);
+                const lastX = Number(unit._ccMovementLastX);
+                const lastY = Number(unit._ccMovementLastY);
+                const hasSnapshot = Number.isFinite(lastX) && Number.isFinite(lastY);
+                const moved = hasSnapshot && Math.hypot(x - lastX, y - lastY) > 0.15;
+                const dragging = unit === this._selectedPlayer && this._isDraggingPlayer;
+                unit._ccIsMoving = !!(moved || dragging);
+                unit._ccMovementLastX = x;
+                unit._ccMovementLastY = y;
+            }
+        }
+
         updateManualTargetOrders(dt) {
             const step = this._manualPursuitSpeed * dt;
             for (const unit of this._players) {
-                if (!unit.alive || unit === this._selectedPlayer && this._isDraggingPlayer) continue;
+                if (!unit.alive || unit === this._selectedPlayer && this._isDraggingPlayer ||
+                    this.isPlayerActionLocked(unit)) continue;
 
                 const target = unit.manualTargetEnemy;
                 if (target && (!target.active || !target.alive)) {
@@ -3145,6 +3199,9 @@
                         const overlapY = minY - absY;
                         const ca = corrections.get(a);
                         const cb = corrections.get(b);
+                        const aActionLocked = this.isPlayerActionLocked(a);
+                        const bActionLocked = this.isPlayerActionLocked(b);
+                        if (aActionLocked && bActionLocked) continue;
 
                         // Prefer a vertical sidestep when possible. Pushing
                         // two crossing allies horizontally can deadlock them at
@@ -3167,21 +3224,33 @@
                         const roomB = bDirection < 0 ? pb.y - bMinY : bMaxY - pb.y;
 
                         if (roomA + roomB >= overlapY) {
-                            let pushA = Math.min(roomA, overlapY * 0.5);
-                            let pushB = Math.min(roomB, overlapY - pushA);
-                            if (pushA + pushB < overlapY) {
-                                pushA = Math.min(roomA, overlapY - pushB);
-                                pushB = Math.min(roomB, overlapY - pushA);
+                            if (aActionLocked) {
+                                cb.y += bDirection * Math.min(roomB, overlapY);
+                            } else if (bActionLocked) {
+                                ca.y += aDirection * Math.min(roomA, overlapY);
+                            } else {
+                                let pushA = Math.min(roomA, overlapY * 0.5);
+                                let pushB = Math.min(roomB, overlapY - pushA);
+                                if (pushA + pushB < overlapY) {
+                                    pushA = Math.min(roomA, overlapY - pushB);
+                                    pushB = Math.min(roomB, overlapY - pushA);
+                                }
+                                ca.y += aDirection * pushA;
+                                cb.y += bDirection * pushB;
                             }
-                            ca.y += aDirection * pushA;
-                            cb.y += bDirection * pushB;
                         } else {
                             // The battlefield edge leaves too little room for a
                             // vertical sidestep, so use a horizontal separation.
                             const direction = dx === 0 ? (i < j ? -1 : 1) : Math.sign(dx);
-                            const push = overlapX * 0.51;
-                            ca.x += direction * push;
-                            cb.x -= direction * push;
+                            if (aActionLocked) {
+                                cb.x -= direction * overlapX;
+                            } else if (bActionLocked) {
+                                ca.x += direction * overlapX;
+                            } else {
+                                const push = overlapX * 0.51;
+                                ca.x += direction * push;
+                                cb.x -= direction * push;
+                            }
                         }
                         resolvedAny = true;
                     }
@@ -3189,6 +3258,7 @@
 
                 if (!resolvedAny) break;
                 for (const unit of units) {
+                    if (this.isPlayerActionLocked(unit)) continue;
                     const correction = corrections.get(unit);
                     if (Math.abs(correction.x) < 0.01 && Math.abs(correction.y) < 0.01) continue;
                     unit.x += correction.x;
@@ -3534,6 +3604,7 @@
             this.updateAutoBattle(dt);
             this.updateManualTargetOrders(dt);
             this.resolveAllyCollisions();
+            this.updatePlayerMovementStates();
             this.updateAutoSkills(dt);
             this.updatePlayerAttacks(dt);
             if (this._result) return;
@@ -3666,7 +3737,8 @@
 
             const step = this._autoMoveSpeed * dt;
             for (const unit of this._players) {
-                if (!unit.alive || (unit === this._selectedPlayer && this._isDraggingPlayer) || unit.autoOverrideTimer > 0 ||
+                if (!unit.alive || this.isPlayerActionLocked(unit) ||
+                    (unit === this._selectedPlayer && this._isDraggingPlayer) || unit.autoOverrideTimer > 0 ||
                     (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading)) continue;
                 const targetCol = unit.autoTargetCol;
                 const pursuing = Number.isFinite(unit.autoPursuitX) &&
@@ -4462,7 +4534,8 @@
 
         updatePlayerAttacks(dt) {
             for (const player of this._players) {
-                if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer)) continue;
+                if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
+                    this.isPlayerMoving(player)) continue;
 
                 // Ranged allies must reach their assigned firing cell before
                 // attacking. Keep the lock active during Auto Battle movement
@@ -4501,15 +4574,13 @@
                 player.attackTimer -= dt;
                 if (player.attackTimer > 0) continue;
 
-                // Rino must finish the current 30-frame attack animation before
-                // another basic attack can restart it. Keep a ready timer at zero
-                // until the final frame completes; the arrow add-on releases the
-                // queued shot from that completion callback.
-                const archerAnimation = player.className === "ARCHER"
-                    ? player._ccActorAnimation : null;
-                if (archerAnimation &&
-                    ["attack", "skill", "damage"].includes(archerAnimation.state) &&
-                    !archerAnimation.loop && !archerAnimation.finished) {
+                // Prevent overlapping one-shot actions for every animated actor.
+                // Keep a ready timer at zero until the current clip completes;
+                // Rino's projectile release timing remains callback-driven.
+                const actorAnimation = player._ccActorAnimation;
+                if (actorAnimation &&
+                    ["attack", "skill", "damage"].includes(actorAnimation.state) &&
+                    !actorAnimation.loop && !actorAnimation.finished) {
                     player.attackTimer = 0;
                     continue;
                 }
