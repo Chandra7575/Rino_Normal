@@ -2998,6 +2998,11 @@
                     return;
                 }
 
+                // Apply the final release coordinate before resolving the
+                // destination. TouchInput may move a few pixels between the
+                // previous pressed update and the release event.
+                unit.x = TouchInput.x + this._dragOffsetX;
+                unit.y = TouchInput.y + this._dragOffsetY;
                 const cell = this.cellFromPointer(unit.x, unit.y);
                 const takesAutoReservation = !!cell && this._autoBattle &&
                     this.isAutoCellReserved(cell.row, cell.col, unit);
