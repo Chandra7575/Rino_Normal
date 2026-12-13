@@ -1,3 +1,5 @@
+> **Superseded:** This 0.9.9.38 candidate placed Saren on the enemy's rear/player-facing edge because the front/rear requirement was misunderstood. The corrected 0.9.9.39 candidate assigns her to the enemy's front edge. See [CHANGELOG_SAREN_FRONT_APPROACH.md](CHANGELOG_SAREN_FRONT_APPROACH.md).
+
 # Saren / KNIGHT — player-side melee approach correction
 
 **Branch:** `checkpoint/0.9.9.35`  

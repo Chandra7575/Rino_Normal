@@ -1,15 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.38 Knight rear-side melee pursuit (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.39 Knight front-side melee pursuit (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.38 - KNIGHT / SAREN REAR-SIDE MELEE PURSUIT
- * - Keep KNIGHT / Saren on the player's side of regular enemies and bosses by
- *   assigning the enemy's rear-edge approach in Auto Battle and manual focus.
- * - Keep the approach side stable as the target advances; Saren no longer
- *   tries to overtake the enemy to reach a base-side/front-edge position.
+ * VERSION 0.9.9.39 - KNIGHT / SAREN ENEMY FRONT-SIDE MELEE PURSUIT
+ * - Keep KNIGHT / Saren on the enemy's front edge for regular enemies and
+ *   bosses in Auto Battle and manual focus.
+ * - The front-edge target follows the enemy as it advances toward the base;
+ *   Saren no longer gets assigned to the enemy's rear/player-facing edge.
  * - Preserve per-side attacker spacing and collision-aware boss approach
  *   coordination. Other melee roles keep balanced / side-aware assignments.
  *
@@ -3107,9 +3107,9 @@
                     player.role === "melee"
                 );
                 const sideFor = player => {
-                    // Saren / KNIGHT fights from the player's side of the enemy.
-                    // Do not let a moving boss pull her around to its base-facing edge.
-                    if (player.className === "KNIGHT") return "rear";
+                    // Saren / KNIGHT fights from the enemy's front edge (base-facing side).
+                    // Keep this side stable as the boss advances.
+                    if (player.className === "KNIGHT") return "front";
                     const frontX = this.meleePursuitTargetX(enemy, 0);
                     const rearX = this.meleePursuitRearTargetX(enemy, 0);
                     return Math.abs(frontX - player.x) <= Math.abs(rearX - player.x)
@@ -3163,11 +3163,11 @@
                     entry.player.manualTargetOffset = entry.offset;
                 }
             } else {
-                // Keep Saren on the player-facing rear edge. Other melee allies
+                // Keep Saren on the enemy's front edge. Other melee allies
                 // take the less-used side so the special KNIGHT preference does
                 // not collapse two attackers onto the same approach point.
                 const approachSide = unit.className === "KNIGHT"
-                    ? "rear"
+                    ? "front"
                     : (assignedBySide.front <= assignedBySide.rear ? "front" : "rear");
                 const spacingIndex = assignedBySide[approachSide];
                 const maxOffset = Math.max(0, unit.range - gap - 8);
@@ -4653,9 +4653,9 @@
             // Within each side, assign outer-to-inner in movement order so two
             // straight approaches cannot swap places and converge in one cell.
             const approachSideFor = unit => {
-                // KNIGHT / Saren always attacks from the player's side of the
-                // enemy. A moving boss must not change her to the base-side edge.
-                if (unit.className === "KNIGHT") return "rear";
+                // KNIGHT / Saren always attacks from the enemy's front edge
+                // (the base-facing side), including when the boss is moving.
+                if (unit.className === "KNIGHT") return "front";
                 const frontX = this.meleePursuitTargetX(boss, 0);
                 const rearX = this.meleePursuitRearTargetX(boss, 0);
                 return Math.abs(frontX - unit.x) <= Math.abs(rearX - unit.x)
@@ -5051,11 +5051,11 @@
                         )[0];
                         if (target) {
                             const used = pursuitCounts.get(target) || { front: 0, rear: 0 };
-                            // Saren / KNIGHT owns a player-side rear approach.
+                            // Saren / KNIGHT owns the enemy front-edge approach.
                             // Distribute other attackers to the less-used side,
                             // then add 118px slots within each side as needed.
                             const approachSide = unit.className === "KNIGHT"
-                                ? "rear"
+                                ? "front"
                                 : (used.front <= used.rear ? "front" : "rear");
                             const spacingIndex = used[approachSide];
                             used[approachSide]++;
