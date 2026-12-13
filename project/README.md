@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.17  
+**Candidate:** 0.9.9.18  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** The user confirmed that Rino's death fade and cell handoff in 0.9.9.16 work in their RPG Maker MZ 1.8.0 project. Candidate 0.9.9.17 fixes a formation-cell collision edge case: manually placing an ally cannot steal a pending cell from a locked/manual ally, and Auto Battle repairs duplicate locked destinations while preserving death-animation reservations. Source syntax and targeted reservation tests pass; the new collision fix still needs an in-editor Playtest.
+> **Testing status:** Rino's death fade / cell handoff in 0.9.9.16 is user-confirmed in MZ. Candidates 0.9.9.17 and 0.9.9.18 still need in-editor Playtests. Candidate 0.9.9.18 now creates the two background layers through MZ's native battleback factory and makes the prototype grid overlay translucent. Map Properties > Specify Battleback or the Change Battle Background event command provides the manual map override; otherwise MZ chooses its normal automatic background.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -16,7 +16,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.14 | Core battle system; three Archer active skills and independent cooldowns |
+| `CC_Prototype.js` | 0.9.9.15 | Core battle system; three Archer active skills and independent cooldowns |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -25,6 +25,12 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_DatabaseBridge.js` | 0.8.10 | Actor 1 → ARCHER / Actor 3 → WARRIOR |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
 | `CC_ActorAnimation.js` | 0.5.2 | Rino atlas animation, Low / Medium / High quality, death fade and victory result states |
+
+### Battle background
+
+The prototype now uses RPG Maker MZ's native battleback creation routine rather than a solid custom background. The current map's configured battleback is used when one is specified; otherwise the engine uses its normal automatic terrain / map background selection. The tactical battlefield panels are translucent so the two native background layers remain visible beneath the grid.
+
+To set a background manually, open the current map's **Map Properties > Specify Battleback** and choose its two battleback images. You can also use the map event command **Change Battle Background** before starting the prototype battle. Leave the map battleback unspecified to let RPG Maker choose automatically.
 
 The stable eight-plugin load order is unchanged. `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`. Its Animation Quality setting is added to RPG Maker's standard Options screen and is saved with the normal MZ configuration.
 
