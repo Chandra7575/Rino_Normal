@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.21  
+**Candidate:** 0.9.9.22  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** Rino's death fade / cell handoff in 0.9.9.16 is user-confirmed in MZ, and the user has now confirmed that candidate 0.9.9.20 displays the native MZ battleback correctly. Candidate 0.9.9.21 is the next visual refinement: the central enemy/player battlefield tint is on its own Sprite at 64/255 opacity (about 25%), while the existing top/bottom HUD bands keep their previous shading and the grid lines / labels remain crisp. It still needs an in-editor MZ 1.8.0 Playtest. The scene uses a real MZ Spriteset_Battle instance and removes only default MZ actor/enemy visuals, leaving custom battlers intact. Map Properties > Specify Battleback or the Change Battle Background event command provides the manual map override; otherwise MZ chooses its normal automatic background.
+> **Testing status:** Rino's death fade / cell handoff in 0.9.9.16 is user-confirmed in MZ, and the user confirmed that candidate 0.9.9.20 displays the native MZ battleback correctly. Candidate 0.9.9.22 adds a persistent **Battle Grid: ON/OFF** option to RPG Maker's normal Options menu. It defaults to ON. OFF hides the central battlefield tint, grid lines, cell markers and field labels while leaving combat logic, AoE warnings and target/range indicators active. This candidate passed syntax and focused ConfigManager / Options-menu harness checks, but still needs an in-editor MZ 1.8.0 Playtest. The scene continues to use a real MZ Spriteset_Battle instance and removes only default MZ actor/enemy visuals, leaving custom battlers intact. Map Properties > Specify Battleback or the Change Battle Background event command provides the manual map override; otherwise MZ chooses its normal automatic battleback.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -16,7 +16,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.18 | Core battle system; three Archer active skills and independent cooldowns |
+| `CC_Prototype.js` | 0.9.9.19 | Core battle system; three Archer active skills, native battleback and Battle Grid option |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -28,11 +28,11 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 ### Battle background
 
-The prototype now uses RPG Maker MZ's native battleback creation routine rather than a solid custom background. The current map's configured battleback is used when one is specified; otherwise the engine uses its normal automatic terrain / map background selection. The central battlefield panels use a lighter ~25% tint so the native background remains prominent beneath the grid; the top / bottom HUD bands retain their existing shading and the grid labels / dividers stay crisp.
+The prototype now uses RPG Maker MZ's native battleback creation routine rather than a solid custom background. The current map's configured battleback is used when one is specified; otherwise the engine uses its normal automatic terrain / map background selection. The central battlefield panels use a lighter ~25% tint so the native background remains prominent beneath the grid; the top / bottom HUD bands retain their existing shading and the grid labels / dividers stay crisp. The visual board can also be hidden with **Options > Battle Grid: OFF**.
 
 To set a background manually, open the current map's **Map Properties > Specify Battleback** and choose its two battleback images. You can also use the map event command **Change Battle Background** before starting the prototype battle. Leave the map battleback unspecified to let RPG Maker choose automatically.
 
-The stable eight-plugin load order is unchanged. `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`. Its Animation Quality setting is added to RPG Maker's standard Options screen and is saved with the normal MZ configuration.
+The stable eight-plugin load order is unchanged. `CC_ActorAnimation` remains optional plugin 9, immediately after `CC_BuffDebuff`. The core plugin adds **Battle Grid: ON/OFF** to RPG Maker's standard Options menu and saves it with the normal MZ configuration. `CC_ActorAnimation` separately adds **Animation Quality: Low / Medium / High**.
 
 ## Database actor mapping
 
@@ -112,6 +112,6 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 ## Validation status
 
-The updated `CC_Prototype.js` and `CC_ActorAnimation.js` files pass source syntax compilation. Candidate 0.9.9.21 keeps the user-confirmed 0.9.9.20 native battleback implementation and changes only the center battlefield tint opacity; it requires a new in-editor RPG Maker MZ 1.8.0 Playtest. The earlier integration checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the nine atlas filenames, and the removal of the previous 72 extracted frame PNGs.
+The updated `CC_Prototype.js` and `CC_ActorAnimation.js` files pass source syntax compilation. Candidate 0.9.9.22 also passes a focused harness for Options command registration, ON/OFF input, default ON behavior and ConfigManager save/load. The grid visibility option is independent of the optional animation plugin. It still requires an in-editor RPG Maker MZ 1.8.0 Playtest. The earlier integration checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the nine atlas filenames, and the removal of the previous 72 extracted frame PNGs.
 
 These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. The user reports that the two 0.9.9.15 animation issues are fixed. Confirm the new 1.2-second death fade, delayed cell release, immediate Auto Battle re-planning, full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.16 as confirmed.
