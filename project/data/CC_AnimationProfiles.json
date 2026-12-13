@@ -192,10 +192,8 @@
       "idleFacing": "left",
       "walkSourceFacing": "right",
       "grounding": {
-        "defaultMode": "idleReference",
-        "states": {
-          "idle": "perFrame"
-        }
+        "defaultMode": "perFrame",
+        "states": {}
       }
     }
   }

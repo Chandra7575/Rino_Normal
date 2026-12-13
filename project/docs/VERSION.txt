@@ -6,7 +6,7 @@ CURRENT USER-CONFIRMED CHECKPOINT
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
 - CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 cache-stutter hotfix has now also been tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
-- Current Saren profile: ground pivot (0.5, 0.59375), art offset X = -20px / bottom = 30px; no attack-specific reference frames.
+- Current Saren profile: fixed ground pivot (0.5, 0.59375) = (270, 380) within each 540×640 cell; art offset X = -20px / bottom = 30px; perFrame grounding for all seven states; no attack-specific reference frames.
 - Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - Rino's animation profile and placement are unchanged.
 - Active development branch: checkpoint/0.9.9.35
@@ -33,7 +33,7 @@ Optional add-ons:
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
-   - Saren visual calibration: X = -20px, bottom = 30px, ground pivot (0.5, 0.59375); no attack-specific reference.
+   - Saren visual calibration: X = -20px, bottom = 30px, fixed ground pivot (270, 380) / normalized (0.5, 0.59375); perFrame grounding for idle, walk, attack, skill, damage, death and result.
    - v0.9.0 introduced schema-v2 grounding and guides; v0.9.1 added idle-first calibration, batched alpha bounds and manifest validation; v0.9.1.1 disables cache eviction to prevent repeated atlas reload stutter.
    - Each character's idle atlas establishes its display-scale and idle-reference baseline before action atlases are compacted.
    - Idle, run, attack, three skill slots, damage, death and victory states are supported.
@@ -133,3 +133,11 @@ ANIMATION GROUNDING CONFIGURATION (v0.9.0)
 - Omitted artOffset values default to neutral (0, 0).
 - Options > Ground Pivot Guides shows cyan logical-root and amber profile-pivot markers; default OFF.
 - Install CC_ActorAnimation.js v0.9.1.1 with the existing CC_AnimationProfiles.json schema v2. Compact atlases now remain cached for the plugin session; manifest values, core plugins and actor assets are unchanged.
+
+
+SAREN ATLAS PIVOT VALIDATION (2026-12-14)
+- Reviewed the nine replacement Actor 2 atlases uploaded on 2026-12-13.
+- The ground/shadow contact reference remains centered at approximately source-cell (270, 380) in the 540×640 cells; this matches Saren's existing normalized pivot (0.5, 0.59375).
+- Kept the fixed ground pivot and existing art offsets X = -20px / bottom = 30px.
+- Updated Saren to perFrame grounding for all seven states so vertical poses remain authored relative to the shared fixed pivot.
+- No plugin JavaScript, combat logic, frame mapping, playback FPS, or actor assets were changed in this calibration step.

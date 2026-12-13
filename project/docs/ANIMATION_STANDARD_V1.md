@@ -313,7 +313,7 @@ Those systems may be integrated with animation events, but their behavior must r
 
 ---
 
-**Current decision:** retain the current Rino and Saren artwork and the 6×5 atlas container. Their actor configurations now live in `data/CC_AnimationProfiles.json`; Rino uses shadow pivot (0.5, 0.59375), offset (0, 35) and perFrame grounding. Saren uses ground pivot (0.5, 0.59375), offset (-20, 30), and idleReference grounding for non-idle states with perFrame idle. Saren has no attack-specific reference. New profiles inherit neutral offsets. Options > Ground Pivot Guides shows logical root and profile pivot; it defaults OFF. Animated enemy support remains a separate later migration.
+**Current decision:** retain the current Rino and Saren artwork and the 6×5 atlas container. Their actor configurations now live in `data/CC_AnimationProfiles.json`; Rino uses shadow pivot (0.5, 0.59375), offset (0, 35) and perFrame grounding. Saren uses ground pivot (0.5, 0.59375), offset (-20, 30), and perFrame grounding for all states. Saren has no attack-specific reference. New profiles inherit neutral offsets. Options > Ground Pivot Guides shows logical root and profile pivot; it defaults OFF. Animated enemy support remains a separate later migration.
 
 
 ## Implemented profile-grounding update — CC_ActorAnimation v0.9.0
@@ -323,3 +323,10 @@ Manifest schema v2 replaces preserveFrameBottomAnchor and attackGroundReferenceF
 Omitted art offsets resolve to neutral (0, 0). Existing corrections remain in profile data. Options > Ground Pivot Guides (default OFF) displays cyan logical-root markers and amber profile-pivot markers after visual offsets.
 
 The user has confirmed that the v0.9.0 add-on and schema-v2 manifest work in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The user has now also tested the v0.9.1.1 hotfix in MZ 1.8.0 and reports that the lag is gone after LRU atlas eviction was removed. This confirms the reported hotfix outcome in the current setup; the broader acceptance matrix, especially the future generic enemy adapter and enemy-specific tests, remains pending.
+
+
+## Saren replacement-atlas pivot validation — 2026-12-14
+
+The replacement `actor_02` atlas set was reviewed as a complete 6×5 sequence. The visible ground/shadow contact point remains at approximately (270, 380) in the 540×640 source cell, so the existing normalized ground pivot (0.5, 0.59375) remains appropriate. The existing visual art offset (-20px, +30px bottom) is retained. Saren's profile now uses `perFrame` grounding for idle, walk, attack, skill, damage, death and result. This preserves each frame's authored vertical relationship to the fixed ground pivot, including airborne / raised poses, instead of applying the idle crop's bottom reference to every action. The profile's `frameArtOffsetYByState` remains empty; no manual frame corrections were added.
+
+This is a data-only calibration: the plugin source, animation frame lists, FPS values, actor atlases, battlefield root, and combat behavior are unchanged. Validate the visual alignment and action transitions in RPG Maker MZ 1.8.0 before treating the new Saren grounding policy as playtest-confirmed.
