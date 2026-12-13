@@ -1,11 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.30 Boss pursuit fallback and ally hit-stun (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.33 Full damage-reaction movement lock (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.30 - BOSS PURSUIT FALLBACK AND ALLY HIT-STUN
+ * VERSION 0.9.9.33 - FULL DAMAGE-REACTION MOVEMENT LOCK
+ * - When CC_ActorAnimation plays a non-looping damage clip, the ally's
+ *   battlefield position is locked until that clip finishes. The previous
+ *   0.42-second timer alone ended before the full damage reaction did.
+ * - Basic attacks also pause for the complete damage clip, not only the
+ *   shorter fallback hit-stun timer.
+ *
+ * VERSION 0.9.9.32 - BOSS PURSUIT FALLBACK AND TEMPORARY ALLY HIT-STUN
  * - If every collision-free boss approach is occupied, the melee ally is no
  *   longer incorrectly marked as already assigned; the normal Auto Battle
  *   planner can choose a legal fallback destination instead.
@@ -2851,7 +2858,7 @@
                     })[0] || null;
                 if (hit) {
                     if (this.isPlayerActionLocked(hit)) {
-                        this.showStatusMessage(`${hit.name}: CANNOT MOVE DURING AN ATTACK OR SKILL`);
+                        this.showStatusMessage(`${hit.name}: CANNOT MOVE DURING AN ACTION OR HIT REACTION`);
                         return;
                     }
                     if (this._pendingSkillUnit) {
@@ -3086,8 +3093,18 @@
             }
         }
 
+        isPlayerDamageAnimationPlaying(unit) {
+            const animation = unit && unit._ccActorAnimation;
+            return !!(animation && animation.state === "damage" &&
+                !animation.loop && !animation.finished);
+        }
+
         isPlayerActionLocked(unit) {
-            if (this.isPlayerHitStunned(unit)) return true;
+            // An animated hit reaction may last much longer than the fallback
+            // 0.42-second gameplay stun. Keep the battlefield anchor stationary
+            // until the full non-looping damage clip has finished.
+            if (this.isPlayerHitStunned(unit) ||
+                this.isPlayerDamageAnimationPlaying(unit)) return true;
             const animation = unit && unit._ccActorAnimation;
             return !!(animation && !animation.loop && !animation.finished &&
                 (animation.state === "attack" || animation.state === "skill"));
@@ -4716,7 +4733,8 @@
         updatePlayerAttacks(dt) {
             for (const player of this._players) {
                 if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
-                    this.isPlayerMoving(player) || this.isPlayerHitStunned(player)) continue;
+                    this.isPlayerMoving(player) || this.isPlayerHitStunned(player) ||
+                    this.isPlayerDamageAnimationPlaying(player)) continue;
 
                 // Ranged allies must reach their assigned firing cell before
                 // attacking. Keep the lock active during Auto Battle movement
