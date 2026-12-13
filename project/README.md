@@ -17,7 +17,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.39 | Core battle system; KNIGHT / Saren enemy front-side melee pursuit, plus reliable animated-art selection and ground-anchored drag rows |
+| `CC_Prototype.js` | 0.9.9.40 | Core battle system; Saren front-edge pursuit with nearest-enemy follow-up after a focused target falls |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -28,11 +28,11 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_ActorAnimation.js` | 0.9.1.1 | Idle-first calibration, batched atlas bounds, session-persistent compact atlas cache and strict schema-v2 validation |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
-## Saren melee approach — candidate 0.9.9.39
+## Saren melee approach — candidate 0.9.9.40
 
-The KNIGHT / Saren profile is assigned the enemy's **front edge** (the base-facing side, in the direction the enemy advances) for both regular-enemy and boss pursuit. This applies to Auto Battle and manual focus. Saren approaches and tracks that front edge as the enemy moves. Other melee roles retain side-aware assignment; per-side offsets and boss collision-spacing checks remain active.
+Saren / KNIGHT approaches the enemy's **front edge** (the base-facing side) in regular-enemy and boss encounters, for Auto Battle and manual focus. When a manually focused target is defeated or breaches, Saren now selects the nearest active, non-entering enemy from her current battlefield position and continues pursuit without returning to her original ally-grid cell. The next target is assigned through the normal focus planner, preserving front-edge targeting and boss collision-safe spacing. If no valid enemy remains, she returns to formation. Explicitly clearing her focus still returns her to formation; other melee classes retain their existing behavior.
 
-This correction supersedes the mistaken rear-edge assignment in candidate 0.9.9.38. It is a source candidate only; the user's RPG Maker MZ 1.8.0 Playtest is still required before marking it confirmed. See [the Saren front-side approach changelog](docs/CHANGELOG_SAREN_FRONT_APPROACH.md).
+This is a source candidate only; the user's RPG Maker MZ 1.8.0 Playtest is required before marking it confirmed. See [the Saren continuous-pursuit changelog](docs/CHANGELOG_SAREN_CONTINUOUS_PURSUIT.md).
 
 ### Battle background
 

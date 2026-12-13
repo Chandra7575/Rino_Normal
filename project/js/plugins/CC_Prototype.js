@@ -1,15 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.39 Knight front-side melee pursuit (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.40 Knight front-side continuous melee pursuit (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.39 - KNIGHT / SAREN ENEMY FRONT-SIDE MELEE PURSUIT
+ * VERSION 0.9.9.40 - SAREN CONTINUOUS MANUAL-TARGET PURSUIT
  * - Keep KNIGHT / Saren on the enemy's front edge for regular enemies and
  *   bosses in Auto Battle and manual focus.
- * - The front-edge target follows the enemy as it advances toward the base;
- *   Saren no longer gets assigned to the enemy's rear/player-facing edge.
+ * - When a manually focused target dies or breaches, Saren immediately
+ *   retargets the nearest active enemy instead of returning to formation.
+ * - If no valid enemy remains, she returns home; explicitly clearing focus
+ *   still returns her to formation as before.
  * - Preserve per-side attacker spacing and collision-aware boss approach
  *   coordination. Other melee roles keep balanced / side-aware assignments.
  *
@@ -2397,10 +2399,7 @@
                 enemy.alive = false;
                 for (const player of this._players) {
                     if (player.manualTargetEnemy === enemy) {
-                        player.manualTargetEnemy = null;
-                        player.manualTargetOffset = 0;
-                        player.manualReturnToFormation = true;
-                        if (this._autoBattle) this._autoPlanTimer = 0;
+                        this.handleManualPursuitTargetLoss(player, enemy);
                     }
                 }
                 this._kills++;
@@ -3201,6 +3200,48 @@
             return true;
         }
 
+        handleManualPursuitTargetLoss(unit, defeatedEnemy) {
+            if (!unit || !defeatedEnemy ||
+                unit.manualTargetEnemy !== defeatedEnemy) return false;
+
+            // Release the defeated focus order first. Saren / KNIGHT is the
+            // only class that chains a manual pursuit to another enemy; other
+            // melee classes keep their existing return-to-formation behavior.
+            unit.manualTargetEnemy = null;
+            unit.manualTargetOffset = 0;
+            unit.manualTargetSide = null;
+            unit._ccBossCollisionOffsetY = 0;
+            unit.manualReturnToFormation = true;
+            if (this._autoBattle) this._autoPlanTimer = 0;
+
+            if (!unit.alive || unit.className !== "KNIGHT") return false;
+
+            // Pick by actual battlefield distance from Saren's current position,
+            // not formation-cell distance. This lets her continue naturally from
+            // the enemy she just defeated without a full trip back to the grid.
+            const candidates = this._enemies.filter(enemy =>
+                enemy && enemy !== defeatedEnemy && enemy.active &&
+                enemy.alive && !enemy.isEntering
+            ).sort((a, b) =>
+                this.enemyDistanceToPosition(a, unit.x, unit.y) -
+                this.enemyDistanceToPosition(b, unit.x, unit.y)
+            );
+
+            for (const candidate of candidates) {
+                // Reuse normal focus assignment so front-edge approach,
+                // per-side spacing, target markers and boss anti-collision
+                // reservations stay consistent with a player-issued order.
+                if (this.assignManualTarget(unit, candidate)) {
+                    unit.manualReturnToFormation = false;
+                    return true;
+                }
+            }
+
+            // No reachable active target (or no collision-safe boss slot):
+            // leave the normal return-to-formation path in control.
+            return false;
+        }
+
         clearManualTargetOrder(unit, returnToFormation = true) {
             if (!unit || !unit.manualTargetEnemy) return false;
             const previous = unit.manualTargetEnemy;
@@ -3488,8 +3529,10 @@
 
                 const target = unit.manualTargetEnemy;
                 if (target && (!target.active || !target.alive)) {
-                    this.clearManualTargetOrder(unit, true);
-                    this.showStatusMessage(`${unit.name}: FOCUS TARGET DEFEATED - RETURNING TO FORMATION`);
+                    const continued = this.handleManualPursuitTargetLoss(unit, target);
+                    if (!continued) {
+                        this.showStatusMessage(`${unit.name}: FOCUS TARGET DEFEATED - RETURNING TO FORMATION`);
+                    }
                 }
 
                 if (unit.manualTargetEnemy) {
@@ -6132,10 +6175,7 @@
             enemy.alive = false;
             for (const player of this._players) {
                 if (player.manualTargetEnemy === enemy) {
-                    player.manualTargetEnemy = null;
-                    player.manualTargetOffset = 0;
-                    player.manualReturnToFormation = true;
-                    if (this._autoBattle) this._autoPlanTimer = 0;
+                    this.handleManualPursuitTargetLoss(player, enemy);
                 }
             }
             // Keep active=true after a breach: active also records that this
