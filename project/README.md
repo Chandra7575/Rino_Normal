@@ -132,7 +132,7 @@ These are relative pixel-count estimates for the compact atlas textures, not gua
 
 ## Actor movement and action synchronization (0.9.9.30, extended in 0.9.9.33)
 
-The core prevents all allied units from starting basic attacks or active skills while physically moving. For actors with animation profiles (currently Rino / ARCHER and Saren / KNIGHT), the core also locks battlefield movement during unfinished attack and active-skill animations.
+The core prevents all allied units from starting basic attacks or active skills while physically moving. For actors with animation profiles (currently Rino / ARCHER and Saren / KNIGHT), the core also locks battlefield movement during unfinished attack, active-skill, and damage-reaction animations.
 
 **Movement → action (all allies)**
 - Basic attacks wait while the actor's battlefield coordinates are changing. The attack timer pauses and resumes after movement stops; it is not reset.
@@ -143,14 +143,14 @@ The core prevents all allied units from starting basic attacks or active skills 
 - For an actor with an animation profile, an unfinished, non-looping `attack`, `skill`, or `damage` animation locks its position.
 - Auto Battle formation movement, automatic melee pursuit, manual-target pursuit, and return-to-formation movement pause until the action completes.
 - Ally collision correction treats the action-locked actor as stationary and moves the other ally where possible.
-- Manual selection / dragging cannot reposition a profile-backed animated actor during attack or skill playback.
+- Manual selection / dragging cannot reposition a profile-backed animated actor during attack, skill, or damage-reaction playback.
 - When the action finishes, the existing Auto Battle destination, manual focus target, or return-to-formation order resumes.
 
 A damaging hit locks a profile-backed animated ally for the full non-looping damage clip, rather than only for the shorter fallback hit-stun. When the optional actor-animation plugin is absent or disabled, the core retains the 0.42-second hit-stun fallback. The user has confirmed that the damage-reaction movement lock works in the MZ project. The normal attack cadence still avoids restarting an unfinished attack, skill, or damage one-shot. Rino's projectile release callback remains unchanged: the arrow is released after attack frame 20 has remained visible for its full duration.
 
 Only `CC_Prototype.js` changed for this feature. `CC_ActorAnimation.js`, `CC_AnimationProfiles.json`, all animation atlases, `CC_ArrowProjectile.js`, and the existing plugin order remain unchanged.
 
-See [CHANGELOG_0.9.9.30.md](docs/CHANGELOG_0.9.9.30.md) for implementation notes and regression checks.
+See [CHANGELOG_0.9.9.30.md](docs/CHANGELOG_0.9.9.30.md) for the original movement / action synchronization and [CHANGELOG_0.9.9.33.md](docs/CHANGELOG_0.9.9.33.md) for the full damage-reaction lock extension.
 
 ## Boss melee pursuit and collision-safe fallback (0.9.9.31–0.9.9.32)
 
