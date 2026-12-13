@@ -21,7 +21,7 @@
  * @desc Enable only if Saren's source artwork needs to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.5.6
+ * CC_ActorAnimation.js v0.6.0
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -54,21 +54,22 @@
  * party panel; the transparent battlefield anchor preserves movement, collision,
  * targeting, damage popups, buff/debuff indicators and plugin load order.
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
- * Archer's normal-attack animation keeps its original 30 FPS playback.
+ * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
+ * sword attack also uses the 30 FPS one-shot timing.
  * One-shot action completion is reported after the final frame has been
  * displayed for its full duration.
  * A defeated actor holds the final death frame, then fades out over 1.2 seconds.
  * Its current and pending formation cells are released as the fade begins.
  *
- * The source images are 3240x3200 atlases. Idle, run, attack, all three skill
- * sheets, and damage use all 30 cells; death plays through cell 13 and holds.
+ * The source images are 3240x3200 atlases. Rino's death uses cells 0-13 and
+ * holds cell 13; Saren's death uses all 30 cells. Other action sheets use 30.
  * Large source PNGs are decoded one at a time and compacted to quality-
  * dependent runtime atlases, then destroyed. Low uses the baseline texture
  * resolution; Medium and High use 1.5x and 2x source-pixel density. Compact
  * atlases are shared by all actors using the same action. Half-scale alpha
  * sampling reduces conversion work; unchanged sprite transforms are skipped.
- * Every action sheet reuses the first atlas's display scale, preventing
- * per-frame and action-transition zoom changes.
+ * Each character's first loaded atlas establishes that character's display
+ * scale; their other action sheets reuse it to prevent zoom changes.
  *
  * ANIMATION QUALITY
  * The normal MZ Options menu includes Animation Quality: Low, Medium, High.
@@ -312,7 +313,7 @@
     // Preserve the requested logical death frame 2-8 (cell 13) as the final
     // downed pose; play the preceding frames as the transition into it.
     const DEATH_FRAMES = Object.freeze(ALL_FRAMES.slice(0, 14));
-    // Fade the defeated Archer over 72 scene updates (about 1.2 seconds at 60 Hz).
+    // Fade defeated animated actors over 72 scene updates (about 1.2 seconds at 60 Hz).
     const DEATH_FADE_DURATION_FRAMES = 72;
 
     function createActorProfile(options) {
@@ -476,7 +477,7 @@
     }
 
     // Build a compact 6x5 atlas once per action sheet. A single global scale
-    // is established from the first atlas and reused by every action sheet.
+    // is established from the first atlas for this profile and reused by every action sheet.
     // The compact cells retain the scaled source-cell dimensions, so even a
     // wider attack pose cannot be clipped when it exceeds the reference pose.
     // Cropped frame bounds and center-bottom anchor compensation are preserved.
@@ -1216,7 +1217,7 @@
         }),
         enabled: ENABLED,
         supportsUnit(unit) {
-            return !!actorProfileForUnit(unit);
+            return ENABLED && !!actorProfileForUnit(unit);
         },
         play(unit, state, skillSlot = 0) {
             const profile = actorProfileForUnit(unit);
