@@ -194,6 +194,6 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 ## Validation status
 
 - The user confirmed in RPG Maker MZ 1.8.0 that the full damage-reaction movement lock works: an ally no longer resumes movement while its damage animation is still playing.
-- Candidate 0.9.9.35 passes JavaScript syntax parsing and isolated synthetic checks for the close-to-base target-clamping case, vertical-first movement staging, and the no-space hold fallback.
+- Candidate 0.9.9.35 passes JavaScript syntax parsing and isolated synthetic checks for the close-to-base target-clamping case, vertical-first movement staging, persistent collision-resolver offsets across successive updates, and the no-space hold fallback.
 - Candidate 0.9.9.35 has **not yet been playtested in the user's MZ project**. Boss melee ally-collision behavior remains pending runtime confirmation.
 - The overall project retains the single-enemy-per-cell rule and existing plugin order. No animation sheets, profiles, projectile assets, or optional animation plugins were changed for this candidate.
