@@ -371,7 +371,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.1.2",
+        version: "0.1.3",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         damageOnImpact: true
     });
