@@ -130,9 +130,18 @@
     // These match the tested Saren alignment.
     const DEFAULT_ART_OFFSET_X = -20;
     const DEFAULT_ART_BOTTOM_OFFSET = 90;
-    // Rino keeps his explicitly tuned alignment instead of the shared defaults.
+    // Rino keeps his explicitly tuned world alignment instead of shared defaults.
     const RINO_ART_OFFSET_X = 0;
     const RINO_ART_BOTTOM_OFFSET = 35;
+    // Profile pivots are source-cell coordinates. Rino's pivot is the center
+    // of his red base/shadow; Saren retains the legacy cell-bottom reference
+    // until his own fixed-pivot migration is tested.
+    const DEFAULT_PROFILE_PIVOT = Object.freeze({
+        type: "ground", x: FRAME_WIDTH * 0.5, y: FRAME_HEIGHT
+    });
+    const RINO_PROFILE_PIVOT = Object.freeze({
+        type: "shadow", x: 270, y: 380
+    });
     // Saren's first four normal-attack cells are grounded poses. Their median
     // bottom anchor provides a stable attack-specific reference for all 30
     // attack frames, rather than forcing the sword sequence onto idle's baseline.
@@ -336,15 +345,24 @@
 
     function createActorProfile(options) {
         const prefix = options.prefix;
+        const requestedPivot = options.pivot || DEFAULT_PROFILE_PIVOT;
+        const profilePivot = Object.freeze({
+            type: String(requestedPivot.type || "ground"),
+            x: Number.isFinite(Number(requestedPivot.x))
+                ? Number(requestedPivot.x) : FRAME_WIDTH * 0.5,
+            y: Number.isFinite(Number(requestedPivot.y))
+                ? Number(requestedPivot.y) : FRAME_HEIGHT
+        });
         return Object.freeze({
             actorClass: options.actorClass,
             actorId: options.actorId,
             assetFolder: options.assetFolder,
             flipHorizontally: FLIP_ALL_ALLY_ANIMATIONS,
+            pivot: profilePivot,
             artOffsetX: options.artOffsetX ?? DEFAULT_ART_OFFSET_X,
             artBottomOffset: options.artBottomOffset ?? DEFAULT_ART_BOTTOM_OFFSET,
-            // Profiles preserve per-frame crop compensation only when explicitly requested.
-            // Otherwise, non-idle actions align to that profile's idle-sheet baseline.
+            // Keep authored frame movement relative to the profile's fixed pivot.
+            // Other profiles may use the idle / action reference baseline instead.
             preserveFrameBottomAnchor: options.preserveFrameBottomAnchor === true,
             frameArtOffsetYByState: options.frameArtOffsetYByState || Object.freeze({}),
             skillSheets: Object.freeze([
@@ -370,6 +388,7 @@
             actorId: targetActorId(),
             assetFolder: "img/actor-animations/actor_01/",
             prefix: "actor_01",
+            pivot: RINO_PROFILE_PIVOT,
             artOffsetX: RINO_ART_OFFSET_X,
             artBottomOffset: RINO_ART_BOTTOM_OFFSET,
             preserveFrameBottomAnchor: true,
@@ -569,7 +588,10 @@
                 const row = Math.floor(frameIndex / FRAME_COLUMNS);
 
                 if (bounds.empty) {
-                    anchors[frameIndex] = { centerX: 0, bottomY: 0 };
+                    anchors[frameIndex] = {
+                        centerX: 0, bottomY: 0,
+                        pivotCorrectionX: 0, pivotCorrectionY: 0
+                    };
                     continue;
                 }
 
@@ -580,10 +602,22 @@
                 const drawHeight = Math.max(1, Math.round(bounds.height * textureScale));
                 // Store crop-anchor offsets in logical screen pixels, not in
                 // high-resolution texture pixels, so positioning is unchanged.
-                const cropCenterOffsetX =
-                    (bounds.x + bounds.width * 0.5 - FRAME_WIDTH * 0.5) * displayScale;
-                const cropBottomOffsetY =
-                    (bounds.y + bounds.height - FRAME_HEIGHT) * displayScale;
+                const pivot = profile && profile.pivot
+                    ? profile.pivot : DEFAULT_PROFILE_PIVOT;
+                // Store each trimmed crop's location relative to one invariant
+                // profile pivot, not relative to that frame's alpha-box origin.
+                const cropPivotOffsetX =
+                    (bounds.x + bounds.width * 0.5 - pivot.x) * displayScale;
+                const cropPivotOffsetY =
+                    (bounds.y + bounds.height - pivot.y) * displayScale;
+                // Compatibility correction converts the source pivot back to the
+                // legacy cell-center / cell-bottom render origin. This keeps the
+                // existing Rino placement unchanged while the profile now has a
+                // real, explicit shadow pivot for future alignment work.
+                const pivotCorrectionX =
+                    (pivot.x - FRAME_WIDTH * 0.5) * displayScale;
+                const pivotCorrectionY =
+                    (pivot.y - FRAME_HEIGHT) * displayScale;
 
                 // Center horizontally and align the crop bottom inside each
                 // identically-sized compact cell. Compensate back to the
@@ -591,8 +625,10 @@
                 const dx = col * cellWidth + Math.round((cellWidth - drawWidth) / 2);
                 const dy = row * cellHeight + cellHeight - drawHeight;
                 anchors[frameIndex] = {
-                    centerX: cropCenterOffsetX,
-                    bottomY: cropBottomOffsetY
+                    centerX: cropPivotOffsetX,
+                    bottomY: cropPivotOffsetY,
+                    pivotCorrectionX,
+                    pivotCorrectionY
                 };
 
                 compactContext.drawImage(
@@ -963,16 +999,28 @@
         const anchorY = profile && profile.preserveFrameBottomAnchor
             ? frameBottomAnchor
             : actionBottomAnchor !== null ? actionBottomAnchor : frameBottomAnchor;
+        // The crop offsets above are measured from the declared profile pivot.
+        // Apply the stored pivot-to-legacy-origin correction only at render time.
+        // This keeps existing screen placement while making the pivot explicit.
+        const pivotCorrectionX = frameAnchor &&
+            Number.isFinite(Number(frameAnchor.pivotCorrectionX))
+            ? Number(frameAnchor.pivotCorrectionX) : 0;
+        const pivotCorrectionY = frameAnchor &&
+            Number.isFinite(Number(frameAnchor.pivotCorrectionY))
+            ? Number(frameAnchor.pivotCorrectionY) : 0;
+        const adjustedAnchorX = anchorX + pivotCorrectionX;
+        const adjustedAnchorY = anchorY + pivotCorrectionY;
         animation.backdrop.x = x;
         animation.backdrop.y = y;
         animation.backdrop.opacity = alive ? opacity : 0;
         const flipHorizontally = !!(animation.profile && animation.profile.flipHorizontally);
         const artOffsetX = animation.profile && Number.isFinite(Number(animation.profile.artOffsetX))
             ? Number(animation.profile.artOffsetX) : DEFAULT_ART_OFFSET_X;
-        animation.art.x = x + artOffsetX + (flipHorizontally ? -anchorX : anchorX);
+        animation.art.x = x + artOffsetX +
+            (flipHorizontally ? -adjustedAnchorX : adjustedAnchorX);
         const artBottomOffset = animation.profile && Number.isFinite(Number(animation.profile.artBottomOffset))
             ? Number(animation.profile.artBottomOffset) : DEFAULT_ART_BOTTOM_OFFSET;
-        animation.art.y = y + artBottomOffset + anchorY + frameArtOffsetY;
+        animation.art.y = y + artBottomOffset + adjustedAnchorY + frameArtOffsetY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
         animation.art.scale.x = (flipHorizontally ? -1 : 1) / qualityMultiplier;
         animation.art.scale.y = 1 / qualityMultiplier;
@@ -1301,7 +1349,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.7.0",
+        version: "0.7.1",
         // Report the active visual offsets so the loaded plugin copy can be verified.
         actorArtHorizontalOffsets: Object.freeze({
             ARCHER: RINO_ART_OFFSET_X,
@@ -1315,9 +1363,13 @@
             x: DEFAULT_ART_OFFSET_X,
             bottom: DEFAULT_ART_BOTTOM_OFFSET
         }),
+        actorPivots: Object.freeze({
+            ARCHER: RINO_PROFILE_PIVOT,
+            KNIGHT: DEFAULT_PROFILE_PIVOT
+        }),
         actorFrameBottomAnchoring: Object.freeze({
-            ARCHER: "preserve-per-frame",
-            KNIGHT: "grounded-attack-baseline; other-actions-idle-baseline"
+            ARCHER: "fixed-shadow-pivot-270x380; preserve-authored-frame-motion",
+            KNIGHT: "legacy-cell-bottom; grounded-attack-baseline"
         }),
         actorFrameArtYOffsetByState: Object.freeze({
             KNIGHT: Object.freeze({})
@@ -1343,6 +1395,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.7.0; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Saren's normal attack uses the median grounded-frames baseline (0-3); idle, other actions and Rino's per-frame anchoring are preserved.`
+        `[${PLUGIN_NAME}] Installed v0.7.1; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Saren's normal attack uses the median grounded-frames baseline (0-3); Rino uses a fixed shadow pivot (270,380); idle and other action timing are preserved.`
     );
 })();

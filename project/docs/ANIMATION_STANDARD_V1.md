@@ -5,7 +5,7 @@
 **Baseline:** feature/actor2-sword-melee / user-confirmed candidate 0.9.9.29  
 **Target:** RPG Maker MZ 1.8.0, 1280×720, Windows and Android
 
-This document defines the common animation format and runtime architecture for future actors and enemies. It is a design baseline for the next development phase, not a claim that the new framework has already been implemented.
+This document defines the common animation format and runtime architecture for future actors and enemies. The full manifest-driven ally/enemy runtime remains a design target; the first code-level pilot is now in place: Rino's profile declares a fixed shadow pivot and the frame-trimming code preserves offsets relative to it. MZ visual validation is still pending.
 
 ## 1. Goals
 
@@ -52,7 +52,7 @@ For a ground-based humanoid, the recommended pivot is the center of the characte
 - X = 270
 - Y = 600
 
-This is a recommended authoring position, not a universal hard-coded runtime coordinate. A profile may define a different pivot to suit its proportions, but that one pivot must be used consistently across all of that profile's action sheets.
+This is a generic starting reference, not a universal hard-coded runtime coordinate. A profile may define a different pivot to suit its proportions, but that one pivot must be used consistently across all of that profile's action sheets. For the Rino pilot, the profile uses a **shadow** pivot at X = 270, Y = 380 because the red base/shadow is the meaningful contact reference in his supplied artwork. Saren's current profile has not yet been migrated and retains its legacy baseline behavior.
 
 The character's visible pixels may move relative to this fixed pivot. For example, an airborne attack should be drawn higher above the pivot; the runtime should not infer a jump from changing transparent margins.
 
@@ -64,7 +64,7 @@ A flying unit should not be forced to pretend its body touches the ground. Its b
 
 ### 3.3 Transparent trimming
 
-The runtime may trim transparent pixels to reduce texture work, but trimming must preserve the original pivot offset. Alpha trimming is an optimization only; it must never decide where the character stands.
+The runtime may trim transparent pixels to reduce texture work, but trimming must preserve the original pivot offset. The crop center/bottom offsets must be stored relative to the profile's declared pivot, with any compatibility transform kept separate from the crop measurement. Alpha trimming is an optimization only; it must never decide where the character stands.
 
 No action-specific baseline calculation should be required for normal profiles. Explicit per-frame art offsets are reserved for exceptional authored motion and should not be the default way to repair inconsistent sheets.
 
@@ -257,7 +257,7 @@ Migration is deliberately incremental:
 
 1. Freeze the current working baseline. Do not edit the 0.9.9.29 source branch or overwrite the current Rino / Saren atlases.
 2. Implement the profile manifest and fixed-pivot metadata behind the new branch's animation runtime.
-3. Convert Rino first using the existing artwork. Preserve his attack sequence and projectile-release timing.
+3. Convert Rino first using the existing artwork. The runtime now has a profile-level shadow pivot at (270, 380) and pivot-relative crop offsets. Validate that coordinate in MZ across every action; preserve his attack sequence and projectile-release timing. The compatibility correction intentionally retains his previous visual placement until the pivot is calibrated.
 4. Convert Saren second using the same pivot model. Remove the special attack-baseline dependency only after his existing airborne / grounded poses are visually correct under the fixed pivot.
 5. Add one representative enemy and verify that allies and enemies use the same generic clip playback and event dispatch.
 6. Expand archetypes and roster only after the three-unit test passes.
@@ -311,4 +311,4 @@ Those systems may be integrated with animation events, but their behavior must r
 
 ---
 
-**Initial decision:** retain the current Rino and Saren artwork and the 6×5 atlas container. Establish the fixed-pivot and data-driven profile rules first. Rino is the first migration test—not the first character to redraw.
+**Initial decision:** retain the current Rino and Saren artwork and the 6×5 atlas container. Rino is the first fixed-pivot pilot: shadow anchor (270, 380), with crop offsets measured relative to that anchor and legacy screen placement preserved pending MZ calibration. Saren and the generic enemy runtime remain later migration steps.

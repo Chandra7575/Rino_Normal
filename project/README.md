@@ -24,7 +24,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.12 | Actor 1 → ARCHER / Rino; Actor 2 → KNIGHT / Saren; clean ally anchors |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.7.0 | Rino / Saren animation profiles, shared ally-facing flip, per-actor scale, idle-reference alignment and Saren's grounded attack baseline |
+| `CC_ActorAnimation.js` | 0.7.1 | Rino fixed shadow pivot (270, 380), Saren legacy alignment, shared ally-facing flip and per-actor scale |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
 ### Battle background
@@ -84,9 +84,9 @@ The optional animation plugin reads nine 3240×3200 atlases from `img/actor-anim
 | Death | `actor_01_die.png` | 14-frame transition, holds cell 13, then fades out over ~1.2s |
 | Victory result | `actor_01_result.png` | 30 frames, plays once and holds the final frame |
 
-The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves center-bottom crop compensation. Skill animations are chosen directly from slots 1–3; no animation rotation is used. After the death sequence finishes, Rino fades out over 72 scene updates (~1.2 seconds). His current and pending formation cells remain reserved during the death sequence, then become available as the fade starts; Auto Battle is forced to re-plan immediately.
+The add-on flips Rino horizontally by default and preserves his current screen placement using crop offsets measured relative to his fixed shadow pivot at (270, 380). Skill animations are chosen directly from slots 1–3; no animation rotation is used. After the death sequence finishes, Rino fades out over 72 scene updates (~1.2 seconds). His current and pending formation cells remain reserved during the death sequence, then become available as the fade starts; Auto Battle is forced to re-plan immediately.
 
-The animation add-on now supports both ARCHER / Rino and KNIGHT / Saren. Each role loads its own atlas folder and has its own display-scale baseline; all supported ally profiles share the horizontal-flip setting. Profiles inherit the default art offsets X = -20px / bottom = 90px unless explicitly overridden. The idle sheet's first visible frame provides the vertical reference for non-idle actions, keeping the idle pose at its original height while preventing transparent crop changes from moving attack and skill poses. Rino explicitly retains per-frame bottom-anchor compensation. Enemies and other unsupported roles continue to use their existing database graphics. The transparent animation backdrop and separate ground-shadow marker behavior are retained.
+The animation add-on supports ARCHER / Rino and KNIGHT / Saren. Each role loads its own atlas folder and has its own display-scale baseline; all supported ally profiles share the horizontal-flip setting. Profiles inherit the default art offsets X = -20px / bottom = 90px unless explicitly overridden. Rino's profile now declares a fixed shadow pivot at (270, 380); alpha-trim crop offsets are measured relative to that pivot while a compatibility correction preserves his previous visual placement. Saren remains on his existing idle-reference and grounded-attack alignment until his own pivot migration. Enemies and other unsupported roles continue to use their existing database graphics. The transparent animation backdrop and separate ground-shadow marker behavior are retained.
 
 ## Saren animation atlases
 
