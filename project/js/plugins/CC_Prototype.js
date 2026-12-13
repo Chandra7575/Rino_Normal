@@ -3076,7 +3076,7 @@
             // transition start and the rectangle appears stuck on the old row.
             const enemyVisualY = enemy && Number.isFinite(enemy.y) ? enemy.y : 0;
             const signature = unit
-                ? `player:${unit.name}:${cell ? cell.row : -1}:${cell ? cell.col : -1}:${this.isPlayerCellOccupied(cell.row, cell.col, unit)}`
+                ? `player:${unit.name}:${cell ? cell.row : -1}:${cell ? cell.col : -1}:${this.isPlayerCellOccupied(cell.row, cell.col, unit)}:${this._autoBattle && this.isAutoCellReservedByLockedUnit(cell.row, cell.col, unit)}`
                 : enemy
                     ? `enemy:${enemy.name}:${enemy.x.toFixed(2)}:${enemyVisualY.toFixed(1)}:${enemy.lane}:${enemy.footprintCols}:${enemy.footprintRows}:${enemy.attackRange}:${enemy.attackPattern}`
                     : "none";
@@ -3581,7 +3581,7 @@
                 let col = validCell(unit.autoTargetRow, unit.autoTargetCol)
                     ? unit.autoTargetCol : unit.col;
 
-                if (isUnavailableTo(row, col, unit) || isDanger(row, col)) {
+                if (isUnavailableTo(row, col, unit)) {
                     const preferredRow = row;
                     const preferredCol = col;
                     let best = null;
