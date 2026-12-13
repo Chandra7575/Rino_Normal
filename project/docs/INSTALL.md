@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.15 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.26 candidate
 
 **Source branch:** [`feature/rino-actor1-skills`](https://github.com/Chandra7575/Rino_Normal/tree/feature/rino-actor1-skills)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This install guide applies to the **0.9.9.15 development candidate**, based on the user-confirmed 0.9.9.10 core. The Rino skills, full 30-frame atlas animation, shared-scale correction, three animation-quality presets, reliable death playback, and one-shot victory result animation pass source and behavior-harness checks but still require an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
+This guide applies to the **0.9.9.26 development candidate** on `feature/rino-actor1-skills`. The underlying 0.9.9.25 visuals are user-confirmed in RPG Maker MZ 1.8.0; the new core attack hook and arrow add-on pass JavaScript syntax checks but still require an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
 
 ## Install the stable prototype
 
@@ -57,6 +57,21 @@ After enabling `CC_ActorAnimation` as plugin 9, open the normal RPG Maker **Opti
 
 All presets use the same animation frame count, FPS, display size, and positioning. The larger presets only increase the compact texture sampling resolution; they do not enlarge Rino on screen. These memory ratios describe compact atlas pixels only and do not promise a specific frame rate.
 
+
+
+## Optional: Rino normal-attack arrow projectile
+
+Install this add-on after the stable eight plugins and the optional Actor 1 animation:
+
+1. Copy `project/js/plugins/CC_ArrowProjectile.js` into your game's `js/plugins/` folder.
+2. Copy `project/img/projectiles/arrow_steel_blue.png` into your game's `img/projectiles/` folder. Keep the filename unchanged.
+3. In Plugin Manager, enable `CC_ArrowProjectile` as plugin number 10, immediately after `CC_ActorAnimation`.
+4. Save Plugin Manager settings and run Playtest.
+
+Rino's normal Archer attack launches this arrow. **Damage is applied only when the projectile hits its selected enemy.** If that enemy dies or breaches before impact, the projectile disappears without damage. Archer skills (VOLLEY, PIERCING SHOT, and ARROW STORM) and all other classes' attacks retain their existing behavior.
+
+During the first Playtest, check that the arrow appears at Rino's bow side, travels in the correct direction, remains visible over the battlefield, follows a moving enemy, and applies exactly one hit on impact. Also verify that an invalidated target causes no damage and that the damage popup / defeat / mana reward still occur on impact.
+
 ## Death and victory result animations
 
 The death animation remains active after the core removes the normal ally sprite at zero HP. It plays `actor_01_die.png` through cells 0–13 and holds on cell 13. A zero-HP check is also used as a fallback if the unit's `alive` flag is delayed.
@@ -95,7 +110,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-The updated core and animation plug-ins pass JavaScript syntax checks. The animation loader serializes large source-atlas decoding, shares compact runtime atlases across actors, uses one scale across every animation state, exposes Low / Medium / High texture presets in the standard MZ Options menu, and handles the death and victory result states. These are source and behavior-harness checks, not a live RPG Maker MZ 1.8.0 Playtest. Test the quality selector, config persistence, all three Archer skills, independent cooldowns, skill-chain/popups/status wrappers, atlas loading, pose anchoring, and Auto Skill behavior in the actual editor/runtime before treating this candidate as confirmed.
+The updated core, animation, and arrow-projectile plug-ins pass JavaScript syntax checks. The arrow add-on uses the existing damage handler only after impact; this is a source-level check, not a live RPG Maker MZ 1.8.0 Playtest. In addition to the existing quality selector, skill, cooldown, popup, status, atlas, pose, and Auto Skill checks, test projectile launch alignment, movement, target invalidation, and one-time impact damage in the actual editor/runtime before treating candidate 0.9.9.26 as confirmed.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
