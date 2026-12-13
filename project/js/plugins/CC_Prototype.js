@@ -1,11 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.21 Native battleback, ally borders and improved range-preview contrast (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.26 Native battleback, ally borders, range previews and projectile attack hook (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.21 - GROUND LINE REMOVAL AND RANGE-PREVIEW CONTRAST
+ * VERSION 0.9.9.26 - BASIC ATTACK PROJECTILE HOOK
+ * - Basic attacks now pass through performPlayerBasicAttack(player, enemy, amount).
+ *   Its default implementation remains immediate damage; add-ons may replace
+ *   only a selected class's basic-attack resolution without changing targeting
+ *   or attack cadence.
  * - The prototype embeds a native Spriteset_Battle instance, then removes only
  *   its default actor/enemy battler sprites; MZ owns the battleback load,
  *   update, automatic terrain selection, and positioning lifecycle.
@@ -2303,6 +2307,12 @@
                 .map(entry => entry.enemy);
         }
 
+        performPlayerBasicAttack(player, enemy, amount) {
+            // Extension point for class-specific basic-attack visuals. The
+            // default path preserves the existing immediate-damage behavior.
+            return this.damageEnemy(enemy, amount);
+        }
+
         damageEnemy(enemy, amount) {
             // A boss is visually present during its entrance animation, but it
             // does not become a combat target until the full footprint arrives.
@@ -4527,7 +4537,9 @@
 
                 if (target) {
                     const boost = player.damageBoostTimer > 0 ? player.damageBoost : 1;
-                    this.damageEnemy(target.enemy, Math.round(player.damage * boost));
+                    this.performPlayerBasicAttack(
+                        player, target.enemy, Math.round(player.damage * boost)
+                    );
                     player.attackTimer = player.interval;
                 } else {
                     player.attackTimer = 0.12;
