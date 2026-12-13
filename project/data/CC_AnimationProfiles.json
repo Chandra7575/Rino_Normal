@@ -27,6 +27,7 @@
       "archetype": "humanoid_ranged",
       "assetRoot": "img/actor-animations/actor_01/",
       "sourceFacing": "right",
+      "allowMovementFlip": true,
       "anchor": {
         "type": "shadow",
         "x": 0.5,
@@ -111,6 +112,7 @@
       "archetype": "humanoid_melee",
       "assetRoot": "img/actor-animations/actor_02/",
       "sourceFacing": "right",
+      "allowMovementFlip": true,
       "anchor": {
         "type": "ground",
         "x": 0.5,

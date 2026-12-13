@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.0 loads data-driven actor animation profiles (MZ 1.8.0).
+ * @plugindesc v0.8.1 adds movement-aware actor facing to manifest-driven animations (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,13 +9,13 @@
  * @default true
  *
  * @param FlipAllAllyAnimations
- * @text Flip All Ally Animations
+ * @text Flip Ally Default Facing
  * @type boolean
  * @default true
- * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
+ * @desc Sets the normal enemy-facing orientation. During backward horizontal movement, artwork mirrors to face the direction of travel.
  *
  * @help
- * CC_ActorAnimation.js v0.8.0
+ * CC_ActorAnimation.js v0.8.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -42,7 +42,8 @@
  *     victory use all 30 cells; death uses cells 0-13 and holds cell 13.
  *   Saren / KNIGHT (Actor ID 2): idle, run, attack, skill 1-3, damage, death
  *     and victory use all 30 cells. All supported ally profiles share the same
- *     horizontal flip setting, enabled by default to face the enemy side.
+ *     default-facing setting, enabled by default toward the enemy side; the
+ *     visible artwork mirrors during backward horizontal movement.
  *
  * The add-on draws the animated figure centered on the actor's battlefield
  * anchor. Ally name, HP, status and skill controls are presented in the bottom
@@ -51,6 +52,16 @@
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
  * sword attack also uses the 30 FPS one-shot timing.
+ * MOVEMENT FACING
+ * `sourceFacing` and the shared Flip Ally Default Facing setting define each
+ * ally's normal enemy-facing direction. Horizontal movement in the opposite
+ * direction mirrors only the animated artwork; moving forward restores the
+ * normal facing. Vertical-only movement does not change facing, and stopping
+ * retains the last orientation. Attacks and skills restore normal facing.
+ * Set `allowMovementFlip: false` in a profile when its artwork is asymmetric.
+ * Shadows, battlefield anchors, actor UI, damage popups and projectiles are
+ * not mirrored by this feature.
+ *
  * Saren's attack baseline is calculated from the median bottom anchor of
  * grounded attack frames 0-3, then applied to all 30 attack frames. This
  * normalizes vertical displacement caused only by transparent crop padding;
@@ -364,7 +375,8 @@
         return Object.freeze({
             profileId, actorClass: role, actorId, archetype: String(data.archetype || "custom"),
             sourceFacing: data.sourceFacing === "left" ? "left" : "right", assetFolder,
-            flipHorizontally: FLIP_ALL_ALLY_ANIMATIONS,
+            defaultFacingFlip: FLIP_ALL_ALLY_ANIMATIONS,
+            allowMovementFlip: data.allowMovementFlip !== false,
             pivot: Object.freeze({ type: String(anchor.type || "ground"), x: nx * FRAME_WIDTH, y: ny * FRAME_HEIGHT, normalizedX: nx, normalizedY: ny }),
             displayWidth, displayHeight,
             artOffsetX: Number.isFinite(Number(artOffset.x)) ? Number(artOffset.x) : 0,
@@ -938,6 +950,8 @@
             lastAliveState: null,
             currentFrameAnchor: null,
             lastSyncedFrameAnchor: null,
+            lastSyncedFacingFlip: null,
+            facingFlip: profile.defaultFacingFlip,
             lastSyncedActionBottomAnchor: undefined,
             lastSyncedFrameArtOffsetY: null,
             syncedFrameBounds: null,
@@ -986,15 +1000,19 @@
         const frameChanged = frameAnchor !== animation.lastSyncedFrameAnchor;
         const anchorReferenceChanged = actionBottomAnchor !== animation.lastSyncedActionBottomAnchor;
         const frameArtOffsetChanged = frameArtOffsetY !== animation.lastSyncedFrameArtOffsetY;
+        const flipHorizontally = !!animation.facingFlip;
+        const facingChanged = flipHorizontally !== animation.lastSyncedFacingFlip;
         const opacityChanged = opacity !== animation.lastCardOpacity;
         const lifeStateChanged = alive !== animation.lastAliveState;
-        if (!positionChanged && !frameChanged && !anchorReferenceChanged && !frameArtOffsetChanged && !opacityChanged && !lifeStateChanged) return;
+        if (!positionChanged && !frameChanged && !anchorReferenceChanged &&
+            !frameArtOffsetChanged && !facingChanged && !opacityChanged && !lifeStateChanged) return;
 
         animation.lastX = cardX;
         animation.lastY = cardY;
         animation.lastCardOpacity = opacity;
         animation.lastAliveState = alive;
         animation.lastSyncedFrameAnchor = frameAnchor;
+        animation.lastSyncedFacingFlip = flipHorizontally;
         animation.lastSyncedActionBottomAnchor = actionBottomAnchor;
         animation.lastSyncedFrameArtOffsetY = frameArtOffsetY;
         animation.hasSyncedPosition = true;
@@ -1012,7 +1030,6 @@
         animation.backdrop.x = x;
         animation.backdrop.y = y;
         animation.backdrop.opacity = alive ? opacity : 0;
-        const flipHorizontally = !!(animation.profile && animation.profile.flipHorizontally);
         const artOffsetX = animation.profile && Number.isFinite(Number(animation.profile.artOffsetX))
             ? Number(animation.profile.artOffsetX) : FALLBACK_ART_OFFSET_X;
         animation.art.x = x + artOffsetX +
@@ -1070,6 +1087,11 @@
         const definition = profile && profile.animations[state];
         if (!animation || !profile || !definition) return;
         if (animation.state === "death" && state !== "death") return;
+        // Attacks and skills face the normal enemy-facing direction even if
+        // the unit was moving backward immediately beforehand.
+        if (state === "attack" || state === "skill") {
+            animation.facingFlip = profile.defaultFacingFlip;
+        }
         if (animation.state === "attack" && state !== "attack" &&
             animation.ownerScene &&
             typeof animation.ownerScene.onActorAnimationInterrupted === "function") {
@@ -1101,6 +1123,18 @@
             animation.deathCellReleased = false;
         }
         applyAnimationFrame(unit, animation);
+    }
+
+    function updateFacingFromMovement(animation, deltaX) {
+        const profile = animation && animation.profile;
+        if (!profile || profile.allowMovementFlip !== true ||
+            !Number.isFinite(deltaX) || Math.abs(deltaX) <= 0.15) return;
+        const sourceDirection = profile.sourceFacing === "left" ? -1 : 1;
+        const forwardDirection = sourceDirection * (profile.defaultFacingFlip ? -1 : 1);
+        const movingBackward = Math.sign(deltaX) !== forwardDirection;
+        animation.facingFlip = movingBackward
+            ? !profile.defaultFacingFlip
+            : profile.defaultFacingFlip;
     }
 
     function playAction(unit, state, skillSlot = 0) {
@@ -1202,12 +1236,17 @@
             const animation = createAnimation(this, unit);
             if (!animation) continue;
 
-            const previousX = animation.lastX;
-            const previousY = animation.lastY;
             const card = unit.sprite;
-            if (card) {
-                syncAnimationPosition(unit, animation);
+            const currentX = card ? (Number(card.x) || 0) : (Number(unit.x) || 0);
+            const currentY = card ? (Number(card.y) || 0) : (Number(unit.y) || 0);
+            const deltaX = currentX - animation.lastX;
+            const deltaY = currentY - animation.lastY;
+            // Locomotion alone controls movement-facing. One-shot actions and
+            // hit reactions keep their authored combat-facing orientation.
+            if (animation.loop && !isDeadUnit(unit)) {
+                updateFacingFromMovement(animation, deltaX);
             }
+            if (card) syncAnimationPosition(unit, animation);
 
             if (isDeadUnit(unit)) {
                 if (animation.state !== "death") setAnimation(unit, "death", true);
@@ -1217,8 +1256,7 @@
                 animation.backdrop.visible = true;
                 animation.art.visible = true;
                 if (animation.loop) {
-                    const moved = Math.abs(animation.lastX - previousX) > 0.15 ||
-                        Math.abs(animation.lastY - previousY) > 0.15;
+                    const moved = Math.abs(deltaX) > 0.15 || Math.abs(deltaY) > 0.15;
                     setAnimation(unit, moved ? "walk" : "idle");
                 }
             }
@@ -1349,7 +1387,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.8.0",
+        version: "0.8.1",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1361,11 +1399,13 @@
         get actorIds() { return Object.freeze(Object.fromEntries(Object.entries(ACTOR_PROFILES).map(entry => [entry[0], entry[1].actorId]))); },
         get profileManifestState() { return PROFILE_MANIFEST_STATE; },
         get profileManifestError() { return PROFILE_MANIFEST_ERROR; },
-        enabled: ENABLED, allyAnimationsFlipped: FLIP_ALL_ALLY_ANIMATIONS,
+        enabled: ENABLED,
+        allyAnimationsFlipped: FLIP_ALL_ALLY_ANIMATIONS,
+        allyDefaultFacingFlipped: FLIP_ALL_ALLY_ANIMATIONS,
         supportsUnit(unit) { return ENABLED && !!actorProfileForUnit(unit); },
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
-        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing }) : null; }
+        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.8.0. Loading data/CC_AnimationProfiles.json; shared ally-facing flip: " + FLIP_ALL_ALLY_ANIMATIONS + ".");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.8.1. Loading data/CC_AnimationProfiles.json; default ally-facing flip: " + FLIP_ALL_ALLY_ANIMATIONS + "; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();

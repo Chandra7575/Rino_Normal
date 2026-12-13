@@ -179,11 +179,13 @@ Caches must be keyed by stable profile and asset identity, not only by className
 
 ## 7. Facing and mirroring
 
-The profile declares which direction its source artwork faces (left or right). The battle side determines the desired facing direction. The runtime mirrors the artwork only when source direction and desired direction differ.
+The profile declares which direction its source artwork faces (`sourceFacing: left` or `right`). The shared `FlipAllAllyAnimations` Plugin Manager parameter establishes the normal forward-facing orientation toward the enemy deployment side. In the current battle layout, allies advance horizontally to the left.
 
-Do not assume every asset is safe to mirror. Profiles may disable mirroring for asymmetric designs, readable symbols, one-sided equipment or art with handed effects. Projectile sprites and world-space effects must have their own direction handling; flipping a character must not accidentally reverse projectile travel.
+When `allowMovementFlip` is enabled (the default), the runtime samples actual horizontal battlefield movement. Moving in the normal forward direction restores the profile's default facing; moving horizontally in the opposite direction mirrors the animated artwork so the actor looks toward its direction of travel. Vertical-only movement does not change facing. A stopped actor keeps its last orientation. Starting a normal attack or skill restores the default enemy-facing orientation.
 
-The current shared ally flip setting remains part of the legacy implementation until the new facing resolver is implemented and tested.
+Mirroring applies only to the animated artwork. It does not mirror the battlefield root, shadow/backdrop, actor card, HP/status UI, damage popups or projectile sprites. Projectile travel remains controlled by the projectile/battle system and must not depend on the actor artwork's scale.
+
+Do not assume every asset is safe to mirror. Profiles may set `allowMovementFlip: false` for asymmetric designs, readable symbols, one-sided equipment or art with handed effects.
 
 ## 8. Animation events
 
