@@ -1,6 +1,6 @@
 # Saren / Actor 2 animation atlases
 
-These nine atlas PNGs are used by the KNIGHT / Saren profile in `CC_ActorAnimation.js` v0.9.1.1 (manifest schema v2). The Database Bridge default mapping is Actor ID 2 → KNIGHT. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
+These nine atlas PNGs are used by the WARRIOR / Saren profile in `CC_ActorAnimation.js` v0.9.1.1 (manifest schema v2). The Database Bridge default mapping is Actor ID 2 → WARRIOR. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
 
 All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each cell is 540×640 pixels. Frame indices are zero-based internally.
 
@@ -18,7 +18,7 @@ All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each ce
 
 Saren's source artwork is mirrored according to the profile-facing rules. Her current profile uses X = -20px / bottom = 30px and a fixed ground pivot at normalized (0.5, 0.59375), or (270, 380px) in each source cell. The replacement atlas set retains this ground/shadow contact reference. Saren now uses perFrame grounding for all states, preserving each pose's authored vertical placement relative to the same pivot. No attack-specific reference or manual frame offsets are configured. The manifest no longer contains attackGroundReferenceFrames or preserveFrameBottomAnchor. Explicit per-frame artistic corrections remain available in frameArtOffsetYByState. Rino remains X = 0px / bottom = 35px and uses perFrame grounding for every state. Logical battlefield coordinates and selection/drag calculations remain separate from visual profile settings. Core v0.9.9.37 prioritizes visible Saren artwork for selection and computes drag rows from the logical root; animation add-on v0.9.1.1 retains robust world/local sprite-bound checks and idle-first calibration; compact atlases remain cached for the plugin session to avoid repeated reload stutter.
 
-Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. The current KNIGHT slot-1 ability is GUARD, so it uses `actor_02_skill0.png`. Saren's normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
+Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. Saren's WARRIOR slot-1 ability is POWER SLASH, so it uses `actor_02_skill0.png`. Her normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 
 The v0.9.0 add-on and schema-v2 manifest grounding baseline were confirmed in the user's RPG Maker MZ 1.8.0 Playtest. The v0.9.1.1 cache-stutter hotfix has since been tested and the user reports that the lag is gone. The replacement-atlas pivot and updated Saren perFrame grounding configuration are now also visually confirmed in the actual RPG Maker MZ 1.8.0 Playtest (2026-12-14), covering idle, run, normal attack, all three skills, damage, death and victory.
 
@@ -29,7 +29,7 @@ The animation plug-in establishes Saren's display scale from the idle atlas befo
 1. Copy `actor_02/` into your game's `img/actor-animations/` directory.
 2. Keep all nine PNG filenames unchanged.
 3. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`.
-4. Verify `KnightActorId = 2` in `CC_DatabaseBridge`.
+4. Verify `WarriorActorId = 2` and `KnightActorId = 0` in `CC_DatabaseBridge`.
 5. Keep `Enabled = true`. Saren's profile now uses `grounding.defaultMode = perFrame` with no state overrides; no attack-specific reference is needed.
 6. For a fresh installation or regression check, playtest idle, run, sword attack, all three skills, damage, death, and victory states in RPG Maker MZ 1.8.0.
 

@@ -34,7 +34,7 @@
  * ATLAS MAPPING (6 columns x 5 rows, 540x640 cells)
  *   Rino / ARCHER (Actor ID 1): idle, run, attack, skill 1-3, damage and
  *     victory use all 30 cells; death uses cells 0-13 and holds cell 13.
- *   Saren / KNIGHT (Actor ID 2): idle, run, attack, skill 1-3, damage, death
+ *   Saren / WARRIOR (Actor ID 2): idle, run, attack, skill 1-3, damage, death
  *     and victory use all 30 cells. All supported ally profiles share the same
  *     default-facing setting, enabled by default toward the enemy side; the
  *     visible artwork mirrors during backward horizontal movement.

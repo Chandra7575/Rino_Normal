@@ -1,13 +1,13 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 CURRENT USER-CONFIRMED CHECKPOINT
-- Latest user-confirmed working checkpoint: 0.9.9.35 (boss melee ally-spacing / anti-bump fix; movement / action synchronization and damage-reaction movement lock remain confirmed)
-- User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
+- Latest user-tested behavior baseline: CC_Prototype.js v0.9.9.42; the user reports enemy pushing is now very rare, though not fully eliminated.
+- Current source candidate: CC_Prototype.js v0.9.9.43 reclassifies Saren / Actor 2 from KNIGHT to WARRIOR and updates the database / animation role mapping; RPG Maker MZ 1.8.0 playtest is pending.
 - Superseded candidate: CC_Prototype.js v0.9.9.38 assigned KNIGHT / Saren to the enemy rear edge due to a misunderstood front/rear requirement.
 - Superseded candidate: CC_Prototype.js v0.9.9.39 assigns KNIGHT / Saren to the enemy's front edge for regular enemies and bosses.
 - Superseded candidate: CC_Prototype.js v0.9.9.40 adds Saren's nearest-enemy follow-up after manual focus target defeat.
 - Superseded candidate: CC_Prototype.js v0.9.9.41 retains ally-collision corrections for normal-enemy melee pursuit.
-- Current candidate: CC_Prototype.js v0.9.9.42 measures normal-enemy contact range from visible body footprints for assigned melee pursuers and adds attacker-width clearance to normal-enemy approach points; MZ playtest pending.
+- v0.9.9.42 contact-distance behavior was playtested: enemy pushing is now very rare. v0.9.9.43 preserves this behavior and changes Saren's tactical role to WARRIOR; verify the role mapping and all combat / animation states in MZ 1.8.0.
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
 - CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 cache-stutter hotfix has now also been tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
@@ -22,19 +22,19 @@ CURRENT ANIMATION ADD-ON CHECKPOINT
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.42 (normal-enemy body-to-body contact distance and melee approach clearance; MZ playtest pending)
+1. CC_Prototype.js v0.9.9.43 (Saren is WARRIOR; retains normal-enemy body-to-body contact distance and melee approach clearance)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
 5. CC_Critical.js v0.6.0
 6. CC_StatusEffects.js v0.7.1
-7. CC_DatabaseBridge.js v0.8.12
+7. CC_DatabaseBridge.js v0.8.13
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
 9. CC_ActorAnimation.js v0.9.1.1
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
-   - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
+   - WARRIOR / Saren uses Database Actor ID 2 and actor_02/ assets.
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
@@ -48,14 +48,14 @@ Optional add-ons:
    - Applies only to ARCHER / Rino normal attacks.
    - Releases the arrow after attack frame 20 has remained visible for its full duration.
    - Applies damage on impact; invalid targets remove the projectile without damage.
-   - KNIGHT / Saren continues to use the core's direct melee damage path.
+   - WARRIOR / Saren continues to use the core's direct melee damage path.
 
 DATABASE BRIDGE DEFAULTS
-- WarriorActorId = 3
-- KnightActorId = 2
+- WarriorActorId = 2 (Saren / Actor 2)
+- KnightActorId = 0 (unassigned; reserved for a future defensive character)
 - ArcherActorId = 1
 - MageActorId = 4
-- Saved Plugin Manager parameters can override source defaults; verify these values in the local MZ project.
+- Saved Plugin Manager parameters can override source defaults. On an existing project, manually set WarriorActorId = 2 and KnightActorId = 0; the old saved values (3 and 2) are not migrated automatically.
 
 ARCHER ACTIVE SKILLS (initial balancing values)
 - Slot 1: VOLLEY — 1 mana, 8s cooldown, 26 damage to every in-range enemy.
@@ -91,7 +91,7 @@ MOVEMENT / ACTION SYNCHRONIZATION (0.9.9.30)
 
 VALIDATION
 - Candidate 0.9.9.30 is the latest user-confirmed RPG Maker MZ 1.8.0 feature checkpoint; the user confirms that movement / action synchronization works in their MZ project.
-- Source inspection confirms the Actor 1 / ARCHER, Actor 2 / KNIGHT and Actor 3 / WARRIOR mappings, the role-specific animation selection, and the Archer-only projectile hook.
+- Source inspection confirms Actor 1 / ARCHER, Actor 2 / WARRIOR / Saren, the WARRIOR animation profile, the unassigned KNIGHT database slot, and the Archer-only projectile hook.
 - Continue using the regression checklist when changing these systems: simultaneous Rino / Saren deployment, Saren attack alignment and cadence, skill selection, damage / death / victory, animation quality settings, Rino projectile impact, and UI layering.
 
 BOSS MELEE PURSUIT FALLBACK (0.9.9.32 CANDIDATE)
@@ -147,3 +147,12 @@ SAREN ATLAS PIVOT VALIDATION (2026-12-14)
 - Updated Saren to perFrame grounding for all seven states so vertical poses remain authored relative to the shared fixed pivot.
 - No plugin JavaScript, combat logic, frame mapping, playback FPS, or actor assets were changed in this calibration step.
 - User-confirmed visual Playtest in RPG Maker MZ 1.8.0 on 2026-12-14: idle, run, normal attack, all three skills, damage, death and victory passed with the replacement-atlas pivot and perFrame grounding.
+
+
+SAREN WARRIOR RECLASSIFICATION (0.9.9.43 CANDIDATE)
+- Actor 2 / Saren is assigned to the WARRIOR tactical role and receives the Warrior Power Slash skill.
+- The actor_02 animation profile is now mapped to WARRIOR / Database Actor ID 2; atlas sheets, frame timing, pivot, art offsets, and facing rules are unchanged.
+- WARRIOR retains Saren's enemy-front-edge approach in regular and boss engagements, plus nearest-enemy continuation after a manually focused target dies or breaches.
+- KNIGHT keeps its defensive Guard skill and its database actor mapping is set to 0 until a future defensive character is assigned.
+- Existing MZ Plugin Manager values must be changed manually: WarriorActorId = 2; KnightActorId = 0.
+- See docs/CHANGELOG_SAREN_WARRIOR_RECLASS.md. Runtime playtest of this reclassification is pending.

@@ -1,15 +1,16 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-This development branch extends the Archer Rino / Actor 1 animation and impact-based arrow projectile with a second animated melee actor: Saren / Actor 2.
+This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
 
-**Latest confirmed checkpoint:** 0.9.9.35 (user-confirmed in RPG Maker MZ 1.8.0)  
+**Latest user-tested behavior baseline:** 0.9.9.42 (enemy pushing is now very rare, but not confirmed completely eliminated)  
+**Current source candidate:** 0.9.9.43 (Saren reclassified as WARRIOR; RPG Maker MZ 1.8.0 playtest pending)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Active development branch:** `checkpoint/0.9.9.35`  
 **Battle-system baseline:** `feature/actor2-sword-melee`
 
-The 0.9.9.29 candidate added Saren / KNIGHT alongside Rino / ARCHER and was confirmed working in the user's RPG Maker MZ 1.8.0 project. The 0.9.9.30 feature checkpoint adds movement / action synchronization: supported animated actors stop moving during attack and active-skill playback, and attacks wait while actors are physically moving. The user has confirmed this behavior in their MZ project. Rino's original 30 FPS attack timing and 78px arrow release after attack frame 20 remain unchanged. The user has also confirmed that the full damage-reaction movement lock works. Candidate 0.9.9.34 improved initial boss-side approach ordering, while 0.9.9.35 adds continuous spacing and movement coordination to prevent two melee allies from converging when the boss moves near the base-side boundary. The user has now confirmed in RPG Maker MZ 1.8.0 that the intermittent boss melee ally-bumping issue is fixed. Version 0.9.9.35 is the latest user-confirmed working checkpoint. The optional `CC_ActorAnimation.js` v0.9.0 add-on with `CC_AnimationProfiles.json` schema v2 passed the user's actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 hotfix preserves that manifest and those actor profile values, and disables the 48 MiB LRU eviction that could repeatedly reload common action atlases. The user has now tested the hotfix in RPG Maker MZ 1.8.0 and reports that the lag is gone. This confirms the reported stutter fix in the current setup; broader quality-preset / device stress testing has not yet been documented.
+The 0.9.9.29 candidate added Saren / KNIGHT alongside Rino / ARCHER and was confirmed working in the user's RPG Maker MZ 1.8.0 project. The 0.9.9.30 feature checkpoint adds movement / action synchronization: supported animated actors stop moving during attack and active-skill playback, and attacks wait while actors are physically moving. The user has confirmed this behavior in their MZ project. Rino's original 30 FPS attack timing and 78px arrow release after attack frame 20 remain unchanged. The user has also confirmed that the full damage-reaction movement lock works. Candidate 0.9.9.34 improved initial boss-side approach ordering, while 0.9.9.35 adds continuous spacing and movement coordination to prevent two melee allies from converging when the boss moves near the base-side boundary. The user has now confirmed in RPG Maker MZ 1.8.0 that the intermittent boss melee ally-bumping issue is fixed. Version 0.9.9.42 has been playtested by the user; enemy pushing is now very rare, though not confirmed completely eliminated. The optional `CC_ActorAnimation.js` v0.9.0 add-on with `CC_AnimationProfiles.json` schema v2 passed the user's actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 hotfix preserves that manifest and those actor profile values, and disables the 48 MiB LRU eviction that could repeatedly reload common action atlases. The user has now tested the hotfix in RPG Maker MZ 1.8.0 and reports that the lag is gone. This confirms the reported stutter fix in the current setup; broader quality-preset / device stress testing has not yet been documented.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -17,22 +18,22 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.42 | Core battle system; normal enemies stop at visible body-to-body attack range and melee pursuit points include attacker clearance |
+| `CC_Prototype.js` | 0.9.9.43 | Core battle system; Saren is now WARRIOR while retaining front-edge pursuit and collision-aware melee behavior |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
 | `CC_Critical.js` | 0.6.0 | Critical hit handling |
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
-| `CC_DatabaseBridge.js` | 0.8.12 | Actor 1 → ARCHER / Rino; Actor 2 → KNIGHT / Saren; clean ally anchors |
+| `CC_DatabaseBridge.js` | 0.8.13 | Actor 1 → ARCHER / Rino; Actor 2 → WARRIOR / Saren; KNIGHT database slot reserved |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
 | `CC_ActorAnimation.js` | 0.9.1.1 | Idle-first calibration, batched atlas bounds, session-persistent compact atlas cache and strict schema-v2 validation |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
-## Saren melee approach — candidate 0.9.9.42
+## Saren / WARRIOR melee behavior — candidate 0.9.9.43
 
-Saren / KNIGHT approaches the enemy's **front edge** (the base-facing side) in regular-enemy and boss encounters, for Auto Battle and manual focus. When a manually focused target is defeated or breaches, Saren now selects the nearest active, non-entering enemy from her current battlefield position and continues pursuit without returning to her original ally-grid cell. The next target is assigned through the normal focus planner, preserving front-edge targeting and boss collision-safe spacing. If no valid enemy remains, she returns to formation. Explicitly clearing her focus still returns her to formation; other melee classes retain their existing behavior.
+Saren is now assigned to the **WARRIOR** tactical role. Her normal melee attacks, Power Slash skill, and offensive Warrior behavior now match her intended damage-dealer identity. Her established front-edge approach remains: in regular-enemy and boss encounters, Auto Battle and manual focus place the Warrior on the enemy's base-facing side. When a manually focused target dies or breaches, the Warrior selects the nearest active, non-entering enemy from her current battlefield position and continues pursuit without first returning to the ally grid. Explicitly clearing focus still returns her to formation. The KNIGHT role retains Guard and is reserved for a future defensive character.
 
-Normal-enemy contact now uses visible body-to-body distance when the enemy is engaging an assigned melee pursuer, instead of center-to-center distance. This makes the enemy stop and attack before walking through Saren's front-side position. Normal-enemy melee approach points also include the attacker's collision half-width, leaving a visual gap between the two sprites. Boss approach calculations remain unchanged. This is a source candidate only and requires RPG Maker MZ 1.8.0 playtesting. See [the enemy contact-distance changelog](docs/CHANGELOG_ENEMY_MELEE_CONTACT_DISTANCE.md).
+The v0.9.9.42 normal-enemy contact adjustment uses visible body-to-body distance for assigned melee pursuers and adds attacker-width clearance to approach points. The user reports that enemy pushing is now very rare, but it has not been claimed completely eliminated. v0.9.9.43 preserves that logic; the new role / database / animation mapping requires an RPG Maker MZ 1.8.0 playtest. See [the enemy contact-distance changelog](docs/CHANGELOG_ENEMY_MELEE_CONTACT_DISTANCE.md) and [the Saren reclassification changelog](docs/CHANGELOG_SAREN_WARRIOR_RECLASS.md).
 
 ### Battle background
 
@@ -48,12 +49,12 @@ The Database Bridge defaults on this branch are:
 
 | Battle role | Database Actor ID |
 |---|---:|
-| WARRIOR | 3 |
-| KNIGHT | 2 |
+| WARRIOR — Saren | 2 |
+| KNIGHT — reserved for a future defensive actor | 0 (unassigned) |
 | ARCHER — Rino | 1 |
 | MAGE | 4 |
 
-RPG Maker may retain previously saved Plugin Manager parameters. Verify `ArcherActorId = 1`, `KnightActorId = 2`, and `WarriorActorId = 3` in your local Plugin Manager. The actual Actor 1 / Rino and Actor 2 / Saren names and face portraits continue to come from your MZ database.
+RPG Maker may retain previously saved Plugin Manager parameters. Set `ArcherActorId = 1`, `WarriorActorId = 2`, `KnightActorId = 0`, and `MageActorId = 4` in your local Plugin Manager. This is important when upgrading from the old mapping (`KnightActorId = 2`, `WarriorActorId = 3`); saved values are not automatically replaced by new source defaults. Actor 2 / Saren's name and face portrait continue to come from your MZ database.
 
 ## Three Archer skills
 
@@ -206,4 +207,4 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 - The user confirmed in RPG Maker MZ 1.8.0 that the full damage-reaction movement lock works: an ally no longer resumes movement while its damage animation is still playing.
 - Candidate 0.9.9.35 passes JavaScript syntax parsing and isolated synthetic checks for the close-to-base target-clamping case, vertical-first movement staging, persistent collision-resolver offsets across successive updates, and the no-space hold fallback.
 - The user has confirmed in RPG Maker MZ 1.8.0 that candidate 0.9.9.35 fixes the intermittent boss melee ally-bumping issue.
-- Version 0.9.9.35 is the latest user-confirmed working checkpoint. The single-enemy-per-cell rule and existing plugin order are retained. No animation sheets, profiles, projectile assets, or optional animation plugins were changed for this fix.
+- Version 0.9.9.42 has been playtested by the user; enemy pushing is now very rare, though not confirmed completely eliminated. The single-enemy-per-cell rule and existing plugin order are retained. No animation sheets, profiles, projectile assets, or optional animation plugins were changed for this fix.

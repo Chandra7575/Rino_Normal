@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.12 Actor mapping with animated Archer / Knight graphics for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.13 Actor mapping with animated Archer / Warrior graphics for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -12,14 +12,14 @@
  * @param WarriorActorId
  * @text Warrior Actor ID
  * @type actor
- * @default 3
- * @desc Actor database entry used for the WARRIOR battle role. 0 keeps the prototype unit.
+ * @default 2
+ * @desc Actor database entry used for the WARRIOR battle role (Saren). 0 keeps the prototype unit.
  *
  * @param KnightActorId
  * @text Knight Actor ID
  * @type actor
- * @default 2
- * @desc Actor database entry used for the KNIGHT battle role. 0 keeps the prototype unit.
+ * @default 0
+ * @desc Actor database entry used for the KNIGHT role. Keep 0 until a defensive Knight actor is assigned.
  *
  * @param ArcherActorId
  * @text Archer Actor ID
@@ -78,7 +78,7 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
- * VERSION 0.8.12 - ANIMATED ARCHER RINO + KNIGHT SAREN MAPPING
+ * VERSION 0.8.13 - ANIMATED ARCHER RINO + WARRIOR SAREN MAPPING
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
  *
@@ -91,9 +91,9 @@
  * - No new Actors, Classes, Enemies, Troops, or Maps are created by this plugin.
  *
  * DEFAULT MAPPING
- * - Actor 3 -> WARRIOR
- * - Actor 2 -> KNIGHT
+ * - Actor 2 -> WARRIOR (Saren)
  * - Actor 1 -> ARCHER (Rino)
+ * - KNIGHT -> no database actor assigned yet (reserved for a defensive character)
  * - Actor 4 -> MAGE
  * - Enemy 1 -> regular enemy
  * - Enemy 2 -> Scout
@@ -188,8 +188,8 @@
 
     const ENABLED = boolParam(params.EnableDatabaseBridge, true);
     const ACTOR_IDS = Object.freeze({
-        WARRIOR: idParam(params.WarriorActorId === undefined ? 3 : params.WarriorActorId),
-        KNIGHT: idParam(params.KnightActorId === undefined ? 2 : params.KnightActorId),
+        WARRIOR: idParam(params.WarriorActorId === undefined ? 2 : params.WarriorActorId),
+        KNIGHT: idParam(params.KnightActorId === undefined ? 0 : params.KnightActorId),
         ARCHER: idParam(params.ArcherActorId === undefined ? 1 : params.ArcherActorId),
         MAGE: idParam(params.MageActorId === undefined ? 4 : params.MageActorId)
     });
@@ -746,7 +746,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.12",
+        version: "0.8.13",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         enemyIds: ENEMY_IDS,
@@ -754,5 +754,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.12. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.13. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();

@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.42 Prevent normal enemies overrunning melee pursuers (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.43 Reclassify Saren as an offensive WARRIOR (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.42 - NORMAL-ENEMY MELEE BODY-CLEARANCE
- * - Keep KNIGHT / Saren on the enemy's front edge for regular enemies and
+ * VERSION 0.9.9.43 - SAREN WARRIOR RECLASS
+ * - Keep WARRIOR / Saren on the enemy's front edge for regular enemies and
  *   bosses in Auto Battle and manual focus.
  * - When a manually focused target dies or breaches, Saren immediately
  *   retargets the nearest active enemy instead of returning to formation.
@@ -3152,9 +3152,9 @@
                     player.role === "melee"
                 );
                 const sideFor = player => {
-                    // Saren / KNIGHT fights from the enemy's front edge (base-facing side).
+                    // Saren / WARRIOR fights from the enemy's front edge (base-facing side).
                     // Keep this side stable as the boss advances.
-                    if (player.className === "KNIGHT") return "front";
+                    if (player.className === "WARRIOR") return "front";
                     const frontX = this.meleePursuitTargetX(enemy, 0, player);
                     const rearX = this.meleePursuitRearTargetX(enemy, 0, player);
                     return Math.abs(frontX - player.x) <= Math.abs(rearX - player.x)
@@ -3208,10 +3208,10 @@
                     entry.player.manualTargetOffset = entry.offset;
                 }
             } else {
-                // Keep Saren on the enemy's front edge. Other melee allies
-                // take the less-used side so the special KNIGHT preference does
+                // Keep Saren / WARRIOR on the enemy's front edge. Other melee allies
+                // take the less-used side so the special WARRIOR preference does
                 // not collapse two attackers onto the same approach point.
-                const approachSide = unit.className === "KNIGHT"
+                const approachSide = unit.className === "WARRIOR"
                     ? "front"
                     : (assignedBySide.front <= assignedBySide.rear ? "front" : "rear");
                 const spacingIndex = assignedBySide[approachSide];
@@ -3255,7 +3255,7 @@
             if (!unit || !defeatedEnemy ||
                 unit.manualTargetEnemy !== defeatedEnemy) return false;
 
-            // Release the defeated focus order first. Saren / KNIGHT is the
+            // Release the defeated focus order first. Saren / WARRIOR is the
             // only class that chains a manual pursuit to another enemy; other
             // melee classes keep their existing return-to-formation behavior.
             unit.manualTargetEnemy = null;
@@ -3268,7 +3268,7 @@
             unit.manualReturnToFormation = true;
             if (this._autoBattle) this._autoPlanTimer = 0;
 
-            if (!unit.alive || unit.className !== "KNIGHT") return false;
+            if (!unit.alive || unit.className !== "WARRIOR") return false;
 
             // Pick by actual battlefield distance from Saren's current position,
             // not formation-cell distance. This lets her continue naturally from
@@ -4425,7 +4425,7 @@
                 Number.isInteger(row) && row >= 0 && row < PLAYER_ROWS &&
                 Number.isInteger(col) && col < this._playerCols;
             const keyOf = (row, col) => `${row},${col}`;
-            const rolePriority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
+            const rolePriority = { WARRIOR: 0, KNIGHT: 1, ARCHER: 2, MAGE: 3 };
             const isLocked = unit =>
                 this.isPlayerActionLocked(unit) ||
                 (unit === this._selectedPlayer && this._isDraggingPlayer) ||
@@ -4828,9 +4828,9 @@
             // Within each side, assign outer-to-inner in movement order so two
             // straight approaches cannot swap places and converge in one cell.
             const approachSideFor = unit => {
-                // KNIGHT / Saren always attacks from the enemy's front edge
+                // WARRIOR / Saren always attacks from the enemy's front edge
                 // (the base-facing side), including when the boss is moving.
-                if (unit.className === "KNIGHT") return "front";
+                if (unit.className === "WARRIOR") return "front";
                 const frontX = this.meleePursuitTargetX(boss, 0, unit);
                 const rearX = this.meleePursuitRearTargetX(boss, 0, unit);
                 return Math.abs(frontX - unit.x) <= Math.abs(rearX - unit.x)
@@ -4844,8 +4844,8 @@
                     if (sideA !== sideB) return sideA === "front" ? -1 : 1;
                     const dx = Number(b.x) - Number(a.x);
                     if (Math.abs(dx) > 0.5) return sideA === "front" ? dx : -dx;
-                    return (a.className === "KNIGHT" ? 0 : 1) -
-                        (b.className === "KNIGHT" ? 0 : 1);
+                    return (a.className === "WARRIOR" ? 0 : 1) -
+                        (b.className === "WARRIOR" ? 0 : 1);
                 });
             if (eligible.length === 0) return assigned;
 
@@ -5125,7 +5125,7 @@
                     bossPressure + specialPressure;
             });
 
-            const priority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
+            const priority = { WARRIOR: 0, KNIGHT: 1, ARCHER: 2, MAGE: 3 };
             const aiPlayers = livingPlayers
                 .filter(unit => !fixedPlayers.includes(unit) && !rangedAssignments.has(unit) &&
                     !bossMeleeAssignments.has(unit))
@@ -5226,10 +5226,10 @@
                         )[0];
                         if (target) {
                             const used = pursuitCounts.get(target) || { front: 0, rear: 0 };
-                            // Saren / KNIGHT owns the enemy front-edge approach.
+                            // Saren / WARRIOR owns the enemy front-edge approach.
                             // Distribute other attackers to the less-used side,
                             // then add 118px slots within each side as needed.
-                            const approachSide = unit.className === "KNIGHT"
+                            const approachSide = unit.className === "WARRIOR"
                                 ? "front"
                                 : (used.front <= used.rear ? "front" : "rear");
                             const spacingIndex = used[approachSide];
@@ -5658,7 +5658,7 @@
                 }
             }
 
-            const priority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
+            const priority = { WARRIOR: 0, KNIGHT: 1, ARCHER: 2, MAGE: 3 };
             movable.sort((a, b) => (priority[a.className] ?? 4) - (priority[b.className] ?? 4));
             let moved = 0;
             for (const unit of movable) {
