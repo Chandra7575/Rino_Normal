@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.4 Rino + Saren role-specific animation atlases and callbacks (MZ 1.8.0).
+ * @plugindesc v0.6.5 shared ally-facing animation orientation and Rino + Saren atlases (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -8,20 +8,14 @@
  * @type boolean
  * @default true
  *
- * @param FlipHorizontally
- * @text Flip Horizontally
+ * @param FlipAllAllyAnimations
+ * @text Flip All Ally Animations
  * @type boolean
  * @default true
- * @desc Flip Rino's extracted character frames to face the enemy side.
- *
- * @param FlipSarenHorizontally
- * @text Flip Saren Horizontally
- * @type boolean
- * @default true
- * @desc Mirror Saren's source artwork so he faces the enemy side.
+ * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.6.4
+ * CC_ActorAnimation.js v0.6.5
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -47,7 +41,8 @@
  *   Rino / ARCHER (Actor ID 1): idle, run, attack, skill 1-3, damage and
  *     victory use all 30 cells; death uses cells 0-13 and holds cell 13.
  *   Saren / KNIGHT (Actor ID 2): idle, run, attack, skill 1-3, damage, death
- *     and victory use all 30 cells. Saren's art is mirrored to face the enemy side.
+ *     and victory use all 30 cells. All supported ally profiles share the same
+ *     horizontal flip setting, enabled by default to face the enemy side.
  *
  * The add-on draws the animated figure centered on the actor's battlefield
  * anchor. Ally name, HP, status and skill controls are presented in the bottom
@@ -108,9 +103,9 @@
     function knightActorId() {
         return actorDatabaseId("KNIGHT", 2);
     }
-    const FLIP_RINO = String(params.FlipHorizontally ?? "true").toLowerCase() !== "false";
-    // Saren's source sword artwork is mirrored to face the enemy side by default.
-    const FLIP_SAREN = String(params.FlipSarenHorizontally ?? "true").toLowerCase() !== "false";
+    // One shared default keeps every supported ally animation facing the enemy side.
+    // Future actor profiles inherit the same setting through createActorProfile().
+    const FLIP_ALL_ALLY_ANIMATIONS = String(params.FlipAllAllyAnimations ?? "true").toLowerCase() !== "false";
 
     const FRAME_COLUMNS = 6;
     const FRAME_ROWS = 5;
@@ -326,7 +321,7 @@
             actorClass: options.actorClass,
             actorId: options.actorId,
             assetFolder: options.assetFolder,
-            flipHorizontally: options.flipHorizontally,
+            flipHorizontally: FLIP_ALL_ALLY_ANIMATIONS,
             artOffsetX: options.artOffsetX ?? ART_OFFSET_X,
             artBottomOffset: options.artBottomOffset ?? ART_BOTTOM_OFFSET,
             skillSheets: Object.freeze([
@@ -352,7 +347,6 @@
             actorId: targetActorId(),
             assetFolder: "img/actor-animations/actor_01/",
             prefix: "actor_01",
-            flipHorizontally: FLIP_RINO,
             deathFrames: DEATH_FRAMES
         }),
         KNIGHT: createActorProfile({
@@ -360,7 +354,6 @@
             actorId: knightActorId(),
             assetFolder: "img/actor-animations/actor_02/",
             prefix: "actor_02",
-            flipHorizontally: FLIP_SAREN,
             artOffsetX: SAREN_ART_OFFSET_X,
             artBottomOffset: SAREN_ART_BOTTOM_OFFSET,
             deathFrames: ALL_FRAMES
@@ -1219,7 +1212,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.6.4",
+        version: "0.6.5",
         // Report the active visual offsets so the loaded plugin copy can be verified.
         actorArtHorizontalOffsets: Object.freeze({
             ARCHER: ART_OFFSET_X,
@@ -1237,6 +1230,7 @@
             KNIGHT: knightActorId()
         }),
         enabled: ENABLED,
+        allyAnimationsFlipped: FLIP_ALL_ALLY_ANIMATIONS,
         supportsUnit(unit) {
             return ENABLED && !!actorProfileForUnit(unit);
         },
@@ -1249,6 +1243,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.6.4 for ARCHER / Rino (Actor ID ${targetActorId()}, art offsets X ${ART_OFFSET_X}px / Y ${ART_BOTTOM_OFFSET}px) and KNIGHT / Saren (Actor ID ${knightActorId()}, horizontal X offset ${SAREN_ART_OFFSET_X}px / bottom offset ${SAREN_ART_BOTTOM_OFFSET}px).`
+        `[${PLUGIN_NAME}] Installed v0.6.5 for ARCHER / Rino and KNIGHT / Saren; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Art offsets: Rino X ${ART_OFFSET_X}px / Y ${ART_BOTTOM_OFFSET}px; Saren X ${SAREN_ART_OFFSET_X}px / bottom Y ${SAREN_ART_BOTTOM_OFFSET}px.`
     );
 })();
