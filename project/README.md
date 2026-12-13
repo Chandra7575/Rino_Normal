@@ -2,14 +2,14 @@
 
 This development branch extends the Archer Rino / Actor 1 animation and impact-based arrow projectile with a second animated melee actor: Saren / Actor 2.
 
-**Development candidate:** 0.9.9.34 (pending in-editor validation)  
+**Development candidate:** 0.9.9.34 (partially playtested; occasional boss-melee ally bumps remain unresolved)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Active animation-development branch:** `feature/animation-standard-v1`  
 **Battle-system baseline:** `feature/actor2-sword-melee`
 
-The 0.9.9.29 candidate added Saren / KNIGHT alongside Rino / ARCHER and was confirmed working in the user's RPG Maker MZ 1.8.0 project. The 0.9.9.30 feature checkpoint adds movement / action synchronization: supported animated actors stop moving during attack and active-skill playback, and attacks wait while actors are physically moving. The user has confirmed that this behavior works in their MZ project. Rino's original 30 FPS attack timing and 78px arrow release after attack frame 20 remain unchanged. The user's playtest confirmed the damage-reaction movement lock works. Candidate 0.9.9.34 addresses a separate boss melee path issue: a rear-side assignment could make one ally cross the other ally's lane despite distinct final approach points. Auto Battle and manual boss focus now keep melee allies on their current side of the boss and preserve their travel order. Manual boss focus is rejected when no non-overlapping same-side approach remains.
+The 0.9.9.29 candidate added Saren / KNIGHT alongside Rino / ARCHER and was confirmed working in the user's RPG Maker MZ 1.8.0 project. The 0.9.9.30 feature checkpoint adds movement / action synchronization: supported animated actors stop moving during attack and active-skill playback, and attacks wait while actors are physically moving. The user has confirmed this behavior in their MZ project. Rino's original 30 FPS attack timing and 78px arrow release after attack frame 20 remain unchanged. The user has also confirmed that the damage-reaction movement lock works. Candidate 0.9.9.34 keeps boss melee allies on their current side of the boss and preserves their travel order, addressing a path-crossing case where distinct final approach points could still have intersecting travel paths. The user's partial playtest reports an improvement, but occasional ally-to-ally bumps remain; this candidate does not yet resolve all boss-battle collisions.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -130,7 +130,7 @@ These are relative pixel-count estimates for the compact atlas textures, not gua
 - Skips sprite transform work when position, frame bounds, opacity, and life state are unchanged.
 - Coalesces all actors waiting for the same atlas behind one load callback; prevents rapid hit events from restarting an in-progress one-shot.
 
-## Actor movement and action synchronization (0.9.9.30)
+## Actor movement and action synchronization (0.9.9.30, extended in 0.9.9.33)
 
 The core prevents all allied units from starting basic attacks or active skills while physically moving. For actors with animation profiles (currently Rino / ARCHER and Saren / KNIGHT), the core also locks battlefield movement during unfinished attack and active-skill animations.
 
@@ -140,13 +140,13 @@ The core prevents all allied units from starting basic attacks or active skills 
 - Movement is determined from actual coordinate changes after movement and ally-collision resolution, not simply from the presence of a planned destination.
 
 **Action → movement (profile-backed animated actors)**
-- For an actor with an animation profile, an unfinished, non-looping `attack` or `skill` animation locks its position.
+- For an actor with an animation profile, an unfinished, non-looping `attack`, `skill`, or `damage` animation locks its position.
 - Auto Battle formation movement, automatic melee pursuit, manual-target pursuit, and return-to-formation movement pause until the action completes.
 - Ally collision correction treats the action-locked actor as stationary and moves the other ally where possible.
 - Manual selection / dragging cannot reposition a profile-backed animated actor during attack or skill playback.
 - When the action finishes, the existing Auto Battle destination, manual focus target, or return-to-formation order resumes.
 
-Damage reactions do not impose this movement lock. The normal attack cadence still avoids restarting an unfinished attack, skill, or damage one-shot. Rino's projectile release callback remains unchanged: the arrow is released after attack frame 20 has remained visible for its full duration.
+A damaging hit locks a profile-backed animated ally for the full non-looping damage clip, rather than only for the shorter fallback hit-stun. When the optional actor-animation plugin is absent or disabled, the core retains the 0.42-second hit-stun fallback. The user has confirmed that the damage-reaction movement lock works in the MZ project. The normal attack cadence still avoids restarting an unfinished attack, skill, or damage one-shot. Rino's projectile release callback remains unchanged: the arrow is released after attack frame 20 has remained visible for its full duration.
 
 Only `CC_Prototype.js` changed for this feature. `CC_ActorAnimation.js`, `CC_AnimationProfiles.json`, all animation atlases, `CC_ArrowProjectile.js`, and the existing plugin order remain unchanged.
 
@@ -163,6 +163,12 @@ The boss planner checks melee approach points against the same animation-aware p
 - The collision resolver continues to separate real-time movement, while the planner avoids deliberately overlapping destinations.
 
 The earlier 0.9.9.31 candidate was not confirmed by the user's playtest. Candidate 0.9.9.32 includes the fallback correction and still needs an in-editor playtest in RPG Maker MZ 1.8.0. See [CHANGELOG_0.9.9.32.md](docs/CHANGELOG_0.9.9.32.md).
+
+## Boss melee approach separation (0.9.9.34)
+
+The boss-specific planner now keeps each melee ally on the side of the boss nearest its current position and assigns same-side attackers in travel order. Manual boss focus applies the same grouping and rejects a new focus assignment when the planned endpoints overlap. This is intended to avoid allies crossing through each other's lanes while converging on a boss.
+
+**Current playtest status:** the user reports that this is better, but allies still sometimes bump into each other. The exact phase has not yet been identified, so the boss melee collision issue remains open. See [CHANGELOG_0.9.9.34.md](docs/CHANGELOG_0.9.9.34.md).
 
 ## Temporary ally hit-stun (0.9.9.32)
 
@@ -187,7 +193,8 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 ## Validation status
 
-- **Latest user-confirmed checkpoint:** 0.9.9.30. The user confirmed movement / action synchronization in RPG Maker MZ 1.8.0.
-- **Current development candidate:** 0.9.9.32. The updated core passes JavaScript syntax parsing. A targeted hit-stun test confirms a non-animated ally is locked immediately after damage, remains locked after 0.20 seconds, and resumes after 0.43 seconds. A targeted boss-planner test confirms that a melee unit with no safe specialized point is not falsely marked as assigned and can return to the general planner.
-- Candidate 0.9.9.32 is **not yet runtime-confirmed** in the user's RPG Maker MZ project. The next in-editor test should check ROOK / FINN's boss approach and collision, plus all allies' hit reaction and movement resumption after damage.
-- No plugin order, actor animation assets, animation profiles, or Rino projectile callback changes were made for this candidate.
+- The user confirmed in RPG Maker MZ 1.8.0 that the full damage-reaction movement lock works: an ally no longer resumes movement while its damage animation is still playing.
+- Candidate 0.9.9.34 improves boss melee approach behavior, but the user's partial playtest still reports occasional ally-to-ally bumps. This is **not fixed yet** and requires further diagnosis.
+- The 0.9.9.34 core source passed JavaScript syntax parsing, and isolated planner checks covered side selection and travel ordering. These checks do not substitute for runtime validation of every boss position, lane, and movement phase.
+- The next playtest should distinguish whether bumps occur during approach, while attacking / holding position, or after the boss or another ally changes position. Also test the boss near the base and with a multi-row footprint.
+- The overall 0.9.9.34 candidate remains under development; do not treat the remaining collision issue as resolved.
