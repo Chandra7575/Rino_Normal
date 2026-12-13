@@ -1,9 +1,9 @@
 # Actor animation atlases
 
-The optional `CC_ActorAnimation.js` v0.6.0 add-on supports two battle roles:
+The optional `CC_ActorAnimation.js` v0.6.2 add-on supports two battle roles:
 
 - **Rino / Actor 1 / ARCHER** — assets in `actor_01/`; horizontal flip enabled by default.
-- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; horizontal flip enabled by default, with a character-specific 90px art-bottom offset (Rino remains at 35px).
+- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; horizontal flip enabled by default, with a character-specific 90px art-bottom offset (Rino remains at 35px), plus a 25px forward visual shift toward the enemy.
 
 Copy the complete `actor_01/` and `actor_02/` folders into your game's `img/actor-animations/` directory. Keep all atlas filenames unchanged.
 
