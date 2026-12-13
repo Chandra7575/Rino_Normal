@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.1 adds movement-aware actor facing to manifest-driven animations (MZ 1.8.0).
+ * @plugindesc v0.8.2 uses explicit profile facing and movement-aware actor orientation (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -8,14 +8,8 @@
  * @type boolean
  * @default true
  *
- * @param FlipAllAllyAnimations
- * @text Flip Ally Default Facing
- * @type boolean
- * @default true
- * @desc Sets the normal enemy-facing orientation. During backward horizontal movement, artwork mirrors to face the direction of travel.
- *
  * @help
- * CC_ActorAnimation.js v0.8.1
+ * CC_ActorAnimation.js v0.8.2
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -53,7 +47,7 @@
  * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
  * sword attack also uses the 30 FPS one-shot timing.
  * MOVEMENT FACING
- * `sourceFacing` and the shared Flip Ally Default Facing setting define each
+ * `sourceFacing` and manifest `defaultFacing` define each
  * ally's normal enemy-facing direction. Horizontal movement in the opposite
  * direction mirrors only the animated artwork; moving forward restores the
  * normal facing. Vertical-only movement does not change facing, and stopping
@@ -110,7 +104,8 @@
     // Actor profile and database-ID assignments are loaded from the JSON manifest.
     // DatabaseBridge remains the source of truth for configurable RPG Maker Actor IDs.
 
-    const FLIP_ALL_ALLY_ANIMATIONS = String(params.FlipAllAllyAnimations ?? "true").toLowerCase() !== "false";
+    // Actor profiles declare their normal battle-facing direction in the manifest.
+    // This prevents old saved Plugin Manager booleans from reversing the ally roster.
 
     const FRAME_COLUMNS = 6;
     const FRAME_ROWS = 5;
@@ -348,6 +343,9 @@
         if (!data || typeof data !== "object") throw new Error("Missing profile data: " + profileId);
         const assetFolder = String(data.assetRoot || "");
         if (!assetFolder.startsWith("img/actor-animations/") || !assetFolder.endsWith("/")) throw new Error("Invalid assetRoot for " + profileId);
+        const sourceFacing = data.sourceFacing === "left" ? "left" : "right";
+        const defaultFacing = data.defaultFacing == null ? "left" : String(data.defaultFacing).toLowerCase();
+        if (defaultFacing !== "left" && defaultFacing !== "right") throw new Error("Invalid defaultFacing for " + profileId + ": " + defaultFacing);
         const anchor = data.anchor;
         if (!anchor || typeof anchor !== "object") throw new Error("Missing anchor for " + profileId);
         const nx = Number(anchor.x), ny = Number(anchor.y);
@@ -374,8 +372,8 @@
         const offsets = data.frameArtOffsetYByState && typeof data.frameArtOffsetYByState === "object" ? Object.freeze({ ...data.frameArtOffsetYByState }) : Object.freeze({});
         return Object.freeze({
             profileId, actorClass: role, actorId, archetype: String(data.archetype || "custom"),
-            sourceFacing: data.sourceFacing === "left" ? "left" : "right", assetFolder,
-            defaultFacingFlip: FLIP_ALL_ALLY_ANIMATIONS,
+            sourceFacing, defaultFacing, assetFolder,
+            defaultFacingFlip: sourceFacing !== defaultFacing,
             allowMovementFlip: data.allowMovementFlip !== false,
             pivot: Object.freeze({ type: String(anchor.type || "ground"), x: nx * FRAME_WIDTH, y: ny * FRAME_HEIGHT, normalizedX: nx, normalizedY: ny }),
             displayWidth, displayHeight,
@@ -1129,12 +1127,8 @@
         const profile = animation && animation.profile;
         if (!profile || profile.allowMovementFlip !== true ||
             !Number.isFinite(deltaX) || Math.abs(deltaX) <= 0.15) return;
-        const sourceDirection = profile.sourceFacing === "left" ? -1 : 1;
-        const forwardDirection = sourceDirection * (profile.defaultFacingFlip ? -1 : 1);
-        const movingBackward = Math.sign(deltaX) !== forwardDirection;
-        animation.facingFlip = movingBackward
-            ? !profile.defaultFacingFlip
-            : profile.defaultFacingFlip;
+        const movementFacing = deltaX < 0 ? "left" : "right";
+        animation.facingFlip = profile.sourceFacing !== movementFacing;
     }
 
     function playAction(unit, state, skillSlot = 0) {
@@ -1400,12 +1394,13 @@
         get profileManifestState() { return PROFILE_MANIFEST_STATE; },
         get profileManifestError() { return PROFILE_MANIFEST_ERROR; },
         enabled: ENABLED,
-        allyAnimationsFlipped: FLIP_ALL_ALLY_ANIMATIONS,
-        allyDefaultFacingFlipped: FLIP_ALL_ALLY_ANIMATIONS,
+        get allyAnimationsFlipped() { return !!(ACTOR_PROFILES.ARCHER && ACTOR_PROFILES.ARCHER.defaultFacingFlip); },
+        get allyDefaultFacingFlipped() { return !!(ACTOR_PROFILES.ARCHER && ACTOR_PROFILES.ARCHER.defaultFacingFlip); },
+        get allyDefaultFacing() { return ACTOR_PROFILES.ARCHER ? ACTOR_PROFILES.ARCHER.defaultFacing : "left"; },
         supportsUnit(unit) { return ENABLED && !!actorProfileForUnit(unit); },
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
-        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
+        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.8.1. Loading data/CC_AnimationProfiles.json; default ally-facing flip: " + FLIP_ALL_ALLY_ANIMATIONS + "; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.8.2. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();

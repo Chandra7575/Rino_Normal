@@ -179,9 +179,9 @@ Caches must be keyed by stable profile and asset identity, not only by className
 
 ## 7. Facing and mirroring
 
-The profile declares which direction its source artwork faces (`sourceFacing: left` or `right`). The shared `FlipAllAllyAnimations` Plugin Manager parameter establishes the normal forward-facing orientation toward the enemy deployment side. In the current battle layout, allies advance horizontally to the left.
+Each profile declares both its source-art direction (`sourceFacing`) and its normal battle direction (`defaultFacing`). Rino and Saren use `sourceFacing: right` and `defaultFacing: left`, so they are mirrored to face the enemy deployment side even when an old Plugin Manager setting says otherwise. In the current battle layout, allies advance horizontally to the left.
 
-When `allowMovementFlip` is enabled (the default), the runtime samples actual horizontal battlefield movement. Moving in the normal forward direction restores the profile's default facing; moving horizontally in the opposite direction mirrors the animated artwork so the actor looks toward its direction of travel. Vertical-only movement does not change facing. A stopped actor keeps its last orientation. Starting a normal attack or skill restores the default enemy-facing orientation.
+When `allowMovementFlip` is enabled (the default), the runtime samples actual horizontal battlefield movement. Moving horizontally in the profile's normal forward direction restores `defaultFacing`; moving in the opposite direction mirrors the animated artwork so the actor looks toward its direction of travel. Vertical-only movement does not change facing. A stopped actor keeps its last orientation. Starting a normal attack or skill restores the default enemy-facing orientation.
 
 Mirroring applies only to the animated artwork. It does not mirror the battlefield root, shadow/backdrop, actor card, HP/status UI, damage popups or projectile sprites. Projectile travel remains controlled by the projectile/battle system and must not depend on the actor artwork's scale.
 
