@@ -85,9 +85,9 @@
  * then holds its final pose and fades out. On VICTORY, each living animated
  * actor plays its own result atlas.
  *
- * Supported battle roles: ARCHER / Rino (Database Actor ID 1) and KNIGHT /
- * Saren (Database Actor ID 2). The actual role className selects the profile;
- * configured DatabaseBridge actor IDs are reported for reference only.
+ * Actor profile assignments are loaded from data/CC_AnimationProfiles.json.
+ * The manifest maps database Actor IDs to stable profile IDs; configured IDs
+ * from CC_DatabaseBridge override the manifest defaults.
  */
 
 (() => {
