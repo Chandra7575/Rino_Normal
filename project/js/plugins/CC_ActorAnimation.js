@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.2 uses explicit profile facing and movement-aware actor orientation (MZ 1.8.0).
+ * @plugindesc v0.8.3 corrects source-facing metadata for movement-aware actors (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.8.2
+ * CC_ActorAnimation.js v0.8.3
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -47,11 +47,13 @@
  * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
  * sword attack also uses the 30 FPS one-shot timing.
  * MOVEMENT FACING
- * `sourceFacing` and manifest `defaultFacing` define each
- * ally's normal enemy-facing direction. Horizontal movement in the opposite
- * direction mirrors only the animated artwork; moving forward restores the
- * normal facing. Vertical-only movement does not change facing, and stopping
- * retains the last orientation. Attacks and skills restore normal facing.
+ * `sourceFacing` records the direction of the original source atlas, while
+ * `defaultFacing` records the normal battle direction. Both current source
+ * atlases already face left, so their manifest-facing matches their artwork.
+ * Horizontal movement to the right mirrors only the animated artwork; moving
+ * left restores the original pose. Vertical-only movement does not change
+ * facing, and stopping retains the last orientation. Attacks and skills use
+ * the manifest-defined normal facing.
  * Set `allowMovementFlip: false` in a profile when its artwork is asymmetric.
  * Shadows, battlefield anchors, actor UI, damage popups and projectiles are
  * not mirrored by this feature.
@@ -1401,6 +1403,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.8.2. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.8.3. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();

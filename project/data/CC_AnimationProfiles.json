@@ -26,7 +26,7 @@
     "rino": {
       "archetype": "humanoid_ranged",
       "assetRoot": "img/actor-animations/actor_01/",
-      "sourceFacing": "right",
+      "sourceFacing": "left",
       "defaultFacing": "left",
       "allowMovementFlip": true,
       "anchor": {
@@ -112,7 +112,7 @@
     "saren": {
       "archetype": "humanoid_melee",
       "assetRoot": "img/actor-animations/actor_02/",
-      "sourceFacing": "right",
+      "sourceFacing": "left",
       "defaultFacing": "left",
       "allowMovementFlip": true,
       "anchor": {
