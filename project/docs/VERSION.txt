@@ -3,6 +3,7 @@ CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 CURRENT USER-CONFIRMED CHECKPOINT
 - Latest user-confirmed working checkpoint: 0.9.9.35 (boss melee ally-spacing / anti-bump fix; movement / action synchronization and damage-reaction movement lock remain confirmed)
 - User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
+- New candidate: CC_Prototype.js v0.9.9.38 keeps KNIGHT / Saren on the player's side of regular enemies and bosses in Auto Battle and manual focus; MZ playtest pending.
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
 - CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 cache-stutter hotfix has now also been tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
@@ -17,7 +18,7 @@ CURRENT ANIMATION ADD-ON CHECKPOINT
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.37 (reliable animated-art selection and ground-anchored drag; playtest pending)
+1. CC_Prototype.js v0.9.9.38 (KNIGHT / Saren player-side rear pursuit; MZ playtest pending)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2

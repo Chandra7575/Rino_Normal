@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.37 Reliable animated ally selection and ground-anchored drag (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.38 Knight rear-side melee pursuit (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.38 - KNIGHT / SAREN REAR-SIDE MELEE PURSUIT
+ * - Keep KNIGHT / Saren on the player's side of regular enemies and bosses by
+ *   assigning the enemy's rear-edge approach in Auto Battle and manual focus.
+ * - Keep the approach side stable as the target advances; Saren no longer
+ *   tries to overtake the enemy to reach a base-side/front-edge position.
+ * - Preserve per-side attacker spacing and collision-aware boss approach
+ *   coordination. Other melee roles keep balanced / side-aware assignments.
+ *
  * VERSION 0.9.9.37 - RELIABLE ANIMATED ALLY SELECTION AND DRAG
  * - Resolve supported animated-ally artwork hits before enemy hit tests when
  *   no ally is already selected, so overlapping enemy hitboxes cannot steal
@@ -3079,9 +3087,13 @@
             }
 
             const previous = unit.manualTargetEnemy;
-            const assignedCount = this._players.filter(player =>
+            const assignedPlayers = this._players.filter(player =>
                 player !== unit && player.alive && player.manualTargetEnemy === enemy
-            ).length;
+            );
+            const assignedBySide = {
+                front: assignedPlayers.filter(player => player.manualTargetSide === "front").length,
+                rear: assignedPlayers.filter(player => player.manualTargetSide === "rear").length
+            };
             const gap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
 
             if (enemy.isBoss) {
@@ -3095,6 +3107,9 @@
                     player.role === "melee"
                 );
                 const sideFor = player => {
+                    // Saren / KNIGHT fights from the player's side of the enemy.
+                    // Do not let a moving boss pull her around to its base-facing edge.
+                    if (player.className === "KNIGHT") return "rear";
                     const frontX = this.meleePursuitTargetX(enemy, 0);
                     const rearX = this.meleePursuitRearTargetX(enemy, 0);
                     return Math.abs(frontX - player.x) <= Math.abs(rearX - player.x)
@@ -3148,9 +3163,13 @@
                     entry.player.manualTargetOffset = entry.offset;
                 }
             } else {
-                // Preserve the established front / rear spread for regular enemies.
-                const approachSide = assignedCount % 2 === 0 ? "front" : "rear";
-                const spacingIndex = Math.floor(assignedCount / 2);
+                // Keep Saren on the player-facing rear edge. Other melee allies
+                // take the less-used side so the special KNIGHT preference does
+                // not collapse two attackers onto the same approach point.
+                const approachSide = unit.className === "KNIGHT"
+                    ? "rear"
+                    : (assignedBySide.front <= assignedBySide.rear ? "front" : "rear");
+                const spacingIndex = assignedBySide[approachSide];
                 const maxOffset = Math.max(0, unit.range - gap - 8);
                 unit.manualTargetSide = approachSide;
                 unit.manualTargetOffset = Math.min(spacingIndex * 118, maxOffset);
@@ -4634,6 +4653,9 @@
             // Within each side, assign outer-to-inner in movement order so two
             // straight approaches cannot swap places and converge in one cell.
             const approachSideFor = unit => {
+                // KNIGHT / Saren always attacks from the player's side of the
+                // enemy. A moving boss must not change her to the base-side edge.
+                if (unit.className === "KNIGHT") return "rear";
                 const frontX = this.meleePursuitTargetX(boss, 0);
                 const rearX = this.meleePursuitRearTargetX(boss, 0);
                 return Math.abs(frontX - unit.x) <= Math.abs(rearX - unit.x)
@@ -5028,17 +5050,18 @@
                             this.autoMeleeTargetScore(a, unit, candidateX, candidateY)
                         )[0];
                         if (target) {
-                            const used = pursuitCounts.get(target) || 0;
-                            pursuitCounts.set(target, used + 1);
+                            const used = pursuitCounts.get(target) || { front: 0, rear: 0 };
+                            // Saren / KNIGHT owns a player-side rear approach.
+                            // Distribute other attackers to the less-used side,
+                            // then add 118px slots within each side as needed.
+                            const approachSide = unit.className === "KNIGHT"
+                                ? "rear"
+                                : (used.front <= used.rear ? "front" : "rear");
+                            const spacingIndex = used[approachSide];
+                            used[approachSide]++;
+                            pursuitCounts.set(target, used);
                             const baseGap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
                             const maxOffset = Math.max(0, unit.range - baseGap - 8);
-                            // Alternate front/rear approaches. A 118px spacing
-                            // step keeps separate allies apart without exceeding
-                            // the unit's melee reach. Using one side for every
-                            // attacker could collapse both positions against the
-                            // base-line clamp.
-                            const approachSide = used % 2 === 0 ? "front" : "rear";
-                            const spacingIndex = Math.floor(used / 2);
                             const offset = Math.min(spacingIndex * 118, maxOffset);
                             unit.autoPursuitEnemy = target;
                             unit.autoPursuitRow = this.nearestEnemyFootprintRow(target, candidateY);
