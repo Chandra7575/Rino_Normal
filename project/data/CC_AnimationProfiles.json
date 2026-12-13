@@ -107,7 +107,9 @@
           "fps": 20,
           "loop": false
         }
-      }
+      },
+      "idleSourceFacing": "right",
+      "idleFacing": "left"
     },
     "saren": {
       "archetype": "humanoid_melee",
@@ -183,7 +185,9 @@
           "fps": 20,
           "loop": false
         }
-      }
+      },
+      "idleSourceFacing": "right",
+      "idleFacing": "left"
     }
   }
 }
