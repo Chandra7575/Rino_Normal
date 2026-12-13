@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.7 fixed Saren bottom anchoring across animation frames (MZ 1.8.0).
+ * @plugindesc v0.6.8 aligns Saren's action poses to his original idle baseline (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.6.7
+ * CC_ActorAnimation.js v0.6.8
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -139,6 +139,9 @@
     // Rino and Saren can have different native proportions without changing
     // zoom between that character's idle, run, attack, skill and death poses.
     const FRAME_SCALE_BY_PROFILE = new Map();
+    // Saren's idle pose defines the vertical baseline for every non-idle action.
+    // This preserves the original idle placement while preventing attack-frame crop changes from shifting the actor.
+    const IDLE_BOTTOM_ANCHOR_BY_PROFILE = new Map();
 
     const QUALITY_SYMBOL = "ccAnimationQuality";
     const DEFAULT_ANIMATION_QUALITY = "low";
@@ -327,8 +330,8 @@
             flipHorizontally: FLIP_ALL_ALLY_ANIMATIONS,
             artOffsetX: options.artOffsetX ?? DEFAULT_ART_OFFSET_X,
             artBottomOffset: options.artBottomOffset ?? DEFAULT_ART_BOTTOM_OFFSET,
-            // Fixed-bottom alignment is the default. Set true only for profiles
-            // whose source atlas intentionally encodes per-frame vertical motion.
+            // Profiles preserve per-frame crop compensation only when explicitly requested.
+            // Otherwise, non-idle actions align to that profile's idle-sheet baseline.
             preserveFrameBottomAnchor: options.preserveFrameBottomAnchor === true,
             skillSheets: Object.freeze([
                 `${prefix}_skill0`,
@@ -591,6 +594,19 @@
                 );
             }
 
+            // The first visible idle pose is the canonical bottom baseline for
+            // this profile's action sheets. Other states reuse this reference
+            // rather than each frame's independent transparent-crop offset.
+            if (profile && profile.animations &&
+                bitmapName === profile.animations.idle.base) {
+                const referenceFrameIndex = frameBounds.findIndex(bounds => bounds && !bounds.empty);
+                const referenceAnchor = referenceFrameIndex >= 0
+                    ? anchors[referenceFrameIndex] : null;
+                if (referenceAnchor && Number.isFinite(Number(referenceAnchor.bottomY))) {
+                    IDLE_BOTTOM_ANCHOR_BY_PROFILE.set(profileKey, Number(referenceAnchor.bottomY));
+                }
+            }
+
             // Upload the completed texture once rather than once per frame.
             if (compact.baseTexture && typeof compact.baseTexture.update === "function") {
                 compact.baseTexture.update();
@@ -840,6 +856,7 @@
             lastAliveState: null,
             currentFrameAnchor: null,
             lastSyncedFrameAnchor: null,
+            lastSyncedIdleBottomAnchor: undefined,
             syncedFrameBounds: null,
             hasSyncedPosition: false,
             failedSheetName: "",
@@ -862,26 +879,37 @@
             ? Number(card.opacity) : 255;
         const alive = !!(unit && unit.alive);
         const frameAnchor = animation.currentFrameAnchor || null;
+        const profile = animation.profile;
+        const idleBottomAnchor = profile && IDLE_BOTTOM_ANCHOR_BY_PROFILE.has(profile.actorClass)
+            ? IDLE_BOTTOM_ANCHOR_BY_PROFILE.get(profile.actorClass) : null;
+        const actionBottomAnchor = profile && !profile.preserveFrameBottomAnchor &&
+            animation.state !== "idle" && Number.isFinite(idleBottomAnchor)
+            ? idleBottomAnchor : null;
 
         const positionChanged = !animation.hasSyncedPosition ||
             cardX !== animation.lastX || cardY !== animation.lastY;
         const frameChanged = frameAnchor !== animation.lastSyncedFrameAnchor;
+        const anchorReferenceChanged = actionBottomAnchor !== animation.lastSyncedIdleBottomAnchor;
         const opacityChanged = opacity !== animation.lastCardOpacity;
         const lifeStateChanged = alive !== animation.lastAliveState;
-        if (!positionChanged && !frameChanged && !opacityChanged && !lifeStateChanged) return;
+        if (!positionChanged && !frameChanged && !anchorReferenceChanged && !opacityChanged && !lifeStateChanged) return;
 
         animation.lastX = cardX;
         animation.lastY = cardY;
         animation.lastCardOpacity = opacity;
         animation.lastAliveState = alive;
         animation.lastSyncedFrameAnchor = frameAnchor;
+        animation.lastSyncedIdleBottomAnchor = actionBottomAnchor;
         animation.hasSyncedPosition = true;
 
         const x = cardX + ART_OFFSET_X;
         const y = cardY;
         const anchorX = frameAnchor ? frameAnchor.centerX : 0;
-        const anchorY = animation.profile && animation.profile.preserveFrameBottomAnchor && frameAnchor
-            ? frameAnchor.bottomY : 0;
+        const frameBottomAnchor = frameAnchor && Number.isFinite(Number(frameAnchor.bottomY))
+            ? Number(frameAnchor.bottomY) : 0;
+        const anchorY = profile && profile.preserveFrameBottomAnchor
+            ? frameBottomAnchor
+            : actionBottomAnchor !== null ? actionBottomAnchor : frameBottomAnchor;
         animation.backdrop.x = x;
         animation.backdrop.y = y;
         animation.backdrop.opacity = alive ? opacity : 0;
@@ -1220,7 +1248,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.6.7",
+        version: "0.6.8",
         // Report the active visual offsets so the loaded plugin copy can be verified.
         actorArtHorizontalOffsets: Object.freeze({
             ARCHER: RINO_ART_OFFSET_X,
@@ -1236,7 +1264,7 @@
         }),
         actorFrameBottomAnchoring: Object.freeze({
             ARCHER: "preserve-per-frame",
-            KNIGHT: "fixed-bottom"
+            KNIGHT: "match-idle-baseline"
         }),
         // Keep the original fields for add-ons that identify Rino / ARCHER.
         actorId: targetActorId(),
@@ -1259,6 +1287,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.6.7; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Rino override: X ${RINO_ART_OFFSET_X}px / bottom Y ${RINO_ART_BOTTOM_OFFSET}px with per-frame bottom anchoring; Saren uses fixed-bottom anchoring.`
+        `[${PLUGIN_NAME}] Installed v0.6.8; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Rino override: X ${RINO_ART_OFFSET_X}px / bottom Y ${RINO_ART_BOTTOM_OFFSET}px with per-frame anchoring; Saren's non-idle actions match his idle baseline.`
     );
 })();
