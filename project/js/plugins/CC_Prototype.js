@@ -602,6 +602,7 @@
 
         update() {
             super.update();
+            this.updateNativeBattleback();
             if (this._result) {
                 this.updateResultInput();
                 return;
@@ -639,32 +640,47 @@
         }
 
         createEngineBattlebackLayer() {
-            // Delegate selection, bitmap loading, and battleback scaling to the
-            // RPG Maker MZ engine. This uses the current map's explicit battleback
-            // when configured, otherwise the engine's automatic map/terrain choice.
+            // Use the real MZ battle-field container before creating its native
+            // battlebacks. Battleback positioning depends on the field's frame.
             if (typeof Spriteset_Battle === "undefined" ||
                 !Spriteset_Battle.prototype ||
-                typeof Spriteset_Battle.prototype.createBattleback !== "function") {
-                console.warn("[CC_Prototype] Native MZ battleback factory is unavailable.");
+                typeof Spriteset_Battle.prototype.createBattleField !== "function" ||
+                typeof Spriteset_Battle.prototype.createBattleback !== "function" ||
+                typeof Spriteset_Battle.prototype.updateBattleback !== "function") {
+                console.warn("[CC_Prototype] Native MZ battleback APIs are unavailable.");
                 return false;
             }
 
-            // createBattleback() only needs the standard battle-field container.
-            // Reuse the native factory without constructing a full Spriteset_Battle,
-            // which would also create normal actor/enemy battlers we do not use.
+            // Reuse only the engine's background setup methods. A full
+            // Spriteset_Battle would also create standard MZ actors/enemies,
+            // which this custom prototype does not use.
             const nativeFactory = Object.create(Spriteset_Battle.prototype);
-            // MZ keeps battleback sprites on _baseSprite (behind _battleField).
-            // Provide both native containers because minor MZ revisions/plugins
-            // may attach the layers through either reference.
             nativeFactory._baseSprite = this;
-            nativeFactory._battleField = this;
+            nativeFactory._battlebackLocated = false;
+
+            Spriteset_Battle.prototype.createBattleField.call(nativeFactory);
+            if (!nativeFactory._battleField) return false;
+
             Spriteset_Battle.prototype.createBattleback.call(nativeFactory);
 
+            this._ccNativeBattlebackSet = nativeFactory;
             this._ccNativeBattlebackSprites = [
                 nativeFactory._back1Sprite,
                 nativeFactory._back2Sprite
             ].filter(Boolean);
+
+            // Initial positioning is attempted now; MZ will finish it after
+            // asynchronous battleback bitmaps are ready (see updateNativeBattleback).
+            this.updateNativeBattleback();
             return this._ccNativeBattlebackSprites.length > 0;
+        }
+
+        updateNativeBattleback() {
+            const nativeSet = this._ccNativeBattlebackSet;
+            if (!nativeSet || nativeSet._battlebackLocated) return;
+            if (typeof nativeSet.updateBattleback === "function") {
+                nativeSet.updateBattleback();
+            }
         }
 
         createBackgroundLayer() {
@@ -680,9 +696,6 @@
             // terrain / map battleback rendered underneath.
             if (!hasNativeBattleback) {
                 bitmap.paintOpacity = 255;
-                bitmap.fillRect(0, 0, width, height, "#101a29");
-            } else {
-                bitmap.paintOpacity = 76;
                 bitmap.fillRect(0, 0, width, height, "#101a29");
             }
 
