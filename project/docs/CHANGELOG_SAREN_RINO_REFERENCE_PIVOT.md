@@ -26,3 +26,8 @@ The corrected source pivot should bring Saren's visible feet / attack ground lin
 ## Validation
 
 The manifest structure and exact target values were checked after editing. Actual idle, run, attack and skill alignment still requires in-editor confirmation in RPG Maker MZ 1.8.0.
+
+
+## Follow-up vertical nudge
+
+After the Rino-reference pivot and first-attack-frame calibration, the user reported that Saren looked better but still needed to sit slightly lower. Her profile's `artOffset.bottom` is now **10px** instead of 0px. This moves only the rendered art down by 10 screen pixels; the ground pivot (0.5, 0.59375), logical battlefield coordinates, Rino profile, and `attackGroundReferenceFrames: [0]` remain unchanged.
