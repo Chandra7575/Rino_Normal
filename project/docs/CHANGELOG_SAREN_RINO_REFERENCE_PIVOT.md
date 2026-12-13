@@ -31,3 +31,8 @@ The manifest structure and exact target values were checked after editing. Actua
 ## Follow-up vertical nudge
 
 After the Rino-reference pivot and first-attack-frame calibration, the user reported that Saren looked better but still needed to sit slightly lower. Her profile's `artOffset.bottom` is now **10px** instead of 0px. This moves only the rendered art down by 10 screen pixels; the ground pivot (0.5, 0.59375), logical battlefield coordinates, Rino profile, and `attackGroundReferenceFrames: [0]` remain unchanged.
+
+
+## Follow-up vertical adjustment
+
+The user requested a further downward adjustment after the 10px calibration. Saren's profile `artOffset.bottom` is now **25px** (previously 10px). This moves only the rendered artwork 15 additional screen pixels downward. The Rino-reference ground pivot (0.5, 0.59375), horizontal offset (-20px), attack-ground reference [0], logical battlefield root, and selection / drag code remain unchanged.
