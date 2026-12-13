@@ -104,7 +104,7 @@ The optional animation plug-in supports the KNIGHT / Saren role (default Databas
 | Death | `actor_02_die.png` | 30 frames, one-shot at 15 FPS, then fades out over ~1.2s |
 | Victory result | `actor_02_result.png` | 30 frames, one-shot at 20 FPS; holds final frame |
 
-Saren's source artwork is mirrored horizontally, so `FlipSarenHorizontally` defaults to **true**. Keep `FlipHorizontally` enabled for Rino; the two settings are independent. Saren's art-bottom offset is 85px, 49px lower than Rino's 36px offset, without changing either actor's battlefield anchor. The selected KNIGHT skill slot directly selects its matching Saren skill sheet. The current KNIGHT GUARD skill therefore uses skill slot 1 / `actor_02_skill0.png`; Saren's normal melee attack continues to use the core's direct hit logic and does not create an arrow projectile.
+Saren's source artwork is mirrored horizontally, so `FlipSarenHorizontally` defaults to **true**. Keep `FlipHorizontally` enabled for Rino; the two settings are independent. Saren's art-bottom offset is 100px, 64px lower than Rino's 36px offset, without changing either actor's battlefield anchor. The selected KNIGHT skill slot directly selects its matching Saren skill sheet. The current KNIGHT GUARD skill therefore uses skill slot 1 / `actor_02_skill0.png`; Saren's normal melee attack continues to use the core's direct hit logic and does not create an arrow projectile.
 
 Copy the complete `project/img/actor-animations/actor_02/` folder into your game's `img/actor-animations/actor_02/` directory. See [the Actor 2 atlas notes](img/actor-animations/actor_02/README.md) for the full file list and installation details.
 
