@@ -3,7 +3,7 @@
 **Branch:** `feature/animation-standard-v1`  
 **Core plugin:** `CC_Prototype.js` v0.9.9.34  
 **Engine target:** RPG Maker MZ 1.8.0  
-**Status:** JavaScript syntax and isolated planner checks passed; in-editor MZ playtest pending.
+**Status:** JavaScript syntax and isolated planner checks passed. Partial in-editor feedback received: approach behavior is better, but occasional ally-to-ally bumps remain; the exact movement phase is not yet isolated.
 
 ## Root cause
 
@@ -22,6 +22,12 @@ The collision resolver could push them apart for a frame, but Auto Battle contin
 - The existing collision-footprint checks against fixed allies and earlier approach assignments remain active.
 - If a collision-free point on the ally's current side is unavailable, the existing safe fallback is retained; the planner does not force the ally through another unit to reach a rear point.
 
+## User playtest feedback
+
+The user reports that the boss melee approach is **better**, but allies still **sometimes bump into each other**. The remaining collision is therefore not considered fixed. The current report does not establish whether the bump happens only while approaching, during sustained attacks, or when the boss / allies change position.
+
+Keep this candidate open for follow-up. The next investigation should distinguish path convergence during approach from collision correction while the allies are stationary or attacking. Do not mark the issue resolved until the user confirms the behavior in the MZ project.
+
 ## Preserved behavior
 
 - The 0.9.9.33 full damage-reaction movement lock is unchanged.
@@ -35,6 +41,7 @@ The collision resolver could push them apart for a frame, but Auto Battle contin
 1. Full core source passed JavaScript syntax parsing.
 2. Isolated planner tests verify front-side attackers are ordered by descending starting X, rear-side attackers by ascending starting X, and each attacker only receives candidates on its current/nearest boss side.
 3. Existing endpoint collision checks remain in the candidate selection loop.
-4. These checks do not substitute for a live MZ test. Verify the boss encounter with Rook and Finn both approaching from the right: one should not pass through the other or end up stacked in the same cell. Also test the boss when it has advanced close to the base and test a multi-row boss footprint.
+4. The user has performed a partial MZ playtest and reports improvement, but occasional ally-to-ally bumps remain. This is a known unresolved issue, not a successful collision-fix validation.
+5. In the next playtest, observe Rook and Finn separately during approach and while attacking. Also test the boss near the base and a multi-row boss footprint. Record when the bump occurs before changing the movement or collision code.
 
-**Version status:** 0.9.9.30 remains the latest user-confirmed checkpoint. Candidate 0.9.9.34 is pending in-editor validation.
+**Version status:** The damage-reaction movement lock has been confirmed by the user in MZ 1.8.0. Candidate 0.9.9.34 is only partially validated: boss approach behavior improved, but occasional ally-to-ally bumps remain unresolved.
