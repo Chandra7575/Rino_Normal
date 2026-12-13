@@ -28,7 +28,7 @@ The animation plug-in establishes Saren's display scale from his first loaded at
 2. Keep all nine PNG filenames unchanged.
 3. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`.
 4. Verify `KnightActorId = 2` in `CC_DatabaseBridge`.
-5. In `CC_ActorAnimation`, keep `Enabled = true` and `FlipAllAllyAnimations = true`. Verify Saren's compatibility offsets are X = -20px / bottom = 90px and `attackGroundReferenceFrames` is [0, 1, 2, 3].
+5. In `CC_ActorAnimation`, keep `Enabled = true` and `FlipAllAllyAnimations = true`. The current Saren profile candidate uses X = -20px / bottom = 0px, pivot (0.5, 0.70), and `attackGroundReferenceFrames` [0, 1, 2, 3].
 6. Playtest idle, run, sword attack, skill, damage, death, and victory states in RPG Maker MZ 1.8.0.
 
 The plug-in does not alter Saren's melee damage, range, attack interval, targeting, collision, formation movement, or skill effects. Only the visual animation layer is added.
