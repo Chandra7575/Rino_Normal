@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.6 Transparent actor backdrop, original animation timing and attack-frame callbacks (MZ 1.8.0).
+ * @plugindesc v0.6.0 Rino + Saren role-specific animation atlases and callbacks (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -12,7 +12,13 @@
  * @text Flip Horizontally
  * @type boolean
  * @default true
- * @desc Flip the extracted character frames to face the enemy side.
+ * @desc Flip Rino's extracted character frames to face the enemy side.
+ *
+ * @param FlipSarenHorizontally
+ * @text Flip Saren Horizontally
+ * @type boolean
+ * @default false
+ * @desc Enable only if Saren's source artwork needs to face the enemy side.
  *
  * @help
  * CC_ActorAnimation.js v0.5.6
@@ -33,17 +39,15 @@
  *   9. CC_ActorAnimation
  *
  * ASSET INSTALLATION
- * Copy the complete actor_01 folder from project/img/actor-animations/ into
- * the game's img/actor-animations/ folder. Keep all nine atlas PNG filenames.
+ * Copy the complete actor_01 and actor_02 folders from
+ * project/img/actor-animations/ into the game's img/actor-animations/ folder.
+ * Keep all atlas PNG filenames unchanged.
  *
- * RINO FRAME MAPPING (6 columns x 5 rows, 540x640 cells)
- *   Idle:      all 30 cells, loop
- *   Run:       all 30 cells, loop
- *   Attack:    all 30 cells, one-shot
- *   Skill 1-3: all 30 cells in their matching skill0 / skill1 / skill2 atlas
- *   Damaged:   all 30 cells, one-shot
- *   Death:     cells 0-13, ending at the requested logical frame 2-8
- *              (zero-based cell 13 = physical row 3, column 2)
+ * ATLAS MAPPING (6 columns x 5 rows, 540x640 cells)
+ *   Rino / ARCHER (Actor ID 1): idle, run, attack, skill 1-3, damage and
+ *     victory use all 30 cells; death uses cells 0-13 and holds cell 13.
+ *   Saren / KNIGHT (Actor ID 2): idle, run, attack, skill 1-3, damage, death
+ *     and victory use all 30 cells. Saren's art already faces right.
  *
  * The add-on draws the animated figure centered on the actor's battlefield
  * anchor. Ally name, HP, status and skill controls are presented in the bottom
@@ -73,11 +77,13 @@
  * preset is saved with the normal MZ configuration and defaults to Low.
  *
  * DEATH AND VICTORY
- * The death atlas plays when Archer HP reaches zero and holds its final pose.
- * On VICTORY, the result atlas plays through once and holds its final frame.
+ * The appropriate death atlas plays when an animated unit reaches zero HP,
+ * then holds its final pose and fades out. On VICTORY, each living animated
+ * actor plays its own result atlas.
  *
- * This optional add-on targets the battle unit whose className is ARCHER
- * (Gale's slot). The configured ActorId is used only if className is missing.
+ * Supported battle roles: ARCHER / Rino (Database Actor ID 1) and KNIGHT /
+ * Saren (Database Actor ID 2). The actual role className selects the profile;
+ * configured DatabaseBridge actor IDs are reported for reference only.
  */
 
 (() => {
@@ -86,26 +92,30 @@
     const PLUGIN_NAME = "CC_ActorAnimation";
     const params = PluginManager.parameters(PLUGIN_NAME);
     const ENABLED = String(params.Enabled ?? "true").toLowerCase() !== "false";
-    // The core battle unit always carries its className. The ARCHER role is
-    // Gale's slot, so no saved Plugin Manager ActorId can redirect this add-on.
-    function targetActorId() {
+    // Actor role names select animation profiles. DatabaseBridge supplies the
+    // configured Actor IDs; the fallbacks match the documented default mapping.
+    function actorDatabaseId(className, fallbackId) {
         const bridge = window.CC_DatabaseBridge;
-        const archerId = bridge && bridge.actorIds ? Number(bridge.actorIds.ARCHER) : 0;
-        return Number.isInteger(archerId) && archerId > 0 ? archerId : 1;
+        const configuredId = bridge && bridge.actorIds
+            ? Number(bridge.actorIds[className]) : 0;
+        return Number.isInteger(configuredId) && configuredId > 0
+            ? configuredId : fallbackId;
     }
-    const FLIP_HORIZONTALLY = String(params.FlipHorizontally ?? "true").toLowerCase() !== "false";
+    function targetActorId() {
+        return actorDatabaseId("ARCHER", 1);
+    }
+    function knightActorId() {
+        return actorDatabaseId("KNIGHT", 2);
+    }
+    const FLIP_RINO = String(params.FlipHorizontally ?? "true").toLowerCase() !== "false";
+    // Saren's supplied sword animations already face right.
+    const FLIP_SAREN = String(params.FlipSarenHorizontally ?? "false").toLowerCase() === "true";
 
-    const ASSET_FOLDER = "img/actor-animations/actor_01/";
     const FRAME_COLUMNS = 6;
     const FRAME_ROWS = 5;
     const FRAME_WIDTH = 540;
     const FRAME_HEIGHT = 640;
     const FRAME_COUNT = FRAME_COLUMNS * FRAME_ROWS;
-    const SKILL_SHEETS = Object.freeze([
-        "actor_01_skill0",
-        "actor_01_skill1",
-        "actor_01_skill2"
-    ]);
     // Source PNGs contain large transparent margins. Frames are alpha-trimmed
     // before drawing, then the visible character is fitted into this larger box.
     const ART_WIDTH = 172;
@@ -122,12 +132,10 @@
     let ACTIVE_ATLAS_LOAD = "";
     let QUALITY_GENERATION = 0;
 
-    // Every action atlas uses one shared pixels-to-screen scale. The first
-    // loaded atlas (normally idle) establishes the reference scale; subsequent
-    // sheets may have different transparent crop bounds, but never get their
-    // own independent zoom factor.
-    let GLOBAL_FRAME_SCALE = 0;
-    let GLOBAL_FRAME_SCALE_SOURCE = "";
+    // Every action atlas shares one pixels-to-screen scale per character.
+    // Rino and Saren can have different native proportions without changing
+    // zoom between that character's idle, run, attack, skill and death poses.
+    const FRAME_SCALE_BY_PROFILE = new Map();
 
     const QUALITY_SYMBOL = "ccAnimationQuality";
     const DEFAULT_ANIMATION_QUALITY = "low";
@@ -307,14 +315,47 @@
     // Fade the defeated Archer over 72 scene updates (about 1.2 seconds at 60 Hz).
     const DEATH_FADE_DURATION_FRAMES = 72;
 
-    const ANIMATIONS = Object.freeze({
-        idle:   Object.freeze({ base: "actor_01_idle",   frames: ALL_FRAMES, fps: 10, loop: true }),
-        walk:   Object.freeze({ base: "actor_01_run",    frames: ALL_FRAMES, fps: 20, loop: true }),
-        attack: Object.freeze({ base: "actor_01_attack", frames: ALL_FRAMES, fps: 30, loop: false }),
-        skill:  Object.freeze({ base: "actor_01_skill0", frames: ALL_FRAMES, fps: 20, loop: false }),
-        damage: Object.freeze({ base: "actor_01_damage", frames: ALL_FRAMES, fps: 20, loop: false }),
-        death:  Object.freeze({ base: "actor_01_die",    frames: DEATH_FRAMES, fps: 15, loop: false }),
-        result: Object.freeze({ base: "actor_01_result", frames: ALL_FRAMES, fps: 20, loop: false })
+    function createActorProfile(options) {
+        const prefix = options.prefix;
+        return Object.freeze({
+            actorClass: options.actorClass,
+            actorId: options.actorId,
+            assetFolder: options.assetFolder,
+            flipHorizontally: options.flipHorizontally,
+            skillSheets: Object.freeze([
+                `${prefix}_skill0`,
+                `${prefix}_skill1`,
+                `${prefix}_skill2`
+            ]),
+            animations: Object.freeze({
+                idle:   Object.freeze({ base: `${prefix}_idle`,   frames: ALL_FRAMES, fps: 10, loop: true }),
+                walk:   Object.freeze({ base: `${prefix}_run`,    frames: ALL_FRAMES, fps: 20, loop: true }),
+                attack: Object.freeze({ base: `${prefix}_attack`, frames: ALL_FRAMES, fps: 30, loop: false }),
+                skill:  Object.freeze({ base: `${prefix}_skill0`, frames: ALL_FRAMES, fps: 20, loop: false }),
+                damage: Object.freeze({ base: `${prefix}_damage`, frames: ALL_FRAMES, fps: 20, loop: false }),
+                death:  Object.freeze({ base: `${prefix}_die`,    frames: options.deathFrames, fps: 15, loop: false }),
+                result: Object.freeze({ base: `${prefix}_result`, frames: ALL_FRAMES, fps: 20, loop: false })
+            })
+        });
+    }
+
+    const ACTOR_PROFILES = Object.freeze({
+        ARCHER: createActorProfile({
+            actorClass: "ARCHER",
+            actorId: targetActorId(),
+            assetFolder: "img/actor-animations/actor_01/",
+            prefix: "actor_01",
+            flipHorizontally: FLIP_RINO,
+            deathFrames: DEATH_FRAMES
+        }),
+        KNIGHT: createActorProfile({
+            actorClass: "KNIGHT",
+            actorId: knightActorId(),
+            assetFolder: "img/actor-animations/actor_02/",
+            prefix: "actor_02",
+            flipHorizontally: FLIP_SAREN,
+            deathFrames: ALL_FRAMES
+        })
     });
 
     const SceneClass = window.Scene_CCPrototype;
@@ -330,8 +371,13 @@
     }
     proto._ccActorAnimationInstalled = true;
 
+    function actorProfileForUnit(unit) {
+        const className = String(unit && unit.className || "").trim().toUpperCase();
+        return ACTOR_PROFILES[className] || null;
+    }
+
     function isTargetActor(unit) {
-        return !!unit && String(unit.className || "").trim().toUpperCase() === "ARCHER";
+        return !!actorProfileForUnit(unit);
     }
 
     function isDeadUnit(unit) {
@@ -342,8 +388,12 @@
     }
 
     function frameBitmapName(state, animation = null) {
-        const definition = ANIMATIONS[state] || ANIMATIONS.idle;
-        return animation && animation.sheetName ? animation.sheetName : definition.base;
+        const animations = animation && animation.profile
+            ? animation.profile.animations : null;
+        const definition = animations
+            ? (animations[state] || animations.idle) : null;
+        return animation && animation.sheetName
+            ? animation.sheetName : (definition ? definition.base : "");
     }
 
     function atlasCellOrigin(frameIndex) {
@@ -430,7 +480,7 @@
     // The compact cells retain the scaled source-cell dimensions, so even a
     // wider attack pose cannot be clipped when it exceeds the reference pose.
     // Cropped frame bounds and center-bottom anchor compensation are preserved.
-    function buildCompactAtlas(source, bitmapName, quality) {
+    function buildCompactAtlas(source, bitmapName, quality, profile) {
         const frameBounds = new Array(FRAME_COUNT);
         let maxFrameWidth = 0;
         let maxFrameHeight = 0;
@@ -450,23 +500,24 @@
             throw new Error("The source atlas contains no visible animation frames.");
         }
 
-        // The first requested sheet (normally idle) defines the character's
-        // pixels-to-screen ratio. Keep it unchanged for run, attack, skills,
-        // damage and death to prevent zooming at action transitions.
-        if (!(GLOBAL_FRAME_SCALE > 0)) {
-            GLOBAL_FRAME_SCALE = Math.min(
+        // The first requested sheet (normally idle) defines this character's
+        // pixels-to-screen ratio. All of that character's action atlases reuse it.
+        const profileKey = profile && profile.actorClass
+            ? profile.actorClass : "DEFAULT";
+        let displayScale = FRAME_SCALE_BY_PROFILE.get(profileKey) || 0;
+        if (!(displayScale > 0)) {
+            displayScale = Math.min(
                 ART_WIDTH / maxFrameWidth,
                 ART_HEIGHT / maxFrameHeight
             );
-            GLOBAL_FRAME_SCALE_SOURCE = bitmapName || "first-loaded-atlas";
+            FRAME_SCALE_BY_PROFILE.set(profileKey, displayScale);
             console.info(
-                `[${PLUGIN_NAME}] Shared frame scale established from ${GLOBAL_FRAME_SCALE_SOURCE}: ${GLOBAL_FRAME_SCALE.toFixed(4)}.`
+                `[${PLUGIN_NAME}] ${profileKey} frame scale established from ${bitmapName || "first-loaded-atlas"}: ${displayScale.toFixed(4)}.`
             );
         }
 
         const normalizedQuality = normalizeAnimationQuality(quality);
         const qualityMultiplier = QUALITY_PRESETS[normalizedQuality].resolutionMultiplier;
-        const displayScale = GLOBAL_FRAME_SCALE;
         const textureScale = displayScale * qualityMultiplier;
         // Higher presets add source pixels but are scaled down by the inverse
         // sprite factor, so the battler occupies exactly the same screen area.
@@ -591,7 +642,7 @@
             pending.started = true;
             ACTIVE_ATLAS_LOAD = atlasKey;
             try {
-                const source = Bitmap.load(ASSET_FOLDER + pending.bitmapName + ".png");
+                const source = Bitmap.load(pending.assetFolder + pending.bitmapName + ".png");
                 if (!source || typeof source.addLoadListener !== "function") {
                     failCompactAtlasLoad(atlasKey, pending,
                         new Error("Bitmap.load did not return a loadable Bitmap."));
@@ -621,7 +672,7 @@
 
         try {
             if (hasCurrentWaiter) {
-                compact = buildCompactAtlas(source, pending.bitmapName, pending.quality);
+                compact = buildCompactAtlas(source, pending.bitmapName, pending.quality, pending.profile);
                 COMPACT_ATLAS_CACHE.set(atlasKey, compact);
             }
         } catch (error) {
@@ -671,6 +722,8 @@
 
         pending = {
             bitmapName,
+            assetFolder: animation.profile.assetFolder,
+            profile: animation.profile,
             quality,
             qualityGeneration: QUALITY_GENERATION,
             source: null,
@@ -725,7 +778,8 @@
     }
 
     function createAnimation(scene, unit) {
-        if (!isTargetActor(unit) || !scene) return null;
+        const profile = actorProfileForUnit(unit);
+        if (!profile || !scene) return null;
         if (unit._ccActorAnimation) return unit._ccActorAnimation;
         const card = unit.sprite || null;
 
@@ -755,11 +809,12 @@
         const scaleY = 1;
         const animation = {
             ownerScene: scene,
+            profile,
             backdrop,
             art,
             state: "idle",
-            sheetName: ANIMATIONS.idle.base,
-            frames: ANIMATIONS.idle.frames,
+            sheetName: profile.animations.idle.base,
+            frames: profile.animations.idle.frames,
             skillSlot: 0,
             pendingSheetName: "",
             pendingAtlasKey: "",
@@ -820,10 +875,11 @@
         animation.backdrop.x = x;
         animation.backdrop.y = y;
         animation.backdrop.opacity = alive ? opacity : 0;
-        animation.art.x = x + (FLIP_HORIZONTALLY ? -anchorX : anchorX);
+        const flipHorizontally = !!(animation.profile && animation.profile.flipHorizontally);
+        animation.art.x = x + (flipHorizontally ? -anchorX : anchorX);
         animation.art.y = y + ART_BOTTOM_OFFSET + anchorY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
-        animation.art.scale.x = (FLIP_HORIZONTALLY ? -1 : 1) / qualityMultiplier;
+        animation.art.scale.x = (flipHorizontally ? -1 : 1) / qualityMultiplier;
         animation.art.scale.y = 1 / qualityMultiplier;
         animation.art.opacity = 255;
     }
@@ -868,8 +924,9 @@
     }
     function setAnimation(unit, state, forceRestart = false, skillSlot = 0) {
         const animation = unit && unit._ccActorAnimation;
-        const definition = ANIMATIONS[state];
-        if (!animation || !definition) return;
+        const profile = animation && animation.profile;
+        const definition = profile && profile.animations[state];
+        if (!animation || !profile || !definition) return;
         if (animation.state === "death" && state !== "death") return;
         if (animation.state === "attack" && state !== "attack" &&
             animation.ownerScene &&
@@ -878,9 +935,10 @@
                 unit, animation.state, state
             );
         }
-        const safeSkillSlot = Math.max(0, Math.min(SKILL_SHEETS.length - 1,
+        const safeSkillSlot = Math.max(0, Math.min(profile.skillSheets.length - 1,
             Math.floor(Number(skillSlot) || 0)));
-        const nextSheet = state === "skill" ? SKILL_SHEETS[safeSkillSlot] : definition.base;
+        const nextSheet = state === "skill"
+            ? profile.skillSheets[safeSkillSlot] : definition.base;
         const sameAction = animation.state === state &&
             animation.loop === definition.loop &&
             animation.sheetName === nextSheet;
@@ -904,7 +962,8 @@
     }
 
     function playAction(unit, state, skillSlot = 0) {
-        if (!isTargetActor(unit) || !ANIMATIONS[state]) return;
+        const profile = actorProfileForUnit(unit);
+        if (!profile || !profile.animations[state]) return;
         if (!unit._ccActorAnimation) return;
         const animation = unit._ccActorAnimation;
         if (animation.state === "death") return;
@@ -959,7 +1018,8 @@
         // loads must not consume an action's frames before they can be shown.
         if (animation.pendingSheetName &&
             animation.pendingSheetName === animation.sheetName) return;
-        const definition = ANIMATIONS[animation.state] || ANIMATIONS.idle;
+        const definitions = animation.profile.animations;
+        const definition = definitions[animation.state] || definitions.idle;
         const ticksPerFrame = Math.max(1, Math.round(60 / definition.fps));
         animation.ticks += 1;
         if (animation.ticks < ticksPerFrame) return;
@@ -1146,16 +1206,27 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.5.6",
+        version: "0.6.0",
+        // Keep the original fields for add-ons that identify Rino / ARCHER.
         actorId: targetActorId(),
         actorClass: "ARCHER",
+        actorIds: Object.freeze({
+            ARCHER: targetActorId(),
+            KNIGHT: knightActorId()
+        }),
         enabled: ENABLED,
-        play(unit, state) {
-            if (!unit || !ANIMATIONS[state]) return false;
-            playAction(unit, state);
+        supportsUnit(unit) {
+            return !!actorProfileForUnit(unit);
+        },
+        play(unit, state, skillSlot = 0) {
+            const profile = actorProfileForUnit(unit);
+            if (!profile || !profile.animations[state]) return false;
+            playAction(unit, state, skillSlot);
             return !!unit._ccActorAnimation;
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.5.3 for ARCHER (Database Actor ID ${targetActorId()}). Flip=${FLIP_HORIZONTALLY}.`);
+    console.info(
+        `[${PLUGIN_NAME}] Installed v0.6.0 for ARCHER / Rino (Actor ID ${targetActorId()}) and KNIGHT / Saren (Actor ID ${knightActorId()}).`
+    );
 })();
