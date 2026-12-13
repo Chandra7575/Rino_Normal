@@ -1,0 +1,28 @@
+# Saren ground pivot aligned to Rino reference
+
+**Branch:** `checkpoint/0.9.9.35`  
+**Core plugin:** `CC_Prototype.js` v0.9.9.37  
+**Animation add-on:** `CC_ActorAnimation.js` v0.8.9  
+**Engine target:** RPG Maker MZ 1.8.0  
+**Change type:** profile data and documentation only; no plugin code changed.
+
+## Reason for the adjustment
+
+The user confirmed that selection and dragging now work, but Saren remained visibly above her ground anchor after the initial pivot adjustment. The initial pivot at normalized Y = 0.70 / source Y = 448px was still too low in the source cell.
+
+Rino's established profile uses a source-Y pivot of 380px, normalized to 0.59375. Inspection of Saren's idle sheet and first attack pose shows the visible foot / ground-shadow baseline in approximately the same source-Y area.
+
+## New Saren profile
+
+- Ground pivot: **(0.5, 0.59375)**, or **(270, 380px)** in the 540×640 source cell. This matches Rino's source-Y pivot.
+- Art offset: **X = -20px / bottom = 0px**. Saren keeps her own horizontal and vertical art offsets; Rino's separate 35px bottom adjustment is not copied.
+- Attack-ground references: **[0]**. The complete first attack pose is the sole reference; the previous four-frame median [0, 1, 2, 3] is removed.
+- Rino's profile, all plugin versions, visible-art hit testing, core drag logic and logical battlefield coordinates remain unchanged.
+
+## Expected result
+
+The corrected source pivot should bring Saren's visible feet / attack ground line closer to the same battlefield root reference used by Rino. Using only attack frame 0 avoids averaging the ground baseline across early attack motion frames.
+
+## Validation
+
+The manifest structure and exact target values were checked after editing. Actual idle, run, attack and skill alignment still requires in-editor confirmation in RPG Maker MZ 1.8.0.

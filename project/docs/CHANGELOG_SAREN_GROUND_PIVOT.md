@@ -22,3 +22,8 @@ The new pivot is placed near the visible-foot line instead of the very bottom of
 ## Validation
 
 The manifest structure and target profile values were checked after editing. The user's next RPG Maker MZ 1.8.0 playtest should verify idle / run foot alignment and confirm that attack / skill actions remain grounded. Actual in-editor alignment is not yet confirmed.
+
+
+## Superseded by the Rino-reference calibration
+
+The initial (0.5, 0.70) experiment reduced the gap but left Saren visibly high relative to her logical anchor. The follow-up calibration now uses the same 380px source-Y pivot as Rino, normalized to (0.5, 0.59375), while keeping Saren's bottom offset at 0px. Her attack-ground reference list is now [0], so the complete first attack pose alone establishes the attack baseline. See `CHANGELOG_SAREN_RINO_REFERENCE_PIVOT.md`.

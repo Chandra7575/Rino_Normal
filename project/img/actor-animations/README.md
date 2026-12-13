@@ -1,9 +1,9 @@
 # Actor animation atlases
 
-The optional `CC_ActorAnimation.js` add-on currently supports two battle roles. The shared ally-facing behavior mirrors supported ally artwork toward the enemy side. New actor profiles inherit default visual offsets unless an actor-specific override is supplied. Rino's profile declares a fixed `shadow` pivot at normalized source-cell coordinate **(0.5, 0.59375)** (270×380px); alpha trimming stores each crop offset relative to that pivot. Saren's current visual calibration candidate uses a ground pivot at normalized source-cell coordinate **(0.5, 0.70)** (270×448px), close to the visible-foot line in the Actor 2 idle atlas, and offsets X = -20px / bottom = 0px. Attack reference frames 0–3 are retained.
+The optional `CC_ActorAnimation.js` add-on currently supports two battle roles. The shared ally-facing behavior mirrors supported ally artwork toward the enemy side. New actor profiles inherit default visual offsets unless an actor-specific override is supplied. Rino's profile declares a fixed `shadow` pivot at normalized source-cell coordinate **(0.5, 0.59375)** (270×380px); alpha trimming stores each crop offset relative to that pivot. Saren's current visual calibration candidate uses the same source-Y pivot as Rino: normalized **(0.5, 0.59375)**, or **(270×380px)** in a 540×640 cell. Saren keeps offsets X = -20px / bottom = 0px. Only the first complete attack pose (frame 0) is used as the attack-ground reference.
 
 - **Rino / Actor 1 / ARCHER** — assets in `actor_01/`; fixed shadow pivot at (270, 380), mirrored by the shared ally-animation setting, with existing visual offsets X = 0px / bottom = 35px.
-- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; visual calibration candidate uses ground pivot (0.5, 0.70), X = -20px / bottom = 0px and attack-ground reference frames 0–3.
+- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; visual calibration candidate uses ground pivot (0.5, 0.59375), matching Rino's source-Y pivot, X = -20px / bottom = 0px and attack-ground reference frame [0].
 
 Copy the complete `actor_01/` and `actor_02/` folders into your game's `img/actor-animations/` directory. Keep all atlas filenames unchanged.
 

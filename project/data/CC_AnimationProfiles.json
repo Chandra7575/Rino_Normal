@@ -121,7 +121,7 @@
       "anchor": {
         "type": "ground",
         "x": 0.5,
-        "y": 0.7
+        "y": 0.59375
       },
       "artOffset": {
         "x": -20,
@@ -133,10 +133,7 @@
       },
       "preserveFrameBottomAnchor": false,
       "attackGroundReferenceFrames": [
-        0,
-        1,
-        2,
-        3
+        0
       ],
       "frameArtOffsetYByState": {},
       "clips": {
