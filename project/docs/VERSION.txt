@@ -1,10 +1,11 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 CURRENT USER-CONFIRMED CHECKPOINT
-- Latest user-confirmed feature checkpoint: 0.9.9.29
-- Candidate: 0.9.9.29
-- Branch: feature/actor2-sword-melee
-- User confirmation: works in the user's RPG Maker MZ 1.8.0 project
+- Latest user-confirmed feature checkpoint: 0.9.9.30 (movement / action synchronization)
+- Candidate: 0.9.9.30
+- Active development branch: feature/animation-standard-v1
+- Checkpoint commit: eeae749d6626a3568405f32cc7666ad4c1a1ffb2
+- User confirmation: movement / action synchronization works in the user's RPG Maker MZ 1.8.0 project
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
 - Platforms in scope: Windows / Android
@@ -13,7 +14,7 @@ CURRENT USER-CONFIRMED CHECKPOINT
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.27
+1. CC_Prototype.js v0.9.9.28
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -23,10 +24,11 @@ Stable eight-plugin order:
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
-9. CC_ActorAnimation.js v0.7.0
+9. CC_ActorAnimation.js v0.8.6
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
    - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
-   - Both profiles share FlipAllAllyAnimations (default true).
+   - Actor profiles are loaded from data/CC_AnimationProfiles.json.
+   - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
    - Saren visual offsets: X = -20px, bottom = 90px.
    - Each character establishes and reuses its own display-scale baseline.
@@ -66,7 +68,16 @@ ASSET LAYOUT
 - Copy img/projectiles/arrow_steel_blue.png for Rino's optional projectile add-on.
 - Keep all asset filenames unchanged.
 
+MOVEMENT / ACTION SYNCHRONIZATION (0.9.9.30)
+- Animated actors cannot move during an unfinished attack or active-skill animation.
+- Basic attacks pause while actors are physically moving; their timers resume without reset when movement stops.
+- Active skills are blocked while moving; mana and cooldown are not spent.
+- Auto Battle, melee pursuit, return-to-formation, ally-collision correction, and manual dragging respect the attack / skill movement lock.
+- The previous movement destination / target resumes after the one-shot action completes.
+- Damage reactions are not movement-locked. Rino's attack-frame-20 arrow release timing is unchanged.
+- See docs/CHANGELOG_0.9.9.30.md for behavior details and regression checks.
+
 VALIDATION
-- Candidate 0.9.9.29 is the latest user-confirmed RPG Maker MZ 1.8.0 feature checkpoint; the user reports that it works in their MZ project.
+- Candidate 0.9.9.30 is the latest user-confirmed RPG Maker MZ 1.8.0 feature checkpoint; the user confirms that movement / action synchronization works in their MZ project.
 - Source inspection confirms the Actor 1 / ARCHER, Actor 2 / KNIGHT and Actor 3 / WARRIOR mappings, the role-specific animation selection, and the Archer-only projectile hook.
 - Continue using the regression checklist when changing these systems: simultaneous Rino / Saren deployment, Saren attack alignment and cadence, skill selection, damage / death / victory, animation quality settings, Rino projectile impact, and UI layering.
