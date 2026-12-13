@@ -8,24 +8,24 @@
 
 ## Goal
 
-Prevent supported animated allies from moving while performing an attack or active skill, and prevent them from starting an attack while they are physically moving. This keeps battlefield movement and one-shot action playback synchronized without changing the existing target-selection, combat-damage, or formation systems.
+Prevent every ally from starting a basic attack or active skill while it is physically moving, and prevent a profile-backed animated actor from moving while its attack or active-skill animation is playing. This keeps battlefield movement and one-shot action playback synchronized without changing the existing target-selection, combat-damage, or formation systems.
 
 ## Behavior
 
-### Movement to action
+### Movement to action — all allies
 
-- Basic attacks pause while an ally is physically moving. The existing attack timer is not consumed or reset; it resumes after movement stops.
-- Active skills cannot be started while the actor is moving. A manual skill command displays a message asking the player to wait until movement stops. The skill is not spent, and its mana / cooldown are not consumed.
+- Basic attacks pause while any ally is physically moving. The existing attack timer is not consumed or reset; it resumes after movement stops.
+- Active skills cannot be started while any ally is moving. A manual skill command displays a message asking the player to wait until movement stops. The skill is not spent, and its mana / cooldown are not consumed.
 - Auto Skill attempts use the same activation guard, so a moving actor cannot spend mana or trigger a skill animation while moving.
 - Movement is detected from actual battlefield-coordinate changes after movement and ally-collision resolution, rather than from a planned destination alone.
 
-### Action to movement
+### Action to movement — animated profile actors
 
-- An animated actor is movement-locked while its non-looping `attack` or `skill` animation is unfinished.
+- A profile-backed animated actor is movement-locked while its non-looping `attack` or `skill` animation is unfinished. At this checkpoint, the supported profiles are Rino / ARCHER and Saren / KNIGHT.
 - Auto Battle formation movement and melee pursuit pause during the lock.
 - Manual-target pursuit and return-to-formation movement also pause.
 - Ally collision correction treats the locked actor as stationary and applies the required separation to the other actor where possible.
-- Manual actor selection / dragging cannot begin during an attack or skill animation.
+- Manual actor selection / dragging cannot begin during an attack or skill animation for a profile-backed animated actor.
 - When the one-shot action completes, movement resumes using the existing Auto Battle destination, manual focus target, or return-to-formation order.
 
 ### Animation and combat compatibility
