@@ -5,7 +5,7 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
-- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. v0.9.1 adds loader/cache optimizations and validation hardening; its runtime regression playtest is pending.
+- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. v0.9.1.1 is the latest optimization hotfix; its MZ regression playtest is pending.
 - Current Saren profile: ground pivot (0.5, 0.59375), art offset X = -20px / bottom = 30px; no attack-specific reference frames.
 - Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - Rino's animation profile and placement are unchanged.
@@ -27,14 +27,14 @@ Stable eight-plugin order:
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
-9. CC_ActorAnimation.js v0.9.1
+9. CC_ActorAnimation.js v0.9.1.1
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
    - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
    - Saren visual calibration: X = -20px, bottom = 30px, ground pivot (0.5, 0.59375); no attack-specific reference.
-   - v0.9.0 introduced schema-v2 grounding and guides; v0.9.1 improves idle-first calibration, atlas loading, memory management and manifest validation.
+   - v0.9.0 introduced schema-v2 grounding and guides; v0.9.1 added idle-first calibration, batched alpha bounds and manifest validation; v0.9.1.1 disables cache eviction to prevent repeated atlas reload stutter.
    - Each character's idle atlas establishes its display-scale and idle-reference baseline before action atlases are compacted.
    - Idle, run, attack, three skill slots, damage, death and victory states are supported.
    - Animation Quality is Low / Medium / High; Low is the default.
@@ -132,4 +132,4 @@ ANIMATION GROUNDING CONFIGURATION (v0.9.0)
 - Saren: idleReference by default, idle perFrame; pivot (0.5, 0.59375); offset (-20, 30); no attack-specific reference.
 - Omitted artOffset values default to neutral (0, 0).
 - Options > Ground Pivot Guides shows cyan logical-root and amber profile-pivot markers; default OFF.
-- Install CC_ActorAnimation.js v0.9.1 with the existing CC_AnimationProfiles.json schema v2. The manifest values, core plugins and actor atlases are unchanged.
+- Install CC_ActorAnimation.js v0.9.1.1 with the existing CC_AnimationProfiles.json schema v2. Compact atlases now remain cached for the plugin session; manifest values, core plugins and actor assets are unchanged.

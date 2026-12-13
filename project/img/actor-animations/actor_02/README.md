@@ -1,6 +1,6 @@
 # Saren / Actor 2 animation atlases
 
-These nine atlas PNGs are used by the KNIGHT / Saren profile in `CC_ActorAnimation.js` v0.9.1 (manifest schema v2). The Database Bridge default mapping is Actor ID 2 → KNIGHT. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
+These nine atlas PNGs are used by the KNIGHT / Saren profile in `CC_ActorAnimation.js` v0.9.1.1 (manifest schema v2). The Database Bridge default mapping is Actor ID 2 → KNIGHT. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
 
 All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each cell is 540×640 pixels. Frame indices are zero-based internally.
 
@@ -16,7 +16,7 @@ All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each ce
 | Death / downed | `actor_02_die.png` | All 30 cells, one-shot at 15 FPS; holds the final pose |
 | Victory result | `actor_02_result.png` | All 30 cells, one-shot at 20 FPS; holds the final frame |
 
-Saren's source artwork is mirrored according to the profile-facing rules. Her current profile uses X = -20px / bottom = 30px and the same source pivot as Rino: normalized (0.5, 0.59375), or (270, 380px) in each source cell. Her grounding is defaultMode = idleReference with idle = perFrame; normal attack inherits idleReference and has no special attack-frame reference. The manifest no longer contains attackGroundReferenceFrames or preserveFrameBottomAnchor. Explicit per-frame artistic corrections remain available in frameArtOffsetYByState. Rino remains X = 0px / bottom = 35px and uses perFrame grounding for every state. Logical battlefield coordinates and selection/drag calculations remain separate from visual profile settings. Core v0.9.9.37 prioritizes visible Saren artwork for selection and computes drag rows from the logical root; animation add-on v0.9.1 retains robust world/local sprite-bound checks and adds idle-first calibration plus bounded atlas caching.
+Saren's source artwork is mirrored according to the profile-facing rules. Her current profile uses X = -20px / bottom = 30px and the same source pivot as Rino: normalized (0.5, 0.59375), or (270, 380px) in each source cell. Her grounding is defaultMode = idleReference with idle = perFrame; normal attack inherits idleReference and has no special attack-frame reference. The manifest no longer contains attackGroundReferenceFrames or preserveFrameBottomAnchor. Explicit per-frame artistic corrections remain available in frameArtOffsetYByState. Rino remains X = 0px / bottom = 35px and uses perFrame grounding for every state. Logical battlefield coordinates and selection/drag calculations remain separate from visual profile settings. Core v0.9.9.37 prioritizes visible Saren artwork for selection and computes drag rows from the logical root; animation add-on v0.9.1.1 retains robust world/local sprite-bound checks and idle-first calibration; compact atlases remain cached for the plugin session to avoid repeated reload stutter.
 
 Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. The current KNIGHT slot-1 ability is GUARD, so it uses `actor_02_skill0.png`. Saren's normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 

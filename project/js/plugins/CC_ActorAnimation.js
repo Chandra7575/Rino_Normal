@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1 data-driven actor grounding and pivot guides (MZ 1.8.0).
+ * @plugindesc v0.9.1.1 data-driven actor grounding and pivot guides (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1
+ * CC_ActorAnimation.js v0.9.1.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -88,8 +88,8 @@
  * resolution; Medium and High use 1.5x and 2x source-pixel density. Compact
  * atlases are shared by actors using the same profile and action. One
  * half-resolution full-atlas alpha readback replaces 30 per-cell reads.
- * The compact-atlas cache has a 48 MiB soft budget; active sprite textures
- * stay pinned and unused atlases are evicted least-recently-used.
+ * Compact runtime atlases stay cached for the plugin session to avoid repeated
+ * PNG decoding and compaction when an actor returns to a previously used action.
  * Each character's idle atlas establishes that character's display
  * scale; action sheets wait for that calibration to prevent zoom changes.
  *
@@ -139,7 +139,6 @@
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
-    const MAX_COMPACT_ATLAS_CACHE_BYTES = 48 * 1024 * 1024;
     let COMPACT_ATLAS_CACHE_CLOCK = 0;
     // Large source atlases are decoded serially. All actors waiting for the
     // same action share one load and one compact runtime atlas.
@@ -184,37 +183,8 @@
         const identity = profile && profile.profileId ? profile.profileId : (profile && profile.assetFolder) || "shared";
         return String(generation) + ":" + quality + ":" + identity + ":" + bitmapName;
     }
-    function compactAtlasByteSize(entry) {
-        const bitmap = entry && entry.bitmap;
-        const width = bitmap ? Math.max(0, Number(bitmap.width) || 0) : 0;
-        const height = bitmap ? Math.max(0, Number(bitmap.height) || 0) : 0;
-        return width * height * 4;
-    }
-    function compactAtlasCacheByteSize() {
-        let total = 0;
-        for (const entry of COMPACT_ATLAS_CACHE.values()) total += compactAtlasByteSize(entry);
-        return total;
-    }
-    function evictCompactAtlasCache() {
-        let total = compactAtlasCacheByteSize();
-        while (total > MAX_COMPACT_ATLAS_CACHE_BYTES) {
-            let oldestKey = null;
-            let oldestEntry = null;
-            for (const [key, entry] of COMPACT_ATLAS_CACHE) {
-                if (!entry || (Number(entry.referenceCount) || 0) > 0) continue;
-                if (!oldestEntry || (Number(entry.lastUsed) || 0) < (Number(oldestEntry.lastUsed) || 0)) {
-                    oldestKey = key;
-                    oldestEntry = entry;
-                }
-            }
-            if (!oldestEntry) break; // Active sprites pin their current textures.
-            COMPACT_ATLAS_CACHE.delete(oldestKey);
-            total -= compactAtlasByteSize(oldestEntry);
-            if (oldestEntry.bitmap && typeof oldestEntry.bitmap.destroy === "function") {
-                oldestEntry.bitmap.destroy();
-            }
-        }
-    }
+    // Compact atlases remain cached for the plugin session. Repeatedly evicting
+    // and rebuilding common idle/run/skill sheets can cause visible stutter.
     function retainCompactAtlasReference(animation, atlasKey, entry) {
         if (!animation || !entry) return;
         if (animation.currentAtlasKey !== atlasKey) {
@@ -231,7 +201,6 @@
         const entry = COMPACT_ATLAS_CACHE.get(animation.currentAtlasKey);
         if (entry) entry.referenceCount = Math.max(0, (Number(entry.referenceCount) || 0) - 1);
         animation.currentAtlasKey = "";
-        evictCompactAtlasCache();
     }
     function invalidateCompactAtlasCache() {
         QUALITY_GENERATION += 1;
@@ -242,7 +211,6 @@
         }
         // Textures still displayed by sprites remain pinned until the new
         // quality atlas is ready and replaces them.
-        evictCompactAtlasCache();
     }
     function nextAnimationQuality(value, direction) {
         const index = QUALITY_ORDER.indexOf(normalizeAnimationQuality(value));
@@ -967,7 +935,6 @@
             }
         }
 
-        evictCompactAtlasCache();
         // Only one large source PNG is decoded at a time, even when different
         // quality presets request the same action during a scene transition.
         startNextCompactAtlasLoad();
@@ -1351,7 +1318,6 @@
             );
         }
         syncAnimationPosition(unit, animation);
-        evictCompactAtlasCache();
     }
     function setAnimation(unit, state, forceRestart = false, skillSlot = 0) {
         const animation = unit && unit._ccActorAnimation;
@@ -1669,7 +1635,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1",
+        version: "0.9.1.1",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1756,6 +1722,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.1. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();

@@ -1,6 +1,6 @@
 # Rino / Actor 1 animation atlases
 
-These nine atlas PNGs are used by the Rino / ARCHER profile defined in `data/CC_AnimationProfiles.json` and loaded by `CC_ActorAnimation.js` v0.9.1 (manifest schema v2). Install this complete folder at `img/actor-animations/actor_01/` in the RPG Maker project.
+These nine atlas PNGs are used by the Rino / ARCHER profile defined in `data/CC_AnimationProfiles.json` and loaded by `CC_ActorAnimation.js` v0.9.1.1 (manifest schema v2). Install this complete folder at `img/actor-animations/actor_01/` in the RPG Maker project.
 
 All nine images are 3240×3200 (6 columns × 5 rows, 540×640 pixels per cell).
 

@@ -1,6 +1,6 @@
 # Animation Standard v1
 
-**Status:** Actor integration and Ground Pivot Guides are confirmed in RPG Maker MZ 1.8.0 Playtest. Add-on v0.9.1 optimization has passed source/synthetic checks; MZ regression playtest pending. Generic enemy adapter remains future work.  
+**Status:** Actor integration and Ground Pivot Guides are confirmed in RPG Maker MZ 1.8.0 Playtest. Add-on v0.9.1.1 hotfix disables LRU atlas eviction after the v0.9.1 candidate caused severe stutter; source/synthetic checks pass and MZ regression playtest is pending. Generic enemy adapter remains future work.  
 **Current implementation branch:** `checkpoint/0.9.9.35`  
 **Core baseline:** user-confirmed 0.9.9.35  
 **Target:** RPG Maker MZ 1.8.0, 1280×720, Windows and Android
@@ -322,4 +322,4 @@ Manifest schema v2 replaces preserveFrameBottomAnchor and attackGroundReferenceF
 
 Omitted art offsets resolve to neutral (0, 0). Existing corrections remain in profile data. Options > Ground Pivot Guides (default OFF) displays cyan logical-root markers and amber profile-pivot markers after visual offsets.
 
-The user has confirmed that the v0.9.0 add-on and schema-v2 manifest work in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1 source and synthetic checks pass, but an MZ regression playtest is pending. The broader acceptance matrix, especially the future generic enemy adapter and enemy-specific tests, remains pending.
+The user has confirmed that the v0.9.0 add-on and schema-v2 manifest work in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 hotfix disables the bounded LRU cache to avoid repeated texture reloads; source and synthetic checks pass, but an MZ regression playtest is pending. The broader acceptance matrix, especially the future generic enemy adapter and enemy-specific tests, remains pending.
