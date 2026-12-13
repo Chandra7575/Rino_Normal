@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.4 Transparent actor backdrop, precise action completion and reliable animations (MZ 1.8.0).
+ * @plugindesc v0.5.5 Transparent actor backdrop, original animation timing and reliable completion callbacks (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.5.4
+ * CC_ActorAnimation.js v0.5.5
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -50,9 +50,9 @@
  * party panel; the transparent battlefield anchor preserves movement, collision,
  * targeting, damage popups, buff/debuff indicators and plugin load order.
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
- * Archer normal attacks use a 34 FPS attack animation so all 30 frames
- * complete before the normal 0.92-second attack interval. One-shot action
- * completion is reported after the final frame has been displayed.
+ * Archer's normal-attack animation keeps its original 30 FPS playback.
+ * One-shot action completion is reported after the final frame has been
+ * displayed for its full duration.
  * A defeated actor holds the final death frame, then fades out over 1.2 seconds.
  * Its current and pending formation cells are released as the fade begins.
  *
@@ -310,7 +310,7 @@
     const ANIMATIONS = Object.freeze({
         idle:   Object.freeze({ base: "actor_01_idle",   frames: ALL_FRAMES, fps: 10, loop: true }),
         walk:   Object.freeze({ base: "actor_01_run",    frames: ALL_FRAMES, fps: 20, loop: true }),
-        attack: Object.freeze({ base: "actor_01_attack", frames: ALL_FRAMES, fps: 34, loop: false }),
+        attack: Object.freeze({ base: "actor_01_attack", frames: ALL_FRAMES, fps: 30, loop: false }),
         skill:  Object.freeze({ base: "actor_01_skill0", frames: ALL_FRAMES, fps: 20, loop: false }),
         damage: Object.freeze({ base: "actor_01_damage", frames: ALL_FRAMES, fps: 20, loop: false }),
         death:  Object.freeze({ base: "actor_01_die",    frames: DEATH_FRAMES, fps: 15, loop: false }),
@@ -960,12 +960,10 @@
         if (animation.pendingSheetName &&
             animation.pendingSheetName === animation.sheetName) return;
         const definition = ANIMATIONS[animation.state] || ANIMATIONS.idle;
-        // Accumulate fractional frame rates instead of rounding FPS to a
-        // whole number of scene updates. This keeps 10/15/20/30 FPS timing
-        // unchanged while allowing the 34 FPS attack to finish in ~0.88s.
-        animation.ticks += Math.max(1, Number(definition.fps) || 1);
-        if (animation.ticks < 60) return;
-        animation.ticks -= 60;
+        const ticksPerFrame = Math.max(1, Math.round(60 / definition.fps));
+        animation.ticks += 1;
+        if (animation.ticks < ticksPerFrame) return;
+        animation.ticks = 0;
         animation.frame += 1;
         const frameCount = Array.isArray(animation.frames) ? animation.frames.length : 0;
         if (animation.frame >= frameCount) {
@@ -1142,7 +1140,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.5.4",
+        version: "0.5.5",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
