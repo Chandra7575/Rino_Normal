@@ -653,6 +653,10 @@
             // Reuse the native factory without constructing a full Spriteset_Battle,
             // which would also create normal actor/enemy battlers we do not use.
             const nativeFactory = Object.create(Spriteset_Battle.prototype);
+            // MZ keeps battleback sprites on _baseSprite (behind _battleField).
+            // Provide both native containers because minor MZ revisions/plugins
+            // may attach the layers through either reference.
+            nativeFactory._baseSprite = this;
             nativeFactory._battleField = this;
             Spriteset_Battle.prototype.createBattleback.call(nativeFactory);
 
