@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.5 Transparent actor backdrop, original animation timing and reliable completion callbacks (MZ 1.8.0).
+ * @plugindesc v0.5.6 Transparent actor backdrop, original animation timing and attack-frame callbacks (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Flip the extracted character frames to face the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.5.5
+ * CC_ActorAnimation.js v0.5.6
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -964,6 +964,12 @@
         animation.ticks += 1;
         if (animation.ticks < ticksPerFrame) return;
         animation.ticks = 0;
+        // The current frame has now remained visible for its full duration.
+        // Report completion of attack frame 20 before advancing to frame 21.
+        if (animation.state === "attack" && animation.frame === 19 &&
+            scene && typeof scene.onActorAnimationFrameComplete === "function") {
+            scene.onActorAnimationFrameComplete(unit, "attack", 20);
+        }
         animation.frame += 1;
         const frameCount = Array.isArray(animation.frames) ? animation.frames.length : 0;
         if (animation.frame >= frameCount) {
@@ -1140,7 +1146,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.5.5",
+        version: "0.5.6",
         actorId: targetActorId(),
         actorClass: "ARCHER",
         enabled: ENABLED,
