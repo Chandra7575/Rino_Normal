@@ -5,9 +5,9 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - User confirmation: movement / action synchronization works in the user's RPG Maker MZ 1.8.0 project
 
 CURRENT DEVELOPMENT CANDIDATE (NOT YET RUNTIME-CONFIRMED)
-- Candidate: 0.9.9.33 (full damage-reaction movement lock; includes the 0.9.9.32 boss pursuit fallback)
+- Candidate: 0.9.9.34 (boss melee approach path separation; retains the user-confirmed damage-reaction movement lock)
 - Previous candidate 0.9.9.32 was rejected by the user's playtest because the short hit-stun did not cover the full damage animation.
-- Core plugin: CC_Prototype.js v0.9.9.33
+- Core plugin: CC_Prototype.js v0.9.9.34
 - Validation: JavaScript syntax and targeted damage-lock / movement-path checks passed; in-editor RPG Maker MZ 1.8.0 playtest pending
 - Active development branch: feature/animation-standard-v1
 - Target engine: RPG Maker MZ 1.8.0
@@ -17,7 +17,7 @@ CURRENT DEVELOPMENT CANDIDATE (NOT YET RUNTIME-CONFIRMED)
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.33 (development candidate; latest confirmed remains 0.9.9.30)
+1. CC_Prototype.js v0.9.9.34 (development candidate; latest confirmed remains 0.9.9.30)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -110,3 +110,13 @@ DAMAGE-REACTION MOVEMENT LOCK (0.9.9.33 CANDIDATE)
 - The universal 0.42-second hit-stun remains the fallback when CC_ActorAnimation is disabled.
 - Syntax and targeted source-path checks passed; in-editor runtime validation is pending.
 - See docs/CHANGELOG_0.9.9.33.md.
+
+
+BOSS MELEE APPROACH PATH SEPARATION (0.9.9.34 CANDIDATE)
+- Melee allies choose the nearest boss side based on their current position rather than being assigned to cross through the boss to a rear-side point.
+- Front-side units are assigned rightmost-to-leftmost; rear-side units leftmost-to-rightmost, preserving travel order as they approach.
+- Existing collision-footprint checks still reject overlapping final positions.
+- The change is intended to prevent Rook / Finn from crossing and bunching together in one boss lane even when their final approach points differ.
+- Full damage-reaction movement lock from 0.9.9.33 is retained; its behavior is already confirmed by the user's latest playtest.
+- Syntax and isolated planner checks passed; in-editor boss-fight validation is pending.
+- See docs/CHANGELOG_0.9.9.34.md.
