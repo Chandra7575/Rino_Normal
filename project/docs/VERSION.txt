@@ -5,7 +5,8 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
 - Superseded candidate: CC_Prototype.js v0.9.9.38 assigned KNIGHT / Saren to the enemy rear edge due to a misunderstood front/rear requirement.
 - Superseded candidate: CC_Prototype.js v0.9.9.39 assigns KNIGHT / Saren to the enemy's front edge for regular enemies and bosses.
-- Current candidate: CC_Prototype.js v0.9.9.40 retains front-edge targeting and lets Saren chain a manual focus to the nearest active enemy when her focused target dies or breaches; MZ playtest pending.
+- Superseded candidate: CC_Prototype.js v0.9.9.40 adds Saren's nearest-enemy follow-up after manual focus target defeat.
+- Current candidate: CC_Prototype.js v0.9.9.41 retains collision-resolver X/Y corrections in normal-enemy melee pursuit targets to prevent repeated pushing during engagement; MZ playtest pending.
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
 - CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 cache-stutter hotfix has now also been tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
@@ -20,7 +21,7 @@ CURRENT ANIMATION ADD-ON CHECKPOINT
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.40 (Saren front-edge pursuit with nearest-enemy manual follow-up; MZ playtest pending)
+1. CC_Prototype.js v0.9.9.41 (stable normal-enemy melee collision offsets; MZ playtest pending)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
