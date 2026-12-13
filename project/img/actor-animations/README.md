@@ -1,21 +1,17 @@
-# Archer Rino animation atlases
+# Actor animation atlases
 
-The optional `CC_ActorAnimation.js` v0.5.1 add-on reads nine atlas PNG files in `actor_01/`. Copy that complete folder to your game's `img/actor-animations/actor_01/` directory.
+The optional `CC_ActorAnimation.js` v0.6.0 add-on supports two battle roles:
 
-Each atlas is 3240×3200 pixels, arranged as 6 columns × 5 rows. Each cell is 540×640 pixels. Atlas cells are zero-based internally and are cropped from the active atlas at runtime.
+- **Rino / Actor 1 / ARCHER** — assets in `actor_01/`; horizontal flip enabled by default.
+- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; horizontal flip disabled by default because the supplied artwork already faces right.
 
-| State | Atlas | Playback |
-|---|---|---|
-| Idle | `actor_01_idle.png` | 30 cells, loops |
-| Run | `actor_01_run.png` | 30 cells, loops |
-| Normal attack | `actor_01_attack.png` | 30 cells, one-shot |
-| Skill 1 | `actor_01_skill0.png` | 30 cells, one-shot |
-| Skill 2 | `actor_01_skill1.png` | 30 cells, one-shot |
-| Skill 3 | `actor_01_skill2.png` | 30 cells, one-shot |
-| Damage | `actor_01_damage.png` | 30 cells, one-shot |
-| Death | `actor_01_die.png` | Cells 0–13, then holds on cell 13 |
-| Victory result | `actor_01_result.png` | 30 cells, one-shot at 20 FPS, holds final frame |
+Copy the complete `actor_01/` and `actor_02/` folders into your game's `img/actor-animations/` directory. Keep all atlas filenames unchanged.
 
-The death state is triggered by the unit's dead flag or zero HP and remains visible after the core removes the regular actor sprite. Victory result plays only on a VICTORY battle result and only for a living Rino.
+Both character sets use nine 3240×3200 PNG atlases per actor, arranged as 6 columns × 5 rows with 540×640-pixel cells. The plug-in reads only the atlas required by the current action and compacts it into a runtime atlas. Each character has an independent display-scale baseline, shared by all of that character's action sheets; the two characters do not have to use the same source-to-screen scale.
 
-For lower memory and CPU overhead, the plug-in loads large source sheets one at a time, samples alpha bounds through one shared half-resolution canvas, and packs each action into a quality-dependent compact runtime atlas. Low / Medium / High change texture resolution only; screen size, frame count and animation speed stay constant. Compact atlases are shared across actors using the same action and quality. Action sheets remain on-demand; no eager preloading is added.
+| Battle role | Folder | Database Actor ID | Profile |
+|---|---|---:|---|
+| ARCHER — Rino | `actor_01/` | 1 | [Actor 1 atlas notes](actor_01/README.md) |
+| KNIGHT — Saren | `actor_02/` | 2 | [Actor 2 atlas notes](actor_02/README.md) |
+
+The stable eight-plugin load order is unchanged. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`. Keep `CC_ArrowProjectile.js` as optional plug-in 10, after the animation plug-in.
