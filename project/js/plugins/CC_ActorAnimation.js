@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.5 corrects source-facing metadata for movement-aware actors (MZ 1.8.0).
+ * @plugindesc v0.8.6 corrects source-facing metadata for movement-aware actors (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.8.5
+ * CC_ActorAnimation.js v0.8.6
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -47,14 +47,14 @@
  * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
  * sword attack also uses the 30 FPS one-shot timing.
  * MOVEMENT FACING
- * `sourceFacing` records the direction of the locomotion/action source atlas;
- * `idleSourceFacing` separately records idle-sheet direction. Idle faces the
- * configured idleFacing (left by default), while attacks and skills use the
- * manifest-defined defaultFacing (right for the current ally profiles).
- * left restores the original pose. Vertical-only movement does not change
- * facing; when movement stops, the idle pose returns to its original left-facing direction.
- * Attacks and skills use the manifest-defined normal combat direction.
- * Set `allowMovementFlip: false` in a profile when its artwork is asymmetric.
+ * Each profile records source direction separately for its run, idle, and
+ * attack/skill artwork. The current ally run atlases face right; idle atlases
+ * face right; attack/skill source art faces left. Idle returns to left, while
+ * attacks and skills use the default right-facing combat direction.
+ * During horizontal movement, the run artwork faces the direction of travel.
+ * Vertical-only movement does not change facing; when movement stops, idle
+ * returns to its configured direction. Set allowMovementFlip: false when a
+ * profile's locomotion artwork should never be mirrored.
  * Shadows, battlefield anchors, actor UI, damage popups and projectiles are
  * not mirrored by this feature.
  *
@@ -346,6 +346,8 @@
         const assetFolder = String(data.assetRoot || "");
         if (!assetFolder.startsWith("img/actor-animations/") || !assetFolder.endsWith("/")) throw new Error("Invalid assetRoot for " + profileId);
         const sourceFacing = data.sourceFacing === "left" ? "left" : "right";
+        const walkSourceFacing = data.walkSourceFacing === "left" ? "left" :
+            data.walkSourceFacing === "right" ? "right" : sourceFacing;
         const idleSourceFacing = data.idleSourceFacing === "left" ? "left" :
             data.idleSourceFacing === "right" ? "right" : sourceFacing;
         const idleFacing = data.idleFacing == null ? "left" : String(data.idleFacing).toLowerCase();
@@ -378,7 +380,7 @@
         const offsets = data.frameArtOffsetYByState && typeof data.frameArtOffsetYByState === "object" ? Object.freeze({ ...data.frameArtOffsetYByState }) : Object.freeze({});
         return Object.freeze({
             profileId, actorClass: role, actorId, archetype: String(data.archetype || "custom"),
-            sourceFacing, idleSourceFacing, idleFacing, defaultFacing, assetFolder,
+            sourceFacing, walkSourceFacing, idleSourceFacing, idleFacing, defaultFacing, assetFolder,
             idleFacingFlip: idleSourceFacing !== idleFacing,
             defaultFacingFlip: sourceFacing !== defaultFacing,
             allowMovementFlip: data.allowMovementFlip !== false,
@@ -1137,7 +1139,7 @@
         if (!profile || profile.allowMovementFlip !== true ||
             !Number.isFinite(deltaX) || Math.abs(deltaX) <= 0.15) return;
         const movementFacing = deltaX < 0 ? "left" : "right";
-        animation.facingFlip = profile.sourceFacing !== movementFacing;
+        animation.facingFlip = profile.walkSourceFacing !== movementFacing;
     }
 
     function playAction(unit, state, skillSlot = 0) {
@@ -1390,7 +1392,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.8.5",
+        version: "0.8.6",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1408,8 +1410,8 @@
         get allyDefaultFacing() { return ACTOR_PROFILES.ARCHER ? ACTOR_PROFILES.ARCHER.defaultFacing : "left"; },
         supportsUnit(unit) { return ENABLED && !!actorProfileForUnit(unit); },
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
-        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
+        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.8.5. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.8.6. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();
