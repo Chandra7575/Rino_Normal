@@ -132,18 +132,18 @@ These are relative pixel-count estimates for the compact atlas textures, not gua
 
 ## Actor movement and action synchronization (0.9.9.30)
 
-The core now synchronizes physical movement with one-shot attack / skill actions for supported animated actors (currently Rino / ARCHER and Saren / KNIGHT).
+The core prevents all allied units from starting basic attacks or active skills while physically moving. For actors with animation profiles (currently Rino / ARCHER and Saren / KNIGHT), the core also locks battlefield movement during unfinished attack and active-skill animations.
 
-**Movement → action**
+**Movement → action (all allies)**
 - Basic attacks wait while the actor's battlefield coordinates are changing. The attack timer pauses and resumes after movement stops; it is not reset.
 - Active skills cannot be started while the actor is moving. Manual input displays a wait message; automatic skill activation also respects the guard. No mana or cooldown is spent while movement blocks activation.
 - Movement is determined from actual coordinate changes after movement and ally-collision resolution, not simply from the presence of a planned destination.
 
-**Action → movement**
-- An unfinished, non-looping `attack` or `skill` animation locks the actor's position.
+**Action → movement (profile-backed animated actors)**
+- For an actor with an animation profile, an unfinished, non-looping `attack` or `skill` animation locks its position.
 - Auto Battle formation movement, automatic melee pursuit, manual-target pursuit, and return-to-formation movement pause until the action completes.
 - Ally collision correction treats the action-locked actor as stationary and moves the other ally where possible.
-- Manual selection / dragging cannot reposition an actor during attack or skill playback.
+- Manual selection / dragging cannot reposition a profile-backed animated actor during attack or skill playback.
 - When the action finishes, the existing Auto Battle destination, manual focus target, or return-to-formation order resumes.
 
 Damage reactions do not impose this movement lock. The normal attack cadence still avoids restarting an unfinished attack, skill, or damage one-shot. Rino's projectile release callback remains unchanged: the arrow is released after attack frame 20 has remained visible for its full duration.
