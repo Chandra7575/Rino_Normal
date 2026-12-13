@@ -1,9 +1,9 @@
 # Actor animation atlases
 
-The optional `CC_ActorAnimation.js` v0.6.7 add-on currently supports two battle roles. The shared `FlipAllAllyAnimations` setting defaults to **true**, so every supported ally profile is mirrored toward the enemy side. New actor profiles inherit this setting and the default visual offsets of X = -20px / bottom = 90px unless an actor-specific override is supplied. Fixed-bottom alignment is also the default for new profiles; Rino explicitly preserves its original per-frame vertical anchor correction.
+The optional `CC_ActorAnimation.js` v0.6.8 add-on currently supports two battle roles. The shared `FlipAllAllyAnimations` setting defaults to **true**, so every supported ally profile is mirrored toward the enemy side. New actor profiles inherit this setting and the default visual offsets of X = -20px / bottom = 90px unless an actor-specific override is supplied. For profiles that use the default alignment, the idle sheet's first visible frame supplies the vertical reference for all non-idle actions. This keeps the idle pose at its original height without letting attack-frame crop differences shift the actor. Rino explicitly preserves his original per-frame vertical anchor correction.
 
 - **Rino / Actor 1 / ARCHER** — assets in `actor_01/`; mirrored by the shared ally-animation setting, with explicit visual offsets X = 0px / bottom = 35px.
-- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; uses the shared default visual offsets X = -20px / bottom = 90px and a fixed bottom anchor across every animation frame.
+- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; uses the shared default visual offsets X = -20px / bottom = 90px; his idle pose retains its original placement and all non-idle actions align to that idle baseline.
 
 Copy the complete `actor_01/` and `actor_02/` folders into your game's `img/actor-animations/` directory. Keep all atlas filenames unchanged.
 
