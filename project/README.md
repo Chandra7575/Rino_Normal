@@ -25,7 +25,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.12 | Actor 1 → ARCHER / Rino; Actor 2 → KNIGHT / Saren; clean ally anchors |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.8.6 | Loads manifest-driven actor profiles and mirrors artwork during backward horizontal movement |
+| `CC_ActorAnimation.js` | 0.8.7 | Loads manifest-driven profiles and includes Saren's neutral pivot-calibration baseline |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
 ### Battle background

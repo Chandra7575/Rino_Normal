@@ -2,7 +2,8 @@
 
 **Branch:** `checkpoint/0.9.9.35`  
 **Scope:** Actor 2 / KNIGHT / Saren visual alignment only  
-**Engine target:** RPG Maker MZ 1.8.0
+**Engine target:** RPG Maker MZ 1.8.0  
+**Animation plugin:** `CC_ActorAnimation.js` v0.8.7
 
 ## Configuration reset
 
@@ -19,4 +20,4 @@
 
 ## Validation status
 
-This is a settings reset for the next Saren pivot-alignment playtest. The neutral baseline has been written to the manifest and documented; visual placement still requires confirmation in RPG Maker MZ 1.8.0.
+This is a settings reset for the next Saren pivot-alignment playtest. The neutral baseline is included in `CC_ActorAnimation.js` v0.8.7 and `CC_AnimationProfiles.json`; visual placement still requires confirmation in RPG Maker MZ 1.8.0.

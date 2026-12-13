@@ -25,13 +25,14 @@ Stable eight-plugin order:
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
-9. CC_ActorAnimation.js v0.8.6
+9. CC_ActorAnimation.js v0.8.7
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
    - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
    - Saren pivot-calibration offsets: X = 0px, bottom = 0px (explicit override of shared defaults).
+   - v0.8.7 displays its version in the Plugin Manager description and startup console log.
    - Each character establishes and reuses its own display-scale baseline.
    - Idle, run, attack, three skill slots, damage, death and victory states are supported.
    - Animation Quality is Low / Medium / High; Low is the default.

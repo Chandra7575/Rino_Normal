@@ -1,6 +1,6 @@
 # Saren / Actor 2 animation atlases
 
-These nine atlas PNGs are used by the KNIGHT / Saren profile in `CC_ActorAnimation.js` v0.7.0. The Database Bridge default mapping is Actor ID 2 → KNIGHT. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
+These nine atlas PNGs are used by the KNIGHT / Saren profile in `CC_ActorAnimation.js` v0.8.7. The Database Bridge default mapping is Actor ID 2 → KNIGHT. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
 
 All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each cell is 540×640 pixels. Frame indices are zero-based internally.
 
