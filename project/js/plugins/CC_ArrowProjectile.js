@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.2 Rino's impact-based arrow released after attack frame 20 (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.1.3 Rino's impact-based arrow released after attack frame 20 (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.1.2
+ * CC_ArrowProjectile.js v0.1.3
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -39,7 +39,7 @@
     const IMAGE_FOLDER = "img/projectiles/";
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
-    const PROJECTILE_DISPLAY_LENGTH = 68; // About 21% larger than v0.1.0.
+    const PROJECTILE_DISPLAY_LENGTH = 78; // About 39% larger than v0.1.0.
     const MAX_PROJECTILE_AGE = 5.0;
 
     const SceneClass = window.Scene_CCPrototype;
@@ -377,6 +377,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.1.2. Archer arrows release after attack frame 20 and deal damage on impact.`
+        `[${PLUGIN_NAME}] Installed v0.1.3. Archer arrows release after attack frame 20 and deal damage on impact.`
     );
 })();
