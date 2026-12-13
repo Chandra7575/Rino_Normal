@@ -123,8 +123,8 @@
     const ART_HEIGHT = 150;
     const ART_OFFSET_X = 0;
     const ART_BOTTOM_OFFSET = 36;
-    // Saren's sprite sits 36px lower than Rino; keep this adjustment profile-specific.
-    const SAREN_ART_BOTTOM_OFFSET = ART_BOTTOM_OFFSET + 36;
+    // Saren uses an 85px art-bottom offset; keep this adjustment profile-specific.
+    const SAREN_ART_BOTTOM_OFFSET = 85;
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
