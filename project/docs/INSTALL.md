@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the **0.9.9.29 development candidate** on `feature/actor2-sword-melee`. It preserves Rino / Actor 1's Archer animation and impact-based arrow while adding Saren / Actor 2 as an animated KNIGHT melee actor. The updated `CC_ActorAnimation.js` and `CC_DatabaseBridge.js` pass JavaScript syntax checks. The new dual-actor behavior still requires an in-editor RPG Maker MZ 1.8.0 Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
+This guide applies to **0.9.9.29** on `feature/actor2-sword-melee`. It preserves Rino / Actor 1's Archer animation and impact-based arrow while adding Saren / Actor 2 as an animated KNIGHT melee actor. The user has confirmed that this candidate works in their RPG Maker MZ 1.8.0 project. The documented versions are `CC_ActorAnimation.js` v0.7.0 and `CC_DatabaseBridge.js` v0.8.12. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
 
 ## Install the stable prototype
 
@@ -112,7 +112,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-`CC_ActorAnimation.js` v0.7.0, `CC_DatabaseBridge.js` v0.8.12 and `CC_ArrowProjectile.js` v0.1.3 are the versions documented for this candidate. The two actor profiles share the ally-facing flip setting but keep independent display scales. Saren's normal attack uses the grounded baseline described above; this is a visual alignment rule, not a change to melee damage or timing. Other classes need their own animation profiles and atlases before they can display animated artwork. These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. Verify both actors together, Saren's animation states and attack cadence, Rino's arrow release / target tracking / one-time impact damage, and the shared UI layers in the editor.
+`CC_ActorAnimation.js` v0.7.0, `CC_DatabaseBridge.js` v0.8.12 and `CC_ArrowProjectile.js` v0.1.3 are the versions documented for this candidate. The two actor profiles share the ally-facing flip setting but keep independent display scales. Saren's normal attack uses the grounded baseline described above; this is a visual alignment rule, not a change to melee damage or timing. Other classes need their own animation profiles and atlases before they can display animated artwork. The user has confirmed that candidate 0.9.9.29 works in their RPG Maker MZ 1.8.0 project. When making further changes, use the checks above as a regression checklist for both actors, Rino's arrow behavior and the shared UI layers.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
