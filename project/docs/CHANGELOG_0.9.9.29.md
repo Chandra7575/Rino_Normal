@@ -2,7 +2,7 @@
 
 **Branch:** `feature/actor2-sword-melee`  
 **Engine target:** RPG Maker MZ 1.8.0  
-**Status:** Development candidate; not yet confirmed by an in-editor Playtest.
+**Status:** User-confirmed working in the user's RPG Maker MZ 1.8.0 project.
 
 ## Included integration
 
@@ -35,4 +35,4 @@ Saren's idle remains unchanged. Run, skill, damage, death and victory continue t
 
 ## Validation still required
 
-The 0.9.9.25 baseline remains the latest user-confirmed MZ 1.8.0 checkpoint. The current dual-actor candidate needs an editor Playtest for simultaneous Rino / Saren deployment, Saren's attack alignment and cadence, skill mapping, damage / death / victory states, Rino's arrow impact, animation quality settings and UI layering. Source-level checks do not replace that Playtest.
+Candidate 0.9.9.29 is now the latest user-confirmed RPG Maker MZ 1.8.0 checkpoint; the user reports that it works in their MZ project. Keep the listed scenarios as a regression checklist for future changes. This confirmation does not claim that every possible edge case has been exhaustively tested.
