@@ -5,7 +5,7 @@ Core plugin: CC_Prototype.js v0.9.9.37 (unchanged)
 Animation add-on: CC_ActorAnimation.js v0.9.0
 Profile manifest: CC_AnimationProfiles.json schema v2
 Engine target: RPG Maker MZ 1.8.0
-Status: Source checks completed; in-editor validation pending.
+Status: User-confirmed working in an actual RPG Maker MZ 1.8.0 Playtest (2026-12-14).
 
 ## Goals
 - One generic renderer for every actor; no actor-specific JavaScript alignment branches.
@@ -38,4 +38,6 @@ The MZ Options screen adds Ground Pivot Guides (default OFF). Cyan marks the log
 ## Validation
 Source checks cover plugin syntax, manifest schema v2, valid modes/states, neutral defaults, Rino's unchanged profile, Saren's removal of attack-reference configuration and default-OFF guide configuration.
 
-RPG Maker MZ 1.8.0 Playtest still required: load both actors; toggle guides ON/OFF; inspect all seven states; verify marker layer order and cleanup; recheck selection/dragging, Rino projectile release and boss melee spacing.
+## Playtest result — 2026-12-14
+
+The user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work in the actual RPG Maker MZ 1.8.0 project. The grounding refactor and Ground Pivot Guides are therefore promoted from source-checked to playtest-confirmed. This record does not claim that the future generic enemy adapter or its acceptance tests are complete.

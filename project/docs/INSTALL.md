@@ -7,6 +7,8 @@
 
 This guide applies to the **0.9.9.29 battle-system baseline** with the manifest-based animation add-on from `feature/animation-standard-v1`. The core candidate and the v0.8.0 manifest loader were confirmed in RPG Maker MZ 1.8.0. The v0.8.1 movement-facing addition has passed source/manifest checks but requires a fresh MZ playtest. `CC_DatabaseBridge.js` remains v0.8.12. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups.
 
+> **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. Install the plugin and manifest as a matched pair; schema v2 is not compatible with the older schema-v1 manifest. This confirms the current actor-animation integration, not the future generic enemy adapter.
+
 ## Install the stable prototype
 
 1. Back up your existing RPG Maker MZ project.

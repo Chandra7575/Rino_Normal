@@ -4,8 +4,8 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - Latest user-confirmed working checkpoint: 0.9.9.35 (boss melee ally-spacing / anti-bump fix; movement / action synchronization and damage-reaction movement lock remain confirmed)
 - User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
 
-CURRENT ANIMATED-ACTOR CALIBRATION (VISUAL PLAYTEST PENDING)
-- User confirmed Saren can now be selected and dragged with CC_Prototype.js v0.9.9.37; animation add-on candidate is CC_ActorAnimation.js v0.9.0.
+CURRENT ANIMATED-ACTOR CALIBRATION (ANIMATION ADD-ON PLAYTEST VERIFIED)
+- User confirmed CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 works in the actual RPG Maker MZ 1.8.0 playtest; the Ground Pivot Guides also work in-game.
 - Current Saren profile: ground pivot (0.5, 0.59375), art offset X = -20px / bottom = 30px; no attack-specific reference frames.
 - Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - Rino's animation profile and placement are unchanged.
@@ -66,7 +66,7 @@ SAREN VISUAL PLACEMENT AND DRAG HIT TEST
 - Drag preview and release rows are computed from the moving logical battlefield root, not the pointer position, so grabbing the upper body does not incorrectly move Saren into the top row.
 - Animation add-on v0.9.0 retains robust pointer bounds and adds per-state grounding and optional ground-pivot guides.
 - The logical battlefield root, attack range, movement, targeting and collision calculations remain unchanged.
-- The grounding refactor and guide overlay pass source-level checks; RPG Maker MZ 1.8.0 runtime validation is pending.
+- Playtest result: the user confirmed the v0.9.0 grounding refactor and Ground Pivot Guides work in the actual RPG Maker MZ 1.8.0 project. The generic enemy adapter remains future work.
 
 ASSET LAYOUT
 - Each actor animation atlas is 3240x3200 pixels, arranged as 6 columns x 5 rows of 540x640 cells.

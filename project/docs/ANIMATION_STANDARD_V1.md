@@ -1,8 +1,8 @@
 # Animation Standard v1
 
-**Status:** Manifest schema v2 and shared per-state actor grounding implemented; generic enemy adapter and runtime guide validation remain pending  
-**Branch:** feature/animation-standard-v1  
-**Baseline:** feature/actor2-sword-melee / user-confirmed candidate 0.9.9.29  
+**Status:** Manifest schema v2 and shared per-state actor grounding implemented; actor integration and Ground Pivot Guides confirmed in RPG Maker MZ 1.8.0 Playtest; generic enemy adapter remains pending  
+**Current implementation branch:** `checkpoint/0.9.9.35`  
+**Core baseline:** user-confirmed 0.9.9.35  
 **Target:** RPG Maker MZ 1.8.0, 1280×720, Windows and Android
 
 This document defines the common animation format and runtime architecture for future actors and enemies. Actor profile configuration is now data-driven through `project/data/CC_AnimationProfiles.json`. The runtime validates the manifest, resolves profiles from RPG Maker database Actor IDs using configurable IDs supplied by `CC_DatabaseBridge`, and uses stable profile IDs for scale and alignment caches. Rino and Saren use one generic fixed-pivot renderer. Per-state grounding and visual offsets live in profile data, not character-specific JavaScript branches. Animated enemy adapters and enemy mappings remain future work.
@@ -322,4 +322,4 @@ Manifest schema v2 replaces preserveFrameBottomAnchor and attackGroundReferenceF
 
 Omitted art offsets resolve to neutral (0, 0). Existing corrections remain in profile data. Options > Ground Pivot Guides (default OFF) displays cyan logical-root markers and amber profile-pivot markers after visual offsets.
 
-RPG Maker MZ 1.8.0 playtest remains required: load both actors, toggle guides ON/OFF, inspect all seven states, verify layer order and cleanup, then recheck selection/dragging, Rino projectile timing and boss melee spacing.
+The user has confirmed that the v0.9.0 add-on and schema-v2 manifest work in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. This confirms the current actor-animation integration. The broader acceptance matrix, especially the future generic enemy adapter and enemy-specific tests, remains pending.
