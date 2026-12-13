@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.7 adds Saren neutral pivot-calibration baseline (MZ 1.8.0).
+ * @plugindesc v0.8.8 animated artwork pointer hit testing (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.8.7
+ * CC_ActorAnimation.js v0.8.8
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -43,6 +43,9 @@
  * anchor. Ally name, HP, status and skill controls are presented in the bottom
  * party panel; the transparent battlefield anchor preserves movement, collision,
  * targeting, damage popups, buff/debuff indicators and plugin load order.
+ * Pointer selection and dragging accept both the normal battlefield-root hitbox
+ * and the displayed bounds of the animated artwork. Visual pivot offsets therefore
+ * do not make an actor impossible to select when the art is displaced from its root.
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
  * sword attack also uses the 30 FPS one-shot timing.
@@ -1390,7 +1393,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.8.7",
+        version: "0.8.8",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1407,9 +1410,29 @@
         get allyDefaultFacingFlipped() { return !!(ACTOR_PROFILES.ARCHER && ACTOR_PROFILES.ARCHER.defaultFacingFlip); },
         get allyDefaultFacing() { return ACTOR_PROFILES.ARCHER ? ACTOR_PROFILES.ARCHER.defaultFacing : "left"; },
         supportsUnit(unit) { return ENABLED && !!actorProfileForUnit(unit); },
+        containsPoint(unit, x, y) {
+            const animation = unit && unit._ccActorAnimation;
+            const art = animation && animation.art;
+            if (!art || art.visible === false || typeof art.getBounds !== "function") return false;
+            try {
+                const bounds = art.getBounds();
+                const left = Number(bounds && bounds.x);
+                const top = Number(bounds && bounds.y);
+                const width = Number(bounds && bounds.width);
+                const height = Number(bounds && bounds.height);
+                const px = Number(x);
+                const py = Number(y);
+                if (![left, top, width, height, px, py].every(Number.isFinite) ||
+                    width <= 0 || height <= 0) return false;
+                return px >= left && px <= left + width &&
+                    py >= top && py <= top + height;
+            } catch (error) {
+                return false;
+            }
+        },
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.8.7. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.8.8. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();

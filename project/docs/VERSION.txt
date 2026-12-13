@@ -4,9 +4,10 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - Latest user-confirmed working checkpoint: 0.9.9.35 (boss melee ally-spacing / anti-bump fix; movement / action synchronization and damage-reaction movement lock remain confirmed)
 - User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
 
-CURRENT VISUAL CALIBRATION CANDIDATE (PENDING IN-EDITOR CONFIRMATION)
-- Saren pivot-calibration baseline reset: visual offsets X = 0px / bottom = 0px; attackGroundReferenceFrames = []
-- Core plugin remains CC_Prototype.js v0.9.9.35; no battle logic changes are part of this visual reset
+CURRENT BUG-FIX CANDIDATE (PENDING IN-EDITOR CONFIRMATION)
+- Restored Saren's last-known placement: X = -20px / bottom = 90px; attackGroundReferenceFrames = [0, 1, 2, 3]
+- Core plugin candidate: CC_Prototype.js v0.9.9.36 adds visible animated-art hit testing for pointer selection / drag
+- Animation add-on candidate: CC_ActorAnimation.js v0.8.8 exposes the artwork-bound hit test; visual / drag regression test pending
 - Active development branch: checkpoint/0.9.9.35
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
@@ -15,7 +16,7 @@ CURRENT VISUAL CALIBRATION CANDIDATE (PENDING IN-EDITOR CONFIRMATION)
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.35 (latest user-confirmed core checkpoint)
+1. CC_Prototype.js v0.9.9.36 (animated-art pointer hit test; playtest pending)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -25,14 +26,14 @@ Stable eight-plugin order:
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
-9. CC_ActorAnimation.js v0.8.7
+9. CC_ActorAnimation.js v0.8.8
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
    - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
-   - Saren pivot-calibration offsets: X = 0px, bottom = 0px (explicit override of shared defaults).
-   - v0.8.7 displays its version in the Plugin Manager description and startup console log.
+   - Saren placement restored to X = -20px, bottom = 90px, with attack reference frames 0–3.
+   - v0.8.8 exposes animated-art pointer bounds so an offset sprite remains selectable / draggable.
    - Each character establishes and reuses its own display-scale baseline.
    - Idle, run, attack, three skill slots, damage, death and victory states are supported.
    - Animation Quality is Low / Medium / High; Low is the default.
@@ -55,12 +56,11 @@ ARCHER ACTIVE SKILLS (initial balancing values)
 - Slot 3: ARROW STORM — 2 mana, 14s cooldown, 34 damage to enemies clustered near the primary target.
 - Each slot has its own cooldown. Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
 
-SAREN PIVOT-CALIBRATION BASELINE
-- Saren's visual offsets are explicitly reset to X = 0px and bottom = 0px, overriding the shared art-offset defaults.
-- `attackGroundReferenceFrames` is empty; no separate grounded attack baseline is calculated.
-- Normal sword attack and all other non-idle actions use the first visible idle frame as their vertical reference.
-- The fixed profile ground anchor remains at normalized coordinate (0.5, 1.0); only the additional visual offsets and attack-specific reference have been reset.
-- This is a visual calibration baseline only. It does not change melee damage, attack range, targeting, movement or collision.
+SAREN VISUAL PLACEMENT AND DRAG HIT TEST
+- The zero-offset pivot experiment moved the visible art away from the logical unit root, while the core continued to accept clicks only within the root's fixed hitbox.
+- Restore Saren's previous placement: X = -20px, bottom = 90px; use attack reference frames 0–3.
+- Core v0.9.9.36 accepts pointer hits inside the visible animation-art bounds as well as the original root hitbox.
+- The logical battlefield root, attack range, movement, targeting and collision calculations remain unchanged.
 
 ASSET LAYOUT
 - Each actor animation atlas is 3240x3200 pixels, arranged as 6 columns x 5 rows of 540x640 cells.

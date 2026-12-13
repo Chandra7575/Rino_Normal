@@ -1,10 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.35 Boss melee anti-bump pursuit spacing (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.36 Animated ally pointer hitbox and drag alignment (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.36 - ANIMATED ALLY POINTER HITBOX AND DRAG ALIGNMENT
+ * - Keep the original battlefield-root hit test, but also accept clicks inside
+ *   the visible bounds of a supported animated ally's artwork. This keeps
+ *   displaced / pivot-calibrated artwork selectable and draggable.
+ * - Does not move the battler root or modify attack range / collision math.
+ *
  * VERSION 0.9.9.35 - BOSS MELEE ANTI-BUMP PURSUIT SPACING
  * - Boss melee targets are checked continuously, not only when assigned.
  * - If base-side clamping squeezes two horizontal approach points together,
@@ -2863,8 +2869,19 @@
                 const hit = this._players
                     .filter(unit => {
                         const halfWidth = Math.max(40, 56 * (unit.sprite ? unit.sprite.scale.x : 1));
-                        return unit.alive && Math.abs(px - unit.x) <= halfWidth &&
+                        const hitsBattlefieldRoot =
+                            Math.abs(px - unit.x) <= halfWidth &&
                             Math.abs(py - unit.y) <= 40;
+                        // Animated artwork can be deliberately offset from the
+                        // unit's fixed battlefield root during pivot calibration.
+                        // Keep that visual region interactive so the player can
+                        // still select and drag the character by the visible art.
+                        const hitsAnimatedArtwork =
+                            typeof window !== "undefined" &&
+                            window.CC_ActorAnimation &&
+                            typeof window.CC_ActorAnimation.containsPoint === "function" &&
+                            window.CC_ActorAnimation.containsPoint(unit, px, py);
+                        return unit.alive && (hitsBattlefieldRoot || hitsAnimatedArtwork);
                     })
                     .sort((a, b) => {
                         const da = Math.hypot(px - a.x, py - a.y);

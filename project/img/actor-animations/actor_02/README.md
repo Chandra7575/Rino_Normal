@@ -16,7 +16,7 @@ All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each ce
 | Death / downed | `actor_02_die.png` | All 30 cells, one-shot at 15 FPS; holds the final pose |
 | Victory result | `actor_02_result.png` | All 30 cells, one-shot at 20 FPS; holds the final frame |
 
-Saren's source artwork is mirrored horizontally so he faces the enemy side. This uses the shared `FlipAllAllyAnimations = true` default, which applies to every supported ally actor profile. For the current pivot-calibration baseline, Saren explicitly overrides the shared visual offsets with X = 0px and bottom = 0px. His `attackGroundReferenceFrames` list is intentionally empty, so the normal sword attack uses the same first-visible-idle-frame vertical reference as his other non-idle actions. This removes the previous actor-specific placement offset and attack-only grounded baseline while the Saren pivot is recalibrated. The fixed profile anchor remains unchanged. Explicit per-frame vertical motion can still be configured with `frameArtOffsetYByState` in the KNIGHT profile inside `CC_AnimationProfiles.json`; this is a data-manifest setting, not a Plugin Manager parameter. Horizontal crop compensation remains active. Rino remains unchanged: X = 0px / bottom = 35px, with his original per-frame bottom-anchor compensation preserved. None of these visual adjustments moves the battlefield anchor.
+Saren's source artwork is mirrored horizontally so he faces the enemy side. This uses the shared `FlipAllAllyAnimations = true` default, which applies to every supported ally actor profile. Saren's last-known placement is restored: X = -20px, bottom = 90px, with `attackGroundReferenceFrames` set to frames 0–3. This restores the previous visible alignment while the new sheet's fixed pivot is recalibrated. The fixed profile anchor remains unchanged. Explicit per-frame vertical motion can still be configured with `frameArtOffsetYByState` in the KNIGHT profile inside `CC_AnimationProfiles.json`; this is a data-manifest setting, not a Plugin Manager parameter. Horizontal crop compensation remains active. Rino remains unchanged: X = 0px / bottom = 35px, with his original per-frame bottom-anchor compensation preserved. None of these visual adjustments moves the battlefield anchor.
 
 Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. The current KNIGHT slot-1 ability is GUARD, so it uses `actor_02_skill0.png`. Saren's normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 
@@ -28,7 +28,7 @@ The animation plug-in establishes Saren's display scale from his first loaded at
 2. Keep all nine PNG filenames unchanged.
 3. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`.
 4. Verify `KnightActorId = 2` in `CC_DatabaseBridge`.
-5. In `CC_ActorAnimation`, keep `Enabled = true` and `FlipAllAllyAnimations = true`. For the current pivot-calibration baseline, verify Saren's manifest offsets are X = 0px / bottom = 0px and `attackGroundReferenceFrames` is empty.
+5. In `CC_ActorAnimation`, keep `Enabled = true` and `FlipAllAllyAnimations = true`. Verify Saren's compatibility offsets are X = -20px / bottom = 90px and `attackGroundReferenceFrames` is [0, 1, 2, 3].
 6. Playtest idle, run, sword attack, skill, damage, death, and victory states in RPG Maker MZ 1.8.0.
 
 The plug-in does not alter Saren's melee damage, range, attack interval, targeting, collision, formation movement, or skill effects. Only the visual animation layer is added.

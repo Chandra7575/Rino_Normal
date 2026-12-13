@@ -21,3 +21,8 @@
 ## Validation status
 
 This is a settings reset for the next Saren pivot-alignment playtest. The neutral baseline is included in `CC_ActorAnimation.js` v0.8.7 and `CC_AnimationProfiles.json`; visual placement still requires confirmation in RPG Maker MZ 1.8.0.
+
+
+## Superseded by the follow-up drag / placement fix
+
+The neutral `0 / 0` visual offset was not suitable for the replaced Saren sheet: it separated visible artwork from the logical battlefield root and exposed the core's root-only pointer hitbox. The follow-up restores Saren's previous X = -20px / bottom = 90px placement and attack reference frames 0–3. Core v0.9.9.36 and animation add-on v0.8.8 extend ally pointer hits to the displayed animation-art bounds. See `CHANGELOG_0.9.9.36.md`.
