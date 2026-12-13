@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.0 gives Saren's sword attack its own grounded vertical baseline (MZ 1.8.0).
+ * @plugindesc v0.7.1 adds Rino's fixed shadow pivot (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.7.0
+ * CC_ActorAnimation.js v0.7.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
