@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.3 corrects source-facing metadata for movement-aware actors (MZ 1.8.0).
+ * @plugindesc v0.8.4 corrects source-facing metadata for movement-aware actors (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.8.3
+ * CC_ActorAnimation.js v0.8.4
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -52,8 +52,8 @@
  * atlases already face left, so their manifest-facing matches their artwork.
  * Horizontal movement to the right mirrors only the animated artwork; moving
  * left restores the original pose. Vertical-only movement does not change
- * facing, and stopping retains the last orientation. Attacks and skills use
- * the manifest-defined normal facing.
+ * facing; when movement stops, the idle pose returns to its original left-facing direction.
+ * Attacks and skills use the manifest-defined normal combat direction.
  * Set `allowMovementFlip: false` in a profile when its artwork is asymmetric.
  * Shadows, battlefield anchors, actor UI, damage popups and projectiles are
  * not mirrored by this feature.
@@ -951,7 +951,7 @@
             currentFrameAnchor: null,
             lastSyncedFrameAnchor: null,
             lastSyncedFacingFlip: null,
-            facingFlip: profile.defaultFacingFlip,
+            facingFlip: profile.sourceFacing !== "left",
             lastSyncedActionBottomAnchor: undefined,
             lastSyncedFrameArtOffsetY: null,
             syncedFrameBounds: null,
@@ -1087,9 +1087,11 @@
         const definition = profile && profile.animations[state];
         if (!animation || !profile || !definition) return;
         if (animation.state === "death" && state !== "death") return;
-        // Attacks and skills face the normal enemy-facing direction even if
-        // the unit was moving backward immediately beforehand.
-        if (state === "attack" || state === "skill") {
+        // Idle always returns to the source artwork's left-facing direction.
+        // Attacks and skills use the normal enemy-facing combat direction.
+        if (state === "idle") {
+            animation.facingFlip = profile.sourceFacing !== "left";
+        } else if (state === "attack" || state === "skill") {
             animation.facingFlip = profile.defaultFacingFlip;
         }
         if (animation.state === "attack" && state !== "attack" &&
@@ -1383,7 +1385,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.8.1",
+        version: "0.8.4",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1403,6 +1405,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.8.3. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.8.4. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();
