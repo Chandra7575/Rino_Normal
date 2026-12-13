@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.20 Native battleback with ally formation borders retained when grid is hidden (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.21 Native battleback, ally borders and improved range-preview contrast (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.20 - ALLY FORMATION BORDER REMAINS WHEN GRID IS OFF
+ * VERSION 0.9.9.21 - GROUND LINE REMOVAL AND RANGE-PREVIEW CONTRAST
  * - The prototype embeds a native Spriteset_Battle instance, then removes only
  *   its default actor/enemy battler sprites; MZ owns the battleback load,
  *   update, automatic terrain selection, and positioning lifecycle.
@@ -17,6 +17,10 @@
  *   cell markers and labels. The setting is saved in MZ ConfigManager.
  * - When Battle Grid is OFF, the allied 3x3 formation remains visible as
  *   cell borderlines only; its fill, markers, enemy-field grid and labels hide.
+ * - The short black ground line beneath allies is removed; gold selection
+ *   marks remain when an ally is selected.
+ * - The translucent attack / threat range preview uses stronger contrast so
+ *   it remains readable over native battlebacks when the grid is OFF.
  * - Turning the visual grid OFF does not change logical cells, movement,
  *   targeting, collision, enemy AI, AoE resolution, or combat behavior.
  * - Manual placement cannot take a pending cell held by a locked/manual ally.
@@ -900,7 +904,8 @@
         createRangeLayer() {
             this._rangeBitmap = new Bitmap(Graphics.width, Graphics.height);
             this._rangeSprite = new Sprite(this._rangeBitmap);
-            this._rangeSprite.opacity = 92;
+            // Stronger contrast while keeping range colors translucent over the battleback.
+            this._rangeSprite.opacity = 128;
             this.addChild(this._rangeSprite);
         }
 
@@ -2589,7 +2594,7 @@
             if (isPlayer) {
                 // Ally presentation is handled by the bottom control panel.
                 // Keep only a lightweight ground anchor / selection frame here.
-                bitmap.fillRect(14, 65, 84, 6, "rgba(0,0,0,0.22)");
+
                 if (unit === this._selectedPlayer) {
                     bitmap.fillRect(3, 2, 106, 3, "#ffe28a");
                     bitmap.fillRect(3, 69, 106, 3, "#ffe28a");
