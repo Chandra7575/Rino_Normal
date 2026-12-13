@@ -1,7 +1,7 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
-Latest user-confirmed MZ 1.8.0 checkpoint: 0.9.9.10
-Current development candidate: 0.9.9.16
+Latest user-confirmed MZ 1.8.0 feature checkpoint: 0.9.9.16 (death fade / cell handoff)
+Current development candidate: 0.9.9.17
 Development branch: feature/rino-actor1-skills
 Base checkpoint: backup/confirmed-v0.9.9.10-mz-tested
 Target: RPG Maker MZ 1.8.0
@@ -9,7 +9,7 @@ Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
 CORE PLUGINS (stable eight-plugin order unchanged)
-- CC_Prototype.js v0.9.9.13
+- CC_Prototype.js v0.9.9.14
 - CC_CharacterInfo.js v0.4.26
 - CC_SkillChain.js v0.5.1
 - CC_DamagePopup.js v0.7.2
@@ -69,11 +69,11 @@ INHERITED CORE BEHAVIOR FROM 0.9.9.10
 - Character profile opens from a bottom portrait; battlefield ally taps remain for selection/focus/drag.
 
 VALIDATION
-- The updated CC_Prototype.js and CC_ActorAnimation.js candidate files pass source syntax compilation. CC_ActorAnimation v0.5.2 retains serial atlas loading, persistent Low / Medium / High quality selection, shared compact atlases, reliable death and victory playback, and adds a 72-update death fade. The core holds an animated Archer's current and pending cell reservations until that fade begins, then forces an immediate Auto Battle replan.
+- The updated CC_Prototype.js v0.9.9.14 passes source syntax compilation and targeted reservation tests for locked/manual cells, duplicate locked destinations, and death-fade cell protection. CC_ActorAnimation.js v0.5.2 is unchanged; it retains serial atlas loading, persistent Low / Medium / High quality selection, shared compact atlases, reliable death and victory playback, and the 72-update death fade. The user confirmed the 0.9.9.16 death fade / cell handoff works in MZ; the new 0.9.9.17 collision fix still needs an in-editor Playtest.
 - Source checks verify the Actor 1 / Archer and Actor 3 / Warrior mapping.
 - Source checks verify three Archer skill configs, independent cooldown slots, pending-slot propagation, Auto Skill selection, and skill-slot argument forwarding through wrappers.
 - Source checks verify the eight Rino atlas assets and that the prior 72 extracted frame PNGs are absent from the candidate folder.
 - The user reports that the two issues addressed in 0.9.9.15 are fixed. The new 0.9.9.16 death fade and cell-release handoff still require an in-editor RPG Maker MZ 1.8.0 Playtest.
-- 0.9.9.10 remains the last user-confirmed MZ checkpoint. The 0.9.9.15 candidate requires in-editor validation before being called confirmed.
+- 0.9.9.16 is the latest user-confirmed MZ feature checkpoint for the Rino death fade / cell handoff. 0.9.9.17 remains a development candidate until the duplicate-cell fix is checked in-editor.
 
 Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, CHANGELOG_0.9.9.13.md for the uniform-scale correction, CHANGELOG_0.9.9.14.md for configurable animation quality, and CHANGELOG_0.9.9.15.md for death and victory result playback, and CHANGELOG_0.9.9.16.md for the death fade and cell handoff.
