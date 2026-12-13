@@ -39,7 +39,8 @@ This is separate from the damage-reaction movement lock, which the user has conf
 1. The complete `CC_Prototype.js` source passed JavaScript syntax parsing.
 2. An isolated synthetic test using the new pursuit helper methods reproduced the close-to-base case: both horizontal target X values clamped to 1066. The helper assigned Y targets 417 and 303, a 114px separation against a 110px collision threshold.
 3. The same test confirmed both allies are told to move vertically first before closing the overlapping horizontal slot.
-4. A boss-near-upper-edge test confirmed that when no legal separated vertical pair fits, one ally receives the hold-position fallback instead of being sent into the same target point.
-5. These are isolated logic checks, not a substitute for a live RPG Maker MZ 1.8.0 playtest. In-editor validation is still required, especially with Rook and Finn approaching together, the boss close to the base, and the boss changing lanes.
+4. A resolver test started two same-boss allies at the same position, then confirmed that the correction moved them to Y=305 and Y=415 and retained offsets of -55px / +55px. A second resolver update left those positions unchanged instead of undoing the sidestep.
+5. A boss-near-upper-edge test confirmed that when no legal separated vertical pair fits, the ally farther from its assigned approach slot receives the hold-position fallback while the closer ally can finish its approach.
+6. These are isolated logic checks, not a substitute for a live RPG Maker MZ 1.8.0 playtest. In-editor validation is still required, especially with Rook and Finn approaching together, the boss close to the base, and the boss changing lanes.
 
 **Version status:** The user's damage-reaction movement-lock confirmation remains valid. Candidate 0.9.9.35 is awaiting in-editor playtest; do not mark the boss melee collision issue fixed until the user confirms it in the MZ project.
