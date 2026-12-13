@@ -1,7 +1,7 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 Latest user-confirmed MZ 1.8.0 feature checkpoint: 0.9.9.20 (native battleback rendering)
-Current development candidate: 0.9.9.21
+Current development candidate: 0.9.9.22
 Development branch: feature/rino-actor1-skills
 Base checkpoint: backup/confirmed-v0.9.9.10-mz-tested
 Target: RPG Maker MZ 1.8.0
@@ -9,7 +9,7 @@ Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
 CORE PLUGINS (stable eight-plugin order unchanged)
-- CC_Prototype.js v0.9.9.18
+- CC_Prototype.js v0.9.9.19
 - CC_CharacterInfo.js v0.4.26
 - CC_SkillChain.js v0.5.1
 - CC_DamagePopup.js v0.7.2
@@ -69,11 +69,11 @@ INHERITED CORE BEHAVIOR FROM 0.9.9.10
 - Character profile opens from a bottom portrait; battlefield ally taps remain for selection/focus/drag.
 
 VALIDATION
-- The updated CC_Prototype.js v0.9.9.18 passes JavaScript syntax compilation. Focused source checks verify that the real Spriteset_Battle constructor is used, its native battleback sprites are retained while the standard MZ actor/enemy visuals are removed, and the spriteset is attached as a normal scene child. The user confirmed that candidate 0.9.9.20 displays the native battleback correctly. Candidate 0.9.9.21 moves the central battlefield fills to a separate Sprite at 64/255 opacity (about 25%) while preserving the existing top/bottom HUD tint and full-opacity grid details. Candidate 0.9.9.21 still requires an in-editor RPG Maker MZ 1.8.0 Playtest.
+- The updated CC_Prototype.js v0.9.9.19 passes JavaScript syntax compilation and a focused Options-menu harness. Options > Battle Grid is an ON/OFF setting, defaults to ON, persists through ConfigManager makeData/applyData, and is registered by the core plugin independently of CC_ActorAnimation. OFF hides only the visual battlefield tint, lines, markers and labels; logical cells, movement, targeting, enemy AI, AoE telegraphs and combat remain unchanged. Candidate 0.9.9.22 still requires an in-editor RPG Maker MZ 1.8.0 Playtest. The user previously confirmed that candidate 0.9.9.20 displays the native MZ battleback correctly.
 - Source checks verify the Actor 1 / Archer and Actor 3 / Warrior mapping.
 - Source checks verify three Archer skill configs, independent cooldown slots, pending-slot propagation, Auto Skill selection, and skill-slot argument forwarding through wrappers.
 - Source checks verify the eight Rino atlas assets and that the prior 72 extracted frame PNGs are absent from the candidate folder.
 - The user reports that the two issues addressed in 0.9.9.15 are fixed. The new 0.9.9.16 death fade and cell-release handoff still require an in-editor RPG Maker MZ 1.8.0 Playtest.
 - 0.9.9.16 is the latest user-confirmed MZ feature checkpoint for the Rino death fade / cell handoff. Candidates 0.9.9.17 (unique ally-cell collision guard), 0.9.9.18 (first native battleback integration attempt), 0.9.9.19 (first corrected native battleback attempt), and 0.9.9.20 (full native spriteset and true-alpha overlay) still require in-editor validation.
 
-Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, CHANGELOG_0.9.9.13.md for the uniform-scale correction, CHANGELOG_0.9.9.14.md for configurable animation quality, and CHANGELOG_0.9.9.15.md for death and victory result playback, CHANGELOG_0.9.9.16.md for the death fade and cell handoff, CHANGELOG_0.9.9.17.md for unique ally-cell reservations, and CHANGELOG_0.9.9.18.md for the first native battleback integration attempt, and CHANGELOG_0.9.9.19.md for the partial native battle-field initialization attempt, and CHANGELOG_0.9.9.20.md for the full native spriteset and true-alpha overlay, and CHANGELOG_0.9.9.21.md for the lighter central battlefield tint.
+Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, CHANGELOG_0.9.9.13.md for the uniform-scale correction, CHANGELOG_0.9.9.14.md for configurable animation quality, and CHANGELOG_0.9.9.15.md for death and victory result playback, CHANGELOG_0.9.9.16.md for the death fade and cell handoff, CHANGELOG_0.9.9.17.md for unique ally-cell reservations, and CHANGELOG_0.9.9.18.md for the first native battleback integration attempt, and CHANGELOG_0.9.9.19.md for the partial native battle-field initialization attempt, and CHANGELOG_0.9.9.20.md for the full native spriteset and true-alpha overlay, and CHANGELOG_0.9.9.21.md for the lighter central battlefield tint, and CHANGELOG_0.9.9.22.md for the persistent Battle Grid ON/OFF setting.
