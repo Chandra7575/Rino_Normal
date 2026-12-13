@@ -2,13 +2,13 @@
 
 This development branch extends the user-confirmed 0.9.9.25 candidate with an impact-based normal-attack projectile for Archer Rino / Actor 1.
 
-**Development candidate:** 0.9.9.27  
+**Development candidate:** 0.9.9.28  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-The 0.9.9.25 baseline is **confirmed working in the user's RPG Maker MZ 1.8.0 project**: the large solid actor-animation backing rectangle and the 84x6 black ground line beneath allies are removed, gold selection marks remain, and attack/threat range previews use 128/255 opacity. Candidate 0.9.9.27 builds on core 0.9.9.26 with Actor Animation v0.5.4 and Arrow Projectile v0.1.1. The arrow is 68px long and releases only after the complete 30-frame attack animation; the revised behavior still requires an in-editor Playtest.
+The 0.9.9.25 baseline is **confirmed working in the user's RPG Maker MZ 1.8.0 project**: the large solid actor-animation backing rectangle and the 84x6 black ground line beneath allies are removed, gold selection marks remain, and attack/threat range previews use 128/255 opacity. Candidate 0.9.9.28 restores Rino's original 30 FPS attack animation. The arrow remains 68px long and releases after the final frame has displayed for its full duration. The next basic attack waits for the current one-shot action to finish; this preserves the full animation instead of speeding it up or restarting it early.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -16,7 +16,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.26 | Core battle system; native battleback, Battle Grid option, range-preview contrast and basic-attack extension hook |
+| `CC_Prototype.js` | 0.9.9.27 | Core battle system; native battleback, Battle Grid option, range-preview contrast and complete Archer action timing |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -24,7 +24,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.11 | Actor 1 → ARCHER / Actor 3 → WARRIOR; clean ally anchors |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.5.4 | Rino atlas animation, precise one-shot completion signal, Low / Medium / High quality, transparent actor backdrop, death fade and victory result states |
+| `CC_ActorAnimation.js` | 0.5.5 | Rino atlas animation at original 30 FPS attack timing, precise one-shot completion signal, Low / Medium / High quality, death fade and victory result states |
 | `CC_ArrowProjectile.js` | 0.1.1 | 68px steel-blue normal-attack arrow; released after the final attack frame, damage on impact |
 
 ### Battle background
@@ -66,7 +66,7 @@ The other battle classes retain their existing slot-1 skills; their slots 2 and 
 
 The optional `CC_ArrowProjectile.js` add-on makes Rino's **normal ARCHER attack** launch `img/projectiles/arrow_steel_blue.png`. Damage is applied only when the arrow reaches its selected enemy. The projectile tracks that enemy's current battlefield position; if the enemy dies or breaches before impact, the projectile disappears without damage. The existing attack interval, range / target selection, damage calculation, damage popup, defeat handling, and mana reward remain in the core combat system. Archer skills and all non-Archer basic attacks are unchanged.
 
-Install the add-on as plugin **10**, after `CC_ActorAnimation`. Copy `project/img/projectiles/arrow_steel_blue.png` into your game's `img/projectiles/arrow_steel_blue.png` path. The projectile waits for the animation-completion callback after the final attack frame has remained visible for its full frame duration. The 30-frame attack sheet uses a fractional 34 FPS accumulator (about 0.88 seconds), slightly shorter than Rino's 0.92-second normal-attack interval. The arrow's display length is 68px, about 21% larger than v0.1.0. The first in-editor Playtest should check the release point, scale, orientation, impact timing, and target movement.
+Install the add-on as plugin **10**, after `CC_ActorAnimation`. Copy `project/img/projectiles/arrow_steel_blue.png` into your game's `img/projectiles/arrow_steel_blue.png` path. The projectile waits for the animation-completion callback after the final attack frame has remained visible for its full frame duration. The 30-frame attack sheet keeps its original 30 FPS timing (about 1 second). If Rino's 0.92-second attack timer expires before the animation finishes, the ready timer holds at zero until the one-shot animation completes. This prevents the attack animation from being restarted before the arrow-release callback. The arrow's display length is 68px, about 21% larger than v0.1.0. The first in-editor Playtest should check the release point, scale, orientation, impact timing, and target movement.
 
 ## Rino animation atlases
 
