@@ -121,11 +121,11 @@
       "anchor": {
         "type": "ground",
         "x": 0.5,
-        "y": 1
+        "y": 0.7
       },
       "artOffset": {
         "x": -20,
-        "bottom": 90
+        "bottom": 0
       },
       "displayBounds": {
         "width": 172,
