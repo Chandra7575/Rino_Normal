@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.17 Native MZ battleback spriteset and translucent tactical panels (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.18 Native MZ battleback with a lighter transparent center battlefield (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.17 - REAL NATIVE BATTLEBACK SPRITESET
+ * VERSION 0.9.9.18 - LIGHTER CENTRAL BATTLEFIELD OVERLAY
  * - The prototype embeds a native Spriteset_Battle instance, then removes only
  *   its default actor/enemy battler sprites; MZ owns the battleback load,
  *   update, automatic terrain selection, and positioning lifecycle.
@@ -677,10 +677,12 @@
             const height = Graphics.height;
             const hasNativeBattleback = this.createEngineBattlebackLayer();
             const overlayBitmap = new Bitmap(width, height);
+            const boardBitmap = new Bitmap(width, height);
             const detailBitmap = new Bitmap(width, height);
 
-            // Bitmap.fillRect paints opaque pixels; Sprite.opacity is used below
-            // to blend the separate panel layer over the native RPG Maker scene.
+            // Keep the HUD bands distinct from the center battlefield tint.
+            // The board sprite receives a much lower opacity so native MZ
+            // battlebacks remain prominent beneath the tactical layout.
             if (!hasNativeBattleback) {
                 overlayBitmap.fillRect(0, 0, width, height, "#101a29");
             }
@@ -707,11 +709,11 @@
                 boardLeft + cellWidth * (this._enemyCols + col + 0.5)
             );
 
-            overlayBitmap.fillRect(boardLeft, boardTop, splitX - boardLeft, boardHeight, "#263744");
-            overlayBitmap.fillRect(splitX, boardTop, boardRight - splitX, boardHeight, "#1b303d");
+            boardBitmap.fillRect(boardLeft, boardTop, splitX - boardLeft, boardHeight, "#263744");
+            boardBitmap.fillRect(splitX, boardTop, boardRight - splitX, boardHeight, "#1b303d");
             for (let row = 0; row < PLAYER_ROWS; row++) {
                 const y = boardTop + row * laneHeight;
-                overlayBitmap.fillRect(splitX, y, boardRight - splitX, laneHeight,
+                boardBitmap.fillRect(splitX, y, boardRight - splitX, laneHeight,
                     row % 2 === 0 ? "#24404b" : "#203944");
             }
 
@@ -752,6 +754,14 @@
             overlaySprite.opacity = hasNativeBattleback ? 122 : 255;
             this._ccBackgroundOverlaySprite = overlaySprite;
             this.addChild(overlaySprite);
+
+            // A quarter-opacity tint keeps the battlefield readable without
+            // hiding the actual map battleback art. On the fallback background
+            // there is no image underneath, so retain the solid panel colors.
+            const boardSprite = new Sprite(boardBitmap);
+            boardSprite.opacity = hasNativeBattleback ? 64 : 255;
+            this._ccBattlefieldTintSprite = boardSprite;
+            this.addChild(boardSprite);
             this.addChild(new Sprite(detailBitmap));
         }
 
