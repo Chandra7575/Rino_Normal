@@ -1,8 +1,8 @@
 # Actor animation atlases
 
-**Playtest status:** The user confirmed that `CC_ActorAnimation.js` v0.9.0 with manifest schema v2 works in the actual RPG Maker MZ 1.8.0 project, including Ground Pivot Guides. This is the working actor-animation baseline for continued visual calibration.
+**Playtest status:** v0.9.0 with manifest schema v2 is confirmed in the user's RPG Maker MZ 1.8.0 project. Add-on v0.9.1 preserves the profile values and schema but adds loading/cache optimizations; its MZ regression playtest is pending.
 
-The optional CC_ActorAnimation.js v0.9.0 add-on uses manifest schema v2 and one shared, data-driven renderer. No actor-specific JavaScript alignment branches are required. New profiles inherit neutral art-offset defaults X = 0px / bottom = 0px; per-character corrections belong in data/CC_AnimationProfiles.json.
+The optional CC_ActorAnimation.js v0.9.1 add-on uses manifest schema v2 and one shared, data-driven renderer. No actor-specific JavaScript alignment branches are required. New profiles inherit neutral art-offset defaults X = 0px / bottom = 0px; per-character corrections belong in data/CC_AnimationProfiles.json.
 
 - Rino / Actor 1 / ARCHER: shadow pivot (0.5, 0.59375), offset (0, 35), perFrame grounding for every state.
 - Saren / Actor 2 / KNIGHT: ground pivot (0.5, 0.59375), offset (-20, 30), idleReference by default with idle overridden to perFrame. No attack-specific reference frames.

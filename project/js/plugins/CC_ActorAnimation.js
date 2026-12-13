@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.0 data-driven actor grounding and pivot guides (MZ 1.8.0).
+ * @plugindesc v0.9.1 data-driven actor grounding and pivot guides (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.0
+ * CC_ActorAnimation.js v0.9.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -86,10 +86,12 @@
  * Large source PNGs are decoded one at a time and compacted to quality-
  * dependent runtime atlases, then destroyed. Low uses the baseline texture
  * resolution; Medium and High use 1.5x and 2x source-pixel density. Compact
- * atlases are shared by all actors using the same action. Half-scale alpha
- * sampling reduces conversion work; unchanged sprite transforms are skipped.
- * Each character's first loaded atlas establishes that character's display
- * scale; their other action sheets reuse it to prevent zoom changes.
+ * atlases are shared by actors using the same profile and action. One
+ * half-resolution full-atlas alpha readback replaces 30 per-cell reads.
+ * The compact-atlas cache has a 48 MiB soft budget; active sprite textures
+ * stay pinned and unused atlases are evicted least-recently-used.
+ * Each character's idle atlas establishes that character's display
+ * scale; action sheets wait for that calibration to prevent zoom changes.
  *
  * OPTIONS
  * Animation Quality provides Low / Medium / High texture presets. Ground Pivot
@@ -137,6 +139,8 @@
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
+    const MAX_COMPACT_ATLAS_CACHE_BYTES = 48 * 1024 * 1024;
+    let COMPACT_ATLAS_CACHE_CLOCK = 0;
     // Large source atlases are decoded serially. All actors waiting for the
     // same action share one load and one compact runtime atlas.
     const PENDING_ATLAS_LOADS = new Map();
@@ -180,17 +184,65 @@
         const identity = profile && profile.profileId ? profile.profileId : (profile && profile.assetFolder) || "shared";
         return String(generation) + ":" + quality + ":" + identity + ":" + bitmapName;
     }
+    function compactAtlasByteSize(entry) {
+        const bitmap = entry && entry.bitmap;
+        const width = bitmap ? Math.max(0, Number(bitmap.width) || 0) : 0;
+        const height = bitmap ? Math.max(0, Number(bitmap.height) || 0) : 0;
+        return width * height * 4;
+    }
+    function compactAtlasCacheByteSize() {
+        let total = 0;
+        for (const entry of COMPACT_ATLAS_CACHE.values()) total += compactAtlasByteSize(entry);
+        return total;
+    }
+    function evictCompactAtlasCache() {
+        let total = compactAtlasCacheByteSize();
+        while (total > MAX_COMPACT_ATLAS_CACHE_BYTES) {
+            let oldestKey = null;
+            let oldestEntry = null;
+            for (const [key, entry] of COMPACT_ATLAS_CACHE) {
+                if (!entry || (Number(entry.referenceCount) || 0) > 0) continue;
+                if (!oldestEntry || (Number(entry.lastUsed) || 0) < (Number(oldestEntry.lastUsed) || 0)) {
+                    oldestKey = key;
+                    oldestEntry = entry;
+                }
+            }
+            if (!oldestEntry) break; // Active sprites pin their current textures.
+            COMPACT_ATLAS_CACHE.delete(oldestKey);
+            total -= compactAtlasByteSize(oldestEntry);
+            if (oldestEntry.bitmap && typeof oldestEntry.bitmap.destroy === "function") {
+                oldestEntry.bitmap.destroy();
+            }
+        }
+    }
+    function retainCompactAtlasReference(animation, atlasKey, entry) {
+        if (!animation || !entry) return;
+        if (animation.currentAtlasKey !== atlasKey) {
+            const previous = animation.currentAtlasKey
+                ? COMPACT_ATLAS_CACHE.get(animation.currentAtlasKey) : null;
+            if (previous) previous.referenceCount = Math.max(0, (Number(previous.referenceCount) || 0) - 1);
+            animation.currentAtlasKey = atlasKey;
+            entry.referenceCount = Math.max(0, Number(entry.referenceCount) || 0) + 1;
+        }
+        entry.lastUsed = ++COMPACT_ATLAS_CACHE_CLOCK;
+    }
+    function releaseCompactAtlasReference(animation) {
+        if (!animation || !animation.currentAtlasKey) return;
+        const entry = COMPACT_ATLAS_CACHE.get(animation.currentAtlasKey);
+        if (entry) entry.referenceCount = Math.max(0, (Number(entry.referenceCount) || 0) - 1);
+        animation.currentAtlasKey = "";
+        evictCompactAtlasCache();
+    }
     function invalidateCompactAtlasCache() {
         QUALITY_GENERATION += 1;
-        for (const entry of COMPACT_ATLAS_CACHE.values()) {
-            if (entry && entry.bitmap && typeof entry.bitmap.destroy === "function") entry.bitmap.destroy();
-        }
-        COMPACT_ATLAS_CACHE.clear();
         ATLAS_LOAD_QUEUE.length = 0;
         for (const [atlasKey, pending] of PENDING_ATLAS_LOADS) {
             pending.waiters.clear();
             if (!pending.started) PENDING_ATLAS_LOADS.delete(atlasKey);
         }
+        // Textures still displayed by sprites remain pinned until the new
+        // quality atlas is ready and replaces them.
+        evictCompactAtlasCache();
     }
     function nextAnimationQuality(value, direction) {
         const index = QUALITY_ORDER.indexOf(normalizeAnimationQuality(value));
@@ -311,11 +363,13 @@
     // roughly 345 KB per cell instead of 1.38 MB at the source resolution.
     const BOUNDS_SAMPLE_WIDTH = Math.ceil(FRAME_WIDTH / 2);
     const BOUNDS_SAMPLE_HEIGHT = Math.ceil(FRAME_HEIGHT / 2);
+    const ATLAS_BOUNDS_SAMPLE_WIDTH = BOUNDS_SAMPLE_WIDTH * FRAME_COLUMNS;
+    const ATLAS_BOUNDS_SAMPLE_HEIGHT = BOUNDS_SAMPLE_HEIGHT * FRAME_ROWS;
     const FRAME_BOUNDS_CANVAS = typeof document !== "undefined"
         ? document.createElement("canvas") : null;
     if (FRAME_BOUNDS_CANVAS) {
-        FRAME_BOUNDS_CANVAS.width = BOUNDS_SAMPLE_WIDTH;
-        FRAME_BOUNDS_CANVAS.height = BOUNDS_SAMPLE_HEIGHT;
+        FRAME_BOUNDS_CANVAS.width = ATLAS_BOUNDS_SAMPLE_WIDTH;
+        FRAME_BOUNDS_CANVAS.height = ATLAS_BOUNDS_SAMPLE_HEIGHT;
     }
     const FRAME_BOUNDS_CONTEXT = FRAME_BOUNDS_CANVAS
         ? FRAME_BOUNDS_CANVAS.getContext("2d") : null;
@@ -361,6 +415,41 @@
 
     const GROUNDING_STATES = Object.freeze(["idle", "walk", "attack", "skill", "damage", "death", "result"]);
     const GROUNDING_MODES = Object.freeze(["perFrame", "idleReference"]);
+    function normalizeFacing(value, fallback, label) {
+        const facing = value == null ? fallback : String(value).trim().toLowerCase();
+        if (facing !== "left" && facing !== "right") {
+            throw new Error("Invalid facing direction for " + label + ": " + facing);
+        }
+        return facing;
+    }
+
+    function createFrameArtOffsetConfig(raw, profileId) {
+        if (raw == null) return Object.freeze({});
+        if (typeof raw !== "object" || Array.isArray(raw)) {
+            throw new Error("Invalid frameArtOffsetYByState for " + profileId);
+        }
+        const result = {};
+        for (const [state, frameOffsets] of Object.entries(raw)) {
+            if (!GROUNDING_STATES.includes(state) ||
+                !frameOffsets || typeof frameOffsets !== "object" || Array.isArray(frameOffsets)) {
+                throw new Error("Invalid frame art offset state for " + profileId + ": " + state);
+            }
+            const normalizedOffsets = {};
+            for (const [frame, value] of Object.entries(frameOffsets)) {
+                const frameIndex = Number(frame);
+                const offset = Number(value);
+                if (!/^(0|[1-9][0-9]*)$/.test(frame) ||
+                    !Number.isInteger(frameIndex) || frameIndex < 0 || frameIndex >= FRAME_COUNT ||
+                    !Number.isFinite(offset)) {
+                    throw new Error("Invalid frame art offset for " + profileId + " " + state + " frame " + frame);
+                }
+                normalizedOffsets[frameIndex] = offset;
+            }
+            result[state] = Object.freeze(normalizedOffsets);
+        }
+        return Object.freeze(result);
+    }
+
     function createGroundingConfig(profileData, defaultData, profileId) {
         const profileConfig = profileData && typeof profileData === "object" ? profileData : {};
         const defaultsConfig = defaultData && typeof defaultData === "object" ? defaultData : {};
@@ -382,36 +471,47 @@
     function createActorProfile(profileId, role, actorId, data, defaults) {
         if (!data || typeof data !== "object") throw new Error("Missing profile data: " + profileId);
         const assetFolder = String(data.assetRoot || "");
-        if (!assetFolder.startsWith("img/actor-animations/") || !assetFolder.endsWith("/")) throw new Error("Invalid assetRoot for " + profileId);
-        const sourceFacing = data.sourceFacing === "left" ? "left" : "right";
-        const walkSourceFacing = data.walkSourceFacing === "left" ? "left" :
-            data.walkSourceFacing === "right" ? "right" : sourceFacing;
-        const idleSourceFacing = data.idleSourceFacing === "left" ? "left" :
-            data.idleSourceFacing === "right" ? "right" : sourceFacing;
-        const idleFacing = data.idleFacing == null ? "left" : String(data.idleFacing).toLowerCase();
-        if (idleFacing !== "left" && idleFacing !== "right") throw new Error("Invalid idleFacing for " + profileId + ": " + idleFacing);
-        const defaultFacing = data.defaultFacing == null ? "left" : String(data.defaultFacing).toLowerCase();
-        if (defaultFacing !== "left" && defaultFacing !== "right") throw new Error("Invalid defaultFacing for " + profileId + ": " + defaultFacing);
+        if (!/^img\/actor-animations\/[A-Za-z0-9_-]+\/$/.test(assetFolder)) {
+            throw new Error("Invalid assetRoot for " + profileId);
+        }
+        const sourceFacing = normalizeFacing(data.sourceFacing, "right", profileId + " sourceFacing");
+        const walkSourceFacing = normalizeFacing(data.walkSourceFacing, sourceFacing, profileId + " walkSourceFacing");
+        const idleSourceFacing = normalizeFacing(data.idleSourceFacing, sourceFacing, profileId + " idleSourceFacing");
+        const idleFacing = normalizeFacing(data.idleFacing, "left", profileId + " idleFacing");
+        const defaultFacing = normalizeFacing(data.defaultFacing, "left", profileId + " defaultFacing");
         const anchor = data.anchor;
-        if (!anchor || typeof anchor !== "object") throw new Error("Missing anchor for " + profileId);
+        if (!anchor || typeof anchor !== "object" || Array.isArray(anchor)) throw new Error("Missing or invalid anchor for " + profileId);
+        const anchorType = String(anchor.type || "ground").toLowerCase();
         const nx = Number(anchor.x), ny = Number(anchor.y);
-        if (!Number.isFinite(nx) || !Number.isFinite(ny) || nx < 0 || nx > 1 || ny < 0 || ny > 1) throw new Error("Invalid normalized anchor for " + profileId);
-        const artOffset = data.artOffset || defaults.artOffset || {};
-        const artOffsetX = artOffset.x == null ? 0 : Number(artOffset.x);
-        const artOffsetBottom = artOffset.bottom == null ? 0 : Number(artOffset.bottom);
+        if (!["ground", "shadow"].includes(anchorType) ||
+            !Number.isFinite(nx) || !Number.isFinite(ny) || nx < 0 || nx > 1 || ny < 0 || ny > 1) {
+            throw new Error("Invalid normalized anchor for " + profileId);
+        }
+        const rawArtOffset = data.artOffset == null ? (defaults.artOffset || {}) : data.artOffset;
+        if (!rawArtOffset || typeof rawArtOffset !== "object" || Array.isArray(rawArtOffset)) {
+            throw new Error("Invalid visual art offsets for " + profileId);
+        }
+        const artOffsetX = rawArtOffset.x == null ? 0 : Number(rawArtOffset.x);
+        const artOffsetBottom = rawArtOffset.bottom == null ? 0 : Number(rawArtOffset.bottom);
         if (!Number.isFinite(artOffsetX) || !Number.isFinite(artOffsetBottom)) {
             throw new Error("Invalid visual art offsets for " + profileId);
         }
         const grounding = createGroundingConfig(data.grounding, defaults.grounding, profileId);
-        const displayBounds = data.displayBounds || defaults.displayBounds || {};
+        const displayBounds = data.displayBounds == null ? (defaults.displayBounds || {}) : data.displayBounds;
+        if (!displayBounds || typeof displayBounds !== "object" || Array.isArray(displayBounds)) {
+            throw new Error("Invalid displayBounds for " + profileId);
+        }
         const displayWidth = Number(displayBounds.width), displayHeight = Number(displayBounds.height);
-        if (!(displayWidth > 0) || !(displayHeight > 0)) throw new Error("Invalid displayBounds for " + profileId);
+        if (!Number.isFinite(displayWidth) || !Number.isFinite(displayHeight) ||
+            !(displayWidth > 0) || !(displayHeight > 0)) {
+            throw new Error("Invalid displayBounds for " + profileId);
+        }
         const clips = data.clips || {};
         const idle = createClipDefinition(clips.idle, profileId + " idle");
         const walk = createClipDefinition(clips.walk, profileId + " walk");
         const attack = createClipDefinition(clips.attack, profileId + " attack");
         const skillData = clips.skill;
-        if (!skillData || !Array.isArray(skillData.sheets) || skillData.sheets.length < 3) throw new Error("Three skill sheets required for " + profileId);
+        if (!skillData || !Array.isArray(skillData.sheets) || skillData.sheets.length !== 3) throw new Error("Exactly three skill sheets required for " + profileId);
         const skillSheets = Object.freeze(skillData.sheets.map((sheet, i) => normalizeSheetName(sheet, profileId + " skill " + (i + 1))));
         const skillFps = Number(skillData.fps);
         if (!Number.isFinite(skillFps) || skillFps <= 0 || skillFps > 120) throw new Error("Invalid skill FPS for " + profileId);
@@ -419,14 +519,14 @@
         const damage = createClipDefinition(clips.damage, profileId + " damage");
         const death = createClipDefinition(clips.death, profileId + " death");
         const result = createClipDefinition(clips.result, profileId + " result");
-        const offsets = data.frameArtOffsetYByState && typeof data.frameArtOffsetYByState === "object" ? Object.freeze({ ...data.frameArtOffsetYByState }) : Object.freeze({});
+        const offsets = createFrameArtOffsetConfig(data.frameArtOffsetYByState, profileId);
         return Object.freeze({
             profileId, actorClass: role, actorId, archetype: String(data.archetype || "custom"),
             sourceFacing, walkSourceFacing, idleSourceFacing, idleFacing, defaultFacing, assetFolder,
             idleFacingFlip: idleSourceFacing !== idleFacing,
             defaultFacingFlip: sourceFacing !== defaultFacing,
             allowMovementFlip: data.allowMovementFlip !== false,
-            pivot: Object.freeze({ type: String(anchor.type || "ground"), x: nx * FRAME_WIDTH, y: ny * FRAME_HEIGHT, normalizedX: nx, normalizedY: ny }),
+            pivot: Object.freeze({ type: anchorType, x: nx * FRAME_WIDTH, y: ny * FRAME_HEIGHT, normalizedX: nx, normalizedY: ny }),
             displayWidth, displayHeight,
             artOffsetX,
             artBottomOffset: artOffsetBottom,
@@ -530,74 +630,83 @@
         };
     }
 
-    function getFrameBounds(source, frameIndex) {
-        const origin = atlasCellOrigin(frameIndex);
-        const fallback = { x: 0, y: 0, width: FRAME_WIDTH, height: FRAME_HEIGHT,
-            cellX: origin.x, cellY: origin.y };
-        if (!source || !(source.width > 0) || !(source.height > 0)) return fallback;
-        try {
-            let pixels;
-            let sampleWidth;
-            let sampleHeight;
-            let scaleX;
-            let scaleY;
-
-            // Accessing context ensures MZ has materialized the source canvas.
-            const sourceContext = source.context || source._context;
-            const sourceCanvas = source.canvas || source._canvas;
-            if (FRAME_BOUNDS_CONTEXT && sourceCanvas) {
-                FRAME_BOUNDS_CONTEXT.clearRect(0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT);
-                FRAME_BOUNDS_CONTEXT.drawImage(
-                    sourceCanvas,
-                    origin.x, origin.y, FRAME_WIDTH, FRAME_HEIGHT,
-                    0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT
-                );
-                pixels = FRAME_BOUNDS_CONTEXT.getImageData(
-                    0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT
-                ).data;
-                sampleWidth = BOUNDS_SAMPLE_WIDTH;
-                sampleHeight = BOUNDS_SAMPLE_HEIGHT;
-                scaleX = FRAME_WIDTH / sampleWidth;
-                scaleY = FRAME_HEIGHT / sampleHeight;
-            } else {
-                if (!sourceContext || typeof sourceContext.getImageData !== "function") return fallback;
-                pixels = sourceContext.getImageData(
-                    origin.x, origin.y, FRAME_WIDTH, FRAME_HEIGHT
-                ).data;
-                sampleWidth = FRAME_WIDTH;
-                sampleHeight = FRAME_HEIGHT;
-                scaleX = 1;
-                scaleY = 1;
-            }
-
-            let minX = sampleWidth, minY = sampleHeight, maxX = -1, maxY = -1;
-            for (let y = 0; y < sampleHeight; y++) {
-                for (let x = 0; x < sampleWidth; x++) {
-                    if (pixels[(y * sampleWidth + x) * 4 + 3] > 8) {
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
-                }
-            }
-            if (maxX < minX || maxY < minY) {
-                return { ...fallback, empty: true };
-            }
-
-            // Convert sampled bounds to source pixels and preserve fine edges.
-            const padding = 6;
-            minX = Math.max(0, Math.floor(minX * scaleX) - padding);
-            minY = Math.max(0, Math.floor(minY * scaleY) - padding);
-            maxX = Math.min(FRAME_WIDTH - 1, Math.ceil((maxX + 1) * scaleX) - 1 + padding);
-            maxY = Math.min(FRAME_HEIGHT - 1, Math.ceil((maxY + 1) * scaleY) - 1 + padding);
+    function getAtlasFrameBounds(source) {
+        const fallbackBounds = Array.from({ length: FRAME_COUNT }, (_, frameIndex) => {
+            const origin = atlasCellOrigin(frameIndex);
             return {
-                x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1,
+                x: 0, y: 0, width: FRAME_WIDTH, height: FRAME_HEIGHT,
                 cellX: origin.x, cellY: origin.y
             };
+        });
+        const sourceCanvas = source && (source.canvas || source._canvas);
+        if (!FRAME_BOUNDS_CONTEXT || !sourceCanvas ||
+            sourceCanvas.width < FRAME_COLUMNS * FRAME_WIDTH ||
+            sourceCanvas.height < FRAME_ROWS * FRAME_HEIGHT) {
+            return fallbackBounds;
+        }
+
+        try {
+            // One half-resolution draw and one readback replace 30 per-cell
+            // canvas readbacks. The sampled pixels are then partitioned in JS.
+            FRAME_BOUNDS_CONTEXT.clearRect(
+                0, 0, ATLAS_BOUNDS_SAMPLE_WIDTH, ATLAS_BOUNDS_SAMPLE_HEIGHT
+            );
+            FRAME_BOUNDS_CONTEXT.drawImage(
+                sourceCanvas,
+                0, 0, FRAME_COLUMNS * FRAME_WIDTH, FRAME_ROWS * FRAME_HEIGHT,
+                0, 0, ATLAS_BOUNDS_SAMPLE_WIDTH, ATLAS_BOUNDS_SAMPLE_HEIGHT
+            );
+            const pixels = FRAME_BOUNDS_CONTEXT.getImageData(
+                0, 0, ATLAS_BOUNDS_SAMPLE_WIDTH, ATLAS_BOUNDS_SAMPLE_HEIGHT
+            ).data;
+            const scaleX = FRAME_WIDTH / BOUNDS_SAMPLE_WIDTH;
+            const scaleY = FRAME_HEIGHT / BOUNDS_SAMPLE_HEIGHT;
+            const results = new Array(FRAME_COUNT);
+
+            for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
+                const origin = atlasCellOrigin(frameIndex);
+                const col = frameIndex % FRAME_COLUMNS;
+                const row = Math.floor(frameIndex / FRAME_COLUMNS);
+                const sampleX = col * BOUNDS_SAMPLE_WIDTH;
+                const sampleY = row * BOUNDS_SAMPLE_HEIGHT;
+                let minX = BOUNDS_SAMPLE_WIDTH;
+                let minY = BOUNDS_SAMPLE_HEIGHT;
+                let maxX = -1;
+                let maxY = -1;
+
+                for (let y = 0; y < BOUNDS_SAMPLE_HEIGHT; y++) {
+                    const rowOffset = ((sampleY + y) * ATLAS_BOUNDS_SAMPLE_WIDTH + sampleX) * 4 + 3;
+                    for (let x = 0; x < BOUNDS_SAMPLE_WIDTH; x++) {
+                        if (pixels[rowOffset + x * 4] > 8) {
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+
+                if (maxX < minX || maxY < minY) {
+                    results[frameIndex] = { ...fallbackBounds[frameIndex], empty: true };
+                    continue;
+                }
+
+                const padding = 6;
+                minX = Math.max(0, Math.floor(minX * scaleX) - padding);
+                minY = Math.max(0, Math.floor(minY * scaleY) - padding);
+                maxX = Math.min(FRAME_WIDTH - 1, Math.ceil((maxX + 1) * scaleX) - 1 + padding);
+                maxY = Math.min(FRAME_HEIGHT - 1, Math.ceil((maxY + 1) * scaleY) - 1 + padding);
+                results[frameIndex] = {
+                    x: minX, y: minY,
+                    width: maxX - minX + 1,
+                    height: maxY - minY + 1,
+                    cellX: origin.x, cellY: origin.y
+                };
+            }
+            return results;
         } catch (error) {
-            console.warn(`[${PLUGIN_NAME}] Could not inspect cell transparency; using the full frame.`, error);
-            return fallback;
+            console.warn(`[${PLUGIN_NAME}] Could not inspect atlas transparency; using full frame bounds.`, error);
+            return fallbackBounds;
         }
     }
 
@@ -607,15 +716,14 @@
     // wider attack pose cannot be clipped when it exceeds the reference pose.
     // Cropped frame bounds and center-bottom anchor compensation are preserved.
     function buildCompactAtlas(source, bitmapName, quality, profile) {
-        const frameBounds = new Array(FRAME_COUNT);
+        const frameBounds = getAtlasFrameBounds(source);
         let maxFrameWidth = 0;
         let maxFrameHeight = 0;
 
         // Inspect all 30 cells before drawing so one frame cannot receive a
         // different zoom factor from another frame in the same atlas.
         for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
-            const bounds = getFrameBounds(source, frameIndex);
-            frameBounds[frameIndex] = bounds;
+            const bounds = frameBounds[frameIndex];
             if (!bounds.empty) {
                 maxFrameWidth = Math.max(maxFrameWidth, bounds.width);
                 maxFrameHeight = Math.max(maxFrameHeight, bounds.height);
@@ -631,14 +739,11 @@
         const profileKey = profile && profile.profileId
             ? profile.profileId : "DEFAULT";
         let displayScale = FRAME_SCALE_BY_PROFILE.get(profileKey) || 0;
-        if (!(displayScale > 0)) {
+        const establishesDisplayScale = !(displayScale > 0);
+        if (establishesDisplayScale) {
             displayScale = Math.min(
                 (profile && profile.displayWidth || DEFAULT_DISPLAY_WIDTH) / maxFrameWidth,
                 (profile && profile.displayHeight || DEFAULT_DISPLAY_HEIGHT) / maxFrameHeight
-            );
-            FRAME_SCALE_BY_PROFILE.set(profileKey, displayScale);
-            console.info(
-                `[${PLUGIN_NAME}] ${profileKey} frame scale established from ${bitmapName || "first-loaded-atlas"}: ${displayScale.toFixed(4)}.`
             );
         }
 
@@ -715,6 +820,13 @@
                 );
             }
 
+            if (establishesDisplayScale) {
+                FRAME_SCALE_BY_PROFILE.set(profileKey, displayScale);
+                console.info(
+                    `[${PLUGIN_NAME}] ${profileKey} frame scale established from ${bitmapName || "first-loaded-atlas"}: ${displayScale.toFixed(4)}.`
+                );
+            }
+
             // Keep the first visible idle pose as the default reference for
             // other actions, preserving the previously tuned idle placement.
             if (profile && profile.animations &&
@@ -773,7 +885,7 @@
             const atlasKey = ATLAS_LOAD_QUEUE.shift();
             const pending = PENDING_ATLAS_LOADS.get(atlasKey);
             if (!pending || pending.started) continue;
-            if (pending.waiters.size === 0) {
+            if (pending.waiters.size === 0 && !pending.isProfileCalibration) {
                 PENDING_ATLAS_LOADS.delete(atlasKey);
                 continue;
             }
@@ -814,10 +926,14 @@
                 animation.pendingAtlasKey === atlasKey &&
                 animation.pendingSheetName === pending.bitmapName
             );
+        const needsProfileCalibration = generationIsCurrent &&
+            pending.isProfileCalibration && !profileCalibrationReady(pending.profile);
 
         try {
-            if (hasCurrentWaiter) {
+            if (hasCurrentWaiter || needsProfileCalibration) {
                 compact = buildCompactAtlas(source, pending.bitmapName, pending.quality, pending.profile);
+                compact.referenceCount = 0;
+                compact.lastUsed = ++COMPACT_ATLAS_CACHE_CLOCK;
                 COMPACT_ATLAS_CACHE.set(atlasKey, compact);
             }
         } catch (error) {
@@ -851,32 +967,83 @@
             }
         }
 
+        evictCompactAtlasCache();
         // Only one large source PNG is decoded at a time, even when different
         // quality presets request the same action during a scene transition.
         startNextCompactAtlasLoad();
     }
 
+    function profileCalibrationReady(profile) {
+        const profileKey = profile && profile.profileId ? profile.profileId : "DEFAULT";
+        return (Number(FRAME_SCALE_BY_PROFILE.get(profileKey)) || 0) > 0 &&
+            IDLE_REFERENCE_BY_PROFILE.has(profileKey);
+    }
+    function ensureProfileIdleCalibration(profile, quality) {
+        if (!profile || profileCalibrationReady(profile)) return;
+        const idleName = profile.animations.idle.base;
+        const idleKey = animationAtlasKey(idleName, quality, QUALITY_GENERATION, profile);
+        if (COMPACT_ATLAS_CACHE.has(idleKey)) return;
+        let pending = PENDING_ATLAS_LOADS.get(idleKey);
+        if (pending) {
+            pending.isProfileCalibration = true;
+            if (!pending.started) {
+                const queuedIndex = ATLAS_LOAD_QUEUE.indexOf(idleKey);
+                if (queuedIndex > 0) {
+                    ATLAS_LOAD_QUEUE.splice(queuedIndex, 1);
+                    ATLAS_LOAD_QUEUE.unshift(idleKey);
+                }
+            }
+            return;
+        }
+        pending = {
+            bitmapName: idleName,
+            assetFolder: profile.assetFolder,
+            profile,
+            quality,
+            qualityGeneration: QUALITY_GENERATION,
+            source: null,
+            started: false,
+            isProfileCalibration: true,
+            waiters: new Map()
+        };
+        PENDING_ATLAS_LOADS.set(idleKey, pending);
+        ATLAS_LOAD_QUEUE.unshift(idleKey);
+        startNextCompactAtlasLoad();
+    }
+
     function requestCompactAtlas(unit, animation, bitmapName, quality, atlasKey) {
+        const profile = animation.profile;
+        const idleName = profile.animations.idle.base;
+        // The idle atlas establishes scale and idle-reference grounding. Load it
+        // first even if the actor changes state before the first image is ready.
+        if (bitmapName !== idleName && !profileCalibrationReady(profile)) {
+            ensureProfileIdleCalibration(profile, quality);
+        }
+
+        removePendingAtlasWaiter(animation, atlasKey);
         animation.pendingSheetName = bitmapName;
         animation.pendingAtlasKey = atlasKey;
         let pending = PENDING_ATLAS_LOADS.get(atlasKey);
         if (pending) {
             pending.waiters.set(animation, unit);
+            if (bitmapName === idleName) pending.isProfileCalibration = true;
             return;
         }
 
         pending = {
             bitmapName,
-            assetFolder: animation.profile.assetFolder,
-            profile: animation.profile,
+            assetFolder: profile.assetFolder,
+            profile,
             quality,
             qualityGeneration: QUALITY_GENERATION,
             source: null,
             started: false,
+            isProfileCalibration: bitmapName === idleName,
             waiters: new Map([[animation, unit]])
         };
         PENDING_ATLAS_LOADS.set(atlasKey, pending);
-        ATLAS_LOAD_QUEUE.push(atlasKey);
+        if (pending.isProfileCalibration) ATLAS_LOAD_QUEUE.unshift(atlasKey);
+        else ATLAS_LOAD_QUEUE.push(atlasKey);
         startNextCompactAtlasLoad();
     }
 
@@ -897,10 +1064,20 @@
         }
     }
 
-    function removePendingAtlasWaiter(animation) {
+    function removePendingAtlasWaiter(animation, keepAtlasKey = "", cancelCalibrationIfUnused = false) {
         if (!animation) return;
-        for (const pending of PENDING_ATLAS_LOADS.values()) {
+        for (const [atlasKey, pending] of PENDING_ATLAS_LOADS) {
+            if (atlasKey === keepAtlasKey) continue;
             pending.waiters.delete(animation);
+            if (pending.waiters.size !== 0) continue;
+            if (cancelCalibrationIfUnused && pending.isProfileCalibration) {
+                pending.isProfileCalibration = false;
+            }
+            if (!pending.started && !pending.isProfileCalibration) {
+                PENDING_ATLAS_LOADS.delete(atlasKey);
+                const queueIndex = ATLAS_LOAD_QUEUE.indexOf(atlasKey);
+                if (queueIndex >= 0) ATLAS_LOAD_QUEUE.splice(queueIndex, 1);
+            }
         }
     }
 
@@ -987,6 +1164,7 @@
             lastCardOpacity: null,
             lastAliveState: null,
             currentFrameAnchor: null,
+            currentAtlasKey: "",
             lastSyncedFrameAnchor: null,
             lastSyncedFacingFlip: null,
             facingFlip: profile.idleFacingFlip,
@@ -1155,6 +1333,7 @@
             frameBitmapName(current.state, current) !== bitmapName ||
             current.frames[current.frame] !== frameIndex) return;
 
+        retainCompactAtlasReference(animation, atlasKey, compactEntry);
         if (animation.art.bitmap !== compactEntry.bitmap) {
             animation.art.bitmap = compactEntry.bitmap;
         }
@@ -1172,6 +1351,7 @@
             );
         }
         syncAnimationPosition(unit, animation);
+        evictCompactAtlasCache();
     }
     function setAnimation(unit, state, forceRestart = false, skillSlot = 0) {
         const animation = unit && unit._ccActorAnimation;
@@ -1389,15 +1569,17 @@
     const originalUpdatePlayerAttacks = proto.updatePlayerAttacks;
     if (typeof originalUpdatePlayerAttacks === "function") {
         proto.updatePlayerAttacks = function(dt) {
-            const before = new Map();
             for (const unit of this._players || []) {
-                before.set(unit, Number(unit.attackTimer) || 0);
+                const animation = unit && unit._ccActorAnimation;
+                if (animation) animation.attackTimerBeforeUpdate = Number(unit.attackTimer) || 0;
             }
             const result = originalUpdatePlayerAttacks.apply(this, arguments);
             const delta = Math.max(0, Number(dt) || 0);
             for (const unit of this._players || []) {
+                const animation = unit && unit._ccActorAnimation;
+                const oldTimer = animation ? Number(animation.attackTimerBeforeUpdate) : NaN;
+                if (animation) delete animation.attackTimerBeforeUpdate;
                 if (!unit.alive || !isTargetActor(unit)) continue;
-                const oldTimer = before.get(unit);
                 const newTimer = Number(unit.attackTimer) || 0;
                 const interval = Math.max(0, Number(unit.interval) || 0);
                 const attackResolved = Number.isFinite(oldTimer) &&
@@ -1465,7 +1647,9 @@
             for (const unit of this._players || []) {
                 const animation = unit && unit._ccActorAnimation;
                 if (!animation) continue;
-                removePendingAtlasWaiter(animation);
+                removePendingAtlasWaiter(animation, "", true);
+                if (animation.art) animation.art.bitmap = null;
+                releaseCompactAtlasReference(animation);
                 removeChildIfAttached(this, animation.backdrop);
                 removeChildIfAttached(this, animation.art);
                 if (animation.groundGuides) {
@@ -1477,7 +1661,6 @@
                     }
                     animation.groundGuides = null;
                 }
-                animation.art.bitmap = null;
                 delete unit._ccActorAnimation;
             }
             return originalTerminate.apply(this, arguments);
@@ -1486,7 +1669,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.0",
+        version: "0.9.1",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1573,6 +1756,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.0. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();

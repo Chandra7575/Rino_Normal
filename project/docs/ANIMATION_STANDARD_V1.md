@@ -1,6 +1,6 @@
 # Animation Standard v1
 
-**Status:** Manifest schema v2 and shared per-state actor grounding implemented; actor integration and Ground Pivot Guides confirmed in RPG Maker MZ 1.8.0 Playtest; generic enemy adapter remains pending  
+**Status:** Actor integration and Ground Pivot Guides are confirmed in RPG Maker MZ 1.8.0 Playtest. Add-on v0.9.1 optimization has passed source/synthetic checks; MZ regression playtest pending. Generic enemy adapter remains future work.  
 **Current implementation branch:** `checkpoint/0.9.9.35`  
 **Core baseline:** user-confirmed 0.9.9.35  
 **Target:** RPG Maker MZ 1.8.0, 1280×720, Windows and Android
@@ -179,7 +179,7 @@ Caches must be keyed by stable profile and asset identity, not only by className
 
 ## 7. Facing and mirroring
 
-Each profile declares both its source-art direction (`sourceFacing`) and its normal battle direction (`defaultFacing`). Rino and Saren use `sourceFacing: left` and `defaultFacing: left`. Their original atlases already face the enemy deployment side, so neither is mirrored at battle start. The runtime mirrors them only when they move horizontally to the right. In the current battle layout, allies advance horizontally to the left.
+Each profile declares source-art direction separately from its normal battle direction. Rino and Saren use `sourceFacing: left` and `defaultFacing: right` for attack / skill art. Their idle source art faces right but is displayed facing left (`idleSourceFacing: right`, `idleFacing: left`). Run source art faces right and follows horizontal battlefield movement (`walkSourceFacing: right`).
 
 When `allowMovementFlip` is enabled (the default), the runtime samples actual horizontal battlefield movement. Moving horizontally left restores the original left-facing artwork; moving right mirrors the animated artwork to face the direction of travel. Vertical-only movement does not change facing. A stopped actor keeps its last orientation. Starting a normal attack or skill restores the default enemy-facing orientation.
 
@@ -322,4 +322,4 @@ Manifest schema v2 replaces preserveFrameBottomAnchor and attackGroundReferenceF
 
 Omitted art offsets resolve to neutral (0, 0). Existing corrections remain in profile data. Options > Ground Pivot Guides (default OFF) displays cyan logical-root markers and amber profile-pivot markers after visual offsets.
 
-The user has confirmed that the v0.9.0 add-on and schema-v2 manifest work in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. This confirms the current actor-animation integration. The broader acceptance matrix, especially the future generic enemy adapter and enemy-specific tests, remains pending.
+The user has confirmed that the v0.9.0 add-on and schema-v2 manifest work in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1 source and synthetic checks pass, but an MZ regression playtest is pending. The broader acceptance matrix, especially the future generic enemy adapter and enemy-specific tests, remains pending.

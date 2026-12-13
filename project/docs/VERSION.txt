@@ -4,8 +4,8 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - Latest user-confirmed working checkpoint: 0.9.9.35 (boss melee ally-spacing / anti-bump fix; movement / action synchronization and damage-reaction movement lock remain confirmed)
 - User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
 
-CURRENT ANIMATED-ACTOR CALIBRATION (ANIMATION ADD-ON PLAYTEST VERIFIED)
-- User confirmed CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 works in the actual RPG Maker MZ 1.8.0 playtest; the Ground Pivot Guides also work in-game.
+CURRENT ANIMATION ADD-ON CHECKPOINT
+- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. v0.9.1 adds loader/cache optimizations and validation hardening; its runtime regression playtest is pending.
 - Current Saren profile: ground pivot (0.5, 0.59375), art offset X = -20px / bottom = 30px; no attack-specific reference frames.
 - Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - Rino's animation profile and placement are unchanged.
@@ -27,15 +27,15 @@ Stable eight-plugin order:
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
-9. CC_ActorAnimation.js v0.9.0
+9. CC_ActorAnimation.js v0.9.1
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
    - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
    - Saren visual calibration: X = -20px, bottom = 30px, ground pivot (0.5, 0.59375); no attack-specific reference.
-   - v0.9.0 adds state-driven grounding, neutral fallback offsets and optional ground-pivot guides while retaining robust pointer bounds.
-   - Each character establishes and reuses its own display-scale baseline.
+   - v0.9.0 introduced schema-v2 grounding and guides; v0.9.1 improves idle-first calibration, atlas loading, memory management and manifest validation.
+   - Each character's idle atlas establishes its display-scale and idle-reference baseline before action atlases are compacted.
    - Idle, run, attack, three skill slots, damage, death and victory states are supported.
    - Animation Quality is Low / Medium / High; Low is the default.
    - Ground Pivot Guides are available in MZ Options and default to OFF.
@@ -64,9 +64,9 @@ SAREN VISUAL PLACEMENT AND DRAG HIT TEST
 - This uses the same source-Y pivot as Rino while retaining Saren's own art offset and logical battlefield root.
 - Core v0.9.9.37 prioritizes visible animated-art hits over enemy inspection hitboxes when no ally is selected.
 - Drag preview and release rows are computed from the moving logical battlefield root, not the pointer position, so grabbing the upper body does not incorrectly move Saren into the top row.
-- Animation add-on v0.9.0 retains robust pointer bounds and adds per-state grounding and optional ground-pivot guides.
+- Animation add-on v0.9.1 retains robust pointer bounds and the confirmed v0.9.0 grounding behavior while optimizing loading, cache memory and configuration validation.
 - The logical battlefield root, attack range, movement, targeting and collision calculations remain unchanged.
-- Playtest result: the user confirmed the v0.9.0 grounding refactor and Ground Pivot Guides work in the actual RPG Maker MZ 1.8.0 project. The generic enemy adapter remains future work.
+- Playtest result: the user confirmed the v0.9.0 grounding refactor and Ground Pivot Guides work in the actual RPG Maker MZ 1.8.0 project. The v0.9.1 optimization candidate has passed source and synthetic checks; MZ regression playtest is pending. The generic enemy adapter remains future work.
 
 ASSET LAYOUT
 - Each actor animation atlas is 3240x3200 pixels, arranged as 6 columns x 5 rows of 540x640 cells.
@@ -132,4 +132,4 @@ ANIMATION GROUNDING CONFIGURATION (v0.9.0)
 - Saren: idleReference by default, idle perFrame; pivot (0.5, 0.59375); offset (-20, 30); no attack-specific reference.
 - Omitted artOffset values default to neutral (0, 0).
 - Options > Ground Pivot Guides shows cyan logical-root and amber profile-pivot markers; default OFF.
-- Install CC_ActorAnimation.js v0.9.0 and CC_AnimationProfiles.json schema v2 together. Core plugins and actor atlases are unchanged.
+- Install CC_ActorAnimation.js v0.9.1 with the existing CC_AnimationProfiles.json schema v2. The manifest values, core plugins and actor atlases are unchanged.
