@@ -16,7 +16,7 @@ All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each ce
 | Death / downed | `actor_02_die.png` | All 30 cells, one-shot at 15 FPS; holds the final pose |
 | Victory result | `actor_02_result.png` | All 30 cells, one-shot at 20 FPS; holds the final frame |
 
-Saren's supplied artwork already faces right, toward the enemy side. Therefore, `FlipSarenHorizontally` is **false** by default. This setting is independent of Rino's `FlipHorizontally` setting, which remains enabled.
+Saren's source artwork is mirrored horizontally so he faces the enemy side. Therefore, `FlipSarenHorizontally` is **true** by default. Saren also uses a 56px art-bottom offset (Rino remains at 36px), placing his figure 20px lower without moving the battlefield anchor. This setting is independent of Rino's `FlipHorizontally` setting, which remains enabled.
 
 Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. The current KNIGHT slot-1 ability is GUARD, so it uses `actor_02_skill0.png`. Saren's normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 
@@ -28,7 +28,7 @@ The animation plug-in establishes Saren's display scale from his first loaded at
 2. Keep all nine PNG filenames unchanged.
 3. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`.
 4. Verify `KnightActorId = 2` in `CC_DatabaseBridge`.
-5. In `CC_ActorAnimation`, keep `Enabled = true` and `FlipSarenHorizontally = false`.
+5. In `CC_ActorAnimation`, keep `Enabled = true` and `FlipSarenHorizontally = true`.
 6. Playtest idle, run, sword attack, skill, damage, death, and victory states in RPG Maker MZ 1.8.0.
 
 The plug-in does not alter Saren's melee damage, range, attack interval, targeting, collision, formation movement, or skill effects. Only the visual animation layer is added.
