@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.0 Rino's blue-steel normal-attack arrow projectile (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.1.1 Rino's impact-based arrow released after the attack animation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.1.0
+ * CC_ArrowProjectile.js v0.1.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -18,7 +18,8 @@
  * img/projectiles/ folder. Keep the filename unchanged.
  *
  * BEHAVIOR
- * - Rino's normal ARCHER attack launches a visible arrow at the target.
+ * - Rino's normal ARCHER attack queues an arrow until the final attack
+ *   animation frame has completed, then launches it at the target.
  * - Damage is applied only when that arrow reaches its target.
  * - The arrow follows its chosen target while it moves.
  * - If the target dies, breaches, or otherwise becomes invalid before impact,
@@ -38,8 +39,7 @@
     const IMAGE_FOLDER = "img/projectiles/";
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
-    const PROJECTILE_DISPLAY_LENGTH = 56;
-    const RELEASE_DELAY = 0.12;         // Lets Rino's bow-release pose begin.
+    const PROJECTILE_DISPLAY_LENGTH = 68; // About 21% larger than v0.1.0.
     const MAX_PROJECTILE_AGE = 5.0;
 
     const SceneClass = window.Scene_CCPrototype;
@@ -174,7 +174,7 @@
             amount: Math.max(0, Math.round(Number(amount) || 0)),
             x: start.x,
             y: start.y,
-            delay: RELEASE_DELAY,
+            delay: 0,
             age: 0,
             removed: false
         };
@@ -290,11 +290,50 @@
         this._ccArrowProjectiles = [];
     };
 
+    proto.queueArrowProjectile = function(player, enemy, amount) {
+        if (!isArcher(player) || !player.alive || !isValidTarget(enemy)) return false;
+
+        // If the optional animation add-on is disabled, retain a usable
+        // fallback rather than leaving the Archer attack without a result.
+        const animation = player._ccActorAnimation;
+        if (!animation) {
+            return this.launchArrowProjectile(player, enemy, amount);
+        }
+
+        if (!Array.isArray(player._ccPendingArrowAttacks)) {
+            player._ccPendingArrowAttacks = [];
+        }
+        player._ccPendingArrowAttacks.push({
+            target: enemy,
+            amount: Math.max(0, Math.round(Number(amount) || 0))
+        });
+        return true;
+    };
+
+    // Called by CC_ActorAnimation after an action's final frame completes.
+    proto.onActorAnimationComplete = function(player, state) {
+        if (!isArcher(player) || state !== "attack") return;
+        const queue = player._ccPendingArrowAttacks;
+        if (!Array.isArray(queue) || queue.length === 0) return;
+        const pending = queue.shift();
+        if (queue.length === 0) player._ccPendingArrowAttacks = [];
+        if (!player.alive || !isValidTarget(pending.target)) return;
+        this.launchArrowProjectile(player, pending.target, pending.amount);
+    };
+
+    // An interrupted attack must not release its queued arrow later.
+    proto.onActorAnimationInterrupted = function(player, previousState, nextState) {
+        if (!isArcher(player) || previousState !== "attack" || nextState === "attack") return;
+        if (Array.isArray(player._ccPendingArrowAttacks)) {
+            player._ccPendingArrowAttacks.length = 0;
+        }
+    };
+
     proto.performPlayerBasicAttack = function(player, enemy, amount) {
         if (!isArcher(player)) {
             return originalBasicAttack.call(this, player, enemy, amount);
         }
-        return this.launchArrowProjectile(player, enemy, amount);
+        return this.queueArrowProjectile(player, enemy, amount);
     };
 
     const originalUpdate = proto.update;
@@ -319,7 +358,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.1.0",
+        version: "0.1.1",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         damageOnImpact: true
     });
