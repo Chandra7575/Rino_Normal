@@ -1,16 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.16 Native RPG Maker map battlebacks (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.17 Native MZ battleback spriteset and translucent tactical panels (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.16 - NATIVE BATTLE-FIELD INITIALIZATION
- * - The prototype calls MZ's native createBattleField(), createBattleback(),
- *   and updateBattleback() sequence using a correctly sized battle-field
- *   container, and waits for the native bitmaps before battleback positioning.
- * - The full-screen colored tint is removed when native battlebacks are present;
- *   tactical grid / HUD panels remain translucent over the map battleback.
+ * VERSION 0.9.9.17 - REAL NATIVE BATTLEBACK SPRITESET
+ * - The prototype embeds a native Spriteset_Battle instance, then removes only
+ *   its default actor/enemy battler sprites; MZ owns the battleback load,
+ *   update, automatic terrain selection, and positioning lifecycle.
+ * - Tactical fills use a separate Sprite with actual Sprite.opacity, so the
+ *   map battleback remains visible beneath the colored grid panels.
  * - Map Properties > Specify Battleback and the Change Battle Background
  *   event command remain the manual override paths; no extra plugin setting
  *   or plugin-order change is required.
@@ -602,7 +602,6 @@
 
         update() {
             super.update();
-            this.updateNativeBattleback();
             if (this._result) {
                 this.updateResultInput();
                 return;
@@ -640,69 +639,53 @@
         }
 
         createEngineBattlebackLayer() {
-            // Use the real MZ battle-field container before creating its native
-            // battlebacks. Battleback positioning depends on the field's frame.
-            if (typeof Spriteset_Battle === "undefined" ||
-                !Spriteset_Battle.prototype ||
-                typeof Spriteset_Battle.prototype.createBattleField !== "function" ||
-                typeof Spriteset_Battle.prototype.createBattleback !== "function" ||
-                typeof Spriteset_Battle.prototype.updateBattleback !== "function") {
-                console.warn("[CC_Prototype] Native MZ battleback APIs are unavailable.");
+            if (typeof Spriteset_Battle === "undefined") {
+                console.warn("[CC_Prototype] Native MZ Spriteset_Battle is unavailable.");
                 return false;
             }
-
-            // Reuse only the engine's background setup methods. A full
-            // Spriteset_Battle would also create standard MZ actors/enemies,
-            // which this custom prototype does not use.
-            const nativeFactory = Object.create(Spriteset_Battle.prototype);
-            nativeFactory._baseSprite = this;
-            nativeFactory._battlebackLocated = false;
-
-            Spriteset_Battle.prototype.createBattleField.call(nativeFactory);
-            if (!nativeFactory._battleField) return false;
-
-            Spriteset_Battle.prototype.createBattleback.call(nativeFactory);
-
-            this._ccNativeBattlebackSet = nativeFactory;
-            this._ccNativeBattlebackSprites = [
-                nativeFactory._back1Sprite,
-                nativeFactory._back2Sprite
-            ].filter(Boolean);
-
-            // Initial positioning is attempted now; MZ will finish it after
-            // asynchronous battleback bitmaps are ready (see updateNativeBattleback).
-            this.updateNativeBattleback();
-            return this._ccNativeBattlebackSprites.length > 0;
-        }
-
-        updateNativeBattleback() {
-            const nativeSet = this._ccNativeBattlebackSet;
-            if (!nativeSet || nativeSet._battlebackLocated) return;
-            if (typeof nativeSet.updateBattleback === "function") {
-                nativeSet.updateBattleback();
+            // Instantiate the full native spriteset. MZ performs its normal
+            // createLowerLayer(), Sprite_Battleback construction, image loading,
+            // map/terrain selection, and battleback positioning/update lifecycle.
+            const nativeSet = new Spriteset_Battle();
+            if (!nativeSet || !nativeSet._battleField ||
+                !nativeSet._back1Sprite || !nativeSet._back2Sprite) {
+                console.warn("[CC_Prototype] Native battleback sprites were not created.");
+                return false;
             }
+            // Keep the native map background and two battleback layers only.
+            // This custom battle engine renders its own actors and enemies.
+            const keep = new Set([nativeSet._back1Sprite, nativeSet._back2Sprite]);
+            const children = nativeSet._battleField.children
+                ? nativeSet._battleField.children.slice() : [];
+            for (const child of children) {
+                if (!keep.has(child)) nativeSet._battleField.removeChild(child);
+            }
+            nativeSet._enemySprites = [];
+            nativeSet._actorSprites = [];
+            this._ccNativeBattlebackSet = nativeSet;
+            this._ccNativeBattlebackSprites = [nativeSet._back1Sprite, nativeSet._back2Sprite];
+            // Scene_Base updates child sprites normally, so the native spriteset
+            // drives Spriteset_Battle.updateBattleback() automatically.
+            this.addChild(nativeSet);
+            return true;
         }
+
+
 
         createBackgroundLayer() {
             const width = Graphics.width;
             const height = Graphics.height;
-
-            // Add MZ's two native battleback sprites first so every prototype
-            // overlay, battler, popup, and HUD element naturally renders above them.
             const hasNativeBattleback = this.createEngineBattlebackLayer();
-            const bitmap = new Bitmap(width, height);
+            const overlayBitmap = new Bitmap(width, height);
+            const detailBitmap = new Bitmap(width, height);
 
-            // Keep a restrained dark tint for readability without hiding the
-            // terrain / map battleback rendered underneath.
+            // Bitmap.fillRect paints opaque pixels; Sprite.opacity is used below
+            // to blend the separate panel layer over the native RPG Maker scene.
             if (!hasNativeBattleback) {
-                bitmap.paintOpacity = 255;
-                bitmap.fillRect(0, 0, width, height, "#101a29");
+                overlayBitmap.fillRect(0, 0, width, height, "#101a29");
             }
-
-            // HUD bands remain dark enough for text, but are no longer opaque.
-            bitmap.paintOpacity = 190;
-            bitmap.fillRect(0, 0, width, 92, "#17283b");
-            bitmap.fillRect(0, height - 172, width, 172, "#111c2a");
+            overlayBitmap.fillRect(0, 0, width, 92, "#17283b");
+            overlayBitmap.fillRect(0, height - 172, width, 172, "#111c2a");
 
             const boardTop = 118;
             const boardBottom = height - 180;
@@ -724,53 +707,52 @@
                 boardLeft + cellWidth * (this._enemyCols + col + 0.5)
             );
 
-            // The tactical regions are tinted glass over the actual map battleback.
-            bitmap.paintOpacity = hasNativeBattleback ? 112 : 255;
-            bitmap.fillRect(boardLeft, boardTop, splitX - boardLeft, boardHeight, "#263744");
-            bitmap.fillRect(splitX, boardTop, boardRight - splitX, boardHeight, "#1b303d");
-            bitmap.paintOpacity = hasNativeBattleback ? 132 : 255;
+            overlayBitmap.fillRect(boardLeft, boardTop, splitX - boardLeft, boardHeight, "#263744");
+            overlayBitmap.fillRect(splitX, boardTop, boardRight - splitX, boardHeight, "#1b303d");
             for (let row = 0; row < PLAYER_ROWS; row++) {
                 const y = boardTop + row * laneHeight;
-                bitmap.fillRect(splitX, y, boardRight - splitX, laneHeight,
+                overlayBitmap.fillRect(splitX, y, boardRight - splitX, laneHeight,
                     row % 2 === 0 ? "#24404b" : "#203944");
             }
 
-            // Borders, grid dividers, cell markers, and labels stay crisp.
-            bitmap.paintOpacity = 255;
-            bitmap.fillRect(splitX - 2, boardTop, 4, boardHeight, "#78909c");
+            detailBitmap.fillRect(splitX - 2, boardTop, 4, boardHeight, "#78909c");
             for (let col = 1; col <= this._playerCols; col++) {
                 const x = splitX + col * cellWidth;
-                bitmap.fillRect(x - 1, boardTop, 2, boardHeight, "#3b505d");
+                detailBitmap.fillRect(x - 1, boardTop, 2, boardHeight, "#3b505d");
             }
             for (let row = 0; row <= PLAYER_ROWS; row++) {
                 const y = boardTop + row * laneHeight;
-                bitmap.fillRect(splitX, y - 1, boardRight - splitX, 2, "#3b505d");
+                detailBitmap.fillRect(splitX, y - 1, boardRight - splitX, 2, "#3b505d");
             }
             for (let row = 0; row < PLAYER_ROWS; row++) {
                 for (let col = 0; col < this._playerCols; col++) {
-                    bitmap.fillRect(playerGridXs[col] - 3, laneYs[row] - 3, 6, 6, "#4d8198");
+                    detailBitmap.fillRect(playerGridXs[col] - 3, laneYs[row] - 3, 6, 6, "#4d8198");
                 }
             }
 
             const defenseX = boardRight - 5;
-            bitmap.fillRect(defenseX, boardTop, 4, boardHeight, "#e1b86b");
-            bitmap.fontSize = 16;
-            bitmap.textColor = "#e5b8b8";
-            bitmap.drawText("OPEN ENEMY FIELD", boardLeft + 4, boardTop - 26,
+            detailBitmap.fillRect(defenseX, boardTop, 4, boardHeight, "#e1b86b");
+            detailBitmap.fontSize = 16;
+            detailBitmap.textColor = "#e5b8b8";
+            detailBitmap.drawText("OPEN ENEMY FIELD", boardLeft + 4, boardTop - 26,
                 splitX - boardLeft - 8, 22, "center");
-            bitmap.textColor = "#b8e3f0";
-            bitmap.drawText(`PLAYER ${this._playerCols}x${PLAYER_ROWS} FORMATION`, splitX + 2,
+            detailBitmap.textColor = "#b8e3f0";
+            detailBitmap.drawText(`PLAYER ${this._playerCols}x${PLAYER_ROWS} FORMATION`, splitX + 2,
                 boardTop - 26, boardRight - splitX - 4, 22, "center");
-            bitmap.textColor = "#f1d9a5";
-            bitmap.drawText("BASE", defenseX - 54, boardTop - 26, 58, 22, "right");
-            bitmap.paintOpacity = 255;
+            detailBitmap.textColor = "#f1d9a5";
+            detailBitmap.drawText("BASE", defenseX - 54, boardTop - 26, 58, 22, "right");
 
             this._layout = {
                 width, height, left: boardLeft, right: boardRight, top: boardTop, bottom: boardBottom,
                 boardWidth, boardHeight, cellWidth, laneHeight, laneYs, enemyGridXs, playerGridXs,
                 playerCols: this._playerCols, enemyCols: this._enemyCols, totalCols, splitX, baseX: defenseX
             };
-            this.addChild(new Sprite(bitmap));
+
+            const overlaySprite = new Sprite(overlayBitmap);
+            overlaySprite.opacity = hasNativeBattleback ? 122 : 255;
+            this._ccBackgroundOverlaySprite = overlaySprite;
+            this.addChild(overlaySprite);
+            this.addChild(new Sprite(detailBitmap));
         }
 
         createBattlefieldLayer() {
