@@ -8,9 +8,8 @@ CURRENT DEVELOPMENT CANDIDATE (NOT YET RUNTIME-CONFIRMED)
 - Candidate: 0.9.9.33 (full damage-reaction movement lock; includes the 0.9.9.32 boss pursuit fallback)
 - Previous candidate 0.9.9.32 was rejected by the user's playtest because the short hit-stun did not cover the full damage animation.
 - Core plugin: CC_Prototype.js v0.9.9.33
-- Validation: JavaScript syntax and targeted source-path checks passed; in-editor RPG Maker MZ 1.8.0 playtest pending
+- Validation: JavaScript syntax and targeted damage-lock / movement-path checks passed; in-editor RPG Maker MZ 1.8.0 playtest pending
 - Active development branch: feature/animation-standard-v1
-- Validation: JavaScript syntax parsing and targeted hit-stun / boss fallback tests passed; in-editor RPG Maker MZ 1.8.0 playtest pending
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
 - Platforms in scope: Windows / Android
