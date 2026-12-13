@@ -5,9 +5,9 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
 
 CURRENT ANIMATED-ACTOR CALIBRATION (VISUAL PLAYTEST PENDING)
-- User confirmed Saren can now be selected and dragged with CC_Prototype.js v0.9.9.37 and CC_ActorAnimation.js v0.8.9.
-- Current Saren profile candidate: ground pivot normalized to (0.5, 0.59375), matching Rino's 380px source-Y pivot; art offset X = -20px / bottom = 30px; attackGroundReferenceFrames = [0].
-- The first complete attack pose (frame 0) is the sole attack-ground reference. This is a profile-only visual alignment update; plugin code, logical battlefield coordinates, selection hit-testing and drag-row logic are unchanged.
+- User confirmed Saren can now be selected and dragged with CC_Prototype.js v0.9.9.37; animation add-on candidate is CC_ActorAnimation.js v0.9.0.
+- Current Saren profile: ground pivot (0.5, 0.59375), art offset X = -20px / bottom = 30px; no attack-specific reference frames.
+- Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - Rino's animation profile and placement are unchanged.
 - Active development branch: checkpoint/0.9.9.35
 - Target engine: RPG Maker MZ 1.8.0
@@ -27,17 +27,18 @@ Stable eight-plugin order:
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
-9. CC_ActorAnimation.js v0.8.9
+9. CC_ActorAnimation.js v0.9.0
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
    - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
-   - Saren visual calibration candidate: X = -20px, bottom = 30px, ground pivot (0.5, 0.59375), matching Rino's source-Y pivot; attack reference frame [0].
-   - v0.8.9 resolves animated-art pointer bounds in world / local space with a direct sprite fallback.
+   - Saren visual calibration: X = -20px, bottom = 30px, ground pivot (0.5, 0.59375); no attack-specific reference.
+   - v0.9.0 adds state-driven grounding, neutral fallback offsets and optional ground-pivot guides while retaining robust pointer bounds.
    - Each character establishes and reuses its own display-scale baseline.
    - Idle, run, attack, three skill slots, damage, death and victory states are supported.
    - Animation Quality is Low / Medium / High; Low is the default.
+   - Ground Pivot Guides are available in MZ Options and default to OFF.
 10. CC_ArrowProjectile.js v0.1.3
    - Applies only to ARCHER / Rino normal attacks.
    - Releases the arrow after attack frame 20 has remained visible for its full duration.
@@ -59,13 +60,13 @@ ARCHER ACTIVE SKILLS (initial balancing values)
 
 SAREN VISUAL PLACEMENT AND DRAG HIT TEST
 - Saren's current visual calibration candidate is X = -20px, bottom = 30px, with a ground pivot at normalized source-cell coordinate (0.5, 0.59375), matching Rino's 380px source-Y pivot.
-- The first complete attack pose, frame 0, is the sole attack-ground reference; frames [1, 2, 3] are no longer included in the reference median.
+- Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - This uses the same source-Y pivot as Rino while retaining Saren's own art offset and logical battlefield root.
 - Core v0.9.9.37 prioritizes visible animated-art hits over enemy inspection hitboxes when no ally is selected.
 - Drag preview and release rows are computed from the moving logical battlefield root, not the pointer position, so grabbing the upper body does not incorrectly move Saren into the top row.
-- Animation add-on v0.8.9 uses multiple coordinate-space / sprite-bound checks for robust pointer selection; the user has confirmed Saren can now be selected and dragged.
+- Animation add-on v0.9.0 retains robust pointer bounds and adds per-state grounding and optional ground-pivot guides.
 - The logical battlefield root, attack range, movement, targeting and collision calculations remain unchanged.
-- The current visual pivot adjustment is pending an in-editor alignment check; it changes only the Saren profile manifest.
+- The grounding refactor and guide overlay pass source-level checks; RPG Maker MZ 1.8.0 runtime validation is pending.
 
 ASSET LAYOUT
 - Each actor animation atlas is 3240x3200 pixels, arranged as 6 columns x 5 rows of 540x640 cells.
@@ -122,3 +123,13 @@ BOSS MELEE APPROACH PATH SEPARATION (0.9.9.34 CANDIDATE)
 - Full damage-reaction movement lock from 0.9.9.33 is retained; its behavior is already confirmed by the user's latest playtest.
 - Syntax and isolated planner checks passed; in-editor boss-fight validation is pending.
 - See docs/CHANGELOG_0.9.9.34.md.
+
+
+ANIMATION GROUNDING CONFIGURATION (v0.9.0)
+- Manifest schema: v2.
+- Profiles use grounding.defaultMode plus optional grounding.states overrides. Modes: perFrame and idleReference; states: idle, walk, attack, skill, damage, death, result.
+- Rino: perFrame for every state; pivot (0.5, 0.59375); offset (0, 35).
+- Saren: idleReference by default, idle perFrame; pivot (0.5, 0.59375); offset (-20, 30); no attack-specific reference.
+- Omitted artOffset values default to neutral (0, 0).
+- Options > Ground Pivot Guides shows cyan logical-root and amber profile-pivot markers; default OFF.
+- Install CC_ActorAnimation.js v0.9.0 and CC_AnimationProfiles.json schema v2 together. Core plugins and actor atlases are unchanged.

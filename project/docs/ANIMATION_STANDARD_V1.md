@@ -1,11 +1,11 @@
 # Animation Standard v1
 
-**Status:** Actor profile manifest implemented; generic enemy adapter remains pending  
+**Status:** Manifest schema v2 and shared per-state actor grounding implemented; generic enemy adapter and runtime guide validation remain pending  
 **Branch:** feature/animation-standard-v1  
 **Baseline:** feature/actor2-sword-melee / user-confirmed candidate 0.9.9.29  
 **Target:** RPG Maker MZ 1.8.0, 1280×720, Windows and Android
 
-This document defines the common animation format and runtime architecture for future actors and enemies. Actor profile configuration is now data-driven through `project/data/CC_AnimationProfiles.json`. The runtime validates the manifest, resolves profiles from RPG Maker database Actor IDs using configurable IDs supplied by `CC_DatabaseBridge`, and uses stable profile IDs for scale and alignment caches. Rino's confirmed shadow pivot and Saren's current alignment data have moved out of JavaScript. Animated enemy adapters and enemy mappings remain future work.
+This document defines the common animation format and runtime architecture for future actors and enemies. Actor profile configuration is now data-driven through `project/data/CC_AnimationProfiles.json`. The runtime validates the manifest, resolves profiles from RPG Maker database Actor IDs using configurable IDs supplied by `CC_DatabaseBridge`, and uses stable profile IDs for scale and alignment caches. Rino and Saren use one generic fixed-pivot renderer. Per-state grounding and visual offsets live in profile data, not character-specific JavaScript branches. Animated enemy adapters and enemy mappings remain future work.
 
 ## 1. Goals
 
@@ -52,7 +52,7 @@ For a ground-based humanoid, the recommended pivot is the center of the characte
 - X = 270
 - Y = 600
 
-This is a generic starting reference, not a universal hard-coded runtime coordinate. A profile may define a different pivot to suit its proportions, but that one pivot must be used consistently across all of that profile's action sheets. For the Rino pilot, the profile uses a **shadow** pivot at X = 270, Y = 380 because the red base/shadow is the meaningful contact reference in his supplied artwork. Saren's current profile has not yet been migrated and retains its legacy baseline behavior.
+This is a generic starting reference, not a universal hard-coded runtime coordinate. A profile may define a different pivot to suit its proportions, but that one pivot must be used consistently across all of that profile's action sheets. For the Rino pilot, the profile uses a **shadow** pivot at X = 270, Y = 380 because the red base/shadow is the meaningful contact reference in his supplied artwork. Saren uses a **ground** pivot at the same source coordinate; per-character corrections and grounding modes remain profile data.
 
 The character's visible pixels may move relative to this fixed pivot. For example, an airborne attack should be drawn higher above the pivot; the runtime should not infer a jump from changing transparent margins.
 
@@ -66,7 +66,7 @@ A flying unit should not be forced to pretend its body touches the ground. Its b
 
 The runtime may trim transparent pixels to reduce texture work, but trimming must preserve the original pivot offset. The crop center/bottom offsets must be stored relative to the profile's declared pivot. The pivot itself is the actual positioning origin: no cell-bottom compatibility correction may be added for that profile. Alpha trimming is an optimization only; it must never decide where the character stands.
 
-No action-specific baseline calculation should be required for normal profiles. Explicit per-frame art offsets are reserved for exceptional authored motion and should not be the default way to repair inconsistent sheets.
+No actor-specific attack-reference list or character-name branch is used. Manifest schema v2 provides grounding.defaultMode and optional grounding.states overrides. Modes are perFrame (preserve each frame's authored position relative to the fixed pivot) and idleReference (reuse the first visible idle crop reference for compatibility normalization). New profile art offsets default to neutral (0, 0).
 
 ## 4. Action and clip vocabulary
 
@@ -260,7 +260,7 @@ Migration is deliberately incremental:
 1. Freeze the current working baseline. Do not edit the 0.9.9.29 source branch or overwrite the current Rino / Saren atlases.
 2. Validate the actor-only profile manifest loader in RPG Maker MZ 1.8.0. The JSON mappings, normalized anchors, per-profile clips and Actor ID resolver are implemented; confirm that missing/invalid manifests fall back to database character graphics.
 3. Validate Rino first using the existing artwork. Confirm the manifest shadow pivot (0.5, 0.59375), all action clips, display size, quality presets and the unchanged attack-frame-20 projectile release.
-4. After the manifest passes, migrate Saren from his compatibility ground anchor to an artwork-calibrated fixed pivot. Move his attack alignment fully into profile data and remove the legacy grounded-baseline behavior only after grounded and airborne poses remain correct.
+4. Validate Saren's fixed ground pivot using the shared renderer and per-state grounding configuration. No attack-specific reference-frame list is required.
 5. Add one representative enemy and verify that allies and enemies use the same generic clip playback and event dispatch.
 6. Expand archetypes and roster only after the three-unit test passes.
 7. Retire legacy profile exceptions only after every migrated unit passes regression tests.
@@ -313,4 +313,13 @@ Those systems may be integrated with animation events, but their behavior must r
 
 ---
 
-**Current decision:** retain the current Rino and Saren artwork and the 6×5 atlas container. Their actor configurations now live in `data/CC_AnimationProfiles.json`; Rino's confirmed shadow anchor is normalized as (0.5, 0.59375), and Saren's existing ground anchor is (0.5, 1.0). The runtime reads these values without character-specific coordinate constants. Animated enemy support remains a separate later migration.
+**Current decision:** retain the current Rino and Saren artwork and the 6×5 atlas container. Their actor configurations now live in `data/CC_AnimationProfiles.json`; Rino uses shadow pivot (0.5, 0.59375), offset (0, 35) and perFrame grounding. Saren uses ground pivot (0.5, 0.59375), offset (-20, 30), and idleReference grounding for non-idle states with perFrame idle. Saren has no attack-specific reference. New profiles inherit neutral offsets. Options > Ground Pivot Guides shows logical root and profile pivot; it defaults OFF. Animated enemy support remains a separate later migration.
+
+
+## Implemented profile-grounding update — CC_ActorAnimation v0.9.0
+
+Manifest schema v2 replaces preserveFrameBottomAnchor and attackGroundReferenceFrames with grounding.defaultMode and optional grounding.states overrides. Supported modes are perFrame (preserve each frame's authored relationship to the fixed profile pivot) and idleReference (reuse the first visible idle-frame crop reference for the configured state). Supported states are idle, walk, attack, skill, damage, death and result. Rino uses perFrame for every state. Saren uses idleReference by default with idle overridden to perFrame; her attack has no special reference list.
+
+Omitted art offsets resolve to neutral (0, 0). Existing corrections remain in profile data. Options > Ground Pivot Guides (default OFF) displays cyan logical-root markers and amber profile-pivot markers after visual offsets.
+
+RPG Maker MZ 1.8.0 playtest remains required: load both actors, toggle guides ON/OFF, inspect all seven states, verify layer order and cleanup, then recheck selection/dragging, Rino projectile timing and boss melee spacing.

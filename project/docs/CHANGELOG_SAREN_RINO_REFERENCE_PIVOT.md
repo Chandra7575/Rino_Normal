@@ -41,3 +41,8 @@ The user requested a further downward adjustment after the 10px calibration. Sar
 ## Follow-up vertical adjustment — 30px
 
 The user requested a further 5px downward adjustment after the 25px calibration. Saren's profile `artOffset.bottom` is now **30px**. The shared Rino-reference ground pivot (0.5, 0.59375), horizontal offset (-20px), attack-ground reference [0], Rino profile, logical battlefield root and selection / drag code remain unchanged.
+
+
+## Shared grounding refactor — CC_ActorAnimation v0.9.0
+
+Saren's attack-specific reference list has been removed. Manifest schema v2 replaces preserveFrameBottomAnchor and attackGroundReferenceFrames with grounding.defaultMode and optional grounding.states overrides. Saren's attack inherits idleReference like her other non-idle states. Her pivot and visual offset remain (0.5, 0.59375) and (-20px, 30px). Rino uses perFrame for all states. See CHANGELOG_0.9.0_GROUNDING_CONFIG.md.

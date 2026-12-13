@@ -1,17 +1,12 @@
 # Actor animation atlases
 
-The optional `CC_ActorAnimation.js` add-on currently supports two battle roles. The shared ally-facing behavior mirrors supported ally artwork toward the enemy side. New actor profiles inherit default visual offsets unless an actor-specific override is supplied. Rino's profile declares a fixed `shadow` pivot at normalized source-cell coordinate **(0.5, 0.59375)** (270×380px); alpha trimming stores each crop offset relative to that pivot. Saren's current visual calibration candidate uses the same source-Y pivot as Rino: normalized **(0.5, 0.59375)**, or **(270×380px)** in a 540×640 cell. Saren keeps offsets X = -20px / bottom = 0px. Only the first complete attack pose (frame 0) is used as the attack-ground reference.
+The optional CC_ActorAnimation.js v0.9.0 add-on uses manifest schema v2 and one shared, data-driven renderer. No actor-specific JavaScript alignment branches are required. New profiles inherit neutral art-offset defaults X = 0px / bottom = 0px; per-character corrections belong in data/CC_AnimationProfiles.json.
 
-- **Rino / Actor 1 / ARCHER** — assets in `actor_01/`; fixed shadow pivot at (270, 380), mirrored by the shared ally-animation setting, with existing visual offsets X = 0px / bottom = 35px.
-- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; visual calibration candidate uses ground pivot (0.5, 0.59375), matching Rino's source-Y pivot, X = -20px / bottom = 0px and attack-ground reference frame [0].
+- Rino / Actor 1 / ARCHER: shadow pivot (0.5, 0.59375), offset (0, 35), perFrame grounding for every state.
+- Saren / Actor 2 / KNIGHT: ground pivot (0.5, 0.59375), offset (-20, 30), idleReference by default with idle overridden to perFrame. No attack-specific reference frames.
 
-Copy the complete `actor_01/` and `actor_02/` folders into your game's `img/actor-animations/` directory. Keep all atlas filenames unchanged.
+Each profile uses grounding.defaultMode and optional grounding.states overrides. Valid modes are perFrame and idleReference. perFrame preserves authored movement relative to the fixed pivot. idleReference uses the first visible idle frame's crop reference for states needing compatibility normalization. Explicit frameArtOffsetYByState data remains available for intentional per-frame corrections.
 
-Both character sets use nine 3240×3200 PNG atlases per actor, arranged as 6 columns × 5 rows with 540×640-pixel cells. The plug-in reads only the atlas required by the current action and compacts it into a runtime atlas. Each character has an independent display-scale baseline, shared by all of that character's action sheets; the two characters do not have to use the same source-to-screen scale.
+Enable CC_ActorAnimation.js as optional plugin 9 after CC_BuffDebuff.js. Keep CC_ArrowProjectile.js as plugin 10 after the animation add-on. The normal MZ Options screen provides Animation Quality and Ground Pivot Guides. Ground Pivot Guides defaults OFF; cyan marks the logical battlefield root and amber marks the profile pivot after visual offsets.
 
-| Battle role | Folder | Database Actor ID | Profile |
-|---|---|---:|---|
-| ARCHER — Rino | `actor_01/` | 1 | [Actor 1 atlas notes](actor_01/README.md) |
-| KNIGHT — Saren | `actor_02/` | 2 | [Actor 2 atlas notes](actor_02/README.md) |
-
-The stable eight-plugin load order is unchanged. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`. Keep `CC_ArrowProjectile.js` as optional plug-in 10, after the animation plug-in.
+Copy the complete actor_01/ and actor_02/ folders into img/actor-animations/. Both actors use nine 3240×3200 PNG atlases arranged as 6×5 cells of 540×640 pixels. Each actor has an independent display-scale baseline shared across its action sheets.
