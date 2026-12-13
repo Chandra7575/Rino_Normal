@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.24  
+**Candidate:** 0.9.9.25  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** Rino's death fade / cell handoff in 0.9.9.16 is user-confirmed in MZ, and the user confirmed that candidate 0.9.9.20 displays the native MZ battleback correctly. Candidate 0.9.9.23 is **confirmed working in the user's RPG Maker MZ 1.8.0 project**. The persistent **Battle Grid: ON/OFF** option works. With it OFF, the enemy-field grid, central tint, cell markers and field labels hide, but the allied 3x3 formation remains visible through its eight cell-boundary lines. Ally grid borders are rendered on a separate always-visible layer. The logical formation and all combat behavior remain active. Candidate 0.9.9.24 updates `CC_ActorAnimation.js` to v0.5.3 and removes the solid 92x112 px `#142635` rectangle behind the animated actor. The separate small 84x6 translucent ground-shadow marker is preserved; this visual change still needs an in-editor MZ Playtest. The scene continues to use a real MZ Spriteset_Battle instance and removes only default MZ actor/enemy visuals, leaving custom battlers intact. Map Properties > Specify Battleback or the Change Battle Background event command provides the manual map override; otherwise MZ chooses its normal automatic battleback.
+Candidate 0.9.9.24 updates `CC_ActorAnimation.js` to v0.5.3 and removes the solid 92x112 px `#142635` rectangle behind the animated actor. Candidate 0.9.9.25 removes the remaining 84x6 black line beneath allies in both core and DatabaseBridge drawing paths, retaining gold selection marks. It also raises the translucent attack/threat range preview opacity from 92 to 128 so range colors remain easier to see over native battlebacks when Battle Grid is OFF. These changes need an in-editor MZ Playtest.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -16,13 +16,13 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.20 | Core battle system; native battleback, Battle Grid option and persistent allied formation borders |
+| `CC_Prototype.js` | 0.9.9.21 | Core battle system; native battleback, Battle Grid option and improved range-preview contrast |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
 | `CC_Critical.js` | 0.6.0 | Critical hit handling |
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
-| `CC_DatabaseBridge.js` | 0.8.10 | Actor 1 → ARCHER / Actor 3 → WARRIOR |
+| `CC_DatabaseBridge.js` | 0.8.11 | Actor 1 → ARCHER / Actor 3 → WARRIOR; clean ally anchors |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
 | `CC_ActorAnimation.js` | 0.5.3 | Rino atlas animation, Low / Medium / High quality, transparent actor backdrop, death fade and victory result states |
 
@@ -112,6 +112,6 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 ## Validation status
 
-The updated `CC_Prototype.js` and `CC_ActorAnimation.js` files pass source syntax compilation. Candidate 0.9.9.24 passes a focused actor-animation backdrop harness verifying that the shared 92x112 positioning bitmap is transparent and no longer paints a filled rectangle; the independent 84x6 translucent ground-shadow marker remains in `CC_DatabaseBridge.js`. Candidate 0.9.9.23's Battle Grid setting and always-visible ally borders remain the confirmed MZ baseline. Candidate 0.9.9.24 still needs an in-editor RPG Maker MZ 1.8.0 Playtest. The earlier integration checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the nine atlas filenames, and the removal of the previous 72 extracted frame PNGs.
+The updated `CC_Prototype.js` and `CC_DatabaseBridge.js` files pass JavaScript syntax compilation. Candidate 0.9.9.25 removes the black 84x6 ground line from both ally sprite drawing paths, preserves gold selection accents, and raises translucent attack/threat range overlay opacity from 92 to 128. Candidate 0.9.9.24's actor-animation backdrop remains transparent. The user-confirmed 0.9.9.23 Battle Grid setting and always-visible ally borders remain unchanged. Candidate 0.9.9.25 still needs an in-editor RPG Maker MZ 1.8.0 Playtest.
 
 These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. The user reports that the two 0.9.9.15 animation issues are fixed. Confirm the new 1.2-second death fade, delayed cell release, immediate Auto Battle re-planning, full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.16 as confirmed.
