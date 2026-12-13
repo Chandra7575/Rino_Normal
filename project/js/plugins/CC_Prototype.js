@@ -1,16 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.15 Native RPG Maker map battlebacks (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.16 Native RPG Maker map battlebacks (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.15 - NATIVE RPG MAKER BATTLEBACKS
- * - The prototype now creates its background with MZ's native
- *   Spriteset_Battle.createBattleback(), so map battleback settings and the
- *   engine's automatic terrain / map background selection are respected.
- * - The existing tactical field and HUD panels are translucent, allowing the
- *   engine battleback to remain visible beneath the prototype layout.
+ * VERSION 0.9.9.16 - NATIVE BATTLE-FIELD INITIALIZATION
+ * - The prototype calls MZ's native createBattleField(), createBattleback(),
+ *   and updateBattleback() sequence using a correctly sized battle-field
+ *   container, and waits for the native bitmaps before battleback positioning.
+ * - The full-screen colored tint is removed when native battlebacks are present;
+ *   tactical grid / HUD panels remain translucent over the map battleback.
  * - Map Properties > Specify Battleback and the Change Battle Background
  *   event command remain the manual override paths; no extra plugin setting
  *   or plugin-order change is required.
