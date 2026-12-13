@@ -6,7 +6,8 @@ This development branch extends the Archer Rino / Actor 1 animation and impact-b
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
-**Development branch:** `feature/actor2-sword-melee`
+**Active animation-development branch:** `feature/animation-standard-v1`  
+**Battle-system baseline:** `feature/actor2-sword-melee`
 
 The 0.9.9.25 baseline was previously confirmed working in the user's RPG Maker MZ 1.8.0 project. The expanded 0.9.9.29 candidate adds Saren / KNIGHT alongside Rino / ARCHER, and the user has now confirmed that this candidate works in their RPG Maker MZ 1.8.0 project. The candidate preserves Rino's original 30 FPS attack timing and releases his 78px arrow after attack frame 20 has remained visible for its full duration. The next basic attack waits for the current one-shot action to finish, preserving the full animation.
 

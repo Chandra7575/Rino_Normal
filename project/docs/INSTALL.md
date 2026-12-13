@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to **0.9.9.29** on `feature/actor2-sword-melee`. It preserves Rino / Actor 1's Archer animation and impact-based arrow while adding Saren / Actor 2 as an animated KNIGHT melee actor. The user has confirmed that this candidate works in their RPG Maker MZ 1.8.0 project. The documented versions are `CC_ActorAnimation.js` v0.7.0 and `CC_DatabaseBridge.js` v0.8.12. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
+This guide applies to the **0.9.9.29 battle-system baseline** with the manifest-based animation add-on from `feature/animation-standard-v1`. The 0.9.9.29 core candidate and the previous Rino/Saren animation implementation were confirmed in RPG Maker MZ 1.8.0. The new `CC_ActorAnimation.js` v0.8.0 and `data/CC_AnimationProfiles.json` have passed source/manifest checks but still require a fresh MZ playtest. `CC_DatabaseBridge.js` remains v0.8.12. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups.
 
 ## Install the stable prototype
 

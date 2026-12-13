@@ -256,9 +256,9 @@ Do not estimate total game memory from PNG file size alone. GPU texture memory, 
 Migration is deliberately incremental:
 
 1. Freeze the current working baseline. Do not edit the 0.9.9.29 source branch or overwrite the current Rino / Saren atlases.
-2. Implement the profile manifest and fixed-pivot metadata behind the new branch's animation runtime.
-3. Convert Rino first using the existing artwork. The runtime now has a profile-level shadow pivot at (270, 380) and pivot-relative crop offsets. Validate that coordinate in MZ across every action; the runtime maps the red shadow center to the actor's battlefield anchor plus the profile art offset. Preserve his attack sequence and projectile-release timing.
-4. Convert Saren second using the same pivot model. Remove the special attack-baseline dependency only after his existing airborne / grounded poses are visually correct under the fixed pivot.
+2. Validate the actor-only profile manifest loader in RPG Maker MZ 1.8.0. The JSON mappings, normalized anchors, per-profile clips and Actor ID resolver are implemented; confirm that missing/invalid manifests fall back to database character graphics.
+3. Validate Rino first using the existing artwork. Confirm the manifest shadow pivot (0.5, 0.59375), all action clips, display size, quality presets and the unchanged attack-frame-20 projectile release.
+4. After the manifest passes, migrate Saren from his compatibility ground anchor to an artwork-calibrated fixed pivot. Move his attack alignment fully into profile data and remove the legacy grounded-baseline behavior only after grounded and airborne poses remain correct.
 5. Add one representative enemy and verify that allies and enemies use the same generic clip playback and event dispatch.
 6. Expand archetypes and roster only after the three-unit test passes.
 7. Retire legacy profile exceptions only after every migrated unit passes regression tests.
