@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.10 Actor 1 Archer Rino mapping with centered ally anchors for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.11 Actor mapping with clean ally anchors for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -306,7 +306,7 @@
             // Ally names, HP and status are owned by the bottom party panel.
             // The battlefield sprite remains only as a movement / animation anchor.
             if (typeof bitmap.clear === "function") bitmap.clear();
-            bitmap.fillRect(14, 65, 84, 6, "rgba(0,0,0,0.22)");
+
             if (scene && unit === scene._selectedPlayer) {
                 bitmap.fillRect(14, 62, 84, 2, "#ffe28a");
                 bitmap.fillRect(14, 72, 84, 2, "#ffe28a");
@@ -744,7 +744,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.10",
+        version: "0.8.11",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         enemyIds: ENEMY_IDS,
@@ -752,5 +752,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.10. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.11. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();
