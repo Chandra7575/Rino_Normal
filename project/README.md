@@ -2,14 +2,14 @@
 
 This development branch extends the Archer Rino / Actor 1 animation and impact-based arrow projectile with a second animated melee actor: Saren / Actor 2.
 
-**Development candidate:** 0.9.9.29  
+**Development candidate:** 0.9.9.30  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Active animation-development branch:** `feature/animation-standard-v1`  
 **Battle-system baseline:** `feature/actor2-sword-melee`
 
-The 0.9.9.25 baseline was previously confirmed working in the user's RPG Maker MZ 1.8.0 project. The expanded 0.9.9.29 candidate adds Saren / KNIGHT alongside Rino / ARCHER, and the user has now confirmed that this candidate works in their RPG Maker MZ 1.8.0 project. The candidate preserves Rino's original 30 FPS attack timing and releases his 78px arrow after attack frame 20 has remained visible for its full duration. The next basic attack waits for the current one-shot action to finish, preserving the full animation.
+The 0.9.9.29 candidate added Saren / KNIGHT alongside Rino / ARCHER and was confirmed working in the user's RPG Maker MZ 1.8.0 project. The 0.9.9.30 feature checkpoint adds movement / action synchronization: supported animated actors stop moving during attack and active-skill playback, and attacks wait while actors are physically moving. The user has confirmed that this new behavior works in their MZ project. Rino's original 30 FPS attack timing and 78px arrow release after attack frame 20 remain unchanged.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -17,7 +17,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.27 | Core battle system; native battleback, Battle Grid option, range-preview contrast and complete Archer action timing |
+| `CC_Prototype.js` | 0.9.9.28 | Core battle system; native battleback, Battle Grid option, range-preview contrast and complete Archer action timing |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -25,7 +25,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.12 | Actor 1 → ARCHER / Rino; Actor 2 → KNIGHT / Saren; clean ally anchors |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.8.1 | Loads manifest-driven actor profiles and mirrors artwork during backward horizontal movement |
+| `CC_ActorAnimation.js` | 0.8.6 | Loads manifest-driven actor profiles and mirrors artwork during backward horizontal movement |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
 ### Battle background
@@ -130,6 +130,28 @@ These are relative pixel-count estimates for the compact atlas textures, not gua
 - Skips sprite transform work when position, frame bounds, opacity, and life state are unchanged.
 - Coalesces all actors waiting for the same atlas behind one load callback; prevents rapid hit events from restarting an in-progress one-shot.
 
+## Actor movement and action synchronization (0.9.9.30)
+
+The core now synchronizes physical movement with one-shot attack / skill actions for supported animated actors (currently Rino / ARCHER and Saren / KNIGHT).
+
+**Movement → action**
+- Basic attacks wait while the actor's battlefield coordinates are changing. The attack timer pauses and resumes after movement stops; it is not reset.
+- Active skills cannot be started while the actor is moving. Manual input displays a wait message; automatic skill activation also respects the guard. No mana or cooldown is spent while movement blocks activation.
+- Movement is determined from actual coordinate changes after movement and ally-collision resolution, not simply from the presence of a planned destination.
+
+**Action → movement**
+- An unfinished, non-looping `attack` or `skill` animation locks the actor's position.
+- Auto Battle formation movement, automatic melee pursuit, manual-target pursuit, and return-to-formation movement pause until the action completes.
+- Ally collision correction treats the action-locked actor as stationary and moves the other ally where possible.
+- Manual selection / dragging cannot reposition an actor during attack or skill playback.
+- When the action finishes, the existing Auto Battle destination, manual focus target, or return-to-formation order resumes.
+
+Damage reactions do not impose this movement lock. The normal attack cadence still avoids restarting an unfinished attack, skill, or damage one-shot. Rino's projectile release callback remains unchanged: the arrow is released after attack frame 20 has remained visible for its full duration.
+
+Only `CC_Prototype.js` changed for this feature. `CC_ActorAnimation.js`, `CC_AnimationProfiles.json`, all animation atlases, `CC_ArrowProjectile.js`, and the existing plugin order remain unchanged.
+
+See [CHANGELOG_0.9.9.30.md](docs/CHANGELOG_0.9.9.30.md) for implementation notes and regression checks.
+
 ## Core systems retained from 0.9.9.10
 
 This branch is based on the confirmed 0.9.9.10 core. It retains the continuous 2D enemy field, enemy movement and collision avoidance, ally collision separation, unique ally-cell reservations, ranged firing-position rules, melee pursuit spacing, redesigned bottom party panel, top HUD, floating normal-enemy HP bars, dedicated boss HP bar, and the three-second manual Auto Battle override.
@@ -142,4 +164,4 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 The updated `CC_Prototype.js` and `CC_DatabaseBridge.js` files pass JavaScript syntax compilation. Candidate 0.9.9.25 is **confirmed working in the user's RPG Maker MZ 1.8.0 project**: the black 84x6 ground line is gone from both ally sprite drawing paths, gold selection accents remain, and the translucent attack/threat range overlay at opacity 128 is visible over native battlebacks with Battle Grid OFF. Candidate 0.9.9.24's actor-animation backdrop remains transparent. No plugin order changes.
 
-The user has confirmed that candidate 0.9.9.29 works in their RPG Maker MZ 1.8.0 project. This is the latest user-confirmed feature checkpoint. The source-level review and syntax checks are supplementary; they do not claim that every possible edge case has been exhaustively tested. For future changes, regression-test simultaneous Rino / Saren deployment, Saren's sword attack cadence and alignment, skill and death/result states, Rino's arrow impact, animation quality settings and shared UI layering.
+The user confirmed that candidate 0.9.9.29 worked in their RPG Maker MZ 1.8.0 project and has now confirmed that the 0.9.9.30 movement / action synchronization feature works in the same project. Candidate 0.9.9.30 is the latest user-confirmed feature checkpoint. Source-level review and syntax checks are supplementary; they do not claim that every possible edge case has been exhaustively tested. For future changes, regression-test simultaneous Rino / Saren deployment, Saren's sword attack cadence and alignment, skill and death/result states, Rino's arrow impact, animation quality settings and shared UI layering.
