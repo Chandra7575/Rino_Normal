@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.9 softens Saren's airborne attack frames while preserving idle alignment (MZ 1.8.0).
+ * @plugindesc v0.7.0 gives Saren's sword attack its own grounded vertical baseline (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.6.9
+ * CC_ActorAnimation.js v0.7.0
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -125,17 +125,10 @@
     // Rino keeps his explicitly tuned alignment instead of the shared defaults.
     const RINO_ART_OFFSET_X = 0;
     const RINO_ART_BOTTOM_OFFSET = 35;
-    // Saren's attack atlas contains a short airborne leap at frames 4-9.
-    // Reduce only that arc (positive values move the art down) without changing
-    // the idle baseline, grounded attack poses, or any other action.
-    const SAREN_ATTACK_FRAME_Y_OFFSETS = Object.freeze({
-        4: 4,
-        5: 8,
-        6: 12,
-        7: 12,
-        8: 8,
-        9: 4
-    });
+    // Saren's first four normal-attack cells are grounded poses. Their median
+    // bottom anchor provides a stable attack-specific reference for all 30
+    // attack frames, rather than forcing the sword sequence onto idle's baseline.
+    const SAREN_ATTACK_GROUND_REFERENCE_FRAMES = Object.freeze([0, 1, 2, 3]);
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
@@ -150,9 +143,10 @@
     // Rino and Saren can have different native proportions without changing
     // zoom between that character's idle, run, attack, skill and death poses.
     const FRAME_SCALE_BY_PROFILE = new Map();
-    // Saren's idle pose defines the vertical baseline for every non-idle action.
-    // This preserves the original idle placement while preventing attack-frame crop changes from shifting the actor.
+    // Idle remains the default reference for non-idle actions. Saren's normal
+    // sword attack has a separate grounded reference derived from its own atlas.
     const IDLE_BOTTOM_ANCHOR_BY_PROFILE = new Map();
+    const ATTACK_BOTTOM_ANCHOR_BY_PROFILE = new Map();
 
     const QUALITY_SYMBOL = "ccAnimationQuality";
     const DEFAULT_ANIMATION_QUALITY = "low";
@@ -378,9 +372,6 @@
             actorId: knightActorId(),
             assetFolder: "img/actor-animations/actor_02/",
             prefix: "actor_02",
-            frameArtOffsetYByState: Object.freeze({
-                attack: SAREN_ATTACK_FRAME_Y_OFFSETS
-            }),
             deathFrames: ALL_FRAMES
         })
     });
@@ -609,9 +600,8 @@
                 );
             }
 
-            // The first visible idle pose is the canonical bottom baseline for
-            // this profile's action sheets. Other states reuse this reference
-            // rather than each frame's independent transparent-crop offset.
+            // Keep the first visible idle pose as the default reference for
+            // other actions, preserving the previously tuned idle placement.
             if (profile && profile.animations &&
                 bitmapName === profile.animations.idle.base) {
                 const referenceFrameIndex = frameBounds.findIndex(bounds => bounds && !bounds.empty);
@@ -619,6 +609,31 @@
                     ? anchors[referenceFrameIndex] : null;
                 if (referenceAnchor && Number.isFinite(Number(referenceAnchor.bottomY))) {
                     IDLE_BOTTOM_ANCHOR_BY_PROFILE.set(profileKey, Number(referenceAnchor.bottomY));
+                }
+            }
+
+            // Saren's opening attack poses (cells 0-3) are grounded. Use the
+            // median of their visible-bottom anchors so a sword edge or a single
+            // unusual crop cannot determine the vertical position of the attack.
+            if (profile && profile.actorClass === "KNIGHT" &&
+                profile.animations &&
+                bitmapName === profile.animations.attack.base) {
+                const groundedBottomAnchors = [];
+                for (const frameIndex of SAREN_ATTACK_GROUND_REFERENCE_FRAMES) {
+                    const bounds = frameBounds[frameIndex];
+                    const anchor = anchors[frameIndex];
+                    if (bounds && !bounds.empty && anchor &&
+                        Number.isFinite(Number(anchor.bottomY))) {
+                        groundedBottomAnchors.push(Number(anchor.bottomY));
+                    }
+                }
+                groundedBottomAnchors.sort((a, b) => a - b);
+                if (groundedBottomAnchors.length > 0) {
+                    const middle = Math.floor(groundedBottomAnchors.length / 2);
+                    const median = groundedBottomAnchors.length % 2 === 1
+                        ? groundedBottomAnchors[middle]
+                        : (groundedBottomAnchors[middle - 1] + groundedBottomAnchors[middle]) / 2;
+                    ATTACK_BOTTOM_ANCHOR_BY_PROFILE.set(profileKey, median);
                 }
             }
 
@@ -871,7 +886,7 @@
             lastAliveState: null,
             currentFrameAnchor: null,
             lastSyncedFrameAnchor: null,
-            lastSyncedIdleBottomAnchor: undefined,
+            lastSyncedActionBottomAnchor: undefined,
             lastSyncedFrameArtOffsetY: null,
             syncedFrameBounds: null,
             hasSyncedPosition: false,
@@ -898,9 +913,15 @@
         const profile = animation.profile;
         const idleBottomAnchor = profile && IDLE_BOTTOM_ANCHOR_BY_PROFILE.has(profile.actorClass)
             ? IDLE_BOTTOM_ANCHOR_BY_PROFILE.get(profile.actorClass) : null;
+        const attackBottomAnchor = profile && animation.state === "attack" &&
+            ATTACK_BOTTOM_ANCHOR_BY_PROFILE.has(profile.actorClass)
+            ? ATTACK_BOTTOM_ANCHOR_BY_PROFILE.get(profile.actorClass) : null;
         const actionBottomAnchor = profile && !profile.preserveFrameBottomAnchor &&
-            animation.state !== "idle" && Number.isFinite(idleBottomAnchor)
-            ? idleBottomAnchor : null;
+            animation.state !== "idle"
+            ? Number.isFinite(attackBottomAnchor)
+                ? attackBottomAnchor
+                : Number.isFinite(idleBottomAnchor) ? idleBottomAnchor : null
+            : null;
         const frameIndex = Array.isArray(animation.frames)
             ? animation.frames[animation.frame] : animation.frame;
         const offsetsForState = profile && profile.frameArtOffsetYByState
@@ -911,7 +932,7 @@
         const positionChanged = !animation.hasSyncedPosition ||
             cardX !== animation.lastX || cardY !== animation.lastY;
         const frameChanged = frameAnchor !== animation.lastSyncedFrameAnchor;
-        const anchorReferenceChanged = actionBottomAnchor !== animation.lastSyncedIdleBottomAnchor;
+        const anchorReferenceChanged = actionBottomAnchor !== animation.lastSyncedActionBottomAnchor;
         const frameArtOffsetChanged = frameArtOffsetY !== animation.lastSyncedFrameArtOffsetY;
         const opacityChanged = opacity !== animation.lastCardOpacity;
         const lifeStateChanged = alive !== animation.lastAliveState;
@@ -922,7 +943,7 @@
         animation.lastCardOpacity = opacity;
         animation.lastAliveState = alive;
         animation.lastSyncedFrameAnchor = frameAnchor;
-        animation.lastSyncedIdleBottomAnchor = actionBottomAnchor;
+        animation.lastSyncedActionBottomAnchor = actionBottomAnchor;
         animation.lastSyncedFrameArtOffsetY = frameArtOffsetY;
         animation.hasSyncedPosition = true;
 
@@ -1272,7 +1293,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.6.9",
+        version: "0.7.0",
         // Report the active visual offsets so the loaded plugin copy can be verified.
         actorArtHorizontalOffsets: Object.freeze({
             ARCHER: RINO_ART_OFFSET_X,
@@ -1288,10 +1309,10 @@
         }),
         actorFrameBottomAnchoring: Object.freeze({
             ARCHER: "preserve-per-frame",
-            KNIGHT: "match-idle-baseline"
+            KNIGHT: "grounded-attack-baseline; other-actions-idle-baseline"
         }),
         actorFrameArtYOffsetByState: Object.freeze({
-            KNIGHT: Object.freeze({ attack: SAREN_ATTACK_FRAME_Y_OFFSETS })
+            KNIGHT: Object.freeze({})
         }),
         // Keep the original fields for add-ons that identify Rino / ARCHER.
         actorId: targetActorId(),
@@ -1314,6 +1335,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.6.9; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Saren's attack leap is softened by up to 12px; his idle baseline, other actions and Rino's per-frame anchoring are preserved.`
+        `[${PLUGIN_NAME}] Installed v0.7.0; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Saren's normal attack uses the median grounded-frames baseline (0-3); idle, other actions and Rino's per-frame anchoring are preserved.`
     );
 })();
