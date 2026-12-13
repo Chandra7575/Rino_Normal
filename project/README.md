@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.16  
+**Candidate:** 0.9.9.17  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** The user reports that both issues addressed in 0.9.9.15 are fixed. Candidate 0.9.9.16 adds a fade-out after Rino's death sequence and holds his current / pending formation cells until the fade begins. The new fade and cell handoff still need a Playtest in the user's RPG Maker MZ 1.8.0 project.
+> **Testing status:** The user confirmed that Rino's death fade and cell handoff in 0.9.9.16 work in their RPG Maker MZ 1.8.0 project. Candidate 0.9.9.17 fixes a formation-cell collision edge case: manually placing an ally cannot steal a pending cell from a locked/manual ally, and Auto Battle repairs duplicate locked destinations while preserving death-animation reservations. Source syntax and targeted reservation tests pass; the new collision fix still needs an in-editor Playtest.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -16,7 +16,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.13 | Core battle system; three Archer active skills and independent cooldowns |
+| `CC_Prototype.js` | 0.9.9.14 | Core battle system; three Archer active skills and independent cooldowns |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
