@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.2 Rino + Saren role-specific animation atlases and callbacks (MZ 1.8.0).
+ * @plugindesc v0.6.3 Rino + Saren role-specific animation atlases and callbacks (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -21,7 +21,7 @@
  * @desc Mirror Saren's source artwork so he faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.6.2
+ * CC_ActorAnimation.js v0.6.3
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -124,7 +124,7 @@
     const ART_OFFSET_X = 0;
     const ART_BOTTOM_OFFSET = 35;
     // Saren's visible animation art is nudged 25px toward the enemy side.
-    const SAREN_ART_FORWARD_OFFSET_X = 25;
+    const SAREN_ART_OFFSET_X = -25;
     // Keep Saren's vertical adjustment profile-specific.
     const SAREN_ART_BOTTOM_OFFSET = 90;
     const BACKDROP_WIDTH = 92;
@@ -361,7 +361,7 @@
             assetFolder: "img/actor-animations/actor_02/",
             prefix: "actor_02",
             flipHorizontally: FLIP_SAREN,
-            artOffsetX: SAREN_ART_FORWARD_OFFSET_X,
+            artOffsetX: SAREN_ART_OFFSET_X,
             artBottomOffset: SAREN_ART_BOTTOM_OFFSET,
             deathFrames: ALL_FRAMES
         })
@@ -1221,9 +1221,9 @@
     window.CC_ActorAnimation = Object.freeze({
         version: "0.6.2",
         // Report the active visual offsets so the loaded plugin copy can be verified.
-        actorArtForwardOffsets: Object.freeze({
+        actorArtHorizontalOffsets: Object.freeze({
             ARCHER: ART_OFFSET_X,
-            KNIGHT: SAREN_ART_FORWARD_OFFSET_X
+            KNIGHT: SAREN_ART_OFFSET_X
         }),
         actorArtBottomOffsets: Object.freeze({
             ARCHER: ART_BOTTOM_OFFSET,
@@ -1249,6 +1249,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.6.2 for ARCHER / Rino (Actor ID ${targetActorId()}, art offsets X ${ART_OFFSET_X}px / Y ${ART_BOTTOM_OFFSET}px) and KNIGHT / Saren (Actor ID ${knightActorId()}, forward offset ${SAREN_ART_FORWARD_OFFSET_X}px / bottom offset ${SAREN_ART_BOTTOM_OFFSET}px).`
+        `[${PLUGIN_NAME}] Installed v0.6.3 for ARCHER / Rino (Actor ID ${targetActorId()}, art offsets X ${ART_OFFSET_X}px / Y ${ART_BOTTOM_OFFSET}px) and KNIGHT / Saren (Actor ID ${knightActorId()}, horizontal X offset ${SAREN_ART_OFFSET_X}px / bottom offset ${SAREN_ART_BOTTOM_OFFSET}px).`
     );
 })();
