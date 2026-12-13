@@ -181,7 +181,7 @@ Caches must be keyed by stable profile and asset identity, not only by className
 
 Each profile declares source-art direction separately from its normal battle direction. Rino and Saren use `sourceFacing: left` and `defaultFacing: right` for attack / skill art. Their idle source art faces right but is displayed facing left (`idleSourceFacing: right`, `idleFacing: left`). Run source art faces right and follows horizontal battlefield movement (`walkSourceFacing: right`).
 
-When `allowMovementFlip` is enabled (the default), the runtime samples actual horizontal battlefield movement. Moving horizontally left restores the original left-facing artwork; moving right mirrors the animated artwork to face the direction of travel. Vertical-only movement does not change facing. A stopped actor keeps its last orientation. Starting a normal attack or skill restores the default enemy-facing orientation.
+When `allowMovementFlip` is enabled (the default), the runtime samples actual horizontal battlefield movement. Moving horizontally left mirrors the right-facing run source art to face left; moving right restores the original right-facing artwork. Vertical-only movement does not change facing. A stopped actor keeps its last orientation. Starting a normal attack or skill restores the default enemy-facing orientation.
 
 Mirroring applies only to the animated artwork. It does not mirror the battlefield root, shadow/backdrop, actor card, HP/status UI, damage popups or projectile sprites. Projectile travel remains controlled by the projectile/battle system and must not depend on the actor artwork's scale.
 
