@@ -1,13 +1,19 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "defaults": {
     "artOffset": {
-      "x": -20,
-      "bottom": 90
+      "x": 0,
+      "bottom": 0
     },
     "displayBounds": {
       "width": 172,
       "height": 150
+    },
+    "grounding": {
+      "defaultMode": "idleReference",
+      "states": {
+        "idle": "perFrame"
+      }
     }
   },
   "actorMappings": [
@@ -42,8 +48,6 @@
         "width": 172,
         "height": 150
       },
-      "preserveFrameBottomAnchor": true,
-      "attackGroundReferenceFrames": [],
       "frameArtOffsetYByState": {},
       "clips": {
         "idle": {
@@ -110,7 +114,11 @@
       },
       "idleSourceFacing": "right",
       "idleFacing": "left",
-      "walkSourceFacing": "right"
+      "walkSourceFacing": "right",
+      "grounding": {
+        "defaultMode": "perFrame",
+        "states": {}
+      }
     },
     "saren": {
       "archetype": "humanoid_melee",
@@ -131,10 +139,6 @@
         "width": 172,
         "height": 150
       },
-      "preserveFrameBottomAnchor": false,
-      "attackGroundReferenceFrames": [
-        0
-      ],
       "frameArtOffsetYByState": {},
       "clips": {
         "idle": {
@@ -186,7 +190,13 @@
       },
       "idleSourceFacing": "right",
       "idleFacing": "left",
-      "walkSourceFacing": "right"
+      "walkSourceFacing": "right",
+      "grounding": {
+        "defaultMode": "idleReference",
+        "states": {
+          "idle": "perFrame"
+        }
+      }
     }
   }
 }
