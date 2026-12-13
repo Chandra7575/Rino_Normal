@@ -1,16 +1,22 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.34 Boss melee path separation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.35 Boss melee anti-bump pursuit spacing (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.34 - BOSS MELEE APPROACH PATH SEPARATION
- * - Melee allies approach from the side of the boss they are already on.
- * - Front-side allies are assigned outer-to-inner by starting X position;
- *   rear-side allies use the mirrored order. This prevents their movement
- *   paths from crossing and meeting in the same lane / cell.
- * - The 0.9.9.33 full damage-reaction movement lock is retained.
+ * VERSION 0.9.9.35 - BOSS MELEE ANTI-BUMP PURSUIT SPACING
+ * - Boss melee targets are checked continuously, not only when assigned.
+ * - If base-side clamping squeezes two horizontal approach points together,
+ *   melee allies receive vertically separated attack positions when the
+ *   boss's actual melee vertical reach permits it.
+ * - Allies move vertically first before closing a horizontally overlapping
+ *   boss approach slot, preventing them from converging through one another.
+ * - Collision-resolver sidesteps persist as pursuit offsets instead of being
+ *   immediately cancelled by the next frame's pursuit movement.
+ * - If no collision-free pair of attack positions exists, one ally holds its
+ *   current position until a safe approach becomes available.
+ * - The 0.9.9.34 side-aware approach ordering and 0.9.9.33 damage lock remain.
  *
  * VERSION 0.9.9.33 - FULL DAMAGE-REACTION MOVEMENT LOCK
  * - When CC_ActorAnimation plays a non-looping damage clip, the ally's
@@ -1341,6 +1347,7 @@
                     _ccIsMoving: false,
                     _ccHitStunTimer: 0,
                     _ccBossCollisionOffsetY: 0,
+                    _ccBossPursuitHoldPosition: false,
                     maxHp: data.hp,
                     alive: true,
                     deathCellReserved: false,
@@ -3226,9 +3233,13 @@
                 this.bossPursuitTargetFor(unit) === boss
             );
             if (group.length < 2) {
-                if (group.length === 1) group[0]._ccBossCollisionOffsetY = 0;
+                if (group.length === 1) {
+                    group[0]._ccBossCollisionOffsetY = 0;
+                    group[0]._ccBossPursuitHoldPosition = false;
+                }
                 return;
             }
+            for (const unit of group) unit._ccBossPursuitHoldPosition = false;
 
             // Stable order keeps the same ally in the same vertical slot from
             // frame to frame. This matters when both horizontal approach points
@@ -3285,6 +3296,13 @@
                     if (best) {
                         a._ccBossCollisionOffsetY = best.yA - pointA.baseY;
                         b._ccBossCollisionOffsetY = best.yB - pointB.baseY;
+                    } else {
+                        // The boss is too close to a battlefield edge to fit
+                        // both animated melee footprints inside its legal
+                        // vertical attack band. Do not send the second ally
+                        // into the first one; let it hold until the boss moves
+                        // and a collision-free approach becomes possible.
+                        b._ccBossPursuitHoldPosition = true;
                     }
                 }
             }
@@ -3389,6 +3407,8 @@
                 }
 
                 if (unit.manualTargetEnemy) {
+                    if (unit._ccBossPursuitHoldPosition &&
+                        unit.manualTargetEnemy.isBoss) continue;
                     // AoE evacuation is allowed to take over temporarily when
                     // Auto Battle is enabled. The focus order resumes afterwards.
                     if (this._autoBattle && unit.autoEvading) continue;
@@ -4088,6 +4108,7 @@
             const step = this._autoMoveSpeed * dt;
             for (const unit of this._players) {
                 if (!unit.alive || this.isPlayerActionLocked(unit) ||
+                    unit._ccBossPursuitHoldPosition ||
                     (unit === this._selectedPlayer && this._isDraggingPlayer) || unit.autoOverrideTimer > 0 ||
                     (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading)) continue;
                 const targetCol = unit.autoTargetCol;
