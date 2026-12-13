@@ -51,6 +51,12 @@
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
  * sword attack also uses the 30 FPS one-shot timing.
+ * Saren's attack baseline is calculated from the median bottom anchor of
+ * grounded attack frames 0-3, then applied to all 30 attack frames. This
+ * normalizes vertical displacement caused only by transparent crop padding;
+ * it does not automatically preserve an airborne lift from those margins.
+ * Explicit per-frame vertical motion can be configured with
+ * frameArtOffsetYByState. Other Saren actions use the idle-frame reference.
  * One-shot action completion is reported after the final frame has been
  * displayed for its full duration.
  * A defeated actor holds the final death frame, then fades out over 1.2 seconds.
