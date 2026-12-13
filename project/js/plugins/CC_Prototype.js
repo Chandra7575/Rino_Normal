@@ -3019,17 +3019,52 @@
                 player !== unit && player.alive && player.manualTargetEnemy === enemy
             ).length;
             const gap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
-            // Two melee allies should approach from opposite sides of the same
-            // target. The old 42px offset was smaller than the actor sprites,
-            // causing them to stack; subtracting half a grid cell also capped
-            // the offset before it could provide useful spacing.
-            const approachSide = assignedCount % 2 === 0 ? "front" : "rear";
-            const spacingIndex = Math.floor(assignedCount / 2);
-            const maxOffset = Math.max(0, unit.range - gap - 8);
             unit.manualTargetEnemy = enemy;
-            unit.manualTargetSide = approachSide;
-            unit.manualTargetOffset = Math.min(spacingIndex * 118, maxOffset);
             unit.manualReturnToFormation = false;
+
+            if (enemy.isBoss) {
+                // Manual boss focus uses the same same-side / travel-order rule
+                // as Auto Battle. Reassign the small focused group together so
+                // whichever ally was selected first cannot make the second one
+                // cross its path to reach an opposite-side slot.
+                const focused = this._players.filter(player =>
+                    player && player.alive &&
+                    (player === unit || player.manualTargetEnemy === enemy) &&
+                    player.role === "melee"
+                );
+                const sideFor = player => {
+                    const frontX = this.meleePursuitTargetX(enemy, 0);
+                    const rearX = this.meleePursuitRearTargetX(enemy, 0);
+                    return Math.abs(frontX - player.x) <= Math.abs(rearX - player.x)
+                        ? "front" : "rear";
+                };
+                const groups = {
+                    front: focused.filter(player => sideFor(player) === "front")
+                        .sort((a, b) => Number(b.x) - Number(a.x)),
+                    rear: focused.filter(player => sideFor(player) === "rear")
+                        .sort((a, b) => Number(a.x) - Number(b.x))
+                };
+                for (const side of ["front", "rear"]) {
+                    const group = groups[side];
+                    const widest = Math.max(0, ...group.map(player =>
+                        this.playerCollisionHalfWidth(player)
+                    ));
+                    const spacing = Math.max(118, widest * 2 + 16);
+                    group.forEach((player, index) => {
+                        const orderIndex = group.length - 1 - index;
+                        const maxOffset = Math.max(0, player.range - gap - 8);
+                        player.manualTargetSide = side;
+                        player.manualTargetOffset = Math.min(orderIndex * spacing, maxOffset);
+                    });
+                }
+            } else {
+                // Preserve the established front / rear spread for regular enemies.
+                const approachSide = assignedCount % 2 === 0 ? "front" : "rear";
+                const spacingIndex = Math.floor(assignedCount / 2);
+                const maxOffset = Math.max(0, unit.range - gap - 8);
+                unit.manualTargetSide = approachSide;
+                unit.manualTargetOffset = Math.min(spacingIndex * 118, maxOffset);
+            }
             unit.autoPursuitEnemy = null;
             unit.autoPursuitX = null;
             unit.autoPursuitRow = null;
