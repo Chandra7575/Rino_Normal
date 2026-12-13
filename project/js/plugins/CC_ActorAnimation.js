@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.4 corrects source-facing metadata for movement-aware actors (MZ 1.8.0).
+ * @plugindesc v0.8.5 corrects source-facing metadata for movement-aware actors (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.8.4
+ * CC_ActorAnimation.js v0.8.5
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -47,10 +47,10 @@
  * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
  * sword attack also uses the 30 FPS one-shot timing.
  * MOVEMENT FACING
- * `sourceFacing` records the direction of the original source atlas, while
- * `defaultFacing` records the normal battle direction. Both current source
- * atlases already face left, so their manifest-facing matches their artwork.
- * Horizontal movement to the right mirrors only the animated artwork; moving
+ * `sourceFacing` records the direction of the locomotion/action source atlas;
+ * `idleSourceFacing` separately records idle-sheet direction. Idle faces the
+ * configured idleFacing (left by default), while attacks and skills use the
+ * manifest-defined defaultFacing (right for the current ally profiles).
  * left restores the original pose. Vertical-only movement does not change
  * facing; when movement stops, the idle pose returns to its original left-facing direction.
  * Attacks and skills use the manifest-defined normal combat direction.
@@ -346,6 +346,10 @@
         const assetFolder = String(data.assetRoot || "");
         if (!assetFolder.startsWith("img/actor-animations/") || !assetFolder.endsWith("/")) throw new Error("Invalid assetRoot for " + profileId);
         const sourceFacing = data.sourceFacing === "left" ? "left" : "right";
+        const idleSourceFacing = data.idleSourceFacing === "left" ? "left" :
+            data.idleSourceFacing === "right" ? "right" : sourceFacing;
+        const idleFacing = data.idleFacing == null ? "left" : String(data.idleFacing).toLowerCase();
+        if (idleFacing !== "left" && idleFacing !== "right") throw new Error("Invalid idleFacing for " + profileId + ": " + idleFacing);
         const defaultFacing = data.defaultFacing == null ? "left" : String(data.defaultFacing).toLowerCase();
         if (defaultFacing !== "left" && defaultFacing !== "right") throw new Error("Invalid defaultFacing for " + profileId + ": " + defaultFacing);
         const anchor = data.anchor;
@@ -374,7 +378,8 @@
         const offsets = data.frameArtOffsetYByState && typeof data.frameArtOffsetYByState === "object" ? Object.freeze({ ...data.frameArtOffsetYByState }) : Object.freeze({});
         return Object.freeze({
             profileId, actorClass: role, actorId, archetype: String(data.archetype || "custom"),
-            sourceFacing, defaultFacing, assetFolder,
+            sourceFacing, idleSourceFacing, idleFacing, defaultFacing, assetFolder,
+            idleFacingFlip: idleSourceFacing !== idleFacing,
             defaultFacingFlip: sourceFacing !== defaultFacing,
             allowMovementFlip: data.allowMovementFlip !== false,
             pivot: Object.freeze({ type: String(anchor.type || "ground"), x: nx * FRAME_WIDTH, y: ny * FRAME_HEIGHT, normalizedX: nx, normalizedY: ny }),
@@ -951,7 +956,7 @@
             currentFrameAnchor: null,
             lastSyncedFrameAnchor: null,
             lastSyncedFacingFlip: null,
-            facingFlip: profile.sourceFacing !== "left",
+            facingFlip: profile.idleFacingFlip,
             lastSyncedActionBottomAnchor: undefined,
             lastSyncedFrameArtOffsetY: null,
             syncedFrameBounds: null,
@@ -1090,7 +1095,7 @@
         // Idle always returns to the source artwork's left-facing direction.
         // Attacks and skills use the normal enemy-facing combat direction.
         if (state === "idle") {
-            animation.facingFlip = profile.sourceFacing !== "left";
+            animation.facingFlip = profile.idleFacingFlip;
         } else if (state === "attack" || state === "skill") {
             animation.facingFlip = profile.defaultFacingFlip;
         }
@@ -1385,7 +1390,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.8.4",
+        version: "0.8.5",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1405,6 +1410,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.8.4. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.8.5. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();
