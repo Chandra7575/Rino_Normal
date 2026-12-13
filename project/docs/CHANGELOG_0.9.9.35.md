@@ -3,7 +3,7 @@
 **Branch:** `feature/animation-standard-v1`  
 **Core plugin:** `CC_Prototype.js` v0.9.9.35  
 **Engine target:** RPG Maker MZ 1.8.0  
-**Status:** JavaScript syntax and isolated synthetic checks passed; in-editor runtime validation is pending.
+**Status:** JavaScript syntax and isolated synthetic checks passed; in-editor fix confirmed by the user in RPG Maker MZ 1.8.0.
 
 ## Root cause
 
@@ -25,6 +25,12 @@ This is separate from the damage-reaction movement lock, which the user has conf
 - The 0.9.9.34 boss-side selection and travel-order rules remain in place.
 - The 0.9.9.33 full damage-reaction movement lock remains unchanged.
 
+## User playtest confirmation
+
+On 2026-12-13, the user confirmed that the 0.9.9.35 boss melee anti-bump change fixes the intermittent ally-to-ally collision observed in boss battles. The boss approach / spacing issue is now considered resolved for this checkpoint in the user's RPG Maker MZ 1.8.0 project.
+
+This is a user-confirmed in-editor result, not merely a synthetic planner check. The fix remains scoped to boss melee pursuit / ally collision handling; it does not change the single-enemy-per-cell rule, the confirmed damage-reaction movement lock, or other battle mechanics.
+
 ## Preserved behavior
 
 - The one-enemy-per-cell rule remains unchanged.
@@ -41,6 +47,6 @@ This is separate from the damage-reaction movement lock, which the user has conf
 3. The same test confirmed both allies are told to move vertically first before closing the overlapping horizontal slot.
 4. A resolver test started two same-boss allies at the same position, then confirmed that the correction moved them to Y=305 and Y=415 and retained offsets of -55px / +55px. A second resolver update left those positions unchanged instead of undoing the sidestep.
 5. A boss-near-upper-edge test confirmed that when no legal separated vertical pair fits, the ally farther from its assigned approach slot receives the hold-position fallback while the closer ally can finish its approach.
-6. These are isolated logic checks, not a substitute for a live RPG Maker MZ 1.8.0 playtest. In-editor validation is still required, especially with Rook and Finn approaching together, the boss close to the base, and the boss changing lanes.
+6. These isolated checks were followed by the user's in-editor RPG Maker MZ 1.8.0 playtest. The user confirmed that the boss melee ally-bumping issue is fixed.
 
-**Version status:** The user's damage-reaction movement-lock confirmation remains valid. Candidate 0.9.9.35 is awaiting in-editor playtest; do not mark the boss melee collision issue fixed until the user confirms it in the MZ project.
+**Version status:** 0.9.9.35 is now the latest user-confirmed working checkpoint for the boss melee anti-bump fix. The user's separate confirmation that the full damage-reaction movement lock works remains valid.
