@@ -16,7 +16,7 @@
 
 `CC_ActorAnimation.js` v0.7.0 calculates an attack-specific vertical baseline from the median bottom anchor of Saren's first four grounded attack frames (zero-based frames 0–3). That one baseline is applied to all 30 attack frames.
 
-This makes the sword sequence use its own grounded reference instead of inheriting the idle sheet's crop offset. It also means vertical displacement encoded only by transparent padding is normalized for every attack frame. The frame artwork still changes as the animation plays, but an airborne lift is **not** automatically retained by this baseline. Explicit per-frame vertical movement must be configured through `frameArtOffsetYByState`.
+This makes the sword sequence use its own grounded reference instead of inheriting the idle sheet's crop offset. It also means vertical displacement encoded only by transparent padding is normalized for every attack frame. The frame artwork still changes as the animation plays, but an airborne lift is **not** automatically retained by this baseline. To add deliberate lift or drop, add per-frame values to `frameArtOffsetYByState` in the KNIGHT profile inside `CC_ActorAnimation.js`. This is a code-level setting, not a Plugin Manager parameter; the current KNIGHT profile has no attack-frame offsets configured.
 
 Saren's idle remains unchanged. Run, skill, damage, death and victory continue to use the first visible idle frame as their vertical reference. Rino retains his explicit visual offsets and original per-frame bottom-anchor compensation.
 
