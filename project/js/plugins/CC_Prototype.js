@@ -3019,14 +3019,12 @@
                 player !== unit && player.alive && player.manualTargetEnemy === enemy
             ).length;
             const gap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
-            unit.manualTargetEnemy = enemy;
-            unit.manualReturnToFormation = false;
 
             if (enemy.isBoss) {
-                // Manual boss focus uses the same same-side / travel-order rule
-                // as Auto Battle. Reassign the small focused group together so
-                // whichever ally was selected first cannot make the second one
-                // cross its path to reach an opposite-side slot.
+                // Re-evaluate the small boss-focus group together so selection
+                // order cannot send one ally through another's approach path.
+                // Refuse a new manual assignment when its own-side positions
+                // cannot remain collision-free; Auto Battle may re-plan later.
                 const focused = this._players.filter(player =>
                     player && player.alive &&
                     (player === unit || player.manualTargetEnemy === enemy) &&
@@ -3044,6 +3042,7 @@
                     rear: focused.filter(player => sideFor(player) === "rear")
                         .sort((a, b) => Number(a.x) - Number(b.x))
                 };
+                const planned = [];
                 for (const side of ["front", "rear"]) {
                     const group = groups[side];
                     const widest = Math.max(0, ...group.map(player =>
@@ -3053,9 +3052,36 @@
                     group.forEach((player, index) => {
                         const orderIndex = group.length - 1 - index;
                         const maxOffset = Math.max(0, player.range - gap - 8);
-                        player.manualTargetSide = side;
-                        player.manualTargetOffset = Math.min(orderIndex * spacing, maxOffset);
+                        const offset = Math.min(orderIndex * spacing, maxOffset);
+                        const x = side === "rear"
+                            ? this.meleePursuitRearTargetX(enemy, offset)
+                            : this.meleePursuitTargetX(enemy, offset);
+                        const row = this.nearestEnemyFootprintRow(enemy, player.y);
+                        const y = this._layout.laneYs[row];
+                        planned.push({ player, side, offset, x, y });
                     });
+                }
+
+                for (let i = 0; i < planned.length; i++) {
+                    for (let j = i + 1; j < planned.length; j++) {
+                        const a = planned[i], b = planned[j];
+                        const minX = this.playerCollisionHalfWidth(a.player) +
+                            this.playerCollisionHalfWidth(b.player) + 2;
+                        const minY = this.playerCollisionHalfHeight(a.player) +
+                            this.playerCollisionHalfHeight(b.player) + 2;
+                        if (Math.abs(a.x - b.x) < minX &&
+                            Math.abs(a.y - b.y) < minY) {
+                            this.showStatusMessage(
+                                `${unit.name}: NO CLEAR BOSS APPROACH - KEEPING CURRENT ORDERS`
+                            );
+                            return false;
+                        }
+                    }
+                }
+
+                for (const entry of planned) {
+                    entry.player.manualTargetSide = entry.side;
+                    entry.player.manualTargetOffset = entry.offset;
                 }
             } else {
                 // Preserve the established front / rear spread for regular enemies.
@@ -3065,6 +3091,9 @@
                 unit.manualTargetSide = approachSide;
                 unit.manualTargetOffset = Math.min(spacingIndex * 118, maxOffset);
             }
+
+            unit.manualTargetEnemy = enemy;
+            unit.manualReturnToFormation = false;
             unit.autoPursuitEnemy = null;
             unit.autoPursuitX = null;
             unit.autoPursuitRow = null;
