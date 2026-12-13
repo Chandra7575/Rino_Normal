@@ -16,6 +16,7 @@ The collision resolver could push them apart for a frame, but Auto Battle contin
 - Each melee ally now chooses the boss approach side closest to its **current** position. Allies on the player/base side use the front approach; an ally that is already behind the boss uses the rear approach.
 - The planner no longer sends an ally across the boss merely to use an otherwise available rear-side point.
 - Manual focus orders against a boss now use the same side-aware rule and reassign all focused melee allies together in travel order; regular-enemy manual focus behavior remains unchanged.
+- Before accepting a new manual boss focus, the engine checks all focused allies' actual clamped approach points. If those points overlap, it rejects the new assignment and preserves the existing orders instead of knowingly sending both allies into the same position.
 - Within each approach side, allies are planned in travel order: front-side attackers from rightmost to leftmost; rear-side attackers from leftmost to rightmost.
 - This keeps the starting order and assigned approach order consistent, preventing two melee allies on the same lane from swapping paths while converging on the boss.
 - The existing collision-footprint checks against fixed allies and earlier approach assignments remain active.
