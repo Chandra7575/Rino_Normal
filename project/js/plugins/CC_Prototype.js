@@ -1,11 +1,11 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.19 Native battleback with configurable tactical grid visibility (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.20 Native battleback with ally formation borders retained when grid is hidden (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.19 - CONFIGURABLE BATTLE GRID VISIBILITY
+ * VERSION 0.9.9.20 - ALLY FORMATION BORDER REMAINS WHEN GRID IS OFF
  * - The prototype embeds a native Spriteset_Battle instance, then removes only
  *   its default actor/enemy battler sprites; MZ owns the battleback load,
  *   update, automatic terrain selection, and positioning lifecycle.
@@ -15,6 +15,8 @@
  *   event command remain the manual override paths.
  * - Options > Battle Grid toggles the visual battlefield panels, grid lines,
  *   cell markers and labels. The setting is saved in MZ ConfigManager.
+ * - When Battle Grid is OFF, the allied 3x3 formation remains visible as
+ *   cell borderlines only; its fill, markers, enemy-field grid and labels hide.
  * - Turning the visual grid OFF does not change logical cells, movement,
  *   targeting, collision, enemy AI, AoE resolution, or combat behavior.
  * - Manual placement cannot take a pending cell held by a locked/manual ally.
@@ -781,6 +783,7 @@
             this._ccBattleGridVisible = isBattleGridVisible();
             const overlayBitmap = new Bitmap(width, height);
             const boardBitmap = new Bitmap(width, height);
+            const allyGridBitmap = new Bitmap(width, height);
             const detailBitmap = new Bitmap(width, height);
 
             // Keep the HUD bands distinct from the center battlefield tint.
@@ -820,14 +823,17 @@
                     row % 2 === 0 ? "#24404b" : "#203944");
             }
 
-            detailBitmap.fillRect(splitX - 2, boardTop, 4, boardHeight, "#78909c");
+            // Keep only the allied 3x3 formation borders visible when the
+            // Battle Grid option is OFF. These lines are drawn separately from
+            // the general tactical details, tint panels and cell markers.
+            allyGridBitmap.fillRect(splitX - 2, boardTop, 4, boardHeight, "#78909c");
             for (let col = 1; col <= this._playerCols; col++) {
                 const x = splitX + col * cellWidth;
-                detailBitmap.fillRect(x - 1, boardTop, 2, boardHeight, "#3b505d");
+                allyGridBitmap.fillRect(x - 1, boardTop, 2, boardHeight, "#3b505d");
             }
             for (let row = 0; row <= PLAYER_ROWS; row++) {
                 const y = boardTop + row * laneHeight;
-                detailBitmap.fillRect(splitX, y - 1, boardRight - splitX, 2, "#3b505d");
+                allyGridBitmap.fillRect(splitX, y - 1, boardRight - splitX, 2, "#3b505d");
             }
             for (let row = 0; row < PLAYER_ROWS; row++) {
                 for (let col = 0; col < this._playerCols; col++) {
@@ -866,6 +872,11 @@
             boardSprite.visible = this._ccBattleGridVisible;
             this._ccBattlefieldTintSprite = boardSprite;
             this.addChild(boardSprite);
+
+            const allyGridSprite = new Sprite(allyGridBitmap);
+            allyGridSprite.visible = true;
+            this._ccAllyGridBorderSprite = allyGridSprite;
+            this.addChild(allyGridSprite);
 
             const detailSprite = new Sprite(detailBitmap);
             detailSprite.visible = this._ccBattleGridVisible;
