@@ -24,7 +24,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.12 | Actor 1 → ARCHER / Rino; Actor 2 → KNIGHT / Saren; clean ally anchors |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.6.2 | Separate Rino / Saren atlases, per-character scale, flip and visual offsets, one-shot timing, quality presets, death fade and victory states |
+| `CC_ActorAnimation.js` | 0.6.3 | Separate Rino / Saren atlases, per-character scale, flip and visual offsets, one-shot timing, quality presets, death fade and victory states |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
 ### Battle background
@@ -104,7 +104,7 @@ The optional animation plug-in supports the KNIGHT / Saren role (default Databas
 | Death | `actor_02_die.png` | 30 frames, one-shot at 15 FPS, then fades out over ~1.2s |
 | Victory result | `actor_02_result.png` | 30 frames, one-shot at 20 FPS; holds final frame |
 
-Saren's source artwork is mirrored horizontally, so `FlipSarenHorizontally` defaults to **true**. Keep `FlipHorizontally` enabled for Rino; the two settings are independent. Saren's art-bottom offset is 90px, 55px lower than Rino's 35px offset. His visible animation art is shifted another 25px toward the enemy side without changing either actor's battlefield anchor. The selected KNIGHT skill slot directly selects its matching Saren skill sheet. The current KNIGHT GUARD skill therefore uses skill slot 1 / `actor_02_skill0.png`; Saren's normal melee attack continues to use the core's direct hit logic and does not create an arrow projectile.
+Saren's source artwork is mirrored horizontally, so `FlipSarenHorizontally` defaults to **true**. Keep `FlipHorizontally` enabled for Rino; the two settings are independent. Saren's art-bottom offset is 90px, 55px lower than Rino's 35px offset. His visible animation art has a -25px screen-space X offset to account for the mirrored sprite; neither actor's battlefield anchor changes. The selected KNIGHT skill slot directly selects its matching Saren skill sheet. The current KNIGHT GUARD skill therefore uses skill slot 1 / `actor_02_skill0.png`; Saren's normal melee attack continues to use the core's direct hit logic and does not create an arrow projectile.
 
 Copy the complete `project/img/actor-animations/actor_02/` folder into your game's `img/actor-animations/actor_02/` directory. See [the Actor 2 atlas notes](img/actor-animations/actor_02/README.md) for the full file list and installation details.
 
