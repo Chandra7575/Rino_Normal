@@ -38,7 +38,7 @@
     const IMAGE_FOLDER = "img/projectiles/";
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
-    const PROJECTILE_DISPLAY_WIDTH = 48;
+    const PROJECTILE_DISPLAY_LENGTH = 56;
     const RELEASE_DELAY = 0.12;         // Lets Rino's bow-release pose begin.
     const MAX_PROJECTILE_AGE = 5.0;
 
@@ -123,7 +123,8 @@
         const applySize = () => {
             if (!sprite || !sprite.parent || !bitmap ||
                 !(bitmap.width > 0) || !(bitmap.height > 0)) return;
-            const scale = PROJECTILE_DISPLAY_WIDTH / bitmap.width;
+            const sourceLength = Math.max(bitmap.width, bitmap.height);
+            const scale = PROJECTILE_DISPLAY_LENGTH / Math.max(1, sourceLength);
             sprite.scale.x = scale;
             sprite.scale.y = scale;
         };
@@ -248,7 +249,9 @@
 
             projectile.sprite.x = projectile.x;
             projectile.sprite.y = projectile.y;
-            projectile.sprite.rotation = Math.atan2(dy, dx);
+            // The source PNG points upward. Add a quarter-turn so its tip follows
+            // the screen-space travel vector (rightward is +90 degrees).
+            projectile.sprite.rotation = Math.atan2(dy, dx) + Math.PI / 2;
             projectile.sprite.visible = true;
 
             const remainingX = targetX - projectile.x;
