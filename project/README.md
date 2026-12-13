@@ -2,14 +2,14 @@
 
 This development branch extends the Archer Rino / Actor 1 animation and impact-based arrow projectile with a second animated melee actor: Saren / Actor 2.
 
-**Development candidate:** 0.9.9.35 (source checks passed; in-editor playtest pending)  
+**Latest confirmed checkpoint:** 0.9.9.35 (user-confirmed in RPG Maker MZ 1.8.0)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Active animation-development branch:** `feature/animation-standard-v1`  
 **Battle-system baseline:** `feature/actor2-sword-melee`
 
-The 0.9.9.29 candidate added Saren / KNIGHT alongside Rino / ARCHER and was confirmed working in the user's RPG Maker MZ 1.8.0 project. The 0.9.9.30 feature checkpoint adds movement / action synchronization: supported animated actors stop moving during attack and active-skill playback, and attacks wait while actors are physically moving. The user has confirmed this behavior in their MZ project. Rino's original 30 FPS attack timing and 78px arrow release after attack frame 20 remain unchanged. The user has also confirmed that the damage-reaction movement lock works. Candidate 0.9.9.34 kept boss melee allies on their current side and preserved travel order, but the user's playtest still observed occasional bumps. Candidate 0.9.9.35 addresses a second cause: live boss movement could clamp two previously separated approach X positions to the same boundary, while the collision resolver's temporary sidestep was being undone by pursuit movement. The new candidate stabilizes paired boss target positions continuously and stages movement so allies separate vertically before closing a shared horizontal slot. Runtime confirmation in MZ 1.8.0 is still pending.
+The 0.9.9.29 candidate added Saren / KNIGHT alongside Rino / ARCHER and was confirmed working in the user's RPG Maker MZ 1.8.0 project. The 0.9.9.30 feature checkpoint adds movement / action synchronization: supported animated actors stop moving during attack and active-skill playback, and attacks wait while actors are physically moving. The user has confirmed this behavior in their MZ project. Rino's original 30 FPS attack timing and 78px arrow release after attack frame 20 remain unchanged. The user has also confirmed that the full damage-reaction movement lock works. Candidate 0.9.9.34 improved initial boss-side approach ordering, while 0.9.9.35 adds continuous spacing and movement coordination to prevent two melee allies from converging when the boss moves near the base-side boundary. The user has now confirmed in RPG Maker MZ 1.8.0 that the intermittent boss melee ally-bumping issue is fixed. Version 0.9.9.35 is the latest user-confirmed working checkpoint.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -168,7 +168,7 @@ The earlier 0.9.9.31 candidate was not confirmed by the user's playtest. Candida
 
 The boss-specific planner keeps each melee ally on the side of the boss nearest its current position and assigns same-side attackers in travel order. Candidate 0.9.9.35 adds continuous target-point coordination: when the boss moves close to the base-side boundary and horizontal approach points collapse together, the allies receive separate vertical attack positions where the boss's melee reach permits it. They move vertically first before closing the shared horizontal slot. Collision-resolver sidesteps also persist in the pursuit target instead of being cancelled by the next movement update. If the battlefield edge leaves no legal separated pair of attack positions, one ally holds rather than being driven into the other.
 
-**Validation status:** source syntax and isolated synthetic checks pass, including a close-to-base case where both X targets clamp to the same value and the system separates target Y positions by more than the collision threshold. A boss near the battlefield's upper edge also exercises the hold fallback. This candidate still needs an in-editor RPG Maker MZ 1.8.0 playtest. See [CHANGELOG_0.9.9.34.md](docs/CHANGELOG_0.9.9.34.md) and [CHANGELOG_0.9.9.35.md](docs/CHANGELOG_0.9.9.35.md).
+**Validation status:** source syntax and isolated synthetic checks passed, including the close-to-base target-clamping case, vertical-first movement staging, persistent collision-resolver offsets across successive updates, and the no-space hold fallback. The user subsequently confirmed that the 0.9.9.35 fix resolves the intermittent boss melee ally bumps in RPG Maker MZ 1.8.0. See [CHANGELOG_0.9.9.34.md](docs/CHANGELOG_0.9.9.34.md) and [CHANGELOG_0.9.9.35.md](docs/CHANGELOG_0.9.9.35.md).
 
 ## Temporary ally hit-stun (0.9.9.32)
 
@@ -195,5 +195,5 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 - The user confirmed in RPG Maker MZ 1.8.0 that the full damage-reaction movement lock works: an ally no longer resumes movement while its damage animation is still playing.
 - Candidate 0.9.9.35 passes JavaScript syntax parsing and isolated synthetic checks for the close-to-base target-clamping case, vertical-first movement staging, persistent collision-resolver offsets across successive updates, and the no-space hold fallback.
-- Candidate 0.9.9.35 has **not yet been playtested in the user's MZ project**. Boss melee ally-collision behavior remains pending runtime confirmation.
-- The overall project retains the single-enemy-per-cell rule and existing plugin order. No animation sheets, profiles, projectile assets, or optional animation plugins were changed for this candidate.
+- The user has confirmed in RPG Maker MZ 1.8.0 that candidate 0.9.9.35 fixes the intermittent boss melee ally-bumping issue.
+- Version 0.9.9.35 is the latest user-confirmed working checkpoint. The single-enemy-per-cell rule and existing plugin order are retained. No animation sheets, profiles, projectile assets, or optional animation plugins were changed for this fix.
