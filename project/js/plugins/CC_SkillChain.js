@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.0 Consecutive skill chain system for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.1 Consecutive skill chain system for CC_Prototype (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param ChainWindow
@@ -51,7 +51,7 @@
  * @help
  * CC_SkillChain.js
  * ---------------------------------------------------------------------------
- * VERSION 0.5.0 - SKILL CHAIN SYSTEM
+ * VERSION 0.5.1 - SLOT-AWARE SKILL CHAIN SYSTEM
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Requires CC_Prototype.js and CC_CharacterInfo.js (if used) to be loaded ABOVE
  * this plugin in Plugin Manager.
@@ -261,15 +261,16 @@
     };
 
     const originalActivateSkill = proto.activateSkill;
-    proto.activateSkill = function(unit) {
+    proto.activateSkill = function(unit, chosenTarget = null, skillSlot = 0) {
         if (this._result || !unit || !unit.alive) {
-            return originalActivateSkill.call(this, unit);
+            return originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
         }
 
         const chainStep = this.nextSkillChainStep();
         const multiplier = this.skillChainMultiplierForStep(chainStep);
-        const skillConfig = typeof this.skillConfig === "function"
-            ? this.skillConfig(unit.className) : null;
+        const skillConfig = typeof this.getSkillSlotConfig === "function"
+            ? this.getSkillSlotConfig(unit, skillSlot)
+            : (typeof this.skillConfig === "function" ? this.skillConfig(unit.className) : null);
         const isGuard = unit.className === "KNIGHT";
         const guardTargets = isGuard
             ? this._players.filter(player => player.alive && player.lane === unit.lane)
@@ -279,7 +280,7 @@
         this._ccChainDamageMultiplier = multiplier;
         let success = false;
         try {
-            success = originalActivateSkill.call(this, unit);
+            success = originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
         } finally {
             this._ccChainDamageActive = false;
             this._ccChainDamageMultiplier = 1.0;

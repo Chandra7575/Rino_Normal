@@ -1,14 +1,17 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.6.5
+# Installation — Chain Chronicle MZ Prototype 0.9.9.29 candidate
 
+**Source branch:** [`feature/actor2-sword-melee`](https://github.com/Chandra7575/Rino_Normal/tree/feature/actor2-sword-melee)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
+This guide applies to the **0.9.9.29 battle-system baseline** with the manifest-based animation add-on from `feature/animation-standard-v1`. The core candidate and the v0.8.0 manifest loader were confirmed in RPG Maker MZ 1.8.0. The v0.8.1 movement-facing addition has passed source/manifest checks but requires a fresh MZ playtest. `CC_DatabaseBridge.js` remains v0.8.12. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups.
+
 ## Install the stable prototype
 
-1. Back up your RPG Maker project.
-2. Copy the eight stable files in `project/js/plugins/` into your game's `js/plugins/` folder.
-3. Enable them in Plugin Manager in exactly this order:
+1. Back up your existing RPG Maker MZ project.
+2. Copy all eight stable plugin files from `project/js/plugins/` in this branch into your game's `js/plugins/` folder, replacing the older files.
+3. In Plugin Manager, enable the stable plugins in exactly this order:
 
    1. `CC_Prototype`
    2. `CC_CharacterInfo`
@@ -19,27 +22,157 @@
    7. `CC_DatabaseBridge`
    8. `CC_BuffDebuff`
 
-4. Save and run Playtest in RPG Maker MZ 1.8.0.
+4. Save the Plugin Manager settings and run Playtest in RPG Maker MZ 1.8.0.
 
-## Optional: animated Rino (Actor 1 sprite-sheet asset)
+### Important: replace these two older plugins
 
-The animated actor is a separate add-on. It does not replace or change any of the stable eight plugins.
+Both files must come from the same `feature/actor2-sword-melee` branch:
+
+- **`CC_CharacterInfo.js` v0.4.26** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
+- **`CC_DatabaseBridge.js` v0.8.12** — Actor 1 / ARCHER and Actor 2 / KNIGHT are both recognized by the animation add-on; ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
+
+Do not leave an older copy of either plugin enabled. Check Plugin Manager for duplicate entries and make sure each plugin is enabled only once. Keep `CC_CharacterInfo` below `CC_Prototype` and preserve the eight-plugin order above.
+
+## Optional: animated Rino and Saren actors
+
+The animation add-on is optional and does not replace or change the stable eight plugins.
 
 1. Copy `project/js/plugins/CC_ActorAnimation.js` into your game's `js/plugins/` folder.
-2. Copy the complete `project/img/actor-animations/actor_01/` folder into your game's `img/actor-animations/` folder. Preserve the folder name and all eight PNG filenames.
-3. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as plugin number 9.
+2. Copy `project/data/CC_AnimationProfiles.json` into your game's `data/` folder (keep the exact filename).
+3. Copy both complete asset folders, `project/img/actor-animations/actor_01/` and `project/img/actor-animations/actor_02/`, into the matching `img/actor-animations/` folder in your game.
+4. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as optional plugin number 9.
 4. Keep the stable eight-plugin order unchanged.
-5. Open the add-on's parameters. Defaults are: Enabled = true, Flip Horizontally = true. The add-on follows the ARCHER battle role; CC_DatabaseBridge's ArcherActorId defaults to 3. Set WarriorActorId to 3 as requested (RPG Maker may preserve an older saved parameter, so verify it in Plugin Manager).
-6. Save and run Playtest. Confirm that Actor 1's idle, movement, normal attack, skill, damage, and death animations display correctly.
+5. Verify the saved Database Bridge parameters: `ArcherActorId = 1`, `KnightActorId = 2`, `WarriorActorId = 3`, and `MageActorId = 4`. Saved Plugin Manager values can override source defaults.
+6. Confirm `Enabled = true`. Normal battle orientation is defined by each profile's `defaultFacing` in `data/CC_AnimationProfiles.json`. Rino and Saren's original atlases already face left, so both profiles now use `sourceFacing = left` and `defaultFacing = left`; no flip is applied at battle start. The old `FlipAllAllyAnimations` setting is not used. With `allowMovementFlip = true`, moving right mirrors the animated artwork to face backward movement, and moving left restores the original left-facing artwork. Vertical-only movement does not change facing; stopping preserves the last orientation; attacks and skills restore `defaultFacing`. Shadows, UI and projectile direction are not mirrored.
+7. Save and run Playtest. Check both actors' idle, run, normal attack, skill, damage, death, and victory animations.
 
-The add-on reads 3240×3200 sprite sheets arranged in a 6×5 grid (30 cells per sheet, 540×640 each). It alpha-crops each frame at runtime. Skill sheets 0–2 rotate on successive generic skill activations.
+`CC_ActorAnimation.js` v0.8.3 loads the `ARCHER` / Rino and `KNIGHT` / Saren actor profiles from `data/CC_AnimationProfiles.json`. At startup, its console message reports the manifest-driven facing behavior. The exported `window.CC_ActorAnimation.allyAnimationsFlipped` (backward-compatible), `allyDefaultFacingFlipped`, `defaultAllyArtOffsets`, `actorArtHorizontalOffsets`, and `actorArtBottomOffsets` properties expose these settings in the developer console. Each profile can set `allowMovementFlip: false` when horizontal mirroring is unsuitable. Rino uses X = 0px / bottom = 35px; Saren uses X = -20px / bottom = 90px. Saren's idle animation keeps its own per-frame crop alignment. Run, skill, damage, death and victory use the first visible idle frame as their vertical reference. Normal sword attack uses a separate grounded baseline calculated from the median bottom anchor of zero-based attack frames 0–3, then applies that single baseline to all 30 attack frames. This prevents transparent crop differences from shifting the attack sequence, but vertical movement represented only by transparent top/bottom padding is normalized; an airborne lift is not automatically retained. To add deliberate lift or drop, add explicit per-frame values to `frameArtOffsetYByState` in the KNIGHT profile inside `CC_ActorAnimation.js`. This is a code-level setting, not a Plugin Manager parameter; the current KNIGHT profile has no attack-frame offsets configured. Rino's fixed shadow pivot, Saren's current ground pivot, profile offsets, clip FPS/frame lists, and Saren's attack reference frames are stored in the JSON manifest rather than character-specific JavaScript branches. Each profile loads its own asset directory and establishes an independent display scale from its first loaded atlas; that scale is reused across the role's other action sheets. Atlases load on demand, are compacted one at a time, and the large source bitmap is released after conversion. Both characters use 6×5 atlases with 540×640 cells; all Saren action sheets use 30 frames, while Rino's death animation uses cells 0–13.
 
-## Update note for 0.9.6.5
+For detailed file maps, see [the Rino atlas notes](../img/actor-animations/actor_01/README.md) and [the Saren atlas notes](../img/actor-animations/actor_02/README.md).
 
-If updating from 0.9.6.4, replace only `CC_Prototype.js`. Keep `CC_DatabaseBridge.js` at v0.8.8 and preserve the existing stable eight-plugin load order. Install the optional animation add-on separately only when you want animated Actor 1.
+## Animation Quality option
+
+After enabling `CC_ActorAnimation` as plugin 9, open the normal RPG Maker **Options** screen. The **Animation Quality** row cycles through Low, Medium, and High with OK / Enter or the left/right controls. The selected value is saved in the normal MZ configuration and defaults to Low if no setting has been saved.
+
+- **Low:** 1× compact texture resolution (lowest texture memory).
+- **Medium:** 1.5× compact texture resolution (about 2.25× Low's atlas pixel count).
+- **High:** 2× compact texture resolution (about 4× Low's atlas pixel count).
+
+All presets use the same animation frame count, FPS, display size, and positioning for each actor. The larger presets only increase compact texture sampling resolution; they do not enlarge Rino or Saren on screen. These memory ratios describe compact atlas pixels only and do not promise a specific frame rate.
+
+
+
+## Optional: Rino normal-attack arrow projectile
+
+Install this add-on after the stable eight plugins and the optional Actor 1 animation:
+
+1. Copy `project/js/plugins/CC_ArrowProjectile.js` into your game's `js/plugins/` folder.
+2. Copy `project/img/projectiles/arrow_steel_blue.png` into your game's `img/projectiles/` folder. Keep the filename unchanged.
+3. In Plugin Manager, enable `CC_ArrowProjectile` as plugin number 10, immediately after `CC_ActorAnimation`.
+4. Save Plugin Manager settings and run Playtest.
+
+Rino's normal Archer attack launches this 78px arrow after attack frame 20 has remained visible for its full duration. The arrow waits for the frame-completion callback; it no longer uses a fixed release delay. **Damage is applied only when the projectile hits its selected enemy.** If that enemy dies or breaches before impact, the projectile disappears without damage. Archer skills (VOLLEY, PIERCING SHOT, and ARROW STORM) and all other classes' attacks retain their existing behavior.
+
+During the Playtest, check that attack frame 20 has remained visible for its full duration before the 78px arrow appears at Rino's bow side; the remaining attack frames should finish naturally. Confirm the arrow travels in the correct direction, remains visible over the battlefield, follows a moving enemy, and applies exactly one hit on impact. Also verify that an invalidated target causes no damage and that the damage popup / defeat / mana reward still occur on impact.
+
+## Death and victory result animations
+
+The death animation remains active after the core removes the normal ally sprite at zero HP. Rino plays `actor_01_die.png` through cells 0–13 and holds on cell 13; Saren plays all 30 frames of `actor_02_die.png` and holds its final frame. A zero-HP check is also used as a fallback if the unit's `alive` flag is delayed.
+
+When the battle result is **VICTORY**, each living animated actor plays its own 30-frame result atlas once at 20 FPS and holds the final frame. Defeat does not trigger the result animation. The result sheet is loaded on demand and uses the currently selected Low / Medium / High texture quality.
+
+Verify all nine atlas PNG files are copied to both `img/actor-animations/actor_01/` and `img/actor-animations/actor_02/`. Both sets use the same 3240×3200 dimensions and 6×5 / 540×640 frame layout.
+
+## Three Archer skills in 0.9.9.12
+
+Archer's three bottom-card skill slots are active and have independent cooldowns. The initial candidate values are:
+
+| Slot | Skill | Mana | Cooldown | Effect |
+|---|---|---:|---:|---|
+| 1 | VOLLEY | 1 | 8s | 26 damage to enemies in attack range |
+| 2 | PIERCING SHOT | 1 | 10s | 52 damage to one in-range enemy |
+| 3 | ARROW STORM | 2 | 14s | 34 damage to clustered enemies near the primary target |
+
+These are starter tuning values. Slot 1 plays all 30 frames of `actor_01_skill0.png`, slot 2 all 30 frames of `actor_01_skill1.png`, and slot 3 all 30 frames of `actor_01_skill2.png`. No animation rotation is used. Other classes retain their existing slot-1 skill; slots 2 and 3 are still reserved for future designs.
+
+## Quick UI verification
+
+- Each skill button's dimmed / ready appearance follows that specific slot's cooldown, not slot 1's cooldown.
+
+- Ally sprites should not overlap while Auto Battle repositions allies or while melee allies approach the same enemy. The movement collision pass does not block deliberate manual dragging.
+
+
+After installing the matching files, verify the intended behavior:
+
+- Tapping an ally battler on the battlefield selects it; it does not open the profile.
+- Tapping an ally portrait in the bottom party panel opens that ally's profile.
+- Ally battlefield anchors do not display the ally name, class, HP number, or HP bar.
+- The bottom party panel continues to display ally portraits, names, classes, HP, status markers, and skill slots.
 
 ## Important scope note
 
-This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets were not available for this upload. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
+This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-Automated tests use simulated RPG Maker APIs. A playtest in the actual RPG Maker MZ 1.8.0 installation is still required.
+`CC_ActorAnimation.js` v0.8.1, `CC_DatabaseBridge.js` v0.8.12 and `CC_ArrowProjectile.js` v0.1.3 are the versions documented for this candidate. The two actor profiles share the default-facing setting and enable movement-aware horizontal flipping, while keeping independent display scales. Saren's normal attack reference frames are configured in the manifest; this is a visual alignment rule, not a change to melee damage or timing. Other classes need their own animation profiles and atlases before they can display animated artwork. The user has confirmed that candidate 0.9.9.29 works in their RPG Maker MZ 1.8.0 project. When making further changes, use the checks above as a regression checklist for both actors, Rino's arrow behavior and the shared UI layers.
+
+
+## Archer horizontal range balance (introduced in 0.9.9.2)
+
+The allied Archer's basic attack and VOLLEY range were reduced to 4.5 cells (10% shorter than the previous 5-cell radius). The Mage remains at 4 cells. Enemy Archer / SCOUT horizontal range remains at 5 cells. This earlier balance change is included in the current 0.9.9.7 plugin.
+
+
+## Ranged vertical reach in 0.9.9.4
+
+Allied Archer / Mage and enemy ranged SCOUT attacks retain their full horizontal reach but are restricted to a vertical band of 0.8 allied lane heights beyond the target's visible body edge. Their attack areas now have rounded corners: horizontal reach tapers near the top and bottom of the band. Actual hit checks, range previews, and Auto Battle firing-position planning use the same shape. Standard enemies, bosses / boss AoE, and melee alignment are unchanged. Use the current `CC_Prototype.js` v0.9.9.7 file; plugin load order does not change.
+
+
+## Rounded ranged attack areas in 0.9.9.4
+
+The capped vertical range is now drawn and checked as a rounded rectangle. Its corner radius is 0.24 lane heights, so horizontal reach remains full through the middle and tapers smoothly near the top / bottom. Both allied ranged attacks and enemy ranged SCOUT attacks use the same corner shape in actual hit detection and the displayed range preview. No plugin load-order changes are needed.
+
+
+## Equipment-ready ally attack range in 0.9.9.5
+
+The character profile now displays the **effective maximum horizontal range** and its **Base / Gear** breakdown. The current ranged units start with Archer 4.5 cells and Mage 4 cells, both with a zero equipment bonus. Melee units continue to display **MELEE** rather than a cell value.
+
+The core stores:
+- `baseRangeCells`: the character's innate horizontal range.
+- `rangeBonusCells`: the combined range bonus from equipped items.
+- `rangeCells` and `range`: the effective values used by combat, previews, and Auto Battle.
+
+When an equipment system changes the combined bonus, call `setPlayerRangeBonusCells(unit, bonusCells)` on the battle scene. Do not update only the profile fields: this setter keeps hit checks, previews, and Auto Battle in sync. Rounded ranged-area geometry and vertical reach remain unchanged; plugin load order is unchanged.
+
+
+## Single ally per grid cell in 0.9.9.6
+
+Auto Battle now keeps a melee ally's reserved formation cell separate from its temporary combat-pursuit position. The sprite can follow an enemy into a different lane without changing the ally's legal `row` / `col` reservation. In addition, each ally keeps both its current cell and pending destination reserved while moving; another ally cannot claim its old cell until it physically arrives at the new one. Ranged planning also chooses an available cell when its current targets have no reachable vertical band, instead of reusing a potentially occupied old destination.
+
+Replace `CC_Prototype.js` with v0.9.9.7. Keep the existing eight-plugin load order unchanged. The actual RPG Maker MZ 1.8.0 Playtest is still required.
+
+
+## Manual movement can override pending Auto Battle cells in 0.9.9.7
+
+A grid cell reserved only as another ally's **pending Auto Battle destination** can now be claimed by manually dragging an ally onto it. A cell currently occupied by another ally remains blocked. When a manual move takes a pending destination, Auto Battle immediately replans the displaced ally around the new occupied cell.
+
+The drag / range preview distinguishes these cases: red means currently occupied and unavailable; amber means reserved as an Auto Battle destination but available for manual takeover. Replace only `CC_Prototype.js` with v0.9.9.7. Plugin load order remains unchanged.
+
+
+## Unique ally cells during AoE evacuation in 0.9.9.8
+
+AoE evacuation now reserves each ally's committed legal formation cell using its stored `row` / `col`, rather than estimating a cell from the sprite's current visual position. This prevents a melee ally pursuing an enemy outside the allied grid from appearing to leave its legal cell available to another ally. Non-evacuating allies' pending destinations are also kept reserved, and each new evacuation destination is reserved before the next ally is processed.
+
+Replace `CC_Prototype.js` with v0.9.9.8. Keep the existing eight-plugin load order unchanged. The actual RPG Maker MZ 1.8.0 Playtest is still required.
+
+
+## Auto Battle destination integrity in 0.9.9.9
+
+A final uniqueness check now runs immediately before automated movement on every frame, after normal formation planning and AoE evacuation. It reserves each ally's committed formation cell and accepted destination, redirects duplicate destinations and cells owned by another ally, and repairs stale duplicate formation-cell claims by sending the non-priority ally to a free cell. Manual drag overrides and active manual focus orders retain priority.
+
+Replace `CC_Prototype.js` with v0.9.9.9. Keep the existing eight-plugin load order unchanged. The actual RPG Maker MZ 1.8.0 Playtest is still required.
+
+
+## Three-second manual Auto Battle override in 0.9.9.10
+
+When Auto Battle is ON, manually dragging an ally gives that ally a 3-second override. Repositioning it again resets its own countdown. The timer uses a small floating-point tolerance so the handoff occurs on the intended 180th 60Hz update. When the timer expires, Auto Battle immediately replans and resumes control of that ally, even if other allies are still moving. The unique-cell integrity check from v0.9.9.9 remains active, so the returning ally must use a valid unclaimed destination; it cannot share another ally's cell.
+
+Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin load order unchanged. **This checkpoint has been confirmed working by the user in RPG Maker MZ 1.8.0.**

@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.9 Full-size shared-cell battler rendering and Warrior ID mapping for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.12 Actor mapping with animated Archer / Knight graphics for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -78,7 +78,7 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
- * VERSION 0.8.9 - WARRIOR ACTOR ID DEFAULT 3
+ * VERSION 0.8.12 - ANIMATED ARCHER RINO + KNIGHT SAREN MAPPING
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
  *
@@ -91,9 +91,9 @@
  * - No new Actors, Classes, Enemies, Troops, or Maps are created by this plugin.
  *
  * DEFAULT MAPPING
- * - Actor 3 -> WARRIOR (requested Rino integration mapping)
+ * - Actor 3 -> WARRIOR
  * - Actor 2 -> KNIGHT
- * - Actor 1 -> ARCHER (Archer Rino; Actor 3 remains WARRIOR)
+ * - Actor 1 -> ARCHER (Rino)
  * - Actor 4 -> MAGE
  * - Enemy 1 -> regular enemy
  * - Enemy 2 -> Scout
@@ -110,7 +110,10 @@
  *   synchronized to full-size pixel-spaced shared-cell visual anchors.
  *   fitted proportionally to the enemy's footprint rather than drawn into a
  *   tiny 34x46 thumbnail or stretched with the unit card.
- * - Names, HP, status markers, and target emphasis use a standard-size separate plate.
+ * - Ally name/HP/status information is moved to the bottom six-card party panel; the
+ *   battlefield actor anchor is transparent apart from a small ground marker.
+ * - Normal enemy HP bars float above their battlers only after damage or selection.
+ *   Boss information is shown by the core's dedicated top boss bar.
  * - The invisible tactical card remains the core's movement / footprint anchor;
  *   targeting and collision geometry are unchanged.
  * - Actor Face Image / Face Index are used by the existing right-side character
@@ -299,57 +302,33 @@
 
     function redrawDatabaseCardText(bitmap, unit, isPlayer, scene) {
         if (!bitmap || typeof bitmap.fillRect !== "function" || typeof bitmap.drawText !== "function") return;
-        const isBoss = !isPlayer && !!unit.isBoss;
-        const panelFill = isPlayer ? "#173b50" : (isBoss ? "#30213f" : "#512b32");
-        const titleColor = isPlayer ? "#d5f2ff" : (isBoss ? "#ffe3a6" : "#ffe0df");
-
         if (isPlayer) {
-            // The core card already draws its own full-width HP number and bar
-            // (x=4..108 / x=8..104). Painting a second, narrower database bar
-            // over only the right panel leaves the old left-hand section visible,
-            // which looks like a split/glitching HP bar. Rebuild the entire actor
-            // card before drawing the database layout so no old pixels survive.
+            // Ally names, HP and status are owned by the bottom party panel.
+            // The battlefield sprite remains only as a movement / animation anchor.
             if (typeof bitmap.clear === "function") bitmap.clear();
-            bitmap.fillRect(0, 0, 112, 74, "#0b1520");
-            bitmap.fillRect(2, 2, 108, 70, "#276c91");
-            // Dedicated artwork well. The Actor's walking graphic is blitted into
-            // this left region by drawActorGraphic() after this function returns.
-            bitmap.fillRect(4, 4, 32, 66, "#142635");
-            bitmap.fillRect(40, 4, 68, 64, panelFill);
+
             if (scene && unit === scene._selectedPlayer) {
-                bitmap.fillRect(0, 0, 112, 3, "#ffe28a");
-                bitmap.fillRect(0, 71, 112, 3, "#ffe28a");
-                bitmap.fillRect(0, 0, 3, 74, "#ffe28a");
-                bitmap.fillRect(109, 0, 3, 74, "#ffe28a");
+                bitmap.fillRect(14, 62, 84, 2, "#ffe28a");
+                bitmap.fillRect(14, 72, 84, 2, "#ffe28a");
             }
-        } else {
-            // Enemy fallback cards keep the original engine artwork and only
-            // replace their compact text area.
-            bitmap.fillRect(40, 4, 68, 64, panelFill);
+            return;
         }
 
+        // Retain a readable fallback if a database enemy has no battler graphic.
+        const isBoss = !!unit.isBoss;
+        const panelFill = isBoss ? "#30213f" : "#512b32";
+        const titleColor = isBoss ? "#ffe3a6" : "#ffe0df";
+        bitmap.fillRect(40, 4, 68, 64, panelFill);
         bitmap.fontSize = String(unit.name || "").length > 10 ? 9 : 12;
         bitmap.textColor = titleColor;
-        bitmap.drawText(String(unit.name || "UNIT"), 41, 5, 65, 17, "center");
-
-        let status = isPlayer ? String(unit.className || "") :
-            (unit.manualTargetCount > 0 ? `TARGET x${unit.manualTargetCount}` :
-                (isBoss ? `BOSS ${unit.footprintKey || ""}` : "ENEMY"));
-        if (isPlayer && unit.guardTimer > 0) status = "GUARD ACTIVE";
-        else if (isPlayer && unit.damageBoostTimer > 0) status = "POWER ACTIVE";
+        bitmap.drawText(String(unit.name || "ENEMY"), 41, 5, 65, 17, "center");
+        const status = unit.manualTargetCount > 0 ? `TARGET x${unit.manualTargetCount}` :
+            (isBoss ? `BOSS ${unit.footprintKey || ""}` : "ENEMY");
         bitmap.fontSize = 9;
         bitmap.textColor = "#d9e6ee";
         bitmap.drawText(status, 41, 24, 65, 13, "center");
-
-        bitmap.fontSize = 10;
-        bitmap.textColor = "#ffffff";
-        bitmap.drawText(`${Math.max(0, Math.ceil(Number(unit.hp) || 0))}/${Math.max(1, Number(unit.maxHp) || 1)}`,
-            41, 40, 65, 14, "center");
-        bitmap.fillRect(44, 60, 60, 7, "#351f26");
-        const hpRate = Math.max(0, Math.min(1, (Number(unit.hp) || 0) / Math.max(1, Number(unit.maxHp) || 1)));
-        bitmap.fillRect(44, 60, 60 * hpRate, 7, isPlayer ? "#62d18a" : "#dd6b72");
-
-        // Status-effect markers are redrawn after the full Actor card clear.
+        // Health is displayed by the floating bar above the enemy, not inside
+        // this fallback battler card.
         const effects = unit._ccStatusEffects || {};
         if (effects.poison && effects.poison.remaining > 0) {
             bitmap.fillRect(94, 10, 6, 6, "#C58BFF");
@@ -362,7 +341,10 @@
     }
 
     function drawActorGraphic(sprite, unit) {
-        if (!SHOW_ACTOR_GRAPHICS || !unit.databaseCharacterName ||
+        const hasAnimatedReplacement = window.CC_ActorAnimation &&
+            typeof window.CC_ActorAnimation.supportsUnit === "function" &&
+            window.CC_ActorAnimation.supportsUnit(unit);
+        if (!SHOW_ACTOR_GRAPHICS || !unit.databaseCharacterName || hasAnimatedReplacement ||
             typeof ImageManager === "undefined" || typeof ImageManager.loadCharacter !== "function") return;
         const source = ImageManager.loadCharacter(unit.databaseCharacterName);
         if (!source || typeof source.addLoadListener !== "function") return;
@@ -378,20 +360,17 @@
             const index = unit.databaseCharacterIndex || 0;
             const blockX = isBig ? 0 : (index % 4) * frameW * 3;
             const blockY = isBig ? 0 : Math.floor(index / 4) * frameH * 4;
-            // Use the middle walking pattern and the down-facing row. This is
-            // a still tactical portrait, not an animated map character.
             const sx = blockX + frameW;
             const sy = blockY;
-            const fitW = 30;
-            const fitH = 45;
+            const fitW = 30, fitH = 45;
             const scale = Math.min(fitW / frameW, fitH / frameH);
             const drawW = Math.max(1, Math.round(frameW * scale));
             const drawH = Math.max(1, Math.round(frameH * scale));
+            // Center the static walking graphic on the battlefield anchor.
             dest.blt(source, sx, sy, frameW, frameH,
-                5 + (fitW - drawW) / 2, 15 + (fitH - drawH) / 2, drawW, drawH);
+                56 - drawW / 2, 74 - drawH - 3, drawW, drawH);
         });
     }
-
 
     function databaseFaceDimensions() {
         return {
@@ -508,22 +487,20 @@
     }
 
     function drawDatabaseEnemyPlate(scene, unit) {
+        if (!unit || !scene || unit.isBoss) {
+            if (unit && unit._ccDatabasePlateSprite) unit._ccDatabasePlateSprite.visible = false;
+            return null;
+        }
         const dimensions = databaseEnemyDimensions(scene, unit);
-        const isBoss = !!unit.isBoss;
-        const width = dimensions.sharedCell
-            ? Math.round(Math.max(44, Math.min(76, dimensions.width * 0.98)))
-            : Math.round(Math.max(88, Math.min(isBoss ? 236 : 152, dimensions.width * 0.80)));
-        const height = dimensions.sharedCell ? 18 : (isBoss ? 48 : 38);
-        const targetCount = Array.isArray(scene._players)
-            ? scene._players.filter(player => player && player.alive && player.manualTargetEnemy === unit).length
-            : 0;
-        const effects = unit._ccStatusEffects || {};
-        const hasPoison = !!(effects.poison && effects.poison.remaining > 0);
-        const hasBurn = !!(effects.burn && effects.burn.remaining > 0);
-        const signature = [
-            unit.name, Math.ceil(Number(unit.hp) || 0), Math.max(1, Number(unit.maxHp) || 1),
-            unit.footprintKey || "", targetCount, hasPoison, hasBurn, width, height
-        ].join("|");
+        const width = Math.round(Math.max(52, Math.min(96, dimensions.width * 0.64)));
+        const height = 9;
+        const hp = Math.max(0, Math.ceil(Number(unit.hp) || 0));
+        const maxHp = Math.max(1, Math.ceil(Number(unit.maxHp) || 1));
+        const focused = Array.isArray(scene._players) && scene._players.some(player =>
+            player && player.alive && player.manualTargetEnemy === unit);
+        const selected = scene._selectedEnemy === unit || focused;
+        const show = !!unit.alive && (hp < maxHp || selected);
+        const signature = [hp, maxHp, selected, width, show].join("|");
 
         if (!unit._ccDatabasePlateSprite) {
             const bitmap = new Bitmap(width, height);
@@ -531,10 +508,9 @@
             if (plate.anchor && typeof plate.anchor.set === "function") plate.anchor.set(0.5, 0.5);
             plate._ccDatabaseEnemyPlate = true;
             unit._ccDatabasePlateSprite = plate;
-            scene.addChild(plate);
             unit._ccDatabasePlateSignature = "";
+            scene.addChild(plate);
         }
-
         const plate = unit._ccDatabasePlateSprite;
         if (plate.bitmap.width !== width || plate.bitmap.height !== height) {
             plate.bitmap = new Bitmap(width, height);
@@ -543,96 +519,68 @@
         if (signature !== unit._ccDatabasePlateSignature) {
             const bitmap = plate.bitmap;
             bitmap.clear();
-            const border = targetCount > 0 ? "#ffe28a" : (isBoss ? "#f3d17b" : "#9e6670");
-            const fill = "rgba(5, 12, 22, 0.94)";
-            bitmap.fillRect(0, 0, width, height, border);
-            bitmap.fillRect(2, 2, width - 4, height - 4, fill);
-
-            const markerWidth = (hasPoison ? 8 : 0) + (hasBurn ? 8 : 0);
-            const nameWidth = Math.max(dimensions.sharedCell ? 22 : 42,
-                width - 12 - markerWidth);
-            bitmap.fontSize = dimensions.sharedCell
-                ? Math.max(6, Math.min(8, Math.floor((nameWidth - 4) /
-                    Math.max(5, String(unit.name || "ENEMY").length * 0.62))))
-                : Math.max(9, Math.min(isBoss ? 14 : 12,
-                    Math.floor((nameWidth - 8) / Math.max(8, String(unit.name || "ENEMY").length * 0.62))));
-            bitmap.textColor = isBoss ? "#ffe3a6" : "#ffe0df";
-            bitmap.outlineColor = "rgba(0,0,0,0.9)";
-            bitmap.outlineWidth = dimensions.sharedCell ? 1 : 3;
-            bitmap.drawText(String(unit.name || "ENEMY"), 5,
-                dimensions.sharedCell ? 0 : 3, nameWidth,
-                dimensions.sharedCell ? 8 : 15, "center");
-
-            let markerX = width - (dimensions.sharedCell ? 7 : 10);
-            if (hasBurn) {
-                const markerSize = dimensions.sharedCell ? 4 : 6;
-                bitmap.fillRect(markerX, dimensions.sharedCell ? 2 : 7, markerSize, markerSize, "#FF985C");
-                bitmap.fillRect(markerX + 1, (dimensions.sharedCell ? 2 : 7) + 1,
-                    Math.max(2, markerSize - 2), Math.max(2, markerSize - 2), "#FFD0A8");
-                markerX -= dimensions.sharedCell ? 6 : 9;
-            }
-            if (hasPoison) {
-                const markerSize = dimensions.sharedCell ? 4 : 6;
-                bitmap.fillRect(markerX, dimensions.sharedCell ? 2 : 7, markerSize, markerSize, "#C58BFF");
-                bitmap.fillRect(markerX + 1, (dimensions.sharedCell ? 2 : 7) + 1,
-                    Math.max(2, markerSize - 2), Math.max(2, markerSize - 2), "#E6C9FF");
-            }
-
-            const hpText = `${Math.max(0, Math.ceil(Number(unit.hp) || 0))}/${Math.max(1, Number(unit.maxHp) || 1)}`;
-            bitmap.fontSize = dimensions.sharedCell ? 6 : (isBoss ? 10 : 9);
-            bitmap.textColor = "#ffffff";
-            const statusText = isBoss ? `BOSS ${unit.footprintKey || ""}  ${hpText}` : hpText;
-            bitmap.drawText(statusText, 4, dimensions.sharedCell ? 8 : 18,
-                width - 8, dimensions.sharedCell ? 6 : 12, "center");
-            const hpRate = Math.max(0, Math.min(1,
-                (Number(unit.hp) || 0) / Math.max(1, Number(unit.maxHp) || 1)));
-            const barX = dimensions.sharedCell ? 4 : 8;
-            const barY = height - (dimensions.sharedCell ? 3 : 9);
-            const barWidth = width - (dimensions.sharedCell ? 8 : 16);
-            const barHeight = dimensions.sharedCell ? 2 : 4;
-            bitmap.fillRect(barX, barY, barWidth, barHeight, "#351f26");
-            bitmap.fillRect(barX, barY, barWidth * hpRate, barHeight, "#dd6b72");
+            bitmap.fillRect(0, 0, width, height, selected ? "#f1d18a" : "#111b25");
+            bitmap.fillRect(1, 1, width - 2, height - 2, "#241d25");
+            const barWidth = width - 4;
+            bitmap.fillRect(2, 2, barWidth, 5, "#3a252b");
+            bitmap.fillRect(2, 2, barWidth * Math.max(0, Math.min(1, hp / maxHp)), 5, "#d96a70");
             unit._ccDatabasePlateSignature = signature;
         }
-
         const anchor = enemyVisualAnchor(unit);
         plate.x = anchor.x;
-        plate.y = anchor.y + dimensions.height / 2 - height / 2 - (dimensions.sharedCell ? 1 : 2);
-        plate.visible = !!unit.alive;
+        // Leave the bar just above the enemy footprint. The small reserved
+        // header gap provides room even for enemies in the upper field row.
+        plate.y = anchor.y - dimensions.height * 0.5 - height * 0.5 - 5;
+        plate.visible = show;
         return plate;
     }
 
+    
+
     function ensureDatabaseEnemyArtwork(scene, unit) {
-        if (!SHOW_ENEMY_GRAPHICS || !unit || !unit.databaseBattlerName ||
-            typeof ImageManager === "undefined" || typeof ImageManager.loadEnemy !== "function" ||
-            !unit.sprite || !scene) return false;
+        if (!unit || !scene || !unit.sprite) return false;
+
+        // Normal enemy HP bars remain available even if battler art is disabled
+        // or missing. When artwork exists, draw the bar after it so the bar layer
+        // stays clearly visible above the moving enemy sprite.
+        if (!SHOW_ENEMY_GRAPHICS || !unit.databaseBattlerName ||
+            typeof ImageManager === "undefined" || typeof ImageManager.loadEnemy !== "function") {
+            return !!drawDatabaseEnemyPlate(scene, unit);
+        }
 
         let art = unit._ccDatabaseBattlerSprite;
         const assetKey = `${unit.databaseBattlerName}|${Number(unit.databaseBattlerHue) || 0}`;
         if (!art || unit._ccDatabaseBattlerAssetKey !== assetKey) {
             if (art && art.parent) art.parent.removeChild(art);
             const source = ImageManager.loadEnemy(unit.databaseBattlerName, unit.databaseBattlerHue || 0);
-            if (!source || typeof source.addLoadListener !== "function") return false;
+            if (!source || typeof source.addLoadListener !== "function") {
+                return !!drawDatabaseEnemyPlate(scene, unit);
+            }
             art = new Sprite(source);
             if (art.anchor && typeof art.anchor.set === "function") art.anchor.set(0.5, 0.5);
             art._ccDatabaseEnemyArtwork = true;
             unit._ccDatabaseBattlerSprite = art;
             unit._ccDatabaseBattlerAssetKey = assetKey;
+            unit._ccDatabaseArtScaleSignature = "";
             scene.addChild(art);
             source.addLoadListener(() => {
                 if (unit._ccDatabaseBattlerSprite !== art || art.bitmap !== source ||
                     !source.width || !source.height) return;
                 const dimensions = databaseEnemyDimensions(scene, unit);
-                const plateHeight = dimensions.sharedCell ? 18 : (unit.isBoss ? 48 : 38);
+                const plateHeight = 0;
                 const maxWidth = Math.max(dimensions.sharedCell ? 24 : 40,
                     dimensions.width * (dimensions.sharedCell ? 0.90 : 0.84));
                 const maxHeight = dimensions.sharedCell
-                    ? Math.max(10, dimensions.height - plateHeight - 2)
-                    : Math.max(36, dimensions.height - plateHeight - 12);
-                const scale = Math.min(maxWidth / source.width, maxHeight / source.height);
-                // Uniform scaling keeps each database battler's true aspect ratio.
-                art.scale.x = scale;
-                art.scale.y = scale;
+                    ? Math.max(10, dimensions.height - 2)
+                    : Math.max(36, dimensions.height - 8);
+                const scaleSignature = `${source.width}x${source.height}:${maxWidth}x${maxHeight}`;
+                if (unit._ccDatabaseArtScaleSignature !== scaleSignature) {
+                    const scale = Math.min(maxWidth / source.width, maxHeight / source.height);
+                    // Uniform scaling keeps each database battler's true aspect ratio.
+                    art.scale.x = scale;
+                    art.scale.y = scale;
+                    unit._ccDatabaseArtScaleSignature = scaleSignature;
+                }
                 const anchor = enemyVisualAnchor(unit);
                 art.x = anchor.x;
                 art.y = anchor.y - dimensions.height / 2 + maxHeight / 2 +
@@ -641,17 +589,21 @@
         }
 
         const dimensions = databaseEnemyDimensions(scene, unit);
-        const plate = drawDatabaseEnemyPlate(scene, unit);
-        const plateHeight = dimensions.sharedCell ? 18 : (unit.isBoss ? 48 : 38);
+        drawDatabaseEnemyPlate(scene, unit);
+        const plateHeight = 0;
         const maxWidth = Math.max(dimensions.sharedCell ? 24 : 40,
             dimensions.width * (dimensions.sharedCell ? 0.90 : 0.84));
         const maxHeight = dimensions.sharedCell
-            ? Math.max(10, dimensions.height - plateHeight - 2)
-            : Math.max(36, dimensions.height - plateHeight - 12);
+            ? Math.max(10, dimensions.height - 2)
+            : Math.max(36, dimensions.height - 8);
         if (art.bitmap && art.bitmap.width > 0 && art.bitmap.height > 0) {
-            const scale = Math.min(maxWidth / art.bitmap.width, maxHeight / art.bitmap.height);
-            art.scale.x = scale;
-            art.scale.y = scale;
+            const scaleSignature = `${art.bitmap.width}x${art.bitmap.height}:${maxWidth}x${maxHeight}`;
+            if (unit._ccDatabaseArtScaleSignature !== scaleSignature) {
+                const scale = Math.min(maxWidth / art.bitmap.width, maxHeight / art.bitmap.height);
+                art.scale.x = scale;
+                art.scale.y = scale;
+                unit._ccDatabaseArtScaleSignature = scaleSignature;
+            }
         }
         const anchor = enemyVisualAnchor(unit);
         art.x = anchor.x;
@@ -714,13 +666,14 @@
             if (isPlayer && unit && unit.databaseActorId && unit.databaseCharacterName) {
                 redrawDatabaseCardText(sprite.bitmap, unit, true, this);
                 drawActorGraphic(sprite, unit);
-            } else if (!isPlayer && unit && unit.databaseEnemyId && unit.databaseBattlerName) {
+            } else if (!isPlayer && unit && unit.databaseEnemyId &&
+                unit.databaseBattlerName && SHOW_ENEMY_GRAPHICS) {
                 // Keep the engine's scaled sprite as a transparent tactical
-                // footprint / hit anchor. Real battler art and the info plaque
-                // are separate, independently-sized sprites added after spawn.
+                // footprint / hit anchor. Real battler art and its floating HP
+                // bar are independent sprites added after spawn.
                 sprite.bitmap = new Bitmap(112, 74);
                 sprite._ccDatabaseEnemyHitAnchor = true;
-            } else if (!isPlayer && unit && unit.databaseEnemyId) {
+            } else if (!isPlayer && unit && unit.isEnemyUnit) {
                 redrawDatabaseCardText(sprite.bitmap, unit, false, this);
             }
             return sprite;
@@ -731,7 +684,9 @@
     if (typeof originalPositionUnitSprite === "function") {
         proto.positionUnitSprite = function(unit) {
             const result = originalPositionUnitSprite.call(this, unit);
-            if (unit && unit.databaseEnemyId && unit.databaseBattlerName && unit.sprite) {
+            const usesEnemyCellPath = unit && unit.isEnemyUnit && !unit.isBoss &&
+                !(Number(unit.footprintCols || 1) > 1 || Number(unit.footprintRows || 1) > 1);
+            if (!usesEnemyCellPath && unit && unit.isEnemyUnit && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
@@ -742,7 +697,7 @@
     if (typeof originalPositionEnemyCellSprite === "function") {
         proto.positionEnemyCellSprite = function(unit) {
             const result = originalPositionEnemyCellSprite.call(this, unit);
-            if (unit && unit.databaseEnemyId && unit.databaseBattlerName && unit.sprite) {
+            if (unit && unit.isEnemyUnit && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
@@ -753,7 +708,7 @@
     if (typeof originalRefreshUnitSprite === "function") {
         proto.refreshUnitSprite = function(unit, isPlayer) {
             const result = originalRefreshUnitSprite.call(this, unit, isPlayer);
-            if (!isPlayer && unit && unit.databaseEnemyId && unit.databaseBattlerName && unit.sprite) {
+            if (!isPlayer && unit && unit.isEnemyUnit && unit.sprite) {
                 ensureDatabaseEnemyArtwork(this, unit);
             }
             return result;
@@ -764,9 +719,8 @@
     if (typeof originalDamageEnemy === "function") {
         proto.damageEnemy = function(enemy, amount) {
             const result = originalDamageEnemy.call(this, enemy, amount);
-            if (enemy && enemy.databaseEnemyId) {
+            if (enemy && enemy.isEnemyUnit) {
                 if (!enemy.alive || enemy.hp <= 0) removeDatabaseEnemyVisuals(this, enemy);
-                else if (enemy.sprite) ensureDatabaseEnemyArtwork(this, enemy);
             }
             return result;
         };
@@ -776,7 +730,7 @@
     if (typeof originalHandleBaseBreach === "function") {
         proto.handleBaseBreach = function(enemy) {
             const result = originalHandleBaseBreach.call(this, enemy);
-            if (enemy && enemy.databaseEnemyId) removeDatabaseEnemyVisuals(this, enemy);
+            if (enemy && enemy.isEnemyUnit) removeDatabaseEnemyVisuals(this, enemy);
             return result;
         };
     }
@@ -792,7 +746,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.8",
+        version: "0.8.12",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         enemyIds: ENEMY_IDS,
@@ -800,5 +754,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.8. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.12. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();

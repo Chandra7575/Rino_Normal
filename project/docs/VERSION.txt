@@ -1,29 +1,83 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
-Current test candidate: 0.9.6.7
-Previous stable backup checkpoint: 0.9.6.5
-Target: RPG Maker MZ 1.8.0
-Resolution baseline: 1280x720 (16:9)
-Platforms in scope: Windows / Android
 
-Core: CC_Prototype.js v0.9.6.7
-Database bridge: CC_DatabaseBridge.js v0.8.8
-Core plugin load order: unchanged (eight plugins)
+CURRENT USER-CONFIRMED CHECKPOINT
+- Latest user-confirmed feature checkpoint: 0.9.9.30 (movement / action synchronization)
+- Candidate: 0.9.9.30
+- Active development branch: feature/animation-standard-v1
+- Checkpoint commit: eeae749d6626a3568405f32cc7666ad4c1a1ffb2
+- User confirmation: movement / action synchronization works in the user's RPG Maker MZ 1.8.0 project
+- Target engine: RPG Maker MZ 1.8.0
+- Resolution baseline: 1280x720 (16:9)
+- Platforms in scope: Windows / Android
+- Core ancestry: confirmed 0.9.9.10 baseline
+- Validation note: the user confirmed the candidate works in MZ; this does not imply that every possible edge case has been exhaustively tested.
 
-Optional add-on: CC_ActorAnimation.js v0.1.8
-Animation target: ARCHER battle role (Gale; Database Actor ID 3 by default)
-Default horizontal flip: enabled
-Animation frame assets: project/img/actor-animations/
+PLUGIN MANIFEST
+Stable eight-plugin order:
+1. CC_Prototype.js v0.9.9.28
+2. CC_CharacterInfo.js v0.4.26
+3. CC_SkillChain.js v0.5.1
+4. CC_DamagePopup.js v0.7.2
+5. CC_Critical.js v0.6.0
+6. CC_StatusEffects.js v0.7.1
+7. CC_DatabaseBridge.js v0.8.12
+8. CC_BuffDebuff.js v0.9.1.3
 
-Behavior fixes in this candidate:
-- Animated frames keep the last cropped image visible until the next bitmap is loaded; the crop is applied before the frame is rendered.
-- The next animation frame is requested ahead through ImageManager's cache.
-- Ranged allies hold their attack timer while travelling to their reserved free firing cell, then attack after arriving.
-- Ranged allies also hold attacks while returning to formation after Auto Battle is disabled.
-- Lane alignment is checked directly so ranged units cannot fire during a vertical lane transition, even if their assigned target cell changes during movement.
-- Melee attack behavior is unchanged.
+Optional add-ons:
+9. CC_ActorAnimation.js v0.8.6
+   - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
+   - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
+   - Actor profiles are loaded from data/CC_AnimationProfiles.json.
+   - Idle, run, and attack / skill artwork declare their source-facing directions separately.
+   - Rino visual offsets: X = 0px, bottom = 35px.
+   - Saren visual offsets: X = -20px, bottom = 90px.
+   - Each character establishes and reuses its own display-scale baseline.
+   - Idle, run, attack, three skill slots, damage, death and victory states are supported.
+   - Animation Quality is Low / Medium / High; Low is the default.
+10. CC_ArrowProjectile.js v0.1.3
+   - Applies only to ARCHER / Rino normal attacks.
+   - Releases the arrow after attack frame 20 has remained visible for its full duration.
+   - Applies damage on impact; invalid targets remove the projectile without damage.
+   - KNIGHT / Saren continues to use the core's direct melee damage path.
 
-Validation:
-- All nine plugin JavaScript files pass syntax compilation.
-- Delayed-image smoke test covers frame preservation, alpha-bound cropping, ARCHER-only targeting, and selection layer order.
-- Extracted core attack-method tests confirm ranged attacks are held during Auto Battle repositioning, return-to-formation movement, and vertical lane transitions; attacks resume after arrival.
-- This repository does not include a runnable RPG Maker MZ 1.8.0 executable or the user's complete local game project; final in-editor Playtest is still required.
+DATABASE BRIDGE DEFAULTS
+- WarriorActorId = 3
+- KnightActorId = 2
+- ArcherActorId = 1
+- MageActorId = 4
+- Saved Plugin Manager parameters can override source defaults; verify these values in the local MZ project.
+
+ARCHER ACTIVE SKILLS (initial balancing values)
+- Slot 1: VOLLEY — 1 mana, 8s cooldown, 26 damage to every in-range enemy.
+- Slot 2: PIERCING SHOT — 1 mana, 10s cooldown, 52 damage to one in-range enemy.
+- Slot 3: ARROW STORM — 2 mana, 14s cooldown, 34 damage to enemies clustered near the primary target.
+- Each slot has its own cooldown. Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
+
+SAREN ATTACK ALIGNMENT
+- The normal sword attack uses an independent baseline calculated from the median bottom anchor of zero-based attack frames 0–3.
+- That single grounded baseline is applied to all 30 attack frames.
+- This prevents transparent crop differences from shifting the attack sequence, but vertical displacement encoded only by transparent padding is normalized.
+- The pose artwork still changes frame by frame. An airborne lift is not automatically preserved by this baseline.
+- Deliberate per-frame vertical motion must be configured explicitly through the profile's frameArtOffsetYByState mapping. The current KNIGHT profile has no attack-frame offsets configured.
+- Other non-idle states use the first visible idle frame as their vertical reference. Rino retains his original per-frame bottom-anchor behavior.
+- These are visual-only adjustments: they do not change melee damage, attack range, targeting, movement or collision.
+
+ASSET LAYOUT
+- Each actor animation atlas is 3240x3200 pixels, arranged as 6 columns x 5 rows of 540x640 cells.
+- Copy both complete folders: img/actor-animations/actor_01/ and img/actor-animations/actor_02/.
+- Copy img/projectiles/arrow_steel_blue.png for Rino's optional projectile add-on.
+- Keep all asset filenames unchanged.
+
+MOVEMENT / ACTION SYNCHRONIZATION (0.9.9.30)
+- Animated actors cannot move during an unfinished attack or active-skill animation.
+- Basic attacks pause while actors are physically moving; their timers resume without reset when movement stops.
+- Active skills are blocked while moving; mana and cooldown are not spent.
+- Auto Battle, melee pursuit, return-to-formation, ally-collision correction, and manual dragging respect the attack / skill movement lock.
+- The previous movement destination / target resumes after the one-shot action completes.
+- Damage reactions are not movement-locked. Rino's attack-frame-20 arrow release timing is unchanged.
+- See docs/CHANGELOG_0.9.9.30.md for behavior details and regression checks.
+
+VALIDATION
+- Candidate 0.9.9.30 is the latest user-confirmed RPG Maker MZ 1.8.0 feature checkpoint; the user confirms that movement / action synchronization works in their MZ project.
+- Source inspection confirms the Actor 1 / ARCHER, Actor 2 / KNIGHT and Actor 3 / WARRIOR mappings, the role-specific animation selection, and the Archer-only projectile hook.
+- Continue using the regression checklist when changing these systems: simultaneous Rino / Saren deployment, Saren attack alignment and cadence, skill selection, damage / death / victory, animation quality settings, Rino projectile impact, and UI layering.

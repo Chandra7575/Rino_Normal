@@ -1,0 +1,316 @@
+# Animation Standard v1
+
+**Status:** Actor profile manifest implemented; generic enemy adapter remains pending  
+**Branch:** feature/animation-standard-v1  
+**Baseline:** feature/actor2-sword-melee / user-confirmed candidate 0.9.9.29  
+**Target:** RPG Maker MZ 1.8.0, 1280×720, Windows and Android
+
+This document defines the common animation format and runtime architecture for future actors and enemies. Actor profile configuration is now data-driven through `project/data/CC_AnimationProfiles.json`. The runtime validates the manifest, resolves profiles from RPG Maker database Actor IDs using configurable IDs supplied by `CC_DatabaseBridge`, and uses stable profile IDs for scale and alignment caches. Rino's confirmed shadow pivot and Saren's current alignment data have moved out of JavaScript. Animated enemy adapters and enemy mappings remain future work.
+
+## 1. Goals
+
+The animation system must scale to a roster of many playable actors, ordinary enemies and bosses without adding a new hard-coded JavaScript profile or special alignment rule for every unit.
+
+The system should:
+
+- Use one generic animation runtime for allies and enemies.
+- Select animation profiles through data, not className-specific code branches.
+- Keep each unit visually stable while its poses change.
+- Support different body proportions, scales, movement styles and facing directions.
+- Reuse compatible archetype clips and allow individual action overrides.
+- Trigger gameplay-timed animation events, such as projectile release or melee impact, from clip data.
+- Load only the assets needed and share cached resources between units using the same profile and clip.
+- Retain a safe fallback to the existing RPG Maker battler graphic if an animation profile or asset is missing.
+- Preserve the currently confirmed battle behavior while the new animation framework is developed separately.
+
+## 2. First-version compatibility decisions
+
+To avoid changing several things at once, Animation Standard v1 initially keeps the current source atlas convention:
+
+| Property | v1 standard |
+|---|---|
+| File format | Transparent PNG |
+| Cell size | 540 × 640 pixels |
+| Atlas layout | 6 columns × 5 rows |
+| Maximum cells per atlas | 30 |
+| Frame indices | Zero-based, 0–29 |
+| Default project canvas | 1280 × 720 |
+| Runtime texture quality | Low / Medium / High, subject to device testing |
+
+The 6×5 atlas is a container format, not a requirement that every action contain 30 frames. A clip may reference only the frames it needs; unused cells remain empty. The runtime must know the clip's frame list and must not play unused cells automatically.
+
+Do not redesign Rino's or Saren's sheet dimensions as the first task. First implement and test the common metadata and pivot rules with their existing artwork. A different atlas packing or image format can be evaluated later, after measuring actual Windows and Android performance.
+
+## 3. Fixed-pivot artwork standard
+
+### 3.1 One root pivot per profile
+
+Every animation frame for a profile must use the same logical pivot coordinate inside its 540×640 cell. The pivot must not be recalculated from the visible alpha bounds on a frame-by-frame basis.
+
+For a ground-based humanoid, the recommended pivot is the center of the character's foot contact point. A starting reference for a 540×640 cell is:
+
+- X = 270
+- Y = 600
+
+This is a generic starting reference, not a universal hard-coded runtime coordinate. A profile may define a different pivot to suit its proportions, but that one pivot must be used consistently across all of that profile's action sheets. For the Rino pilot, the profile uses a **shadow** pivot at X = 270, Y = 380 because the red base/shadow is the meaningful contact reference in his supplied artwork. Saren's current profile has not yet been migrated and retains its legacy baseline behavior.
+
+The character's visible pixels may move relative to this fixed pivot. For example, an airborne attack should be drawn higher above the pivot; the runtime should not infer a jump from changing transparent margins.
+
+### 3.2 Non-grounded units
+
+Flying, floating, burrowing and oversized units may use a different semantic root anchor. The profile must declare the anchor type, such as ground, body or shadow. The visible sprite anchor and any ground shadow must remain separate concepts.
+
+A flying unit should not be forced to pretend its body touches the ground. Its battlefield position and shadow can remain grounded while its artwork is positioned above that root.
+
+### 3.3 Transparent trimming
+
+The runtime may trim transparent pixels to reduce texture work, but trimming must preserve the original pivot offset. The crop center/bottom offsets must be stored relative to the profile's declared pivot. The pivot itself is the actual positioning origin: no cell-bottom compatibility correction may be added for that profile. Alpha trimming is an optimization only; it must never decide where the character stands.
+
+No action-specific baseline calculation should be required for normal profiles. Explicit per-frame art offsets are reserved for exceptional authored motion and should not be the default way to repair inconsistent sheets.
+
+## 4. Action and clip vocabulary
+
+The common action names are:
+
+| Clip | Purpose | Default behavior |
+|---|---|---|
+| idle | Standing / waiting | Loop |
+| move | Walking, running or locomotion | Loop |
+| attack | Basic attack | One-shot |
+| skill_1 | First active skill | One-shot |
+| skill_2 | Second active skill | One-shot |
+| skill_3 | Third active skill | One-shot |
+| damage | Hit reaction | One-shot |
+| death | Defeat sequence | One-shot, then hold / fade as configured |
+| victory | Battle result pose | One-shot or hold |
+
+Only the clips required by a unit need to be supplied. Missing clips use the fallback order defined in Section 6; the system must not require nine unique PNGs for every unit.
+
+Suggested starting frame ranges (not hard limits):
+
+| Clip | Typical starting range |
+|---|---:|
+| Idle | 4–8 |
+| Move | 6–12 |
+| Basic attack | 8–16 |
+| Skill | 8–16 |
+| Damage | 3–6 |
+| Death | 6–12 |
+| Victory | Optional |
+
+Richer actions may use more frames. Rino's and Saren's existing 30-frame sequences remain valid and should not be shortened just to match these suggestions.
+
+Playback FPS, loop behavior, frame order and optional hold behavior belong to the clip definition. There must be no assumption that every action uses the same FPS or frame count.
+
+## 5. Archetypes and inheritance
+
+Archetypes provide reusable defaults. Initial archetype candidates:
+
+- humanoid_melee
+- humanoid_ranged
+- humanoid_caster
+- beast
+- small_monster
+- large_monster
+- flying
+
+These are starting families, not a closed list. More can be added when a real unit needs a meaningfully different movement or anchor model.
+
+A character profile inherits generic defaults, then its archetype defaults, then its own overrides. Resolve an individual clip using this precedence:
+
+1. Unit profile's own clip.
+2. Archetype clip.
+3. Shared project fallback clip, when visually compatible.
+4. Existing RPG Maker battler graphic / non-animated fallback.
+
+Do not share a clip solely because two units have the same combat class. Reuse is appropriate only when the skeleton, proportions, facing, weapon handling and motion are compatible.
+
+## 6. Data-driven profile manifest
+
+The actor-only implementation is `project/data/CC_AnimationProfiles.json`. Its `actorMappings` map default RPG Maker Actor IDs and battle roles to stable profile IDs. At runtime, a positive ID configured in `CC_DatabaseBridge.actorIds` overrides the manifest's `defaultDatabaseId`, so changing an Actor ID in Plugin Manager does not require editing JavaScript. Adding a supported actor requires artwork and a profile/mapping entry, not a character-specific code branch. Enemy mappings are reserved for the later enemy-adapter phase.
+
+A conceptual example:
+
+~~~json
+{
+  "profileId": "rino",
+  "archetype": "humanoid_ranged",
+  "assetRoot": "img/actor-animations/rino/",
+  "sourceFacing": "right",
+  "anchor": {
+    "type": "ground",
+    "x": 270,
+    "y": 600
+  },
+  "displayScale": 1.0,
+  "clips": {
+    "attack": {
+      "sheet": "rino_attack",
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+      "fps": 30,
+      "loop": false,
+      "events": [
+        {
+          "frame": 20,
+          "type": "projectile_release"
+        }
+      ]
+    }
+  }
+}
+~~~
+
+This example illustrates the intended shape; it is not a drop-in manifest for the current plugin. Its frame list includes frame 20 so the projectile event has a corresponding frame. In the actual Rino migration, preserve the existing release timing and use the exact tested frame list.
+
+Required profile concepts:
+
+- A unique, stable profileId, independent of RPG Maker class names.
+- Archetype / inheritance reference.
+- Asset root or clip asset references.
+- Source-art facing direction.
+- Anchor type and fixed pivot coordinates.
+- Display scale or a documented scale-establishment policy.
+- Optional clip overrides.
+- Optional action events.
+
+RPG Maker Actor IDs and Enemy IDs should map to profile IDs in data. The runtime must not assume an actor ID equals a profile ID, nor that every actor in the same class uses the same animation.
+
+Caches must be keyed by stable profile and asset identity, not only by className. Two characters sharing an archetype must still be able to use different scale, pivot and clip assets.
+
+## 7. Facing and mirroring
+
+Each profile declares both its source-art direction (`sourceFacing`) and its normal battle direction (`defaultFacing`). Rino and Saren use `sourceFacing: left` and `defaultFacing: left`. Their original atlases already face the enemy deployment side, so neither is mirrored at battle start. The runtime mirrors them only when they move horizontally to the right. In the current battle layout, allies advance horizontally to the left.
+
+When `allowMovementFlip` is enabled (the default), the runtime samples actual horizontal battlefield movement. Moving horizontally left restores the original left-facing artwork; moving right mirrors the animated artwork to face the direction of travel. Vertical-only movement does not change facing. A stopped actor keeps its last orientation. Starting a normal attack or skill restores the default enemy-facing orientation.
+
+Mirroring applies only to the animated artwork. It does not mirror the battlefield root, shadow/backdrop, actor card, HP/status UI, damage popups or projectile sprites. Projectile travel remains controlled by the projectile/battle system and must not depend on the actor artwork's scale.
+
+Do not assume every asset is safe to mirror. Profiles may set `allowMovementFlip: false` for asymmetric designs, readable symbols, one-sided equipment or art with handed effects.
+
+## 8. Animation events
+
+Timing-sensitive events belong to clip metadata, not to actor-specific frame checks in the plugin.
+
+Initial event types may include:
+
+- projectile_release
+- melee_hit
+- play_effect
+- play_sound
+
+The runtime should dispatch event types through a controlled handler registry. Do not execute arbitrary JavaScript from manifest data.
+
+An event's frame number refers to the clip's playback sequence. The event must fire once when that frame has completed its configured display duration, unless the event explicitly specifies another timing rule. It must not fire again because of repeated scene updates, asset-loading delays or a cached frame redraw.
+
+Gameplay timing remains owned by the battle system. The animation event tells the battle system when a visual action reaches its authored timing point; it must not silently replace attack intervals, target selection, damage rules or cooldown logic.
+
+## 9. Generic ally and enemy runtime
+
+The new runtime must not be limited to this._players. It needs a common animated-unit interface or adapter for ally and enemy battlers, while leaving their combat ownership and movement logic in the core battle system.
+
+The adapter should provide, at minimum:
+
+- Stable unit-instance identity.
+- Faction / desired facing.
+- Profile ID.
+- Current world position and opacity.
+- Current action request.
+- Alive / defeated state.
+- A safe link to the unit's existing battle sprite or root.
+
+Do not force actors and enemies to share combat data structures. Only their visual animation lifecycle should be generalized.
+
+Enemy testing must cover ordinary enemies, multiple simultaneous enemies, moving enemies, bosses and death / removal behavior. The framework must coexist with existing enemy collision, targeting, movement, HP bars, damage popups and effects.
+
+## 10. Asset naming and reuse
+
+For new profiles, prefer stable profile-based names, for example:
+
+- rino_idle.png
+- rino_move.png
+- rino_attack.png
+- saren_attack.png
+- slime_idle.png
+- slime_attack.png
+
+Legacy actor_01_* and actor_02_* filenames remain valid during migration. Do not rename the current files until their replacements and manifest entries have been tested in MZ.
+
+A profile should include only its unique clips. Archetype or shared fallback clips should be referenced rather than copied into every character folder when the art is genuinely reusable.
+
+Keep transparent PNG as the v1 source format. Evaluate alternate formats or atlas packing only after confirming RPG Maker MZ 1.8.0 compatibility, transparency quality, load time and Android behavior.
+
+## 11. Performance requirements
+
+The architecture should:
+
+- Decode source atlases on demand rather than loading every action for every unit at battle start.
+- Share a loaded / compacted clip resource across units that reference the same asset and quality preset.
+- Avoid duplicate source decodes for simultaneous requests.
+- Release temporary source canvases and bitmaps after compaction where safe.
+- Keep Low / Medium / High visual quality controls, with unchanged screen-space character dimensions.
+- Avoid one permanent full-resolution texture per frame.
+- Measure memory and frame time with multiple allies and enemies on the target Android device before choosing new default atlas dimensions or quality settings.
+
+Do not estimate total game memory from PNG file size alone. GPU texture memory, decoded canvases, cached atlases and concurrent units must be measured separately.
+
+## 12. Migration plan
+
+Migration is deliberately incremental:
+
+1. Freeze the current working baseline. Do not edit the 0.9.9.29 source branch or overwrite the current Rino / Saren atlases.
+2. Validate the actor-only profile manifest loader in RPG Maker MZ 1.8.0. The JSON mappings, normalized anchors, per-profile clips and Actor ID resolver are implemented; confirm that missing/invalid manifests fall back to database character graphics.
+3. Validate Rino first using the existing artwork. Confirm the manifest shadow pivot (0.5, 0.59375), all action clips, display size, quality presets and the unchanged attack-frame-20 projectile release.
+4. After the manifest passes, migrate Saren from his compatibility ground anchor to an artwork-calibrated fixed pivot. Move his attack alignment fully into profile data and remove the legacy grounded-baseline behavior only after grounded and airborne poses remain correct.
+5. Add one representative enemy and verify that allies and enemies use the same generic clip playback and event dispatch.
+6. Expand archetypes and roster only after the three-unit test passes.
+7. Retire legacy profile exceptions only after every migrated unit passes regression tests.
+
+The old implementation remains the rollback point until the new system has been tested in the user's MZ 1.8.0 project.
+
+## 13. Acceptance checklist
+
+A v1 implementation is not considered ready until all applicable checks pass:
+
+### Artwork and alignment
+- [ ] Every frame in a profile uses its declared fixed pivot.
+- [ ] Idle, movement, attack, skill, damage and death do not jump because of transparent crop changes.
+- [ ] Airborne poses visibly rise relative to the root pivot.
+- [ ] No weapon, cape, wing or large pose is clipped by atlas compaction.
+- [ ] Different character proportions retain their intended on-screen scale.
+
+### Playback and events
+- [ ] Each clip uses its configured FPS, frame order and loop behavior.
+- [ ] One-shot actions finish once and return to the correct state.
+- [ ] Events fire once at their configured playback frame.
+- [ ] Rino's arrow release still matches the approved attack timing.
+- [ ] Saren's sword attack remains visually stable and does not overlap unexpectedly.
+
+### Ally and enemy support
+- [ ] Rino and Saren can appear together.
+- [ ] At least one animated enemy can appear with both allies.
+- [ ] Multiple enemies can animate simultaneously without sharing the wrong profile or scale.
+- [ ] Enemy movement, targeting, collision, HP display, damage popups and defeat behavior remain correct.
+- [ ] Boss-sized and non-grounded profiles can define appropriate anchors.
+
+### Performance and compatibility
+- [ ] No JavaScript errors in RPG Maker MZ 1.8.0.
+- [ ] Existing stable plugin load order is preserved unless a tested architectural change requires otherwise.
+- [ ] Shared assets are loaded only once per cache identity.
+- [ ] Low / Medium / High quality retains the same screen-space size.
+- [ ] Windows and Android tests cover realistic simultaneous unit counts.
+
+## 14. Explicit non-goals
+
+Animation Standard v1 does not authorize changes to:
+
+- Battle damage formulas, stats, elements or status effects.
+- Attack intervals, cooldowns, target selection or auto-battle decisions.
+- Formation cells, enemy movement, collision or range calculations.
+- Rino's projectile mechanics or Saren's melee combat behavior.
+- The confirmed 0.9.9.29 baseline on its existing branch.
+
+Those systems may be integrated with animation events, but their behavior must remain unchanged unless a separate task explicitly changes it.
+
+---
+
+**Current decision:** retain the current Rino and Saren artwork and the 6×5 atlas container. Their actor configurations now live in `data/CC_AnimationProfiles.json`; Rino's confirmed shadow anchor is normalized as (0.5, 0.59375), and Saren's existing ground anchor is (0.5, 1.0). The runtime reads these values without character-specific coordinate constants. Animated enemy support remains a separate later migration.
