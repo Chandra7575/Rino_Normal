@@ -1,7 +1,7 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 Latest user-confirmed MZ 1.8.0 feature checkpoint: 0.9.9.23 (native battleback, Battle Grid toggle and always-visible ally formation borders)
-Current development candidate: 0.9.9.24
+Current development candidate: 0.9.9.25
 Development branch: feature/rino-actor1-skills
 Base checkpoint: backup/confirmed-v0.9.9.10-mz-tested
 Target: RPG Maker MZ 1.8.0
@@ -9,13 +9,13 @@ Resolution baseline: 1280x720 (16:9)
 Platforms in scope: Windows / Android
 
 CORE PLUGINS (stable eight-plugin order unchanged)
-- CC_Prototype.js v0.9.9.20
+- CC_Prototype.js v0.9.9.21
 - CC_CharacterInfo.js v0.4.26
 - CC_SkillChain.js v0.5.1
 - CC_DamagePopup.js v0.7.2
 - CC_Critical.js v0.6.0
 - CC_StatusEffects.js v0.7.1
-- CC_DatabaseBridge.js v0.8.10
+- CC_DatabaseBridge.js v0.8.11
 - CC_BuffDebuff.js v0.9.1.3
 
 OPTIONAL ANIMATION ADD-ON
@@ -69,11 +69,11 @@ INHERITED CORE BEHAVIOR FROM 0.9.9.10
 - Character profile opens from a bottom portrait; battlefield ally taps remain for selection/focus/drag.
 
 VALIDATION
-- The updated CC_Prototype.js v0.9.9.20 passes JavaScript syntax compilation and focused source harnesses. The user has confirmed candidate 0.9.9.23 in RPG Maker MZ 1.8.0. The native battleback works, Battle Grid is a persistent ON/OFF Options setting, and with it OFF the enemy-field tint, markers and labels hide while all eight allied 3x3 formation boundary lines remain visible. Logical cells, movement, targeting, enemy AI, AoE telegraphs and combat remain unchanged. Candidate 0.9.9.24 updates CC_ActorAnimation.js to v0.5.3, removing its filled 92x112 #142635 backing plate while preserving the separate 84x6 translucent ground-shadow marker; source checks pass, but this visual change needs MZ Playtest confirmation.
+- The updated core and DatabaseBridge plugins pass JavaScript syntax compilation. The user-confirmed 0.9.9.23 Battle Grid behavior remains the baseline. Candidate 0.9.9.24 removes the solid actor-animation backing plate. Candidate 0.9.9.25 removes the 84x6 black line from both core and DatabaseBridge while retaining gold selection indicators, and raises attack/threat range-preview opacity from 92 to 128 for better visibility over native battlebacks. Source checks pass; the new visual changes still need MZ Playtest confirmation.
 - Source checks verify the Actor 1 / Archer and Actor 3 / Warrior mapping.
 - Source checks verify three Archer skill configs, independent cooldown slots, pending-slot propagation, Auto Skill selection, and skill-slot argument forwarding through wrappers.
 - Source checks verify the eight Rino atlas assets and that the prior 72 extracted frame PNGs are absent from the candidate folder.
 - The user reports that the two issues addressed in 0.9.9.15 are fixed. The new 0.9.9.16 death fade and cell-release handoff still require an in-editor RPG Maker MZ 1.8.0 Playtest.
 - 0.9.9.16 is the latest user-confirmed MZ feature checkpoint for the Rino death fade / cell handoff. Candidates 0.9.9.17 (unique ally-cell collision guard), 0.9.9.18 (first native battleback integration attempt), 0.9.9.19 (first corrected native battleback attempt), and 0.9.9.20 (full native spriteset and true-alpha overlay) still require in-editor validation.
 
-Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, CHANGELOG_0.9.9.13.md for the uniform-scale correction, CHANGELOG_0.9.9.14.md for configurable animation quality, and CHANGELOG_0.9.9.15.md for death and victory result playback, CHANGELOG_0.9.9.16.md for the death fade and cell handoff, CHANGELOG_0.9.9.17.md for unique ally-cell reservations, and CHANGELOG_0.9.9.18.md for the first native battleback integration attempt, and CHANGELOG_0.9.9.19.md for the partial native battle-field initialization attempt, and CHANGELOG_0.9.9.20.md for the full native spriteset and true-alpha overlay, and CHANGELOG_0.9.9.21.md for the lighter central battlefield tint, and CHANGELOG_0.9.9.22.md for the persistent Battle Grid ON/OFF setting, and CHANGELOG_0.9.9.23.md for the always-visible allied grid borders, and CHANGELOG_0.9.9.24.md for removing the solid actor-animation backing plate.
+Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, CHANGELOG_0.9.9.13.md for the uniform-scale correction, CHANGELOG_0.9.9.14.md for configurable animation quality, and CHANGELOG_0.9.9.15.md for death and victory result playback, CHANGELOG_0.9.9.16.md for the death fade and cell handoff, CHANGELOG_0.9.9.17.md for unique ally-cell reservations, and CHANGELOG_0.9.9.18.md for the first native battleback integration attempt, and CHANGELOG_0.9.9.19.md for the partial native battle-field initialization attempt, and CHANGELOG_0.9.9.20.md for the full native spriteset and true-alpha overlay, and CHANGELOG_0.9.9.21.md for the lighter central battlefield tint, and CHANGELOG_0.9.9.22.md for the persistent Battle Grid ON/OFF setting, and CHANGELOG_0.9.9.23.md for the always-visible allied grid borders, and CHANGELOG_0.9.9.24.md for removing the solid actor-animation backing plate, and CHANGELOG_0.9.9.25.md for ground-line removal and range-preview contrast.
