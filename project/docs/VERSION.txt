@@ -113,8 +113,8 @@ DAMAGE-REACTION MOVEMENT LOCK (0.9.9.33 CANDIDATE)
 
 
 BOSS MELEE APPROACH PATH SEPARATION (0.9.9.34 CANDIDATE)
-- Melee allies choose the nearest boss side based on their current position rather than being assigned to cross through the boss to a rear-side point.
-- Front-side units are assigned rightmost-to-leftmost; rear-side units leftmost-to-rightmost, preserving travel order as they approach.
+- Auto Battle and manual boss focus both keep melee allies on the nearest side of the boss based on their current position rather than assigning a cross-boss approach.
+- Front-side units are assigned rightmost-to-leftmost; rear-side units leftmost-to-rightmost, preserving travel order as they approach. Manual focus reassigns the focused melee group together after each new target assignment.
 - Existing collision-footprint checks still reject overlapping final positions.
 - The change is intended to prevent Rook / Finn from crossing and bunching together in one boss lane even when their final approach points differ.
 - Full damage-reaction movement lock from 0.9.9.33 is retained; its behavior is already confirmed by the user's latest playtest.
