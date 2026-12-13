@@ -70,9 +70,9 @@ Install this add-on after the stable eight plugins and the optional Actor 1 anim
 3. In Plugin Manager, enable `CC_ArrowProjectile` as plugin number 10, immediately after `CC_ActorAnimation`.
 4. Save Plugin Manager settings and run Playtest.
 
-Rino's normal Archer attack launches this 68px arrow after attack frame 20 has remained visible for its full duration. The arrow waits for the frame-completion callback; it no longer uses a fixed release delay. **Damage is applied only when the projectile hits its selected enemy.** If that enemy dies or breaches before impact, the projectile disappears without damage. Archer skills (VOLLEY, PIERCING SHOT, and ARROW STORM) and all other classes' attacks retain their existing behavior.
+Rino's normal Archer attack launches this 78px arrow after attack frame 20 has remained visible for its full duration. The arrow waits for the frame-completion callback; it no longer uses a fixed release delay. **Damage is applied only when the projectile hits its selected enemy.** If that enemy dies or breaches before impact, the projectile disappears without damage. Archer skills (VOLLEY, PIERCING SHOT, and ARROW STORM) and all other classes' attacks retain their existing behavior.
 
-During the Playtest, check that the complete attack animation reaches its final frame before the 68px arrow appears at Rino's bow side, travels in the correct direction, remains visible over the battlefield, follows a moving enemy, and applies exactly one hit on impact. Also verify that an invalidated target causes no damage and that the damage popup / defeat / mana reward still occur on impact.
+During the Playtest, check that attack frame 20 has remained visible for its full duration before the 78px arrow appears at Rino's bow side; the remaining attack frames should finish naturally. Confirm the arrow travels in the correct direction, remains visible over the battlefield, follows a moving enemy, and applies exactly one hit on impact. Also verify that an invalidated target causes no damage and that the damage popup / defeat / mana reward still occur on impact.
 
 ## Death and victory result animations
 
@@ -112,7 +112,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-The updated core, Actor Animation v0.5.5, and Arrow Projectile v0.1.1 pass JavaScript syntax checks. The original 30 FPS attack animation is preserved, and the Archer's ready attack timer waits for one-shot animation completion before another basic attack begins. The arrow is released from the completion callback after the final frame's full display duration. This is not a live RPG Maker MZ 1.8.0 Playtest. In addition to the existing quality selector, skill, cooldown, popup, status, atlas, pose, and Auto Skill checks, test projectile launch alignment, 68px display size, original 30 FPS animation timing, final-frame release, movement, target invalidation, and one-time impact damage in the actual editor/runtime before treating candidate 0.9.9.26 as confirmed.
+`CC_ActorAnimation.js` v0.6.0 and `CC_DatabaseBridge.js` v0.8.12 pass JavaScript syntax checks. A profile-creation mock confirms ARCHER and KNIGHT create separate animation instances with their own asset folders and flip settings; WARRIOR remains on its existing graphics. `CC_ArrowProjectile.js` v0.1.3 keeps its impact-based damage behavior and releases Rino's arrow after attack frame 20 has been displayed for its full duration. This is not a live RPG Maker MZ 1.8.0 Playtest. Verify Rino's arrow release, target tracking and one-time impact damage, plus Saren's idle/run/sword attack/skill/damage/death/result animations, movement anchoring and interaction with Rino when both are deployed.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
