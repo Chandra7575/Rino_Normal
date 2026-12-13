@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.11 Actor mapping with clean ally anchors for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.12 Actor mapping with animated Archer / Knight graphics for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -78,7 +78,7 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
- * VERSION 0.8.10 - ACTOR 1 ARCHER RINO MAPPING
+ * VERSION 0.8.12 - ANIMATED ARCHER RINO + KNIGHT SAREN MAPPING
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
  *
@@ -341,8 +341,10 @@
     }
 
     function drawActorGraphic(sprite, unit) {
-        if (!SHOW_ACTOR_GRAPHICS || !unit.databaseCharacterName ||
-            (String(unit.className || "").toUpperCase() === "ARCHER" && window.CC_ActorAnimation) ||
+        const hasAnimatedReplacement = window.CC_ActorAnimation &&
+            typeof window.CC_ActorAnimation.supportsUnit === "function" &&
+            window.CC_ActorAnimation.supportsUnit(unit);
+        if (!SHOW_ACTOR_GRAPHICS || !unit.databaseCharacterName || hasAnimatedReplacement ||
             typeof ImageManager === "undefined" || typeof ImageManager.loadCharacter !== "function") return;
         const source = ImageManager.loadCharacter(unit.databaseCharacterName);
         if (!source || typeof source.addLoadListener !== "function") return;
@@ -744,7 +746,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.11",
+        version: "0.8.12",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         enemyIds: ENEMY_IDS,
@@ -752,5 +754,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.11. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.12. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();
