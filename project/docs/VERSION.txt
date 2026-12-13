@@ -1,79 +1,72 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
-Latest user-confirmed MZ 1.8.0 feature checkpoint: 0.9.9.25 (ground-line removal and improved translucent range previews)
-Current development candidate: 0.9.9.25
-Development branch: feature/rino-actor1-skills
-Base checkpoint: backup/confirmed-v0.9.9.10-mz-tested
-Target: RPG Maker MZ 1.8.0
-Resolution baseline: 1280x720 (16:9)
-Platforms in scope: Windows / Android
+CURRENT DEVELOPMENT CANDIDATE
+- Candidate: 0.9.9.29
+- Branch: feature/actor2-sword-melee
+- Target engine: RPG Maker MZ 1.8.0
+- Resolution baseline: 1280x720 (16:9)
+- Platforms in scope: Windows / Android
+- Latest user-confirmed feature checkpoint: 0.9.9.25
+- Core ancestry: confirmed 0.9.9.10 baseline
+- Validation status: source-level review and syntax checks only; the dual-actor candidate is not yet confirmed by an in-editor MZ Playtest.
 
-CORE PLUGINS (stable eight-plugin order unchanged)
-- CC_Prototype.js v0.9.9.21
-- CC_CharacterInfo.js v0.4.26
-- CC_SkillChain.js v0.5.1
-- CC_DamagePopup.js v0.7.2
-- CC_Critical.js v0.6.0
-- CC_StatusEffects.js v0.7.1
-- CC_DatabaseBridge.js v0.8.11
-- CC_BuffDebuff.js v0.9.1.3
+PLUGIN MANIFEST
+Stable eight-plugin order:
+1. CC_Prototype.js v0.9.9.27
+2. CC_CharacterInfo.js v0.4.26
+3. CC_SkillChain.js v0.5.1
+4. CC_DamagePopup.js v0.7.2
+5. CC_Critical.js v0.6.0
+6. CC_StatusEffects.js v0.7.1
+7. CC_DatabaseBridge.js v0.8.12
+8. CC_BuffDebuff.js v0.9.1.3
 
-OPTIONAL ANIMATION ADD-ON
-- CC_ActorAnimation.js v0.5.3
-- Animation target: ARCHER battle role, mapped to Database Actor ID 1 (Rino)
-- Horizontal flip: enabled by default
-- Player-facing Animation Quality option: Low / Medium / High
-- Default quality: Low
-- Low = 1x texture resolution; Medium = 1.5x; High = 2x
-- Inverse Sprite scaling keeps character dimensions, FPS, and frame count identical across presets
-- Quality selection is stored in RPG Maker MZ ConfigManager configuration
-- Death plays the 14-frame requested sequence, holds cell 13, then fades the Rino overlay over 72 updates (~1.2s); its current and pending cells are released when fading begins
-- Victory plays actor_01_result.png once through all 30 frames at 20 FPS, then holds the last frame
-- Assets: project/img/actor-animations/actor_01/
-- Atlas layout: 6 columns x 5 rows; each frame cell is 540x640
-- Skill slot 1 -> actor_01_skill0.png
-- Skill slot 2 -> actor_01_skill1.png
-- Skill slot 3 -> actor_01_skill2.png
-- No skill animation rotation
+Optional add-ons:
+9. CC_ActorAnimation.js v0.7.0
+   - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
+   - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
+   - Both profiles share FlipAllAllyAnimations (default true).
+   - Rino visual offsets: X = 0px, bottom = 35px.
+   - Saren visual offsets: X = -20px, bottom = 90px.
+   - Each character establishes and reuses its own display-scale baseline.
+   - Idle, run, attack, three skill slots, damage, death and victory states are supported.
+   - Animation Quality is Low / Medium / High; Low is the default.
+10. CC_ArrowProjectile.js v0.1.3
+   - Applies only to ARCHER / Rino normal attacks.
+   - Releases the arrow after attack frame 20 has remained visible for its full duration.
+   - Applies damage on impact; invalid targets remove the projectile without damage.
+   - KNIGHT / Saren continues to use the core's direct melee damage path.
 
 DATABASE BRIDGE DEFAULTS
 - WarriorActorId = 3
 - KnightActorId = 2
 - ArcherActorId = 1
 - MageActorId = 4
-Note: saved Plugin Manager parameters can override source defaults. Verify these values in the local MZ project.
+- Saved Plugin Manager parameters can override source defaults; verify these values in the local MZ project.
 
 ARCHER ACTIVE SKILLS (initial balancing values)
 - Slot 1: VOLLEY — 1 mana, 8s cooldown, 26 damage to every in-range enemy.
 - Slot 2: PIERCING SHOT — 1 mana, 10s cooldown, 52 damage to one in-range enemy.
 - Slot 3: ARROW STORM — 2 mana, 14s cooldown, 34 damage to enemies clustered near the primary target.
-- Each slot has its own cooldown.
-- Skill chains, damage popups, buffs/debuffs, poison, and animation wrappers preserve the selected skill slot and target.
-- Auto Skill uses Arrow Storm for dense groups, Piercing Shot for low-HP targets / aggressive boss focus, and Volley for multiple in-range enemies.
-- Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
+- Each slot has its own cooldown. Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
 
-OPTIMIZATION NOTES
-- The Rino animation plug-in loads one large 3240x3200 source atlas at a time through MZ Bitmap.load.
-- Alpha bounds are sampled through one shared half-resolution scratch canvas and cached per atlas cell during compact-atlas conversion.
-- Each used source atlas is compacted once using a single pixels-to-screen scale established by the first loaded atlas (normally idle). The same scale is reused by idle, run, attack, all three skills, damage, death and victory result. Compact cell dimensions preserve the scaled 540x640 source-cell footprint, so larger poses are not clipped. The original 3240x3200 source Bitmap is destroyed after conversion.
-- Compact action atlases are shared by all actors using that action. A small transparent alignment Bitmap is shared by all animated actors; the former solid 92x112 #142635 backing plate is removed. The separate 84x6 translucent ground-shadow marker on the unit anchor is retained. Per-frame center-bottom anchor metadata and unchanged-position checks keep drawing work low.
-- The v0.2.0 shared center-bottom anchor compensation is preserved to minimize pose drift.
+SAREN ATTACK ALIGNMENT
+- The normal sword attack uses an independent baseline calculated from the median bottom anchor of zero-based attack frames 0–3.
+- That single grounded baseline is applied to all 30 attack frames.
+- This prevents transparent crop differences from shifting the attack sequence, but vertical displacement encoded only by transparent padding is normalized.
+- The pose artwork still changes frame by frame. An airborne lift is not automatically preserved by this baseline.
+- Deliberate per-frame vertical motion must be configured explicitly through the profile's frameArtOffsetYByState mapping.
+- Other non-idle states use the first visible idle frame as their vertical reference. Rino retains his original per-frame bottom-anchor behavior.
+- These are visual-only adjustments: they do not change melee damage, attack range, targeting, movement or collision.
 
-INHERITED CORE BEHAVIOR FROM 0.9.9.10
-- Continuous 2D enemy movement, targeting, spacing and collision avoidance.
-- Ally post-step collision separation and unique 3x3 formation-cell reservations.
-- Melee front/rear pursuit spacing.
-- Ranged firing-position locks and attack-timer preservation during repositioning.
-- Three-second manual Auto Battle override, expiring on the intended 180th 60Hz simulation step.
-- Six bottom party cards, three skill slots per card, compact top HUD, floating normal-enemy HP bars, and dedicated boss HP bar.
-- Character profile opens from a bottom portrait; battlefield ally taps remain for selection/focus/drag.
+ASSET LAYOUT
+- Each actor animation atlas is 3240x3200 pixels, arranged as 6 columns x 5 rows of 540x640 cells.
+- Copy both complete folders: img/actor-animations/actor_01/ and img/actor-animations/actor_02/.
+- Copy img/projectiles/arrow_steel_blue.png for Rino's optional projectile add-on.
+- Keep all asset filenames unchanged.
 
 VALIDATION
-- Candidate 0.9.9.25 is **confirmed working in the user's RPG Maker MZ 1.8.0 project**. The 84x6 black line beneath allies is removed from both core and DatabaseBridge drawing paths; gold selection marks remain. The translucent attack/threat range preview at opacity 128 is easier to see over native battlebacks with Battle Grid OFF. Candidate 0.9.9.24's removal of the solid actor-animation backing plate remains included. No plugin order change.
-- Source checks verify the Actor 1 / Archer and Actor 3 / Warrior mapping.
-- Source checks verify three Archer skill configs, independent cooldown slots, pending-slot propagation, Auto Skill selection, and skill-slot argument forwarding through wrappers.
-- Source checks verify the eight Rino atlas assets and that the prior 72 extracted frame PNGs are absent from the candidate folder.
-- The user reports that the two issues addressed in 0.9.9.15 are fixed. The new 0.9.9.16 death fade and cell-release handoff still require an in-editor RPG Maker MZ 1.8.0 Playtest.
-- 0.9.9.16 is the latest user-confirmed MZ feature checkpoint for the Rino death fade / cell handoff. Candidates 0.9.9.17 (unique ally-cell collision guard), 0.9.9.18 (first native battleback integration attempt), 0.9.9.19 (first corrected native battleback attempt), and 0.9.9.20 (full native spriteset and true-alpha overlay) still require in-editor validation.
-
-Historical notes: see CHANGELOG_0.9.9.10.md for the confirmed core baseline, CHANGELOG_0.9.9.11.md for the Rino skills integration, CHANGELOG_0.9.9.12.md for full-frame animation, CHANGELOG_0.9.9.13.md for the uniform-scale correction, CHANGELOG_0.9.9.14.md for configurable animation quality, and CHANGELOG_0.9.9.15.md for death and victory result playback, CHANGELOG_0.9.9.16.md for the death fade and cell handoff, CHANGELOG_0.9.9.17.md for unique ally-cell reservations, and CHANGELOG_0.9.9.18.md for the first native battleback integration attempt, and CHANGELOG_0.9.9.19.md for the partial native battle-field initialization attempt, and CHANGELOG_0.9.9.20.md for the full native spriteset and true-alpha overlay, and CHANGELOG_0.9.9.21.md for the lighter central battlefield tint, and CHANGELOG_0.9.9.22.md for the persistent Battle Grid ON/OFF setting, and CHANGELOG_0.9.9.23.md for the always-visible allied grid borders, and CHANGELOG_0.9.9.24.md for removing the solid actor-animation backing plate, and CHANGELOG_0.9.9.25.md for ground-line removal and range-preview contrast.
+- 0.9.9.25 remains the latest user-confirmed MZ 1.8.0 feature checkpoint: ground-line removal, gold selection marks and improved translucent range previews.
+- The current 0.9.9.29 candidate adds the Saren / KNIGHT animation profile and retains Rino's animation / arrow behavior in source.
+- Source inspection confirms the Actor 1 / ARCHER, Actor 2 / KNIGHT and Actor 3 / WARRIOR mappings, the role-specific animation selection, and the Archer-only projectile hook.
+- The current candidate still requires an in-editor RPG Maker MZ 1.8.0 Playtest. Verify simultaneous Rino / Saren deployment, attack frame positioning, skill selection, damage / death / victory, animation quality settings, Rino projectile impact, and UI layering.
