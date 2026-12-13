@@ -30,6 +30,10 @@ The core has no separate boss-contact routine that directly displaces an ally's 
 - Plugin load order and RPG Maker MZ 1.8.0 compatibility target are unchanged.
 - `CC_ActorAnimation.js`, `CC_AnimationProfiles.json`, actor atlases, and `CC_ArrowProjectile.js` are unchanged.
 
+## Later playtest confirmation
+
+The user subsequently tested the movement lock in RPG Maker MZ 1.8.0 and confirmed that the attacked ally no longer moves during the damage reaction. This confirms the damage-reaction movement-lock behavior in the current development line. It does **not** confirm that the separate boss melee ally-collision issue is fully resolved; that remains under investigation in candidate 0.9.9.34.
+
 ## Validation
 
 1. Whole `CC_Prototype.js` source passed JavaScript syntax parsing.
