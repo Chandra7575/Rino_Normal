@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.8 aligns Saren's action poses to his original idle baseline (MZ 1.8.0).
+ * @plugindesc v0.6.9 softens Saren's airborne attack frames while preserving idle alignment (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.6.8
+ * CC_ActorAnimation.js v0.6.9
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -125,6 +125,17 @@
     // Rino keeps his explicitly tuned alignment instead of the shared defaults.
     const RINO_ART_OFFSET_X = 0;
     const RINO_ART_BOTTOM_OFFSET = 35;
+    // Saren's attack atlas contains a short airborne leap at frames 4-9.
+    // Reduce only that arc (positive values move the art down) without changing
+    // the idle baseline, grounded attack poses, or any other action.
+    const SAREN_ATTACK_FRAME_Y_OFFSETS = Object.freeze({
+        4: 4,
+        5: 8,
+        6: 12,
+        7: 12,
+        8: 8,
+        9: 4
+    });
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
@@ -333,6 +344,7 @@
             // Profiles preserve per-frame crop compensation only when explicitly requested.
             // Otherwise, non-idle actions align to that profile's idle-sheet baseline.
             preserveFrameBottomAnchor: options.preserveFrameBottomAnchor === true,
+            frameArtOffsetYByState: options.frameArtOffsetYByState || Object.freeze({}),
             skillSheets: Object.freeze([
                 `${prefix}_skill0`,
                 `${prefix}_skill1`,
@@ -366,6 +378,9 @@
             actorId: knightActorId(),
             assetFolder: "img/actor-animations/actor_02/",
             prefix: "actor_02",
+            frameArtOffsetYByState: Object.freeze({
+                attack: SAREN_ATTACK_FRAME_Y_OFFSETS
+            }),
             deathFrames: ALL_FRAMES
         })
     });
@@ -857,6 +872,7 @@
             currentFrameAnchor: null,
             lastSyncedFrameAnchor: null,
             lastSyncedIdleBottomAnchor: undefined,
+            lastSyncedFrameArtOffsetY: null,
             syncedFrameBounds: null,
             hasSyncedPosition: false,
             failedSheetName: "",
@@ -885,14 +901,21 @@
         const actionBottomAnchor = profile && !profile.preserveFrameBottomAnchor &&
             animation.state !== "idle" && Number.isFinite(idleBottomAnchor)
             ? idleBottomAnchor : null;
+        const frameIndex = Array.isArray(animation.frames)
+            ? animation.frames[animation.frame] : animation.frame;
+        const offsetsForState = profile && profile.frameArtOffsetYByState
+            ? profile.frameArtOffsetYByState[animation.state] : null;
+        const frameArtOffsetY = offsetsForState && Number.isFinite(Number(offsetsForState[frameIndex]))
+            ? Number(offsetsForState[frameIndex]) : 0;
 
         const positionChanged = !animation.hasSyncedPosition ||
             cardX !== animation.lastX || cardY !== animation.lastY;
         const frameChanged = frameAnchor !== animation.lastSyncedFrameAnchor;
         const anchorReferenceChanged = actionBottomAnchor !== animation.lastSyncedIdleBottomAnchor;
+        const frameArtOffsetChanged = frameArtOffsetY !== animation.lastSyncedFrameArtOffsetY;
         const opacityChanged = opacity !== animation.lastCardOpacity;
         const lifeStateChanged = alive !== animation.lastAliveState;
-        if (!positionChanged && !frameChanged && !anchorReferenceChanged && !opacityChanged && !lifeStateChanged) return;
+        if (!positionChanged && !frameChanged && !anchorReferenceChanged && !frameArtOffsetChanged && !opacityChanged && !lifeStateChanged) return;
 
         animation.lastX = cardX;
         animation.lastY = cardY;
@@ -900,6 +923,7 @@
         animation.lastAliveState = alive;
         animation.lastSyncedFrameAnchor = frameAnchor;
         animation.lastSyncedIdleBottomAnchor = actionBottomAnchor;
+        animation.lastSyncedFrameArtOffsetY = frameArtOffsetY;
         animation.hasSyncedPosition = true;
 
         const x = cardX + ART_OFFSET_X;
@@ -919,7 +943,7 @@
         animation.art.x = x + artOffsetX + (flipHorizontally ? -anchorX : anchorX);
         const artBottomOffset = animation.profile && Number.isFinite(Number(animation.profile.artBottomOffset))
             ? Number(animation.profile.artBottomOffset) : DEFAULT_ART_BOTTOM_OFFSET;
-        animation.art.y = y + artBottomOffset + anchorY;
+        animation.art.y = y + artBottomOffset + anchorY + frameArtOffsetY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
         animation.art.scale.x = (flipHorizontally ? -1 : 1) / qualityMultiplier;
         animation.art.scale.y = 1 / qualityMultiplier;
@@ -1248,7 +1272,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.6.8",
+        version: "0.6.9",
         // Report the active visual offsets so the loaded plugin copy can be verified.
         actorArtHorizontalOffsets: Object.freeze({
             ARCHER: RINO_ART_OFFSET_X,
@@ -1265,6 +1289,9 @@
         actorFrameBottomAnchoring: Object.freeze({
             ARCHER: "preserve-per-frame",
             KNIGHT: "match-idle-baseline"
+        }),
+        actorFrameArtYOffsetByState: Object.freeze({
+            KNIGHT: Object.freeze({ attack: SAREN_ATTACK_FRAME_Y_OFFSETS })
         }),
         // Keep the original fields for add-ons that identify Rino / ARCHER.
         actorId: targetActorId(),
@@ -1287,6 +1314,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.6.8; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Rino override: X ${RINO_ART_OFFSET_X}px / bottom Y ${RINO_ART_BOTTOM_OFFSET}px with per-frame anchoring; Saren's non-idle actions match his idle baseline.`
+        `[${PLUGIN_NAME}] Installed v0.6.9; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Saren's attack leap is softened by up to 12px; his idle baseline, other actions and Rino's per-frame anchoring are preserved.`
     );
 })();
