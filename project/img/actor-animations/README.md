@@ -1,9 +1,9 @@
 # Actor animation atlases
 
-The optional `CC_ActorAnimation.js` v0.6.5 add-on currently supports two battle roles: The shared `FlipAllAllyAnimations` setting defaults to **true**, so every supported ally profile is mirrored toward the enemy side. New actor profiles inherit this same default.
+The optional `CC_ActorAnimation.js` v0.6.6 add-on currently supports two battle roles. The shared `FlipAllAllyAnimations` setting defaults to **true**, so every supported ally profile is mirrored toward the enemy side. New actor profiles inherit this setting and the default visual offsets of X = -20px / bottom = 90px unless an actor-specific override is supplied.
 
-- **Rino / Actor 1 / ARCHER** — assets in `actor_01/`; mirrored by the shared ally-animation setting.
-- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; uses the same shared flip setting, with a character-specific 90px art-bottom offset (Rino remains at 35px), plus a -20px horizontal screen-space offset for the mirrored artwork.
+- **Rino / Actor 1 / ARCHER** — assets in `actor_01/`; mirrored by the shared ally-animation setting, with explicit visual offsets X = 0px / bottom = 35px.
+- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; uses the shared default visual offsets X = -20px / bottom = 90px for the mirrored artwork.
 
 Copy the complete `actor_01/` and `actor_02/` folders into your game's `img/actor-animations/` directory. Keep all atlas filenames unchanged.
 
