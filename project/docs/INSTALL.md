@@ -42,7 +42,7 @@ The animation add-on is optional and does not replace or change the stable eight
 3. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as optional plugin number 9.
 4. Keep the stable eight-plugin order unchanged.
 5. Verify the saved Database Bridge parameters: `ArcherActorId = 1`, `KnightActorId = 2`, `WarriorActorId = 3`, and `MageActorId = 4`. Saved Plugin Manager values can override source defaults.
-6. Confirm the animation parameters: `Enabled = true`, `FlipHorizontally = true`, and `FlipSarenHorizontally = false`. Rino's Archer profile flips horizontally; Saren's supplied sword art already faces right, so it does not flip by default.
+6. Confirm the animation parameters: `Enabled = true`, `FlipHorizontally = true`, and `FlipSarenHorizontally = true`. Both actors are mirrored independently to face the enemy side. Saren's art is also placed 20px lower than before; this is a per-character offset and does not move his battlefield anchor.
 7. Save and run Playtest. Check both actors' idle, run, normal attack, skill, damage, death, and victory animations.
 
 `CC_ActorAnimation.js` v0.6.0 supports the `ARCHER` / Rino and `KNIGHT` / Saren roles. Each role loads from its own asset directory and establishes its own source-to-display scale from the first loaded atlas. Each character then reuses that scale across all of its action sheets. Atlas loading remains on-demand and source sheets are decoded one at a time, compacted, and destroyed after conversion. Both characters use 6×5 atlases with 540×640 cells; all Saren action sheets use 30 frames, while Rino's death atlas uses cells 0–13.
