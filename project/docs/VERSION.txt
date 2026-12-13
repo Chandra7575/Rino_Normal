@@ -1,15 +1,13 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 CURRENT USER-CONFIRMED CHECKPOINT
-- Latest user-confirmed feature checkpoint: 0.9.9.30 (movement / action synchronization)
-- User confirmation: movement / action synchronization works in the user's RPG Maker MZ 1.8.0 project
+- Latest user-confirmed working checkpoint: 0.9.9.35 (boss melee ally-spacing / anti-bump fix; movement / action synchronization and damage-reaction movement lock remain confirmed)
+- User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
 
-CURRENT DEVELOPMENT CANDIDATE (NOT YET RUNTIME-CONFIRMED)
-- Candidate: 0.9.9.34 (boss melee approach path separation; retains the user-confirmed damage-reaction movement lock)
-- Previous candidate 0.9.9.32 was rejected by the user's playtest because the short hit-stun did not cover the full damage animation.
-- Core plugin: CC_Prototype.js v0.9.9.34
-- Validation: JavaScript syntax and targeted damage-lock / movement-path checks passed; in-editor RPG Maker MZ 1.8.0 playtest pending
-- Active development branch: feature/animation-standard-v1
+CURRENT VISUAL CALIBRATION CANDIDATE (PENDING IN-EDITOR CONFIRMATION)
+- Saren pivot-calibration baseline reset: visual offsets X = 0px / bottom = 0px; attackGroundReferenceFrames = []
+- Core plugin remains CC_Prototype.js v0.9.9.35; no battle logic changes are part of this visual reset
+- Active development branch: checkpoint/0.9.9.35
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
 - Platforms in scope: Windows / Android
@@ -17,7 +15,7 @@ CURRENT DEVELOPMENT CANDIDATE (NOT YET RUNTIME-CONFIRMED)
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.34 (development candidate; latest confirmed remains 0.9.9.30)
+1. CC_Prototype.js v0.9.9.35 (latest user-confirmed core checkpoint)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -33,7 +31,7 @@ Optional add-ons:
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
-   - Saren visual offsets: X = -20px, bottom = 90px.
+   - Saren pivot-calibration offsets: X = 0px, bottom = 0px (explicit override of shared defaults).
    - Each character establishes and reuses its own display-scale baseline.
    - Idle, run, attack, three skill slots, damage, death and victory states are supported.
    - Animation Quality is Low / Medium / High; Low is the default.
@@ -56,14 +54,12 @@ ARCHER ACTIVE SKILLS (initial balancing values)
 - Slot 3: ARROW STORM — 2 mana, 14s cooldown, 34 damage to enemies clustered near the primary target.
 - Each slot has its own cooldown. Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
 
-SAREN ATTACK ALIGNMENT
-- The normal sword attack uses an independent baseline calculated from the median bottom anchor of zero-based attack frames 0–3.
-- That single grounded baseline is applied to all 30 attack frames.
-- This prevents transparent crop differences from shifting the attack sequence, but vertical displacement encoded only by transparent padding is normalized.
-- The pose artwork still changes frame by frame. An airborne lift is not automatically preserved by this baseline.
-- Deliberate per-frame vertical motion must be configured explicitly through the profile's frameArtOffsetYByState mapping. The current KNIGHT profile has no attack-frame offsets configured.
-- Other non-idle states use the first visible idle frame as their vertical reference. Rino retains his original per-frame bottom-anchor behavior.
-- These are visual-only adjustments: they do not change melee damage, attack range, targeting, movement or collision.
+SAREN PIVOT-CALIBRATION BASELINE
+- Saren's visual offsets are explicitly reset to X = 0px and bottom = 0px, overriding the shared art-offset defaults.
+- `attackGroundReferenceFrames` is empty; no separate grounded attack baseline is calculated.
+- Normal sword attack and all other non-idle actions use the first visible idle frame as their vertical reference.
+- The fixed profile ground anchor remains at normalized coordinate (0.5, 1.0); only the additional visual offsets and attack-specific reference have been reset.
+- This is a visual calibration baseline only. It does not change melee damage, attack range, targeting, movement or collision.
 
 ASSET LAYOUT
 - Each actor animation atlas is 3240x3200 pixels, arranged as 6 columns x 5 rows of 540x640 cells.

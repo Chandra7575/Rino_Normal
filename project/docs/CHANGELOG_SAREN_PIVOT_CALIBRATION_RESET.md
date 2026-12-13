@@ -1,0 +1,22 @@
+# Saren pivot calibration baseline reset
+
+**Branch:** `checkpoint/0.9.9.35`  
+**Scope:** Actor 2 / KNIGHT / Saren visual alignment only  
+**Engine target:** RPG Maker MZ 1.8.0
+
+## Configuration reset
+
+- Saren's profile now explicitly sets visual offsets to X = 0px and bottom = 0px. This overrides the shared `-20px / +90px` art-offset defaults without changing those defaults for other profiles.
+- Saren's `attackGroundReferenceFrames` is now an empty list. The plugin no longer calculates a separate median grounded baseline from sword-attack frames 0–3.
+- The first visible idle-frame bottom anchor is therefore used for Saren's normal sword attack, as well as his other non-idle actions.
+- Saren's fixed ground anchor remains at normalized coordinate (0.5, 1.0). Atlas dimensions, frame order, playback rates, facing metadata, display bounds and frame-level artwork are unchanged.
+
+## Preserved behavior
+
+- Rino's profile and per-frame bottom-anchor compensation are unchanged.
+- Shared art-offset defaults remain X = -20px / bottom = 90px.
+- No battle logic, targeting, collision, attack timing, skill behavior, damage, projectile behavior or plugin load order is changed.
+
+## Validation status
+
+This is a settings reset for the next Saren pivot-alignment playtest. The neutral baseline has been written to the manifest and documented; visual placement still requires confirmation in RPG Maker MZ 1.8.0.

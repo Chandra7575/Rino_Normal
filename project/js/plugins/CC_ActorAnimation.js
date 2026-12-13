@@ -58,14 +58,12 @@
  * Shadows, battlefield anchors, actor UI, damage popups and projectiles are
  * not mirrored by this feature.
  *
- * Saren's attack baseline is calculated from the median bottom anchor of
- * grounded attack frames 0-3, then applied to all 30 attack frames. This
- * normalizes vertical displacement caused only by transparent crop padding;
- * it does not automatically preserve an airborne lift from those margins.
- * Explicit per-frame vertical motion can be configured with
- * frameArtOffsetYByState in the actor profile; this is a code-level setting,
- * not a Plugin Manager parameter. The current KNIGHT profile has no such
- * attack-frame offsets configured. Other Saren actions use the idle reference.
+ * A profile may optionally declare attackGroundReferenceFrames to calculate
+ * an attack-specific vertical reference from selected attack atlas frames. The
+ * current KNIGHT / Saren profile leaves this list empty, so its normal sword
+ * attack uses the first visible idle frame as its vertical reference, like the
+ * other non-idle actions. Explicit per-frame vertical motion can be configured
+ * through frameArtOffsetYByState in the profile manifest.
  * One-shot action completion is reported after the final frame has been
  * displayed for its full duration.
  * A defeated actor holds the final death frame, then fades out over 1.2 seconds.
