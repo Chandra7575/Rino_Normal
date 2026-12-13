@@ -3313,7 +3313,10 @@
             for (const unit of this._players) {
                 const boss = this.bossPursuitTargetFor(unit);
                 if (boss) activeBosses.add(boss);
-                else if (unit) unit._ccBossCollisionOffsetY = 0;
+                else if (unit) {
+                    unit._ccBossCollisionOffsetY = 0;
+                    unit._ccBossPursuitHoldPosition = false;
+                }
             }
             for (const boss of activeBosses) {
                 this.stabilizeBossMeleePursuitTargets(boss);
