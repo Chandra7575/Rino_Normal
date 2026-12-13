@@ -1219,7 +1219,7 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.6.2",
+        version: "0.6.3",
         // Report the active visual offsets so the loaded plugin copy can be verified.
         actorArtHorizontalOffsets: Object.freeze({
             ARCHER: ART_OFFSET_X,
