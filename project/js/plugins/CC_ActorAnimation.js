@@ -17,8 +17,8 @@
  * @param FlipSarenHorizontally
  * @text Flip Saren Horizontally
  * @type boolean
- * @default false
- * @desc Enable only if Saren's source artwork needs to face the enemy side.
+ * @default true
+ * @desc Mirror Saren's source artwork so he faces the enemy side.
  *
  * @help
  * CC_ActorAnimation.js v0.6.0
@@ -47,7 +47,7 @@
  *   Rino / ARCHER (Actor ID 1): idle, run, attack, skill 1-3, damage and
  *     victory use all 30 cells; death uses cells 0-13 and holds cell 13.
  *   Saren / KNIGHT (Actor ID 2): idle, run, attack, skill 1-3, damage, death
- *     and victory use all 30 cells. Saren's art already faces right.
+ *     and victory use all 30 cells. Saren's art is mirrored to face the enemy side.
  *
  * The add-on draws the animated figure centered on the actor's battlefield
  * anchor. Ally name, HP, status and skill controls are presented in the bottom
@@ -109,8 +109,8 @@
         return actorDatabaseId("KNIGHT", 2);
     }
     const FLIP_RINO = String(params.FlipHorizontally ?? "true").toLowerCase() !== "false";
-    // Saren's supplied sword animations already face right.
-    const FLIP_SAREN = String(params.FlipSarenHorizontally ?? "false").toLowerCase() === "true";
+    // Saren's source sword artwork is mirrored to face the enemy side by default.
+    const FLIP_SAREN = String(params.FlipSarenHorizontally ?? "true").toLowerCase() !== "false";
 
     const FRAME_COLUMNS = 6;
     const FRAME_ROWS = 5;
@@ -123,6 +123,8 @@
     const ART_HEIGHT = 150;
     const ART_OFFSET_X = 0;
     const ART_BOTTOM_OFFSET = 36;
+    // Saren's sprite sits 20px lower than Rino; keep this adjustment profile-specific.
+    const SAREN_ART_BOTTOM_OFFSET = ART_BOTTOM_OFFSET + 20;
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
@@ -323,6 +325,7 @@
             actorId: options.actorId,
             assetFolder: options.assetFolder,
             flipHorizontally: options.flipHorizontally,
+            artBottomOffset: options.artBottomOffset ?? ART_BOTTOM_OFFSET,
             skillSheets: Object.freeze([
                 `${prefix}_skill0`,
                 `${prefix}_skill1`,
@@ -355,6 +358,7 @@
             assetFolder: "img/actor-animations/actor_02/",
             prefix: "actor_02",
             flipHorizontally: FLIP_SAREN,
+            artBottomOffset: SAREN_ART_BOTTOM_OFFSET,
             deathFrames: ALL_FRAMES
         })
     });
@@ -878,7 +882,9 @@
         animation.backdrop.opacity = alive ? opacity : 0;
         const flipHorizontally = !!(animation.profile && animation.profile.flipHorizontally);
         animation.art.x = x + (flipHorizontally ? -anchorX : anchorX);
-        animation.art.y = y + ART_BOTTOM_OFFSET + anchorY;
+        const artBottomOffset = animation.profile && Number.isFinite(Number(animation.profile.artBottomOffset))
+            ? Number(animation.profile.artBottomOffset) : ART_BOTTOM_OFFSET;
+        animation.art.y = y + artBottomOffset + anchorY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
         animation.art.scale.x = (flipHorizontally ? -1 : 1) / qualityMultiplier;
         animation.art.scale.y = 1 / qualityMultiplier;
