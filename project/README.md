@@ -8,7 +8,7 @@ This development branch extends the **user-confirmed 0.9.9.10 baseline** with th
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-Candidate 0.9.9.24 updates `CC_ActorAnimation.js` to v0.5.3 and removes the solid 92x112 px `#142635` rectangle behind the animated actor. Candidate 0.9.9.25 removes the remaining 84x6 black line beneath allies in both core and DatabaseBridge drawing paths, retaining gold selection marks. It also raises the translucent attack/threat range preview opacity from 92 to 128 so range colors remain easier to see over native battlebacks when Battle Grid is OFF. These changes need an in-editor MZ Playtest.
+Candidate 0.9.9.25 is **confirmed working in the user's RPG Maker MZ 1.8.0 project**. The large solid actor-animation backing rectangle and the 84x6 black ground line beneath allies are both removed, while gold selection marks remain. Attack/threat range previews now use 128/255 opacity, remaining translucent but easier to see over native battlebacks with Battle Grid OFF.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -112,6 +112,6 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 ## Validation status
 
-The updated `CC_Prototype.js` and `CC_DatabaseBridge.js` files pass JavaScript syntax compilation. Candidate 0.9.9.25 removes the black 84x6 ground line from both ally sprite drawing paths, preserves gold selection accents, and raises translucent attack/threat range overlay opacity from 92 to 128. Candidate 0.9.9.24's actor-animation backdrop remains transparent. The user-confirmed 0.9.9.23 Battle Grid setting and always-visible ally borders remain unchanged. Candidate 0.9.9.25 still needs an in-editor RPG Maker MZ 1.8.0 Playtest.
+The updated `CC_Prototype.js` and `CC_DatabaseBridge.js` files pass JavaScript syntax compilation. Candidate 0.9.9.25 is **confirmed working in the user's RPG Maker MZ 1.8.0 project**: the black 84x6 ground line is gone from both ally sprite drawing paths, gold selection accents remain, and the translucent attack/threat range overlay at opacity 128 is visible over native battlebacks with Battle Grid OFF. Candidate 0.9.9.24's actor-animation backdrop remains transparent. No plugin order changes.
 
 These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. The user reports that the two 0.9.9.15 animation issues are fixed. Confirm the new 1.2-second death fade, delayed cell release, immediate Auto Battle re-planning, full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.16 as confirmed.
