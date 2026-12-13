@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.28 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.29 candidate
 
-**Source branch:** [`feature/rino-actor1-skills`](https://github.com/Chandra7575/Rino_Normal/tree/feature/rino-actor1-skills)  
+**Source branch:** [`feature/actor2-sword-melee`](https://github.com/Chandra7575/Rino_Normal/tree/feature/actor2-sword-melee)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the **0.9.9.28 development candidate** on `feature/rino-actor1-skills`. The underlying 0.9.9.25 visuals and first impact-based projectile version are user-confirmed in RPG Maker MZ 1.8.0. Candidate 0.9.9.28 restores the original 30 FPS attack animation and waits for the final frame before releasing the arrow; this change passes JavaScript syntax and behavior-harness checks but still requires an in-editor Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
+This guide applies to the **0.9.9.29 development candidate** on `feature/actor2-sword-melee`. It preserves Rino / Actor 1's Archer animation and impact-based arrow while adding Saren / Actor 2 as an animated KNIGHT melee actor. The updated `CC_ActorAnimation.js` and `CC_DatabaseBridge.js` pass JavaScript syntax checks. The new dual-actor behavior still requires an in-editor RPG Maker MZ 1.8.0 Playtest. Do not mix plugin files from `main`, `feature/free-enemy-movement`, or older backups with this candidate.
 
 ## Install the stable prototype
 
@@ -26,28 +26,28 @@ This guide applies to the **0.9.9.28 development candidate** on `feature/rino-ac
 
 ### Important: replace these two older plugins
 
-Both files must come from the same `feature/rino-actor1-skills` branch:
+Both files must come from the same `feature/actor2-sword-melee` branch:
 
 - **`CC_CharacterInfo.js` v0.4.26** — battlefield ally clicks are reserved for selection, focus targeting, and dragging. Only tapping an ally portrait in the bottom party panel opens the character profile. The older v0.4.24 behavior opened the profile from a battlefield ally tap.
-- **`CC_DatabaseBridge.js` v0.8.10** — ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
+- **`CC_DatabaseBridge.js` v0.8.12** — Actor 1 / ARCHER and Actor 2 / KNIGHT are both recognized by the animation add-on; ally name, class, HP, and status information belong to the bottom party panel. The battlefield ally sprite is only a centered visual/animation anchor. The older v0.8.8 version drew the ally name, class, and HP directly on the battlefield card.
 
 Do not leave an older copy of either plugin enabled. Check Plugin Manager for duplicate entries and make sure each plugin is enabled only once. Keep `CC_CharacterInfo` below `CC_Prototype` and preserve the eight-plugin order above.
 
-## Optional: animated Actor 1
+## Optional: animated Rino and Saren actors
 
-The animated actor is a separate add-on. It does not replace or change the stable eight plugins.
+The animation add-on is optional and does not replace or change the stable eight plugins.
 
 1. Copy `project/js/plugins/CC_ActorAnimation.js` into your game's `js/plugins/` folder.
-2. Copy all PNG files from `project/img/actor-animations/` into the matching `img/actor-animations/` folder in your game.
-3. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as plugin number 9.
+2. Copy both complete asset folders, `project/img/actor-animations/actor_01/` and `project/img/actor-animations/actor_02/`, into the matching `img/actor-animations/` folder in your game.
+3. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as optional plugin number 9.
 4. Keep the stable eight-plugin order unchanged.
-5. In Plugin Manager, verify `WarriorActorId = 3` and `ArcherActorId = 1`. Saved Plugin Manager values can override changed source defaults. Keep KnightActorId = 2 and MageActorId = 4.
+5. Verify the saved Database Bridge parameters: `ArcherActorId = 1`, `KnightActorId = 2`, `WarriorActorId = 3`, and `MageActorId = 4`. Saved Plugin Manager values can override source defaults.
+6. Confirm the animation parameters: `Enabled = true`, `FlipHorizontally = true`, and `FlipSarenHorizontally = false`. Rino's Archer profile flips horizontally; Saren's supplied sword art already faces right, so it does not flip by default.
+7. Save and run Playtest. Check both actors' idle, run, normal attack, skill, damage, death, and victory animations.
 
-Actor Animation v0.5.5 restores the normal-attack atlas to its original 30 FPS playback using the original two scene updates per frame. Its completion hook is called only after the final attack frame has been displayed for its full duration. If Rino's 0.92-second attack timer reaches zero while a one-shot attack, skill, or damage animation is still playing, the core holds the ready timer at zero until that animation returns to idle. This prevents an animation from being cut off or sped up just to release the arrow.
-6. Confirm the animation parameters: Enabled = true, Flip Horizontally = true. The add-on follows the `ARCHER` battle role, which the Database Bridge maps to Actor 1.
-7. Save and run Playtest. Confirm Rino's idle, run, normal attack, three separate skill animations, damage, and death animations.
+`CC_ActorAnimation.js` v0.6.0 supports the `ARCHER` / Rino and `KNIGHT` / Saren roles. Each role loads from its own asset directory and establishes its own source-to-display scale from the first loaded atlas. Each character then reuses that scale across all of its action sheets. Atlas loading remains on-demand and source sheets are decoded one at a time, compacted, and destroyed after conversion. Both characters use 6×5 atlases with 540×640 cells; all Saren action sheets use 30 frames, while Rino's death atlas uses cells 0–13.
 
-Copy the complete `project/img/actor-animations/actor_01/` folder into your game's `img/actor-animations/actor_01/` folder. Keep all nine atlas PNG filenames. Each atlas is 3240×3200, arranged as 6 columns × 5 rows of 540×640 cells. The plug-in establishes one pixels-to-screen scale from the first loaded atlas (normally idle) and reuses it for every other action sheet, including the victory result sheet. It keeps the scaled source-cell footprint in the compact atlas so wide poses are not clipped, while preserving per-frame center-bottom anchor corrections. Large source sheets are still decoded one at a time and discarded after conversion. See [CHANGELOG_0.9.9.12.md](CHANGELOG_0.9.9.12.md), [CHANGELOG_0.9.9.13.md](CHANGELOG_0.9.9.13.md), [CHANGELOG_0.9.9.14.md](CHANGELOG_0.9.9.14.md), and [CHANGELOG_0.9.9.15.md](CHANGELOG_0.9.9.15.md).
+For detailed file maps, see [the Rino atlas notes](../img/actor-animations/actor_01/README.md) and [the Saren atlas notes](../img/actor-animations/actor_02/README.md).
 
 ## Animation Quality option
 
@@ -57,7 +57,7 @@ After enabling `CC_ActorAnimation` as plugin 9, open the normal RPG Maker **Opti
 - **Medium:** 1.5× compact texture resolution (about 2.25× Low's atlas pixel count).
 - **High:** 2× compact texture resolution (about 4× Low's atlas pixel count).
 
-All presets use the same animation frame count, FPS, display size, and positioning. The larger presets only increase the compact texture sampling resolution; they do not enlarge Rino on screen. These memory ratios describe compact atlas pixels only and do not promise a specific frame rate.
+All presets use the same animation frame count, FPS, display size, and positioning for each actor. The larger presets only increase compact texture sampling resolution; they do not enlarge Rino or Saren on screen. These memory ratios describe compact atlas pixels only and do not promise a specific frame rate.
 
 
 
@@ -70,17 +70,17 @@ Install this add-on after the stable eight plugins and the optional Actor 1 anim
 3. In Plugin Manager, enable `CC_ArrowProjectile` as plugin number 10, immediately after `CC_ActorAnimation`.
 4. Save Plugin Manager settings and run Playtest.
 
-Rino's normal Archer attack launches this 68px arrow only after the complete 30-frame attack animation finishes. The arrow waits for the animation-completion callback; it no longer uses a fixed release delay. **Damage is applied only when the projectile hits its selected enemy.** If that enemy dies or breaches before impact, the projectile disappears without damage. Archer skills (VOLLEY, PIERCING SHOT, and ARROW STORM) and all other classes' attacks retain their existing behavior.
+Rino's normal Archer attack launches this 68px arrow after attack frame 20 has remained visible for its full duration. The arrow waits for the frame-completion callback; it no longer uses a fixed release delay. **Damage is applied only when the projectile hits its selected enemy.** If that enemy dies or breaches before impact, the projectile disappears without damage. Archer skills (VOLLEY, PIERCING SHOT, and ARROW STORM) and all other classes' attacks retain their existing behavior.
 
 During the Playtest, check that the complete attack animation reaches its final frame before the 68px arrow appears at Rino's bow side, travels in the correct direction, remains visible over the battlefield, follows a moving enemy, and applies exactly one hit on impact. Also verify that an invalidated target causes no damage and that the damage popup / defeat / mana reward still occur on impact.
 
 ## Death and victory result animations
 
-The death animation remains active after the core removes the normal ally sprite at zero HP. It plays `actor_01_die.png` through cells 0–13 and holds on cell 13. A zero-HP check is also used as a fallback if the unit's `alive` flag is delayed.
+The death animation remains active after the core removes the normal ally sprite at zero HP. Rino plays `actor_01_die.png` through cells 0–13 and holds on cell 13; Saren plays all 30 frames of `actor_02_die.png` and holds its final frame. A zero-HP check is also used as a fallback if the unit's `alive` flag is delayed.
 
-When the battle result is **VICTORY**, a living Archer plays all 30 frames of `actor_01_result.png` once at 20 FPS and holds the final frame. Defeat does not trigger the result animation. The result sheet is loaded on demand and uses the currently selected Low / Medium / High texture quality.
+When the battle result is **VICTORY**, each living animated actor plays its own 30-frame result atlas once at 20 FPS and holds the final frame. Defeat does not trigger the result animation. The result sheet is loaded on demand and uses the currently selected Low / Medium / High texture quality.
 
-Verify all nine atlas PNG files are copied to `img/actor-animations/actor_01/`. The new result sheet has the same 3240×3200 dimensions and 6×5 / 540×640 frame layout as the other atlases.
+Verify all nine atlas PNG files are copied to both `img/actor-animations/actor_01/` and `img/actor-animations/actor_02/`. Both sets use the same 3240×3200 dimensions and 6×5 / 540×640 frame layout.
 
 ## Three Archer skills in 0.9.9.12
 
