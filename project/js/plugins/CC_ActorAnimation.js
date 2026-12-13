@@ -122,9 +122,9 @@
     const ART_WIDTH = 172;
     const ART_HEIGHT = 150;
     const ART_OFFSET_X = 0;
-    const ART_BOTTOM_OFFSET = 36;
-    // Saren uses an 85px art-bottom offset; keep this adjustment profile-specific.
-    const SAREN_ART_BOTTOM_OFFSET = 85;
+    const ART_BOTTOM_OFFSET = 35;
+    // Saren uses a 90px art-bottom offset; keep this adjustment profile-specific.
+    const SAREN_ART_BOTTOM_OFFSET = 90;
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
