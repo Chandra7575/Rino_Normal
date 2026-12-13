@@ -2,13 +2,13 @@
 
 This development branch extends the **user-confirmed 0.9.9.10 baseline** with the Archer Rino / Actor 1 integration and three independent Archer skills.
 
-**Candidate:** 0.9.9.23  
+**Candidate:** 0.9.9.24  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android  
 **Development branch:** `feature/rino-actor1-skills`
 
-> **Testing status:** Rino's death fade / cell handoff in 0.9.9.16 is user-confirmed in MZ, and the user confirmed that candidate 0.9.9.20 displays the native MZ battleback correctly. Candidate 0.9.9.23 is **confirmed working in the user's RPG Maker MZ 1.8.0 project**. The persistent **Battle Grid: ON/OFF** option works. With it OFF, the enemy-field grid, central tint, cell markers and field labels hide, but the allied 3x3 formation remains visible through its eight cell-boundary lines. Ally grid borders are rendered on a separate always-visible layer. The logical formation and all combat behavior remain active. The scene continues to use a real MZ Spriteset_Battle instance and removes only default MZ actor/enemy visuals, leaving custom battlers intact. Map Properties > Specify Battleback or the Change Battle Background event command provides the manual map override; otherwise MZ chooses its normal automatic battleback.
+> **Testing status:** Rino's death fade / cell handoff in 0.9.9.16 is user-confirmed in MZ, and the user confirmed that candidate 0.9.9.20 displays the native MZ battleback correctly. Candidate 0.9.9.23 is **confirmed working in the user's RPG Maker MZ 1.8.0 project**. The persistent **Battle Grid: ON/OFF** option works. With it OFF, the enemy-field grid, central tint, cell markers and field labels hide, but the allied 3x3 formation remains visible through its eight cell-boundary lines. Ally grid borders are rendered on a separate always-visible layer. The logical formation and all combat behavior remain active. Candidate 0.9.9.24 updates `CC_ActorAnimation.js` to v0.5.3 and removes the solid 92x112 px `#142635` rectangle behind the animated actor. The separate small 84x6 translucent ground-shadow marker is preserved; this visual change still needs an in-editor MZ Playtest. The scene continues to use a real MZ Spriteset_Battle instance and removes only default MZ actor/enemy visuals, leaving custom battlers intact. Map Properties > Specify Battleback or the Change Battle Background event command provides the manual map override; otherwise MZ chooses its normal automatic battleback.
 
 This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
 
@@ -24,7 +24,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
 | `CC_DatabaseBridge.js` | 0.8.10 | Actor 1 → ARCHER / Actor 3 → WARRIOR |
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.5.2 | Rino atlas animation, Low / Medium / High quality, death fade and victory result states |
+| `CC_ActorAnimation.js` | 0.5.3 | Rino atlas animation, Low / Medium / High quality, transparent actor backdrop, death fade and victory result states |
 
 ### Battle background
 
@@ -79,7 +79,7 @@ The optional animation plugin reads nine 3240×3200 atlases from `img/actor-anim
 
 The add-on flips Rino horizontally by default, centers the animated battler on the battlefield anchor, and preserves the shared center-bottom crop compensation. Skill animations are chosen directly from slots 1–3; no animation rotation is used. After the death sequence finishes, Rino fades out over 72 scene updates (~1.2 seconds). His current and pending formation cells remain reserved during the death sequence, then become available as the fade starts; Auto Battle is forced to re-plan immediately.
 
-This add-on currently animates the ARCHER / Rino battle role only. Enemy battlers continue to use their existing database graphics; their animation support will need their own atlases and role-specific mapping.
+This add-on currently animates the ARCHER / Rino battle role only. Enemy battlers continue to use their existing database graphics; their animation support will need their own atlases and role-specific mapping. Version 0.5.3 no longer paints the solid rectangular backing plate behind Rino; the small ground-shadow marker remains on the transparent movement anchor.
 
 ### Animation quality and performance
 
@@ -112,6 +112,6 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 ## Validation status
 
-The updated `CC_Prototype.js` and `CC_ActorAnimation.js` files pass source syntax compilation. Candidate 0.9.9.23 also passes focused harnesses verifying Options command registration, ON/OFF input, default ON behavior, ConfigManager save/load, and all eight allied 3x3 cell-border lines remaining visible while the board tint and general tactical details are hidden. The grid visibility option is independent of the optional animation plugin. It still requires an in-editor RPG Maker MZ 1.8.0 Playtest. The earlier integration checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the nine atlas filenames, and the removal of the previous 72 extracted frame PNGs.
+The updated `CC_Prototype.js` and `CC_ActorAnimation.js` files pass source syntax compilation. Candidate 0.9.9.24 passes a focused actor-animation backdrop harness verifying that the shared 92x112 positioning bitmap is transparent and no longer paints a filled rectangle; the independent 84x6 translucent ground-shadow marker remains in `CC_DatabaseBridge.js`. Candidate 0.9.9.23's Battle Grid setting and always-visible ally borders remain the confirmed MZ baseline. Candidate 0.9.9.24 still needs an in-editor RPG Maker MZ 1.8.0 Playtest. The earlier integration checks verify the actor mapping, three Archer skill definitions and cooldown slots, skill argument forwarding through wrappers, the nine atlas filenames, and the removal of the previous 72 extracted frame PNGs.
 
 These are source-level checks, not a live RPG Maker MZ 1.8.0 Playtest. The user reports that the two 0.9.9.15 animation issues are fixed. Confirm the new 1.2-second death fade, delayed cell release, immediate Auto Battle re-planning, full-frame timing, pose anchoring, all three skill effects, per-slot cooldown indicators, Auto Skill behavior, and performance with multiple units in the local MZ project before treating 0.9.9.16 as confirmed.
