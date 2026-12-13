@@ -56,7 +56,9 @@
  * normalizes vertical displacement caused only by transparent crop padding;
  * it does not automatically preserve an airborne lift from those margins.
  * Explicit per-frame vertical motion can be configured with
- * frameArtOffsetYByState. Other Saren actions use the idle-frame reference.
+ * frameArtOffsetYByState in the actor profile; this is a code-level setting,
+ * not a Plugin Manager parameter. The current KNIGHT profile has no such
+ * attack-frame offsets configured. Other Saren actions use the idle reference.
  * One-shot action completion is reported after the final frame has been
  * displayed for its full duration.
  * A defeated actor holds the final death frame, then fades out over 1.2 seconds.
