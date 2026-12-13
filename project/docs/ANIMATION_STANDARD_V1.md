@@ -1,11 +1,11 @@
 # Animation Standard v1
 
-**Status:** Draft implementation standard  
+**Status:** Actor profile manifest implemented; generic enemy adapter remains pending  
 **Branch:** feature/animation-standard-v1  
 **Baseline:** feature/actor2-sword-melee / user-confirmed candidate 0.9.9.29  
 **Target:** RPG Maker MZ 1.8.0, 1280×720, Windows and Android
 
-This document defines the common animation format and runtime architecture for future actors and enemies. The full manifest-driven ally/enemy runtime remains a design target; the first code-level pilot is now in place: Rino's profile declares a fixed shadow pivot and the runtime positions that pivot directly on the battlefield anchor. The initial cell-bottom compatibility correction was removed after playtest feedback showed that it left the sprite too high. MZ visual validation is still pending.
+This document defines the common animation format and runtime architecture for future actors and enemies. Actor profile configuration is now data-driven through `project/data/CC_AnimationProfiles.json`. The runtime validates the manifest, resolves profiles from RPG Maker database Actor IDs using configurable IDs supplied by `CC_DatabaseBridge`, and uses stable profile IDs for scale and alignment caches. Rino's confirmed shadow pivot and Saren's current alignment data have moved out of JavaScript. Animated enemy adapters and enemy mappings remain future work.
 
 ## 1. Goals
 
@@ -127,7 +127,7 @@ Do not share a clip solely because two units have the same combat class. Reuse i
 
 ## 6. Data-driven profile manifest
 
-The runtime must read actor and enemy animation assignments from a manifest or equivalent data structure. Adding a normal unit should require asset files and a profile entry, not a new conditional block in the plugin.
+The actor-only implementation is `project/data/CC_AnimationProfiles.json`. Its `actorMappings` map default RPG Maker Actor IDs and battle roles to stable profile IDs. At runtime, a positive ID configured in `CC_DatabaseBridge.actorIds` overrides the manifest's `defaultDatabaseId`, so changing an Actor ID in Plugin Manager does not require editing JavaScript. Adding a supported actor requires artwork and a profile/mapping entry, not a character-specific code branch. Enemy mappings are reserved for the later enemy-adapter phase.
 
 A conceptual example:
 
@@ -311,4 +311,4 @@ Those systems may be integrated with animation events, but their behavior must r
 
 ---
 
-**Initial decision:** retain the current Rino and Saren artwork and the 6×5 atlas container. Rino is the first fixed-pivot pilot: shadow anchor (270, 380), with crop offsets measured relative to that anchor and the pivot mapped directly to the battlefield anchor. Saren and the generic enemy runtime remain later migration steps.
+**Current decision:** retain the current Rino and Saren artwork and the 6×5 atlas container. Their actor configurations now live in `data/CC_AnimationProfiles.json`; Rino's confirmed shadow anchor is normalized as (0.5, 0.59375), and Saren's existing ground anchor is (0.5, 1.0). The runtime reads these values without character-specific coordinate constants. Animated enemy support remains a separate later migration.

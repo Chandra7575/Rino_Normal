@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.2 anchors Rino to his fixed shadow pivot (MZ 1.8.0).
+ * @plugindesc v0.8.0 loads data-driven actor animation profiles (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -15,7 +15,7 @@
  * @desc Mirror every supported ally actor's animation horizontally so it faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.7.2
+ * CC_ActorAnimation.js v0.8.0
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -96,23 +96,9 @@
     const PLUGIN_NAME = "CC_ActorAnimation";
     const params = PluginManager.parameters(PLUGIN_NAME);
     const ENABLED = String(params.Enabled ?? "true").toLowerCase() !== "false";
-    // Actor role names select animation profiles. DatabaseBridge supplies the
-    // configured Actor IDs; the fallbacks match the documented default mapping.
-    function actorDatabaseId(className, fallbackId) {
-        const bridge = window.CC_DatabaseBridge;
-        const configuredId = bridge && bridge.actorIds
-            ? Number(bridge.actorIds[className]) : 0;
-        return Number.isInteger(configuredId) && configuredId > 0
-            ? configuredId : fallbackId;
-    }
-    function targetActorId() {
-        return actorDatabaseId("ARCHER", 1);
-    }
-    function knightActorId() {
-        return actorDatabaseId("KNIGHT", 2);
-    }
-    // One shared default keeps every supported ally animation facing the enemy side.
-    // Future actor profiles inherit the same setting through createActorProfile().
+    // Actor profile and database-ID assignments are loaded from the JSON manifest.
+    // DatabaseBridge remains the source of truth for configurable RPG Maker Actor IDs.
+
     const FLIP_ALL_ALLY_ANIMATIONS = String(params.FlipAllAllyAnimations ?? "true").toLowerCase() !== "false";
 
     const FRAME_COLUMNS = 6;
@@ -122,30 +108,15 @@
     const FRAME_COUNT = FRAME_COLUMNS * FRAME_ROWS;
     // Source PNGs contain large transparent margins. Frames are alpha-trimmed
     // before drawing, then the visible character is fitted into this larger box.
-    const ART_WIDTH = 172;
-    const ART_HEIGHT = 150;
     // Shared positioning origin for the transparent backdrop and sprite anchor.
     const ART_OFFSET_X = 0;
-    // Default visual offsets inherited by every actor profile unless overridden.
-    // These match the tested Saren alignment.
-    const DEFAULT_ART_OFFSET_X = -20;
-    const DEFAULT_ART_BOTTOM_OFFSET = 90;
-    // Rino keeps his explicitly tuned world alignment instead of shared defaults.
-    const RINO_ART_OFFSET_X = 0;
-    const RINO_ART_BOTTOM_OFFSET = 35;
-    // Profile pivots are source-cell coordinates. Rino's pivot is the center
-    // of his red base/shadow; Saren retains the legacy cell-bottom reference
-    // until his own fixed-pivot migration is tested.
-    const DEFAULT_PROFILE_PIVOT = Object.freeze({
-        type: "ground", x: FRAME_WIDTH * 0.5, y: FRAME_HEIGHT
-    });
-    const RINO_PROFILE_PIVOT = Object.freeze({
-        type: "shadow", x: 270, y: 380
-    });
-    // Saren's first four normal-attack cells are grounded poses. Their median
-    // bottom anchor provides a stable attack-specific reference for all 30
-    // attack frames, rather than forcing the sword sequence onto idle's baseline.
-    const SAREN_ATTACK_GROUND_REFERENCE_FRAMES = Object.freeze([0, 1, 2, 3]);
+    // Generic display-fit fallback. Per-profile dimensions are stored in the manifest.
+    const DEFAULT_DISPLAY_WIDTH = 172;
+    const DEFAULT_DISPLAY_HEIGHT = 150;
+    const FALLBACK_ART_OFFSET_X = -20;
+    const FALLBACK_ART_BOTTOM_OFFSET = 90;
+    let DEFAULT_ART_OFFSETS = Object.freeze({ x: FALLBACK_ART_OFFSET_X, bottom: FALLBACK_ART_BOTTOM_OFFSET });
+
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
@@ -186,8 +157,9 @@
             : DEFAULT_ANIMATION_QUALITY;
     }
 
-    function animationAtlasKey(bitmapName, quality, generation) {
-        return `${generation}:${quality}:${bitmapName}`;
+    function animationAtlasKey(bitmapName, quality, generation, profile) {
+        const identity = profile && profile.profileId ? profile.profileId : (profile && profile.assetFolder) || "shared";
+        return `${generation}:${quality}:${identity}:${bitmapName}`;
     }
 
     function invalidateCompactAtlasCache() {
@@ -343,65 +315,110 @@
     // Fade defeated animated actors over 72 scene updates (about 1.2 seconds at 60 Hz).
     const DEATH_FADE_DURATION_FRAMES = 72;
 
-    function createActorProfile(options) {
-        const prefix = options.prefix;
-        const requestedPivot = options.pivot || DEFAULT_PROFILE_PIVOT;
-        const profilePivot = Object.freeze({
-            type: String(requestedPivot.type || "ground"),
-            x: Number.isFinite(Number(requestedPivot.x))
-                ? Number(requestedPivot.x) : FRAME_WIDTH * 0.5,
-            y: Number.isFinite(Number(requestedPivot.y))
-                ? Number(requestedPivot.y) : FRAME_HEIGHT
-        });
+    function normalizeFrameList(value, fallback = ALL_FRAMES) {
+        if (value === "all" || value == null) return fallback;
+        if (!Array.isArray(value) || value.length === 0) throw new Error("Invalid animation frame list.");
+        const frames = value.map(Number);
+        if (frames.some(i => !Number.isInteger(i) || i < 0 || i >= FRAME_COUNT)) throw new Error("Animation frame index is outside the configured atlas.");
+        return Object.freeze(frames);
+    }
+    function normalizeSheetName(value, label) {
+        const sheet = String(value || "");
+        if (!/^[A-Za-z0-9_-]+$/.test(sheet)) throw new Error("Invalid sheet name for " + label + ": " + sheet);
+        return sheet;
+    }
+    function createClipDefinition(raw, label) {
+        if (!raw || typeof raw !== "object") throw new Error("Missing " + label + " clip definition.");
+        const fps = Number(raw.fps);
+        if (!Number.isFinite(fps) || fps <= 0 || fps > 120) throw new Error("Invalid FPS for " + label + " clip.");
+        return Object.freeze({ base: normalizeSheetName(raw.sheet, label), frames: normalizeFrameList(raw.frames), fps, loop: raw.loop === true });
+    }
+    function createActorProfile(profileId, role, actorId, data, defaults) {
+        if (!data || typeof data !== "object") throw new Error("Missing profile data: " + profileId);
+        const assetFolder = String(data.assetRoot || "");
+        if (!assetFolder.startsWith("img/actor-animations/") || !assetFolder.endsWith("/")) throw new Error("Invalid assetRoot for " + profileId);
+        const anchor = data.anchor;
+        if (!anchor || typeof anchor !== "object") throw new Error("Missing anchor for " + profileId);
+        const nx = Number(anchor.x), ny = Number(anchor.y);
+        if (!Number.isFinite(nx) || !Number.isFinite(ny) || nx < 0 || nx > 1 || ny < 0 || ny > 1) throw new Error("Invalid normalized anchor for " + profileId);
+        const artOffset = data.artOffset || defaults.artOffset || {};
+        const displayBounds = data.displayBounds || defaults.displayBounds || {};
+        const displayWidth = Number(displayBounds.width), displayHeight = Number(displayBounds.height);
+        if (!(displayWidth > 0) || !(displayHeight > 0)) throw new Error("Invalid displayBounds for " + profileId);
+        const clips = data.clips || {};
+        const idle = createClipDefinition(clips.idle, profileId + " idle");
+        const walk = createClipDefinition(clips.walk, profileId + " walk");
+        const attack = createClipDefinition(clips.attack, profileId + " attack");
+        const skillData = clips.skill;
+        if (!skillData || !Array.isArray(skillData.sheets) || skillData.sheets.length < 3) throw new Error("Three skill sheets required for " + profileId);
+        const skillSheets = Object.freeze(skillData.sheets.map((sheet, i) => normalizeSheetName(sheet, profileId + " skill " + (i + 1))));
+        const skillFps = Number(skillData.fps);
+        if (!Number.isFinite(skillFps) || skillFps <= 0 || skillFps > 120) throw new Error("Invalid skill FPS for " + profileId);
+        const skill = Object.freeze({ base: skillSheets[0], frames: normalizeFrameList(skillData.frames), fps: skillFps, loop: skillData.loop === true });
+        const damage = createClipDefinition(clips.damage, profileId + " damage");
+        const death = createClipDefinition(clips.death, profileId + " death");
+        const result = createClipDefinition(clips.result, profileId + " result");
+        const refs = Array.isArray(data.attackGroundReferenceFrames) ? data.attackGroundReferenceFrames.map(Number) : [];
+        if (refs.some(i => !Number.isInteger(i) || i < 0 || i >= FRAME_COUNT)) throw new Error("Invalid attack reference frames for " + profileId);
+        const offsets = data.frameArtOffsetYByState && typeof data.frameArtOffsetYByState === "object" ? Object.freeze({ ...data.frameArtOffsetYByState }) : Object.freeze({});
         return Object.freeze({
-            actorClass: options.actorClass,
-            actorId: options.actorId,
-            assetFolder: options.assetFolder,
+            profileId, actorClass: role, actorId, archetype: String(data.archetype || "custom"),
+            sourceFacing: data.sourceFacing === "left" ? "left" : "right", assetFolder,
             flipHorizontally: FLIP_ALL_ALLY_ANIMATIONS,
-            pivot: profilePivot,
-            artOffsetX: options.artOffsetX ?? DEFAULT_ART_OFFSET_X,
-            artBottomOffset: options.artBottomOffset ?? DEFAULT_ART_BOTTOM_OFFSET,
-            // Keep authored frame movement relative to the profile's fixed pivot.
-            // Other profiles may use the idle / action reference baseline instead.
-            preserveFrameBottomAnchor: options.preserveFrameBottomAnchor === true,
-            frameArtOffsetYByState: options.frameArtOffsetYByState || Object.freeze({}),
-            skillSheets: Object.freeze([
-                `${prefix}_skill0`,
-                `${prefix}_skill1`,
-                `${prefix}_skill2`
-            ]),
-            animations: Object.freeze({
-                idle:   Object.freeze({ base: `${prefix}_idle`,   frames: ALL_FRAMES, fps: 10, loop: true }),
-                walk:   Object.freeze({ base: `${prefix}_run`,    frames: ALL_FRAMES, fps: 20, loop: true }),
-                attack: Object.freeze({ base: `${prefix}_attack`, frames: ALL_FRAMES, fps: 30, loop: false }),
-                skill:  Object.freeze({ base: `${prefix}_skill0`, frames: ALL_FRAMES, fps: 20, loop: false }),
-                damage: Object.freeze({ base: `${prefix}_damage`, frames: ALL_FRAMES, fps: 20, loop: false }),
-                death:  Object.freeze({ base: `${prefix}_die`,    frames: options.deathFrames, fps: 15, loop: false }),
-                result: Object.freeze({ base: `${prefix}_result`, frames: ALL_FRAMES, fps: 20, loop: false })
-            })
+            pivot: Object.freeze({ type: String(anchor.type || "ground"), x: nx * FRAME_WIDTH, y: ny * FRAME_HEIGHT, normalizedX: nx, normalizedY: ny }),
+            displayWidth, displayHeight,
+            artOffsetX: Number.isFinite(Number(artOffset.x)) ? Number(artOffset.x) : 0,
+            artBottomOffset: Number.isFinite(Number(artOffset.bottom)) ? Number(artOffset.bottom) : 0,
+            preserveFrameBottomAnchor: data.preserveFrameBottomAnchor === true,
+            attackGroundReferenceFrames: Object.freeze(refs), frameArtOffsetYByState: offsets, skillSheets,
+            animations: Object.freeze({ idle, walk, attack, skill, damage, death, result })
         });
     }
-
-    const ACTOR_PROFILES = Object.freeze({
-        ARCHER: createActorProfile({
-            actorClass: "ARCHER",
-            actorId: targetActorId(),
-            assetFolder: "img/actor-animations/actor_01/",
-            prefix: "actor_01",
-            pivot: RINO_PROFILE_PIVOT,
-            artOffsetX: RINO_ART_OFFSET_X,
-            artBottomOffset: RINO_ART_BOTTOM_OFFSET,
-            preserveFrameBottomAnchor: true,
-            deathFrames: DEATH_FRAMES
-        }),
-        KNIGHT: createActorProfile({
-            actorClass: "KNIGHT",
-            actorId: knightActorId(),
-            assetFolder: "img/actor-animations/actor_02/",
-            prefix: "actor_02",
-            deathFrames: ALL_FRAMES
-        })
-    });
+    let ACTOR_PROFILES = Object.freeze({});
+    let ACTOR_PROFILES_BY_ID = new Map();
+    let ACTOR_PROFILES_BY_ROLE = new Map();
+    let PROFILE_MANIFEST_STATE = "loading";
+    let PROFILE_MANIFEST_ERROR = "";
+    function installAnimationManifest(manifest) {
+        if (!manifest || Number(manifest.schemaVersion) !== 1 || !manifest.profiles || !Array.isArray(manifest.actorMappings) || !manifest.actorMappings.length) throw new Error("Unsupported or incomplete CC_AnimationProfiles.json (schemaVersion 1 required).");
+        const defaults = manifest.defaults || {}, roleProfiles = {}, idProfiles = new Map(), roleMap = new Map();
+        const bridgeIds = window.CC_DatabaseBridge && window.CC_DatabaseBridge.actorIds ? window.CC_DatabaseBridge.actorIds : {};
+        for (const mapping of manifest.actorMappings) {
+            const role = String(mapping.role || "").trim().toUpperCase(), profileId = String(mapping.profileId || "").trim(), defaultId = Number(mapping.defaultDatabaseId);
+            if (!/^[A-Z0-9_]+$/.test(role) || !/^[a-z0-9_-]+$/.test(profileId) || !Number.isInteger(defaultId) || defaultId <= 0) throw new Error("Invalid actorMappings entry.");
+            if (!Object.prototype.hasOwnProperty.call(manifest.profiles, profileId)) throw new Error("Missing mapped profile: " + profileId);
+            const configuredId = Number(bridgeIds[role]), effectiveId = Number.isInteger(configuredId) && configuredId > 0 ? configuredId : defaultId;
+            if (idProfiles.has(effectiveId) || roleMap.has(role)) throw new Error("Duplicate actor mapping for " + role + " / ID " + effectiveId);
+            const profile = createActorProfile(profileId, role, effectiveId, manifest.profiles[profileId], defaults);
+            idProfiles.set(effectiveId, profile); roleMap.set(role, profile); roleProfiles[role] = profile;
+        }
+        if (!Object.keys(roleProfiles).length) throw new Error("No valid actor profiles in manifest.");
+        ACTOR_PROFILES = Object.freeze(roleProfiles); ACTOR_PROFILES_BY_ID = idProfiles; ACTOR_PROFILES_BY_ROLE = roleMap;
+        const offset = defaults.artOffset || {};
+        DEFAULT_ART_OFFSETS = Object.freeze({ x: Number.isFinite(Number(offset.x)) ? Number(offset.x) : FALLBACK_ART_OFFSET_X, bottom: Number.isFinite(Number(offset.bottom)) ? Number(offset.bottom) : FALLBACK_ART_BOTTOM_OFFSET });
+        PROFILE_MANIFEST_STATE = "ready"; PROFILE_MANIFEST_ERROR = "";
+        const ids = Object.fromEntries(Array.from(roleMap.entries()).map(entry => [entry[0], entry[1].actorId]));
+        console.info("[" + PLUGIN_NAME + "] Loaded " + Object.keys(roleProfiles).length + " actor profiles. Actor IDs: " + JSON.stringify(ids));
+        const scene = typeof SceneManager !== "undefined" ? SceneManager._scene : null;
+        if (scene && Array.isArray(scene._players)) for (const unit of scene._players) {
+            if (!actorProfileForUnit(unit)) continue;
+            if (typeof scene.refreshUnitSprite === "function") scene.refreshUnitSprite(unit, true);
+            createAnimation(scene, unit);
+        }
+    }
+    function loadAnimationManifest() {
+        if (typeof XMLHttpRequest === "undefined") { PROFILE_MANIFEST_STATE = "error"; PROFILE_MANIFEST_ERROR = "XMLHttpRequest unavailable"; console.warn("[" + PLUGIN_NAME + "] " + PROFILE_MANIFEST_ERROR + ". Using database graphics."); return; }
+        const xhr = new XMLHttpRequest();
+        try {
+            xhr.open("GET", "data/CC_AnimationProfiles.json"); xhr.overrideMimeType("application/json");
+            xhr.onload = function() { try {
+                if (xhr.status >= 400 || !xhr.responseText) throw new Error("HTTP " + xhr.status + " while loading animation profile manifest.");
+                installAnimationManifest(JSON.parse(xhr.responseText));
+            } catch (error) { PROFILE_MANIFEST_STATE = "error"; PROFILE_MANIFEST_ERROR = String(error && error.message || error); console.warn("[" + PLUGIN_NAME + "] Manifest load failed: " + PROFILE_MANIFEST_ERROR + ". Using database graphics."); } };
+            xhr.onerror = function() { PROFILE_MANIFEST_STATE = "error"; PROFILE_MANIFEST_ERROR = "Request failed for data/CC_AnimationProfiles.json"; console.warn("[" + PLUGIN_NAME + "] " + PROFILE_MANIFEST_ERROR + ". Using database graphics."); };
+            xhr.send();
+        } catch (error) { PROFILE_MANIFEST_STATE = "error"; PROFILE_MANIFEST_ERROR = String(error && error.message || error); console.warn("[" + PLUGIN_NAME + "] Manifest request failed: " + PROFILE_MANIFEST_ERROR + ". Using database graphics."); }
+    }
 
     const SceneClass = window.Scene_CCPrototype;
     if (!SceneClass || !SceneClass.prototype) {
@@ -417,8 +434,11 @@
     proto._ccActorAnimationInstalled = true;
 
     function actorProfileForUnit(unit) {
-        const className = String(unit && unit.className || "").trim().toUpperCase();
-        return ACTOR_PROFILES[className] || null;
+        if (!unit || PROFILE_MANIFEST_STATE !== "ready") return null;
+        const databaseActorId = Number(unit.databaseActorId) || 0;
+        if (databaseActorId > 0) return ACTOR_PROFILES_BY_ID.get(databaseActorId) || null;
+        const role = String(unit.className || "").trim().toUpperCase();
+        return ACTOR_PROFILES_BY_ROLE.get(role) || null;
     }
 
     function isTargetActor(unit) {
@@ -547,13 +567,13 @@
 
         // The first requested sheet (normally idle) defines this character's
         // pixels-to-screen ratio. All of that character's action atlases reuse it.
-        const profileKey = profile && profile.actorClass
-            ? profile.actorClass : "DEFAULT";
+        const profileKey = profile && profile.profileId
+            ? profile.profileId : "DEFAULT";
         let displayScale = FRAME_SCALE_BY_PROFILE.get(profileKey) || 0;
         if (!(displayScale > 0)) {
             displayScale = Math.min(
-                ART_WIDTH / maxFrameWidth,
-                ART_HEIGHT / maxFrameHeight
+                (profile && profile.displayWidth || DEFAULT_DISPLAY_WIDTH) / maxFrameWidth,
+                (profile && profile.displayHeight || DEFAULT_DISPLAY_HEIGHT) / maxFrameHeight
             );
             FRAME_SCALE_BY_PROFILE.set(profileKey, displayScale);
             console.info(
@@ -599,8 +619,8 @@
                 const drawHeight = Math.max(1, Math.round(bounds.height * textureScale));
                 // Store crop-anchor offsets in logical screen pixels, not in
                 // high-resolution texture pixels, so positioning is unchanged.
-                const pivot = profile && profile.pivot
-                    ? profile.pivot : DEFAULT_PROFILE_PIVOT;
+                const pivot = profile && profile.pivot;
+                if (!pivot) throw new Error("Profile " + (profile && profile.profileId || "unknown") + " has no fixed pivot.");
                 // Store each trimmed crop's location relative to one invariant
                 // profile pivot, not relative to that frame's alpha-box origin.
                 const cropPivotOffsetX =
@@ -646,14 +666,12 @@
                 }
             }
 
-            // Saren's opening attack poses (cells 0-3) are grounded. Use the
-            // median of their visible-bottom anchors so a sword edge or a single
-            // unusual crop cannot determine the vertical position of the attack.
-            if (profile && profile.actorClass === "KNIGHT" &&
-                profile.animations &&
-                bitmapName === profile.animations.attack.base) {
+            // Optional profile-authored grounded reference frames establish an
+            // attack baseline without character-name conditionals.
+            if (profile && profile.attackGroundReferenceFrames.length > 0 &&
+                profile.animations && bitmapName === profile.animations.attack.base) {
                 const groundedBottomAnchors = [];
-                for (const frameIndex of SAREN_ATTACK_GROUND_REFERENCE_FRAMES) {
+                for (const frameIndex of profile.attackGroundReferenceFrames) {
                     const bounds = frameBounds[frameIndex];
                     const anchor = anchors[frameIndex];
                     if (bounds && !bounds.empty && anchor &&
@@ -945,11 +963,11 @@
         const alive = !!(unit && unit.alive);
         const frameAnchor = animation.currentFrameAnchor || null;
         const profile = animation.profile;
-        const idleBottomAnchor = profile && IDLE_BOTTOM_ANCHOR_BY_PROFILE.has(profile.actorClass)
-            ? IDLE_BOTTOM_ANCHOR_BY_PROFILE.get(profile.actorClass) : null;
+        const idleBottomAnchor = profile && IDLE_BOTTOM_ANCHOR_BY_PROFILE.has(profile.profileId)
+            ? IDLE_BOTTOM_ANCHOR_BY_PROFILE.get(profile.profileId) : null;
         const attackBottomAnchor = profile && animation.state === "attack" &&
-            ATTACK_BOTTOM_ANCHOR_BY_PROFILE.has(profile.actorClass)
-            ? ATTACK_BOTTOM_ANCHOR_BY_PROFILE.get(profile.actorClass) : null;
+            ATTACK_BOTTOM_ANCHOR_BY_PROFILE.has(profile.profileId)
+            ? ATTACK_BOTTOM_ANCHOR_BY_PROFILE.get(profile.profileId) : null;
         const actionBottomAnchor = profile && !profile.preserveFrameBottomAnchor &&
             animation.state !== "idle"
             ? Number.isFinite(attackBottomAnchor)
@@ -996,11 +1014,11 @@
         animation.backdrop.opacity = alive ? opacity : 0;
         const flipHorizontally = !!(animation.profile && animation.profile.flipHorizontally);
         const artOffsetX = animation.profile && Number.isFinite(Number(animation.profile.artOffsetX))
-            ? Number(animation.profile.artOffsetX) : DEFAULT_ART_OFFSET_X;
+            ? Number(animation.profile.artOffsetX) : FALLBACK_ART_OFFSET_X;
         animation.art.x = x + artOffsetX +
             (flipHorizontally ? -anchorX : anchorX);
         const artBottomOffset = animation.profile && Number.isFinite(Number(animation.profile.artBottomOffset))
-            ? Number(animation.profile.artBottomOffset) : DEFAULT_ART_BOTTOM_OFFSET;
+            ? Number(animation.profile.artBottomOffset) : FALLBACK_ART_BOTTOM_OFFSET;
         animation.art.y = y + artBottomOffset + anchorY + frameArtOffsetY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
         animation.art.scale.x = (flipHorizontally ? -1 : 1) / qualityMultiplier;
@@ -1011,7 +1029,7 @@
         if (!animation) return;
         const bitmapName = frameBitmapName(animation.state, animation);
         const quality = currentAnimationQuality();
-        const atlasKey = animationAtlasKey(bitmapName, quality, QUALITY_GENERATION);
+        const atlasKey = animationAtlasKey(bitmapName, quality, QUALITY_GENERATION, animation.profile);
         if (animation.failedSheetName === atlasKey) return;
         const compactEntry = COMPACT_ATLAS_CACHE.get(atlasKey);
         if (!compactEntry) {
@@ -1329,53 +1347,25 @@
         };
     }
 
+    function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.7.2",
-        // Report the active visual offsets so the loaded plugin copy can be verified.
-        actorArtHorizontalOffsets: Object.freeze({
-            ARCHER: RINO_ART_OFFSET_X,
-            KNIGHT: DEFAULT_ART_OFFSET_X
-        }),
-        actorArtBottomOffsets: Object.freeze({
-            ARCHER: RINO_ART_BOTTOM_OFFSET,
-            KNIGHT: DEFAULT_ART_BOTTOM_OFFSET
-        }),
-        defaultAllyArtOffsets: Object.freeze({
-            x: DEFAULT_ART_OFFSET_X,
-            bottom: DEFAULT_ART_BOTTOM_OFFSET
-        }),
-        actorPivots: Object.freeze({
-            ARCHER: RINO_PROFILE_PIVOT,
-            KNIGHT: DEFAULT_PROFILE_PIVOT
-        }),
-        actorFrameBottomAnchoring: Object.freeze({
-            ARCHER: "fixed-shadow-pivot-270x380; preserve-authored-frame-motion",
-            KNIGHT: "legacy-cell-bottom; grounded-attack-baseline"
-        }),
-        actorFrameArtYOffsetByState: Object.freeze({
-            KNIGHT: Object.freeze({})
-        }),
-        // Keep the original fields for add-ons that identify Rino / ARCHER.
-        actorId: targetActorId(),
+        version: "0.8.0",
+        get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
+        get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
+        get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
+        get actorPivots() { return mappedRoleValues(profile => profile.pivot); },
+        get actorFrameBottomAnchoring() { return mappedRoleValues(profile => profile.preserveFrameBottomAnchor ? "fixed-pivot-preserve-authored-frame-motion" : profile.attackGroundReferenceFrames.length ? "fixed-pivot-with-profile-attack-reference" : "fixed-pivot"); },
+        get actorFrameArtYOffsetByState() { return mappedRoleValues(profile => profile.frameArtOffsetYByState); },
+        get actorId() { return ACTOR_PROFILES.ARCHER ? ACTOR_PROFILES.ARCHER.actorId : 0; },
         actorClass: "ARCHER",
-        actorIds: Object.freeze({
-            ARCHER: targetActorId(),
-            KNIGHT: knightActorId()
-        }),
-        enabled: ENABLED,
-        allyAnimationsFlipped: FLIP_ALL_ALLY_ANIMATIONS,
-        supportsUnit(unit) {
-            return ENABLED && !!actorProfileForUnit(unit);
-        },
-        play(unit, state, skillSlot = 0) {
-            const profile = actorProfileForUnit(unit);
-            if (!profile || !profile.animations[state]) return false;
-            playAction(unit, state, skillSlot);
-            return !!unit._ccActorAnimation;
-        }
+        get actorIds() { return Object.freeze(Object.fromEntries(Object.entries(ACTOR_PROFILES).map(entry => [entry[0], entry[1].actorId]))); },
+        get profileManifestState() { return PROFILE_MANIFEST_STATE; },
+        get profileManifestError() { return PROFILE_MANIFEST_ERROR; },
+        enabled: ENABLED, allyAnimationsFlipped: FLIP_ALL_ALLY_ANIMATIONS,
+        supportsUnit(unit) { return ENABLED && !!actorProfileForUnit(unit); },
+        play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
+        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing }) : null; }
     });
-
-    console.info(
-        `[${PLUGIN_NAME}] Installed v0.7.2; all ally animation profiles flipped: ${FLIP_ALL_ALLY_ANIMATIONS}. Default ally art offsets X ${DEFAULT_ART_OFFSET_X}px / bottom Y ${DEFAULT_ART_BOTTOM_OFFSET}px. Saren's normal attack uses the median grounded-frames baseline (0-3); Rino's shadow pivot (270,380) is the actual positioning origin; Saren retains his legacy baseline.`
-    );
+    console.info("[" + PLUGIN_NAME + "] Installed v0.8.0. Loading data/CC_AnimationProfiles.json; shared ally-facing flip: " + FLIP_ALL_ALLY_ANIMATIONS + ".");
+    loadAnimationManifest();
 })();
