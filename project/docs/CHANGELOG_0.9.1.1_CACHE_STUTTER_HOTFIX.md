@@ -5,7 +5,7 @@ Core plugin: `CC_Prototype.js v0.9.9.37` (unchanged)
 Animation add-on: `CC_ActorAnimation.js v0.9.1.1`  
 Profile manifest: `CC_AnimationProfiles.json` schema v2 (unchanged)  
 Engine target: RPG Maker MZ 1.8.0  
-Status: Source syntax checks pass; user reported severe lag on v0.9.1 and needs to test this hotfix in MZ.
+Status: User-tested in RPG Maker MZ 1.8.0; the user reports that the lag is gone.
 
 ## Problem addressed
 
@@ -31,12 +31,11 @@ This reduces repeated decode / compaction and action-switch stutter, but retains
 - Persistent compact-atlas lookup and reuse remain in place.
 - Existing manifest schema v2 and actor profile values are unchanged.
 
-## RPG Maker MZ 1.8.0 test requested
+## RPG Maker MZ 1.8.0 playtest result — 2026-12-14
 
-1. Replace only `CC_ActorAnimation.js` with v0.9.1.1.
-2. Keep the current `CC_AnimationProfiles.json` and actor folders unchanged.
-3. Test Low quality first.
-4. Check startup, immediate attack after battle start, idle / run transitions, repeated skills, damage / death / victory, and battle restart.
-5. Confirm whether the severe lag is gone. If not, capture whether it occurs continuously, only during first-time sheet loading, or specifically when switching animations.
+- The user tested v0.9.1.1 in the actual RPG Maker MZ 1.8.0 project and reports: **the lag is gone**.
+- This confirms that the reported lag regression is resolved in the user's current setup after removing LRU eviction.
+- The manifest remains schema v2, and the Rino / Saren profile values and actor atlases are unchanged.
+- The hotfix was not accompanied by measured frame-time or memory benchmarks across Low / Medium / High, Windows / Android, or extended sessions; those broader performance checks remain separate validation work.
 
-This is a hotfix candidate, not yet a user-confirmed runtime checkpoint.
+The cache trade-off still applies: compact atlases remain resident for the plugin session, so retained texture memory is higher than under an actively evicting cache.

@@ -5,7 +5,7 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - User confirmation: 0.9.9.35 works in the user's RPG Maker MZ 1.8.0 project
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
-- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. v0.9.1.1 is the latest optimization hotfix; its MZ regression playtest is pending.
+- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 cache-stutter hotfix has now also been tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
 - Current Saren profile: ground pivot (0.5, 0.59375), art offset X = -20px / bottom = 30px; no attack-specific reference frames.
 - Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - Rino's animation profile and placement are unchanged.
@@ -66,7 +66,7 @@ SAREN VISUAL PLACEMENT AND DRAG HIT TEST
 - Drag preview and release rows are computed from the moving logical battlefield root, not the pointer position, so grabbing the upper body does not incorrectly move Saren into the top row.
 - Animation add-on v0.9.1 retains robust pointer bounds and the confirmed v0.9.0 grounding behavior while optimizing loading, cache memory and configuration validation.
 - The logical battlefield root, attack range, movement, targeting and collision calculations remain unchanged.
-- Playtest result: the user confirmed the v0.9.0 grounding refactor and Ground Pivot Guides work in the actual RPG Maker MZ 1.8.0 project. The v0.9.1 optimization candidate has passed source and synthetic checks; MZ regression playtest is pending. The generic enemy adapter remains future work.
+- Playtest result: the user confirmed the v0.9.0 grounding refactor and Ground Pivot Guides work in the actual RPG Maker MZ 1.8.0 project. The v0.9.1.1 cache-stutter hotfix was tested in the user's actual MZ 1.8.0 project, and the user reports that the lag is gone. Broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
 ASSET LAYOUT
 - Each actor animation atlas is 3240x3200 pixels, arranged as 6 columns x 5 rows of 540x640 cells.

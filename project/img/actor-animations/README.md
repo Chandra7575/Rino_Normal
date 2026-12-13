@@ -1,6 +1,6 @@
 # Actor animation atlases
 
-**Playtest status:** v0.9.0 with manifest schema v2 is confirmed in the user's RPG Maker MZ 1.8.0 project. Add-on v0.9.1.1 preserves profile values and schema, but disables compact-atlas LRU eviction to avoid repeated sheet reloads; its MZ regression playtest is pending.
+**Playtest status:** v0.9.0 with manifest schema v2 is confirmed in the user's RPG Maker MZ 1.8.0 project. The user has also tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone after compact-atlas LRU eviction was removed. Broader quality-preset / device stress testing remains future work.
 
 The optional CC_ActorAnimation.js v0.9.1.1 add-on uses manifest schema v2 and one shared, data-driven renderer. No actor-specific JavaScript alignment branches are required. New profiles inherit neutral art-offset defaults X = 0px / bottom = 0px; per-character corrections belong in data/CC_AnimationProfiles.json.
 
