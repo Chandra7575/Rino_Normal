@@ -36,3 +36,8 @@ After the Rino-reference pivot and first-attack-frame calibration, the user repo
 ## Follow-up vertical adjustment
 
 The user requested a further downward adjustment after the 10px calibration. Saren's profile `artOffset.bottom` is now **25px** (previously 10px). This moves only the rendered artwork 15 additional screen pixels downward. The Rino-reference ground pivot (0.5, 0.59375), horizontal offset (-20px), attack-ground reference [0], logical battlefield root, and selection / drag code remain unchanged.
+
+
+## Follow-up vertical adjustment — 30px
+
+The user requested a further 5px downward adjustment after the 25px calibration. Saren's profile `artOffset.bottom` is now **30px**. The shared Rino-reference ground pivot (0.5, 0.59375), horizontal offset (-20px), attack-ground reference [0], Rino profile, logical battlefield root and selection / drag code remain unchanged.
