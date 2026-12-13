@@ -1,19 +1,22 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.18 Native MZ battleback with a lighter transparent center battlefield (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.19 Native battleback with configurable tactical grid visibility (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.18 - LIGHTER CENTRAL BATTLEFIELD OVERLAY
+ * VERSION 0.9.9.19 - CONFIGURABLE BATTLE GRID VISIBILITY
  * - The prototype embeds a native Spriteset_Battle instance, then removes only
  *   its default actor/enemy battler sprites; MZ owns the battleback load,
  *   update, automatic terrain selection, and positioning lifecycle.
  * - Tactical fills use a separate Sprite with actual Sprite.opacity, so the
  *   map battleback remains visible beneath the colored grid panels.
  * - Map Properties > Specify Battleback and the Change Battle Background
- *   event command remain the manual override paths; no extra plugin setting
- *   or plugin-order change is required.
+ *   event command remain the manual override paths.
+ * - Options > Battle Grid toggles the visual battlefield panels, grid lines,
+ *   cell markers and labels. The setting is saved in MZ ConfigManager.
+ * - Turning the visual grid OFF does not change logical cells, movement,
+ *   targeting, collision, enemy AI, AoE resolution, or combat behavior.
  * - Manual placement cannot take a pending cell held by a locked/manual ally.
  * - The final Auto Battle guard repairs duplicate locked destinations instead
  *   of silently allowing two allies to claim the same formation cell.
@@ -439,6 +442,105 @@
     const BOSS_ENTRY_SPEED_MIN = 175;
     const BOSS_ENTRY_SPEED_MAX = 210;
 
+    const BATTLE_GRID_SYMBOL = "ccBattleGrid";
+    const DEFAULT_BATTLE_GRID_VISIBLE = true;
+
+    function isBattleGridVisible() {
+        return typeof ConfigManager === "undefined"
+            ? DEFAULT_BATTLE_GRID_VISIBLE
+            : ConfigManager[BATTLE_GRID_SYMBOL] !== false;
+    }
+
+    // Persist the visual grid preference using RPG Maker MZ's normal config.
+    if (typeof ConfigManager !== "undefined") {
+        let storedBattleGridVisible = DEFAULT_BATTLE_GRID_VISIBLE;
+        Object.defineProperty(ConfigManager, BATTLE_GRID_SYMBOL, {
+            configurable: true,
+            enumerable: true,
+            get() {
+                return storedBattleGridVisible;
+            },
+            set(value) {
+                storedBattleGridVisible = value !== false;
+            }
+        });
+
+        const originalMakeConfigData = ConfigManager.makeData;
+        if (typeof originalMakeConfigData === "function") {
+            ConfigManager.makeData = function() {
+                const config = originalMakeConfigData.apply(this, arguments);
+                config[BATTLE_GRID_SYMBOL] = this[BATTLE_GRID_SYMBOL];
+                return config;
+            };
+        }
+
+        const originalApplyConfigData = ConfigManager.applyData;
+        if (typeof originalApplyConfigData === "function") {
+            ConfigManager.applyData = function(config) {
+                const result = originalApplyConfigData.apply(this, arguments);
+                this[BATTLE_GRID_SYMBOL] = config && config[BATTLE_GRID_SYMBOL] != null
+                    ? config[BATTLE_GRID_SYMBOL] : DEFAULT_BATTLE_GRID_VISIBLE;
+                return result;
+            };
+        }
+    }
+
+    // Register a normal ON/OFF selector in MZ Options. This core option is
+    // independent of the optional CC_ActorAnimation add-on.
+    if (typeof Window_Options !== "undefined" && Window_Options.prototype) {
+        const optionsProto = Window_Options.prototype;
+        const originalAddGeneralOptions = optionsProto.addGeneralOptions;
+        if (typeof originalAddGeneralOptions === "function") {
+            optionsProto.addGeneralOptions = function() {
+                originalAddGeneralOptions.apply(this, arguments);
+                this.addCommand("Battle Grid", BATTLE_GRID_SYMBOL);
+            };
+        }
+
+        const originalStatusText = optionsProto.statusText;
+        if (typeof originalStatusText === "function") {
+            optionsProto.statusText = function(index) {
+                if (this.commandSymbol(index) === BATTLE_GRID_SYMBOL) {
+                    return isBattleGridVisible() ? "ON" : "OFF";
+                }
+                return originalStatusText.apply(this, arguments);
+            };
+        }
+
+        const originalProcessOk = optionsProto.processOk;
+        if (typeof originalProcessOk === "function") {
+            optionsProto.processOk = function() {
+                if (this.commandSymbol(this.index()) === BATTLE_GRID_SYMBOL) {
+                    this.changeValue(BATTLE_GRID_SYMBOL, !isBattleGridVisible());
+                    return;
+                }
+                return originalProcessOk.apply(this, arguments);
+            };
+        }
+
+        const originalCursorRight = optionsProto.cursorRight;
+        if (typeof originalCursorRight === "function") {
+            optionsProto.cursorRight = function(wrap) {
+                if (this.commandSymbol(this.index()) === BATTLE_GRID_SYMBOL) {
+                    this.changeValue(BATTLE_GRID_SYMBOL, true);
+                    return;
+                }
+                return originalCursorRight.apply(this, arguments);
+            };
+        }
+
+        const originalCursorLeft = optionsProto.cursorLeft;
+        if (typeof originalCursorLeft === "function") {
+            optionsProto.cursorLeft = function(wrap) {
+                if (this.commandSymbol(this.index()) === BATTLE_GRID_SYMBOL) {
+                    this.changeValue(BATTLE_GRID_SYMBOL, false);
+                    return;
+                }
+                return originalCursorLeft.apply(this, arguments);
+            };
+        }
+    }
+
     // Boss profiles are data-driven: the Plugin Command selects a profile key,
     // while all footprint-aware engine systems consume the same dimensions.
     // HP is intentionally nonlinear so a 3x3 raid boss feels like a major fight.
@@ -676,6 +778,7 @@
             const width = Graphics.width;
             const height = Graphics.height;
             const hasNativeBattleback = this.createEngineBattlebackLayer();
+            this._ccBattleGridVisible = isBattleGridVisible();
             const overlayBitmap = new Bitmap(width, height);
             const boardBitmap = new Bitmap(width, height);
             const detailBitmap = new Bitmap(width, height);
@@ -760,9 +863,14 @@
             // there is no image underneath, so retain the solid panel colors.
             const boardSprite = new Sprite(boardBitmap);
             boardSprite.opacity = hasNativeBattleback ? 64 : 255;
+            boardSprite.visible = this._ccBattleGridVisible;
             this._ccBattlefieldTintSprite = boardSprite;
             this.addChild(boardSprite);
-            this.addChild(new Sprite(detailBitmap));
+
+            const detailSprite = new Sprite(detailBitmap);
+            detailSprite.visible = this._ccBattleGridVisible;
+            this._ccBattleGridDetailSprite = detailSprite;
+            this.addChild(detailSprite);
         }
 
         createBattlefieldLayer() {
@@ -773,6 +881,8 @@
                 this._layout.bottom - 22, 180, 18, "left");
             const sprite = new Sprite(bitmap);
             sprite.opacity = 190;
+            sprite.visible = this._ccBattleGridVisible !== false;
+            this._ccBattlefieldGuideSprite = sprite;
             this.addChild(sprite);
         }
 
