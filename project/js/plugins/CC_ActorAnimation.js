@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.8 animated artwork pointer hit testing (MZ 1.8.0).
+ * @plugindesc v0.8.9 robust animated artwork pointer bounds (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.8.8
+ * CC_ActorAnimation.js v0.8.9
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -44,8 +44,8 @@
  * party panel; the transparent battlefield anchor preserves movement, collision,
  * targeting, damage popups, buff/debuff indicators and plugin load order.
  * Pointer selection and dragging accept both the normal battlefield-root hitbox
- * and the displayed bounds of the animated artwork. Visual pivot offsets therefore
- * do not make an actor impossible to select when the art is displaced from its root.
+ * and robust world/local bounds of the displayed animated artwork. This remains
+ * reliable across frame updates, crop changes, mirroring and sprite scaling.
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
  * sword attack also uses the 30 FPS one-shot timing.
@@ -1393,7 +1393,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.8.8",
+        version: "0.8.9",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1413,26 +1413,67 @@
         containsPoint(unit, x, y) {
             const animation = unit && unit._ccActorAnimation;
             const art = animation && animation.art;
-            if (!art || art.visible === false || typeof art.getBounds !== "function") return false;
-            try {
-                const bounds = art.getBounds();
-                const left = Number(bounds && bounds.x);
-                const top = Number(bounds && bounds.y);
-                const width = Number(bounds && bounds.width);
-                const height = Number(bounds && bounds.height);
-                const px = Number(x);
-                const py = Number(y);
-                if (![left, top, width, height, px, py].every(Number.isFinite) ||
-                    width <= 0 || height <= 0) return false;
-                return px >= left && px <= left + width &&
-                    py >= top && py <= top + height;
-            } catch (error) {
-                return false;
+            const px = Number(x);
+            const py = Number(y);
+            if (!art || art.visible === false ||
+                !Number.isFinite(px) || !Number.isFinite(py)) return false;
+
+            // Prefer PIXI's world-space bounds. This works with the actual
+            // rendered sprite position, anchor, crop, flip and scale.
+            if (typeof art.getBounds === "function") {
+                try {
+                    const bounds = art.getBounds();
+                    const left = Number(bounds && bounds.x);
+                    const top = Number(bounds && bounds.y);
+                    const width = Number(bounds && bounds.width);
+                    const height = Number(bounds && bounds.height);
+                    if ([left, top, width, height].every(Number.isFinite) &&
+                        width > 0 && height > 0 &&
+                        px >= left - 6 && px <= left + width + 6 &&
+                        py >= top - 6 && py <= top + height + 6) return true;
+                } catch (error) {
+                    // Try the local-space and direct-sprite fallbacks below.
+                }
             }
+
+            // Some MZ / PIXI builds update world bounds later in the frame.
+            // Convert the pointer to the sprite's local space as a second test.
+            if (typeof art.toLocal === "function" &&
+                typeof art.getLocalBounds === "function" &&
+                typeof PIXI !== "undefined" && typeof PIXI.Point === "function") {
+                try {
+                    const localPoint = art.toLocal(new PIXI.Point(px, py));
+                    const localBounds = art.getLocalBounds();
+                    const left = Number(localBounds && localBounds.x);
+                    const top = Number(localBounds && localBounds.y);
+                    const width = Number(localBounds && localBounds.width);
+                    const height = Number(localBounds && localBounds.height);
+                    if ([localPoint.x, localPoint.y, left, top, width, height].every(Number.isFinite) &&
+                        width > 0 && height > 0 &&
+                        localPoint.x >= left - 6 && localPoint.x <= left + width + 6 &&
+                        localPoint.y >= top - 6 && localPoint.y <= top + height + 6) return true;
+                } catch (error) {
+                    // Fall through to the sprite's own displayed rectangle.
+                }
+            }
+
+            // Final fallback for lightweight PIXI stubs / early sprite frames:
+            // Sprite x/y is its anchor location in the scene; width/height are
+            // display-sized, and remain valid when the artwork is horizontally flipped.
+            const width = Math.abs(Number(art.width));
+            const height = Math.abs(Number(art.height));
+            const anchorX = art.anchor ? Number(art.anchor.x) : 0.5;
+            const anchorY = art.anchor ? Number(art.anchor.y) : 1;
+            const left = Number(art.x) - width * (Number.isFinite(anchorX) ? anchorX : 0.5);
+            const top = Number(art.y) - height * (Number.isFinite(anchorY) ? anchorY : 1);
+            return [left, top, width, height].every(Number.isFinite) &&
+                width > 0 && height > 0 &&
+                px >= left - 6 && px <= left + width + 6 &&
+                py >= top - 6 && py <= top + height + 6;
         },
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.8.8. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.8.9. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();

@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.36 Animated ally pointer hitbox and drag alignment (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.37 Reliable animated ally selection and ground-anchored drag (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.37 - RELIABLE ANIMATED ALLY SELECTION AND DRAG
+ * - Resolve supported animated-ally artwork hits before enemy hit tests when
+ *   no ally is already selected, so overlapping enemy hitboxes cannot steal
+ *   a click intended to select the visible ally.
+ * - Calculate drag preview and release cells from the moving battlefield root,
+ *   not the pointer position. Grabbing high on a tall sprite no longer shifts
+ *   the committed formation row toward the top.
+ *
  * VERSION 0.9.9.36 - ANIMATED ALLY POINTER HITBOX AND DRAG ALIGNMENT
  * - Keep the original battlefield-root hit test, but also accept clicks inside
  *   the visible bounds of a supported animated ally's artwork. This keeps
@@ -2827,6 +2835,54 @@
 
                 if (this._allyPanelRect && this.pointInRect(px, py, this._allyPanelRect)) return;
 
+                const hit = this._players
+                    .filter(unit => {
+                        const halfWidth = Math.max(40, 56 * (unit.sprite ? unit.sprite.scale.x : 1));
+                        const hitsBattlefieldRoot =
+                            Math.abs(px - unit.x) <= halfWidth &&
+                            Math.abs(py - unit.y) <= 40;
+                        // Animated artwork can be deliberately offset from the
+                        // unit's fixed battlefield root during pivot calibration.
+                        // Keep that visual region interactive so the player can
+                        // still select and drag the character by the visible art.
+                        const hitsAnimatedArtwork =
+                            typeof window !== "undefined" &&
+                            window.CC_ActorAnimation &&
+                            typeof window.CC_ActorAnimation.containsPoint === "function" &&
+                            window.CC_ActorAnimation.containsPoint(unit, px, py);
+                        return unit.alive && (hitsBattlefieldRoot || hitsAnimatedArtwork);
+                    })
+                    .sort((a, b) => {
+                        const da = Math.hypot(px - a.x, py - a.y);
+                        const db = Math.hypot(px - b.x, py - b.y);
+                        return da - db;
+                    })[0] || null;
+                // If no ally is currently selected, prefer an ally whose visible
+                // animated artwork was tapped. Its sprite may overlap an enemy's
+                // larger attack / inspection hitbox; the player must still be able
+                // to select and begin dragging that ally directly.
+                if (hit && !this._pendingSkillUnit && this._selectedPlayer !== hit) {
+                    if (this.isPlayerActionLocked(hit)) {
+                        this.showStatusMessage(`${hit.name}: CANNOT MOVE DURING AN ACTION OR HIT REACTION`);
+                        return;
+                    }
+                    this.clearSelectedPlayer();
+                    this._selectedEnemy = null;
+                    this._rangeDisplaySignature = "";
+                    this._selectedPlayer = hit;
+                    this._dragStartCell = { row: hit.row, col: hit.col };
+                    this._dragPreviewCell = { row: hit.row, col: hit.col };
+                    this._pointerDownX = px;
+                    this._pointerDownY = py;
+                    this._isDraggingPlayer = false;
+                    this._dragOffsetX = hit.x - px;
+                    this._dragOffsetY = hit.y - py;
+                    this.refreshUnitSprite(hit, true);
+                    this.refreshRangeDisplay();
+                    this.selectedPlayerSpriteToTop(hit);
+                    return;
+                }
+
                 const enemyHit = this._enemies.slice().reverse().find(enemy => {
                     if (!enemy.active || !enemy.alive || enemy.isEntering) return false;
                     const visualX = enemy.sprite && Number.isFinite(enemy.sprite.x) ? enemy.sprite.x : enemy.x;
@@ -2866,28 +2922,6 @@
                     return;
                 }
 
-                const hit = this._players
-                    .filter(unit => {
-                        const halfWidth = Math.max(40, 56 * (unit.sprite ? unit.sprite.scale.x : 1));
-                        const hitsBattlefieldRoot =
-                            Math.abs(px - unit.x) <= halfWidth &&
-                            Math.abs(py - unit.y) <= 40;
-                        // Animated artwork can be deliberately offset from the
-                        // unit's fixed battlefield root during pivot calibration.
-                        // Keep that visual region interactive so the player can
-                        // still select and drag the character by the visible art.
-                        const hitsAnimatedArtwork =
-                            typeof window !== "undefined" &&
-                            window.CC_ActorAnimation &&
-                            typeof window.CC_ActorAnimation.containsPoint === "function" &&
-                            window.CC_ActorAnimation.containsPoint(unit, px, py);
-                        return unit.alive && (hitsBattlefieldRoot || hitsAnimatedArtwork);
-                    })
-                    .sort((a, b) => {
-                        const da = Math.hypot(px - a.x, py - a.y);
-                        const db = Math.hypot(px - b.x, py - b.y);
-                        return da - db;
-                    })[0] || null;
                 if (hit) {
                     if (this.isPlayerActionLocked(hit)) {
                         this.showStatusMessage(`${hit.name}: CANNOT MOVE DURING AN ACTION OR HIT REACTION`);
@@ -2946,7 +2980,7 @@
                     this._selectedPlayer.x = TouchInput.x + this._dragOffsetX;
                     this._selectedPlayer.y = TouchInput.y + this._dragOffsetY;
                     // Preview range from the cell the unit would occupy if released now.
-                    this._dragPreviewCell = this.cellFromPointer(TouchInput.x, TouchInput.y);
+                    this._dragPreviewCell = this.cellFromPointer(this._selectedPlayer.x, this._selectedPlayer.y);
                     this.selectedPlayerSpriteToTop(this._selectedPlayer);
                     this.positionUnitSprite(this._selectedPlayer);
                     this.refreshRangeDisplay();
@@ -2964,7 +2998,7 @@
                     return;
                 }
 
-                const cell = this.cellFromPointer(TouchInput.x, TouchInput.y);
+                const cell = this.cellFromPointer(unit.x, unit.y);
                 const takesAutoReservation = !!cell && this._autoBattle &&
                     this.isAutoCellReserved(cell.row, cell.col, unit);
                 const takesLockedReservation = !!cell && this._autoBattle &&

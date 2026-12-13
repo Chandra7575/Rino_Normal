@@ -6,8 +6,8 @@ CURRENT USER-CONFIRMED CHECKPOINT
 
 CURRENT BUG-FIX CANDIDATE (PENDING IN-EDITOR CONFIRMATION)
 - Restored Saren's last-known placement: X = -20px / bottom = 90px; attackGroundReferenceFrames = [0, 1, 2, 3]
-- Core plugin candidate: CC_Prototype.js v0.9.9.36 adds visible animated-art hit testing for pointer selection / drag
-- Animation add-on candidate: CC_ActorAnimation.js v0.8.8 exposes the artwork-bound hit test; visual / drag regression test pending
+- Core plugin candidate: CC_Prototype.js v0.9.9.37 prioritizes animated-art selection and calculates drag rows from the logical ground anchor
+- Animation add-on candidate: CC_ActorAnimation.js v0.8.9 uses world-space, local-space and direct sprite-bound fallbacks; selection / drag regression test pending
 - Active development branch: checkpoint/0.9.9.35
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
@@ -16,7 +16,7 @@ CURRENT BUG-FIX CANDIDATE (PENDING IN-EDITOR CONFIRMATION)
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.36 (animated-art pointer hit test; playtest pending)
+1. CC_Prototype.js v0.9.9.37 (reliable animated-art selection and ground-anchored drag; playtest pending)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -26,14 +26,14 @@ Stable eight-plugin order:
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
-9. CC_ActorAnimation.js v0.8.8
+9. CC_ActorAnimation.js v0.8.9
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
    - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
    - Saren placement restored to X = -20px, bottom = 90px, with attack reference frames 0–3.
-   - v0.8.8 exposes animated-art pointer bounds so an offset sprite remains selectable / draggable.
+   - v0.8.9 resolves animated-art pointer bounds in world / local space with a direct sprite fallback.
    - Each character establishes and reuses its own display-scale baseline.
    - Idle, run, attack, three skill slots, damage, death and victory states are supported.
    - Animation Quality is Low / Medium / High; Low is the default.
@@ -57,9 +57,10 @@ ARCHER ACTIVE SKILLS (initial balancing values)
 - Each slot has its own cooldown. Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
 
 SAREN VISUAL PLACEMENT AND DRAG HIT TEST
-- The zero-offset pivot experiment moved the visible art away from the logical unit root, while the core continued to accept clicks only within the root's fixed hitbox.
-- Restore Saren's previous placement: X = -20px, bottom = 90px; use attack reference frames 0–3.
-- Core v0.9.9.36 accepts pointer hits inside the visible animation-art bounds as well as the original root hitbox.
+- Saren's last-known stable placement is X = -20px, bottom = 90px, with attack reference frames 0–3.
+- Core v0.9.9.37 prioritizes visible animated-art hits over enemy inspection hitboxes when no ally is selected.
+- Drag preview and release rows are computed from the moving logical battlefield root, not the pointer position, so grabbing the upper body does not incorrectly move Saren into the top row.
+- Animation add-on v0.8.9 uses multiple coordinate-space / sprite-bound checks for robust pointer selection.
 - The logical battlefield root, attack range, movement, targeting and collision calculations remain unchanged.
 
 ASSET LAYOUT
