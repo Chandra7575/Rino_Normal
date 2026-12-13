@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.29 Boss melee collision-aware pursuit (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.30 Boss pursuit fallback and ally hit-stun (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.30 - BOSS PURSUIT FALLBACK AND ALLY HIT-STUN
+ * - If every collision-free boss approach is occupied, the melee ally is no
+ *   longer incorrectly marked as already assigned; the normal Auto Battle
+ *   planner can choose a legal fallback destination instead.
+ * - Every living ally receives a short 0.42-second hit-stun after taking damage.
+ *   Auto/manual movement, collision correction, dragging, skills, and basic
+ *   attacks respect the stun; the ally resumes its previous orders afterwards.
+ *
  * VERSION 0.9.9.29 - BOSS MELEE COLLISION-AWARE PURSUIT
  * - Boss melee approach points are checked against the same animation-aware
  *   ally collision footprints used by the battlefield collision resolver.
@@ -469,6 +477,7 @@
     const ENEMY_SPAWN_WARNING_DURATION = 1.0;
     const BOSS_ENTRY_SPEED_MIN = 175;
     const BOSS_ENTRY_SPEED_MAX = 210;
+    const PLAYER_HIT_STUN_DURATION = 0.42;
 
     const BATTLE_GRID_SYMBOL = "ccBattleGrid";
     const DEFAULT_BATTLE_GRID_VISIBLE = true;
@@ -1316,6 +1325,7 @@
                     _ccMovementLastX: this._layout.playerGridXs[startCol],
                     _ccMovementLastY: this._layout.laneYs[data.row],
                     _ccIsMoving: false,
+                    _ccHitStunTimer: 0,
                     maxHp: data.hp,
                     alive: true,
                     deathCellReserved: false,
@@ -3063,7 +3073,21 @@
             return this.nearestPlayerLane(enemy.y);
         }
 
+        isPlayerHitStunned(unit) {
+            return !!(unit && Number(unit._ccHitStunTimer) > 0);
+        }
+
+        updatePlayerHitStunTimers(dt) {
+            const elapsed = Math.max(0, Number(dt) || 0);
+            for (const unit of this._players || []) {
+                if (!unit) continue;
+                const remaining = Math.max(0, Number(unit._ccHitStunTimer) || 0);
+                unit._ccHitStunTimer = Math.max(0, remaining - elapsed);
+            }
+        }
+
         isPlayerActionLocked(unit) {
+            if (this.isPlayerHitStunned(unit)) return true;
             const animation = unit && unit._ccActorAnimation;
             return !!(animation && !animation.loop && !animation.finished &&
                 (animation.state === "attack" || animation.state === "skill"));
@@ -3548,6 +3572,7 @@
             return rearmostRearEdge - minimumEdgeGap - width * 0.5;
         }
         updateBattleLogic(dt) {
+            this.updatePlayerHitStunTimers(dt);
             this._spawnElapsed += dt;
             this.updateWaveProgression(dt);
             // Once the regular wave is cleared, schedule the boss at least one
@@ -3794,6 +3819,7 @@
             const keyOf = (row, col) => `${row},${col}`;
             const rolePriority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
             const isLocked = unit =>
+                this.isPlayerActionLocked(unit) ||
                 (unit === this._selectedPlayer && this._isDraggingPlayer) ||
                 unit.autoOverrideTimer > 0 ||
                 (unit.manualTargetEnemy && unit.manualTargetEnemy.active &&
@@ -4339,14 +4365,18 @@
 
                 if (!best) {
                     // Never force an ally into an occupied boss approach point.
-                    // Keep its legal formation reservation and let the regular
-                    // attack-range check work from its current safe position.
+                    // Remove the specialised pursuit assignment and allow the
+                    // general Auto Battle planner to pick another legal cell.
+                    // Mark as assigned only if the ally is already close enough
+                    // to attack from its current collision-safe position.
                     unit.autoPursuitX = null;
                     unit.autoPursuitRow = null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoPursuitSide = null;
-                    assigned.add(unit);
+                    if (this.playerAttackDistanceToEnemy(boss, unit) <= unit.range) {
+                        assigned.add(unit);
+                    }
                     continue;
                 }
 
@@ -4376,6 +4406,7 @@
 
             const livingPlayers = this._players.filter(unit => unit.alive);
             const fixedPlayers = livingPlayers.filter(unit =>
+                this.isPlayerActionLocked(unit) ||
                 (unit === this._selectedPlayer && this._isDraggingPlayer) ||
                 unit.autoOverrideTimer > 0 ||
                 (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive)
@@ -4685,7 +4716,7 @@
         updatePlayerAttacks(dt) {
             for (const player of this._players) {
                 if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
-                    this.isPlayerMoving(player)) continue;
+                    this.isPlayerMoving(player) || this.isPlayerHitStunned(player)) continue;
 
                 // Ranged allies must reach their assigned firing cell before
                 // attacking. Keep the lock active during Auto Battle movement
@@ -4900,6 +4931,15 @@
                 ? Math.max(1, Math.ceil(amount * 0.5)) : amount;
             const before = player.hp;
             player.hp = Math.max(0, player.hp - incomingDamage);
+            const damageDealt = before - player.hp;
+            if (damageDealt > 0 && player.hp > 0) {
+                // Restart the short hit-stun on each damaging hit without
+                // accumulating an unbounded lock from rapid multi-hit attacks.
+                player._ccHitStunTimer = Math.max(
+                    Number(player._ccHitStunTimer) || 0,
+                    PLAYER_HIT_STUN_DURATION
+                );
+            }
             this.refreshUnitSprite(player, true);
             if (player.hp <= 0) {
                 player.alive = false;
