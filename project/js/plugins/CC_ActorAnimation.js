@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.1 Rino + Saren role-specific animation atlases and callbacks (MZ 1.8.0).
+ * @plugindesc v0.6.2 Rino + Saren role-specific animation atlases and callbacks (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -21,7 +21,7 @@
  * @desc Mirror Saren's source artwork so he faces the enemy side.
  *
  * @help
- * CC_ActorAnimation.js v0.6.1
+ * CC_ActorAnimation.js v0.6.2
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -123,7 +123,9 @@
     const ART_HEIGHT = 150;
     const ART_OFFSET_X = 0;
     const ART_BOTTOM_OFFSET = 35;
-    // Saren uses a 90px art-bottom offset; keep this adjustment profile-specific.
+    // Saren's visible animation art is nudged 25px toward the enemy side.
+    const SAREN_ART_FORWARD_OFFSET_X = 25;
+    // Keep Saren's vertical adjustment profile-specific.
     const SAREN_ART_BOTTOM_OFFSET = 90;
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
@@ -325,6 +327,7 @@
             actorId: options.actorId,
             assetFolder: options.assetFolder,
             flipHorizontally: options.flipHorizontally,
+            artOffsetX: options.artOffsetX ?? ART_OFFSET_X,
             artBottomOffset: options.artBottomOffset ?? ART_BOTTOM_OFFSET,
             skillSheets: Object.freeze([
                 `${prefix}_skill0`,
@@ -358,6 +361,7 @@
             assetFolder: "img/actor-animations/actor_02/",
             prefix: "actor_02",
             flipHorizontally: FLIP_SAREN,
+            artOffsetX: SAREN_ART_FORWARD_OFFSET_X,
             artBottomOffset: SAREN_ART_BOTTOM_OFFSET,
             deathFrames: ALL_FRAMES
         })
@@ -881,7 +885,9 @@
         animation.backdrop.y = y;
         animation.backdrop.opacity = alive ? opacity : 0;
         const flipHorizontally = !!(animation.profile && animation.profile.flipHorizontally);
-        animation.art.x = x + (flipHorizontally ? -anchorX : anchorX);
+        const artOffsetX = animation.profile && Number.isFinite(Number(animation.profile.artOffsetX))
+            ? Number(animation.profile.artOffsetX) : ART_OFFSET_X;
+        animation.art.x = x + artOffsetX + (flipHorizontally ? -anchorX : anchorX);
         const artBottomOffset = animation.profile && Number.isFinite(Number(animation.profile.artBottomOffset))
             ? Number(animation.profile.artBottomOffset) : ART_BOTTOM_OFFSET;
         animation.art.y = y + artBottomOffset + anchorY;
@@ -1213,8 +1219,12 @@
     }
 
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.6.1",
+        version: "0.6.2",
         // Report the active visual offsets so the loaded plugin copy can be verified.
+        actorArtForwardOffsets: Object.freeze({
+            ARCHER: ART_OFFSET_X,
+            KNIGHT: SAREN_ART_FORWARD_OFFSET_X
+        }),
         actorArtBottomOffsets: Object.freeze({
             ARCHER: ART_BOTTOM_OFFSET,
             KNIGHT: SAREN_ART_BOTTOM_OFFSET
@@ -1239,6 +1249,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.6.1 for ARCHER / Rino (Actor ID ${targetActorId()}, art offset ${ART_BOTTOM_OFFSET}px) and KNIGHT / Saren (Actor ID ${knightActorId()}, art offset ${SAREN_ART_BOTTOM_OFFSET}px).`
+        `[${PLUGIN_NAME}] Installed v0.6.2 for ARCHER / Rino (Actor ID ${targetActorId()}, art offsets X ${ART_OFFSET_X}px / Y ${ART_BOTTOM_OFFSET}px) and KNIGHT / Saren (Actor ID ${knightActorId()}, forward offset ${SAREN_ART_FORWARD_OFFSET_X}px / bottom offset ${SAREN_ART_BOTTOM_OFFSET}px).`
     );
 })();
