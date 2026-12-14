@@ -1,17 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.49 Continuous melee pursuit and five-hit stun resistance (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.50 Saren target lock and stable front-edge pursuit (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.49 - CONTINUOUS MELEE PURSUIT + HIT-STUN RESISTANCE
+ * VERSION 0.9.9.50 - SAREN PURSUIT ALIGNMENT + ATTACK TARGET LOCK
  * - Regular melee pursuit follows the target enemy's actual continuous Y
  *   position instead of snapping to the nearest allied lane center.
  * - Commit Saren to the first enemy intercepting her direct approach until
  *   it is defeated; do not reselect moving blockers every frame.
- * - All melee allies ignore hit-stun for the first five successful hits;
- *   the sixth hit triggers normal hit-stun and resets the resistance cycle.
+ * - Keep a pursuing WARRIOR aligned with the assigned enemy; ally collision
+ *   resolution moves the other ally instead of permanently displacing Saren.
+ * - A pursuing WARRIOR attacks the same assigned enemy she is moving toward.
+ * - Preserve the five-hit melee stun resistance cycle from v0.9.9.49.
  *
  * VERSION 0.9.9.48 - WARRIOR DIRECT-PATH INTERCEPTION
  * - Remove moving-enemy bypass waypoints, which could make Saren orbit
@@ -3392,8 +3394,16 @@
                 unit._ccRegularPursuitOffsetX = 0;
                 unit._ccRegularPursuitOffsetY = 0;
             }
+            const offsetX = Number(unit._ccRegularPursuitOffsetX) || 0;
+            if (unit.className === "WARRIOR") {
+                // Saren is the front-edge interceptor. An ally-collision sidestep
+                // must not become a permanent offset that leaves her above/below
+                // the enemy she is pursuing.
+                unit._ccRegularPursuitOffsetY = 0;
+                return { x: offsetX, y: 0 };
+            }
             return {
-                x: Number(unit._ccRegularPursuitOffsetX) || 0,
+                x: offsetX,
                 y: Number(unit._ccRegularPursuitOffsetY) || 0
             };
         }
@@ -3755,6 +3765,8 @@
 
             const halfWidth = unit => this.playerCollisionHalfWidth(unit);
             const halfHeight = unit => this.playerCollisionHalfHeight(unit);
+            const isWarriorPursuitAnchor = unit => unit.className === "WARRIOR" &&
+                !!(this.regularMeleePursuitTargetFor(unit) || this.bossPursuitTargetFor(unit));
 
             for (let pass = 0; pass < 3; pass++) {
                 const snapshot = new Map(units.map(unit => [
@@ -3793,8 +3805,10 @@
                         const overlapY = minY - absY;
                         const ca = corrections.get(a);
                         const cb = corrections.get(b);
-                        const aActionLocked = this.isPlayerActionLocked(a);
-                        const bActionLocked = this.isPlayerActionLocked(b);
+                        const aActionLocked = this.isPlayerActionLocked(a) ||
+                            isWarriorPursuitAnchor(a);
+                        const bActionLocked = this.isPlayerActionLocked(b) ||
+                            isWarriorPursuitAnchor(b);
                         const sharedBoss = this.bossPursuitTargetFor(a);
                         const sharesBossPursuit = !!sharedBoss &&
                             sharedBoss === this.bossPursuitTargetFor(b);
@@ -5640,18 +5654,36 @@
                     }
                     // A focus order never silently switches to a different enemy.
                 } else {
+                    // Saren's movement and attack must share one enemy identity.
+                    // Without this lock, she can pursue one enemy but strike a
+                    // different, nearer enemy in the centre of the formation.
+                    const warriorPursuit = player.role === "melee" &&
+                        player.className === "WARRIOR" &&
+                        player.autoPursuitEnemy &&
+                        player.autoPursuitEnemy.active && player.autoPursuitEnemy.alive
+                        ? player.autoPursuitEnemy : null;
+                    const hasWarriorPursuitLock = !!warriorPursuit;
+                    if (warriorPursuit && !warriorPursuit.isEntering &&
+                        this.canPlayerTargetEnemyFromLane(player, warriorPursuit, player.lane)) {
+                        const distance = this.playerAttackDistanceToEnemy(warriorPursuit, player);
+                        if (distance <= player.range) {
+                            target = { enemy: warriorPursuit, distance };
+                        }
+                    }
+
                     // Ranged allies retain their assigned enemy identity while it remains
                     // inside horizontal reach and the limited vertical band.
                     const rangedFocus = player.role === "ranged"
                         ? player.autoRangedTargetEnemy : null;
-                    if (rangedFocus && rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
+                    if (!target && !hasWarriorPursuitLock && rangedFocus &&
+                        rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, rangedFocus, player.lane)) {
                         const distance = this.playerAttackDistanceToEnemy(rangedFocus, player);
                         if (distance <= player.range) {
                             target = { enemy: rangedFocus, distance };
                         }
                     }
-                    if (!target) {
+                    if (!target && !hasWarriorPursuitLock) {
                         target = this._enemies
                             .filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
                                 this.canPlayerTargetEnemyFromLane(player, enemy, player.lane))
