@@ -1,19 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.44 Guard Saren's front-edge pursuit position (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.45 Route Auto Battle Saren around enemy bodies (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.44 - SAREN FRONT-EDGE OVERSHOOT GUARD
- * - Resolve Saren's final front-edge X after persistent regular-melee
- *   collision offsets, then constrain it to the target's base-facing side.
- * - If an enemy advances so far that no legal front-side approach remains
- *   before the base boundary, hold Saren's current X instead of following a
- *   clamped point behind the enemy.
- * - Apply the guard to manual focus, Auto Battle and boss approach planning.
- * - Preserve nearest-enemy continuation, body-gap enemy contact, per-side
- *   attacker spacing, boss collision coordination, and other melee roles.
+ * VERSION 0.9.9.45 - AUTO BATTLE WARRIOR ENEMY-BODY ROUTING
+ * - Keep the v0.9.9.44 front-edge destination guard.
+ * - When Auto Battle must move Saren from behind / inside an enemy's visible
+ *   footprint to its base-facing side, route vertically outside the enemy's
+ *   body before crossing horizontally, then return to the attack lane.
+ * - Hold position if neither vertical bypass lane is available rather than
+ *   walking through the enemy.
+ * - Manual focus movement and other melee roles retain their existing paths.
  *
  * VERSION 0.9.9.37 - RELIABLE ANIMATED ALLY SELECTION AND DRAG
  * - Resolve supported animated-ally artwork hits before enemy hit tests when
@@ -4264,6 +4263,122 @@
             return Math.max(minimumX, Math.min(maximumX, correctedX));
         }
 
+        autoWarriorPursuitWaypoint(unit, enemy, targetX, targetY) {
+            const clearRoute = () => {
+                if (!unit) return;
+                unit._ccAutoWarriorBypassEnemy = null;
+                unit._ccAutoWarriorBypassY = null;
+                unit._ccAutoWarriorBypassPhase = null;
+            };
+            const finalPoint = { x: targetX, y: targetY };
+            if (!unit || unit.className !== "WARRIOR" || !enemy ||
+                !enemy.active || !enemy.alive ||
+                !Number.isFinite(targetX) || !Number.isFinite(targetY)) {
+                clearRoute();
+                return finalPoint;
+            }
+
+            const halfWidth = this.playerCollisionHalfWidth(unit);
+            const halfHeight = this.playerCollisionHalfHeight(unit);
+            const bodyHalfHeight = this.enemyHeightPx(enemy) * 0.40;
+            const verticalClearance = bodyHalfHeight + halfHeight + 8;
+            const frontClearX = this.enemyFrontEdge(enemy) +
+                (enemy.isBoss ? 8 : halfWidth + 8);
+            const segmentTop = Math.min(unit.y, targetY);
+            const segmentBottom = Math.max(unit.y, targetY);
+            const crossesEnemyBody = unit.x < frontClearX &&
+                targetX > frontClearX &&
+                segmentTop < enemy.y + verticalClearance &&
+                segmentBottom > enemy.y - verticalClearance;
+
+            if (unit._ccAutoWarriorBypassEnemy !== enemy) {
+                clearRoute();
+                if (!crossesEnemyBody) return finalPoint;
+                unit._ccAutoWarriorBypassEnemy = enemy;
+            } else if (!crossesEnemyBody &&
+                unit._ccAutoWarriorBypassPhase !== "horizontal" &&
+                unit._ccAutoWarriorBypassPhase !== "finish") {
+                clearRoute();
+                return finalPoint;
+            }
+
+            // The final approach point must remain beyond the enemy's visible
+            // front edge. If the base clamp removes that space, do not attempt
+            // to cross the enemy's footprint.
+            if (targetX <= frontClearX) {
+                clearRoute();
+                return { x: unit.x, y: unit.y };
+            }
+
+            const layout = this._layout;
+            const minY = layout.top + halfHeight + 2;
+            const maxY = layout.bottom - halfHeight - 2;
+            const topY = enemy.y - verticalClearance;
+            const bottomY = enemy.y + verticalClearance;
+            const validBypass = value => value >= minY && value <= maxY;
+            let bypassY = Number(unit._ccAutoWarriorBypassY);
+
+            // Re-evaluate the lane if the enemy changes height enough that the
+            // old waypoint would no longer clear its visible body.
+            if (!Number.isFinite(bypassY) ||
+                Math.abs(bypassY - enemy.y) < verticalClearance - 1 ||
+                !validBypass(bypassY)) {
+                const candidates = [topY, bottomY].filter(validBypass);
+                if (candidates.length === 0) {
+                    unit._ccAutoWarriorBypassEnemy = enemy;
+                    unit._ccAutoWarriorBypassY = null;
+                    unit._ccAutoWarriorBypassPhase = "blocked";
+                    return { x: unit.x, y: unit.y };
+                }
+                candidates.sort((a, b) =>
+                    (Math.abs(a - unit.y) + Math.abs(a - targetY) * 0.08) -
+                    (Math.abs(b - unit.y) + Math.abs(b - targetY) * 0.08)
+                );
+                bypassY = candidates[0];
+                unit._ccAutoWarriorBypassY = bypassY;
+                unit._ccAutoWarriorBypassPhase = "vertical";
+            }
+
+            if (!unit._ccAutoWarriorBypassPhase ||
+                unit._ccAutoWarriorBypassPhase === "blocked") {
+                unit._ccAutoWarriorBypassPhase = "vertical";
+            }
+
+            if (unit._ccAutoWarriorBypassPhase === "vertical") {
+                // Do not begin the horizontal leg until the actor has reached
+                // the fully clear bypass Y, not merely a few pixels from it.
+                if (Math.abs(unit.y - bypassY) <= 0.5) {
+                    unit._ccAutoWarriorBypassPhase = "horizontal";
+                } else {
+                    return { x: unit.x, y: bypassY };
+                }
+            }
+
+            if (unit._ccAutoWarriorBypassPhase === "horizontal") {
+                if (unit.x >= frontClearX + 0.5) {
+                    unit._ccAutoWarriorBypassPhase = "finish";
+                } else {
+                    // Stay outside the enemy's vertical body band until the
+                    // actor's full visible footprint has cleared its front.
+                    return { x: targetX, y: bypassY };
+                }
+            }
+
+            if (unit._ccAutoWarriorBypassPhase === "finish") {
+                if (unit.x < frontClearX + 0.5) {
+                    unit._ccAutoWarriorBypassPhase = "horizontal";
+                    return { x: targetX, y: bypassY };
+                }
+                if (Math.abs(unit.x - targetX) <= 3 &&
+                    Math.abs(unit.y - targetY) <= 3) {
+                    clearRoute();
+                }
+                return finalPoint;
+            }
+
+            return finalPoint;
+        }
+
         meleePursuitRearTargetX(enemy, offset = 0, unit = null) {
             const layout = this._layout;
             const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
@@ -4310,6 +4425,12 @@
             let pursuitTargetLost = false;
             for (const unit of this._players) {
                 const target = unit.autoPursuitEnemy;
+                if (unit._ccAutoWarriorBypassEnemy &&
+                    unit._ccAutoWarriorBypassEnemy !== target) {
+                    unit._ccAutoWarriorBypassEnemy = null;
+                    unit._ccAutoWarriorBypassY = null;
+                    unit._ccAutoWarriorBypassPhase = null;
+                }
                 if (!target) continue;
                 if (!target.active || !target.alive) {
                     unit.autoPursuitEnemy = null;
@@ -4321,6 +4442,9 @@
                     unit._ccRegularPursuitOffsetTarget = null;
                     unit._ccRegularPursuitOffsetX = 0;
                     unit._ccRegularPursuitOffsetY = 0;
+                    unit._ccAutoWarriorBypassEnemy = null;
+                    unit._ccAutoWarriorBypassY = null;
+                    unit._ccAutoWarriorBypassPhase = null;
                     pursuitTargetLost = true;
                 } else {
                     unit.autoPursuitX = unit.autoPursuitSide === "rear"
@@ -4416,11 +4540,19 @@
                     ? this.bossPursuitTargetY(unit, unit.autoPursuitEnemy, targetRow)
                     : this._layout.laneYs[targetRow] +
                         (pursuing ? this.regularMeleePursuitOffsets(unit).y : 0);
-                const dx = targetX - unit.x;
-                const dy = targetY - unit.y;
+                const routePoint = pursuing && unit.autoPursuitEnemy
+                    ? this.autoWarriorPursuitWaypoint(
+                        unit, unit.autoPursuitEnemy, targetX, targetY
+                    )
+                    : { x: targetX, y: targetY };
+                const moveTargetX = routePoint.x;
+                const moveTargetY = routePoint.y;
+                const dx = moveTargetX - unit.x;
+                const dy = moveTargetY - unit.y;
                 const staged = pursuing && unit.autoPursuitEnemy &&
                     unit.autoPursuitEnemy.isBoss &&
-                    this.shouldStageBossPursuitMovement(unit, targetX, targetY);
+                    !unit._ccAutoWarriorBypassEnemy &&
+                    this.shouldStageBossPursuitMovement(unit, moveTargetX, moveTargetY);
                 if (staged) {
                     if (Math.abs(dy) <= step || Math.abs(dy) < 0.5) {
                         unit.y = targetY;
@@ -4430,8 +4562,8 @@
                 } else {
                     const distance = Math.sqrt(dx * dx + dy * dy);
                     if (distance <= step || distance < 0.5) {
-                        unit.x = targetX;
-                        unit.y = targetY;
+                        unit.x = moveTargetX;
+                        unit.y = moveTargetY;
                         if (!pursuing) {
                             // Only a true formation move changes the reserved cell.
                             // Combat pursuit changes the sprite position / lane but
