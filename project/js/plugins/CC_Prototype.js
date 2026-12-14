@@ -6560,7 +6560,7 @@
                         other && other !== enemy && other.active && other.alive),
                     ...this._players.filter(other =>
                         other && other.alive &&
-                        (other !== targetPlayer || enemy.isRangedEnemy))
+                        (other !== targetPlayer || !enemy.isRangedEnemy))
                 ];
                 const bodyPosition = other => framePosition(other);
                 const bodyHalfWidth = other => other.isEnemyUnit
