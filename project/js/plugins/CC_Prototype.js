@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.54 Saren animation-aware melee front clearance (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.55 Saren front-side melee attack clearance (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.55 - SAREN FRONT-SIDE ATTACK GAP
+ * - Keep Saren / WARRIOR on the enemy's base-facing side for normal enemies.
+ * - Require a positive 18px minimum body-to-body gap before a Warrior can
+ *   basic-attack a normal enemy; attack range remains the maximum reach.
+ * - Preserve boss-side selection, non-Warrior melee, ranged attacks and the
+ *   existing base-boundary hold when no safe front-side position fits.
+ *
  * VERSION 0.9.9.54 - SAREN ANIMATION-AWARE FRONT CLEARANCE
  * - Derive Saren / WARRIOR's collision half-width from her active animation
  *   profile display width and horizontal art offset (172px / -20px = 106px).
@@ -1901,12 +1908,31 @@
             return 48;
         }
 
+        warriorMinimumAttackGapPx() {
+            const cellWidth = Number(this._layout && this._layout.cellWidth) || 100;
+            return Math.max(18, Math.min(24, cellWidth * 0.18));
+        }
+
+        warriorCanAttackEnemyFromFront(enemy, player) {
+            if (!enemy || !player || player.className !== "WARRIOR" || enemy.isBoss) {
+                return true;
+            }
+            // A normal enemy must remain behind Saren's logical root, and the
+            // rendered body footprints must have a real gap before her attack
+            // can connect. A long attack range cannot override either rule.
+            if (!Number.isFinite(Number(player.x)) || !Number.isFinite(Number(enemy.x)) ||
+                Number(player.x) <= Number(enemy.x)) return false;
+            return this.meleeEnemyBodyGap(enemy, player) >=
+                this.warriorMinimumAttackGapPx();
+        }
+
         playerAttackDistanceToEnemy(enemy, player) {
             if (!enemy || !player) return Infinity;
             if (player.role !== "melee") {
                 return this.playerAttackDistanceToPosition(enemy, player, player.x, player.y);
             }
 
+            if (!this.warriorCanAttackEnemyFromFront(enemy, player)) return Infinity;
             if (this.isRegularMeleePursuitPair(enemy, player)) {
                 return this.regularMeleeBodyGap(enemy, player);
             }
@@ -4391,6 +4417,10 @@
             if (!unit || !enemy || unit.className !== "WARRIOR") {
                 return preferredSide === "rear" ? "rear" : "front";
             }
+            // Normal enemies are always engaged from their base-facing side.
+            // Bosses keep the established side hysteresis because their wider
+            // multi-attacker positioning uses a separate collision planner.
+            if (!enemy.isBoss) return "front";
             const deltaX = Number(unit.x) - Number(enemy.x);
             const currentSide = deltaX >= 0 ? "front" : "rear";
             // Do not reverse the approach side while the bodies are touching
