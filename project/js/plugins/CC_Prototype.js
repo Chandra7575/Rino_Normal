@@ -22,6 +22,11 @@
  * - A pursuing WARRIOR attacks the same assigned enemy she is moving toward.
  * - Preserve the five-hit melee stun resistance cycle from v0.9.9.49.
  *
+ * VERSION 0.9.9.50 - SAREN PURSUIT ALIGNMENT + ATTACK TARGET LOCK
+ * - Keep a pursuing WARRIOR aligned with the assigned enemy; ally collision
+ *   resolution moves the other ally instead of permanently displacing Saren.
+ * - A pursuing WARRIOR attacks the same assigned enemy she is moving toward.
+ *
  * VERSION 0.9.9.48 - WARRIOR DIRECT-PATH INTERCEPTION
  * - Remove moving-enemy bypass waypoints, which could make Saren orbit
  *   blockers that were themselves following her.
