@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.51 Saren pursuit contact and enemy ally-collision fixes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.52 Saren pursuit contact and collision corrections (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.52 - SAREN PURSUIT + COLLISION SOLVER CORRECTIONS
+ * - Fix the candidate-separation variable used by the enemy collision solver.
+ * - Use swept rectangle tests so enemies cannot step across a living ally.
+ * - Re-evaluate Saren's side when a moving target changes sides, with a
+ *   clearance band to prevent front/rear oscillation near contact.
+ * - Never clamp a Warrior's rear approach point across the enemy footprint.
+ *
  * VERSION 0.9.9.51 - SAREN PURSUIT CONTACT + ENEMY ALLY-COLLISION FIX
  * - Let Saren perform basic attacks while moving toward her locked target,
  *   but only after the normal target/range checks succeed.
@@ -3686,6 +3693,11 @@
                     if (this._autoBattle && unit.autoEvading) continue;
                     const enemy = unit.manualTargetEnemy;
                     if (!enemy.active || !enemy.alive) continue;
+                    if (unit.className === "WARRIOR") {
+                        unit.manualTargetSide = this.warriorPursuitSideFor(
+                            unit, enemy, unit.manualTargetSide
+                        );
+                    }
                     const targetRow = this.nearestEnemyFootprintRow(enemy, unit.y);
                     const offsets = this.regularMeleePursuitOffsets(unit, enemy);
                     const targetX = unit.manualTargetSide === "rear"
@@ -4338,13 +4350,18 @@
             if (!unit || !enemy || unit.className !== "WARRIOR") {
                 return preferredSide === "rear" ? "rear" : "front";
             }
-            if (preferredSide === "front" || preferredSide === "rear") {
+            const deltaX = Number(unit.x) - Number(enemy.x);
+            const currentSide = deltaX >= 0 ? "front" : "rear";
+            // Keep the previous side while the two collision footprints are
+            // close. Once the enemy has clearly moved past Saren, follow her
+            // actual side instead of sending her back through its body.
+            const sideHysteresis = this.playerCollisionHalfWidth(unit) +
+                this.enemyWidthPx(enemy) * 0.44 + 12;
+            if (Math.abs(deltaX) <= sideHysteresis &&
+                (preferredSide === "front" || preferredSide === "rear")) {
                 return preferredSide;
             }
-            // Do not make Saren run through the target to reach its front edge.
-            // Approach from the side she is already on; this is stable even
-            // while the enemy moves and avoids reintroducing moving waypoints.
-            return Number(unit.x) >= Number(enemy.x) ? "front" : "rear";
+            return currentSide;
         }
 
         autoWarriorInterceptionTarget(unit, target, targetX, targetY) {
@@ -4461,6 +4478,17 @@
                 ? this.playerCollisionHalfWidth(unit) : 0;
             const desired = this.enemyRearEdge(enemy) - gap - bodyClearance -
                 Math.max(0, offset || 0);
+            if (unit && unit.className === "WARRIOR") {
+                const safeRearMaximum = this.enemyRearEdge(enemy) - gap - bodyClearance;
+                // If the arena is too narrow to fit behind this enemy, hold
+                // Saren's current legal X. Clamping to minX could put the
+                // destination on the enemy's opposite side and pull her through it.
+                if (safeRearMaximum < minX) {
+                    return Math.max(minX, Math.min(maxX,
+                        Number.isFinite(Number(unit.x)) ? Number(unit.x) : minX));
+                }
+                return Math.max(minX, Math.min(safeRearMaximum, desired));
+            }
             return Math.max(minX, Math.min(maxX, desired));
         }
 
@@ -4538,6 +4566,11 @@
                     }
                     pursuitTargetLost = true;
                 } else {
+                    if (unit.className === "WARRIOR") {
+                        unit.autoPursuitSide = this.warriorPursuitSideFor(
+                            unit, target, unit.autoPursuitSide
+                        );
+                    }
                     unit.autoPursuitX = unit.autoPursuitSide === "rear"
                         ? this.meleePursuitRearTargetX(target, unit.autoPursuitOffset, unit)
                         : this.meleePursuitTargetXForUnit(
@@ -6532,6 +6565,48 @@
                     return (Math.abs(x - position.x) / gapX) ** 2 +
                         (Math.abs(y - position.y) / gapY) ** 2;
                 };
+                const pathCrossesBody = (toX, toY, other) => {
+                    const position = bodyPosition(other);
+                    const gapX = this.enemyWidthPx(enemy) * 0.38 + bodyHalfWidth(other) + 2;
+                    const gapY = this.enemyHeightPx(enemy) * 0.36 + bodyHalfHeight(other) + 2;
+                    const startDx = enemy.x - position.x;
+                    const startDy = enemy.y - position.y;
+                    const endDx = toX - position.x;
+                    const endDy = toY - position.y;
+                    const startedInside = Math.abs(startDx) < gapX && Math.abs(startDy) < gapY;
+                    if (startedInside) {
+                        // Allow an already-overlapping body to separate, but
+                        // never let it emerge on the opposite side of the ally.
+                        const crossedX = startDx * endDx < -0.0001 &&
+                            Math.abs(startDy) < gapY && Math.abs(endDy) < gapY;
+                        const crossedY = startDy * endDy < -0.0001 &&
+                            Math.abs(startDx) < gapX && Math.abs(endDx) < gapX;
+                        return crossedX || crossedY;
+                    }
+                    // Swept point against the obstacle rectangle expanded by
+                    // both collision footprints (slab intersection on X/Y).
+                    let tMin = 0;
+                    let tMax = 1;
+                    const axes = [
+                        [enemy.x, toX - enemy.x, position.x - gapX, position.x + gapX],
+                        [enemy.y, toY - enemy.y, position.y - gapY, position.y + gapY]
+                    ];
+                    for (const [origin, delta, minimum, maximum] of axes) {
+                        if (Math.abs(delta) < 0.000001) {
+                            if (origin <= minimum || origin >= maximum) return false;
+                            continue;
+                        }
+                        let t1 = (minimum - origin) / delta;
+                        let t2 = (maximum - origin) / delta;
+                        if (t1 > t2) {
+                            const swap = t1; t1 = t2; t2 = swap;
+                        }
+                        tMin = Math.max(tMin, t1);
+                        tMax = Math.min(tMax, t2);
+                        if (tMin > tMax) return false;
+                    }
+                    return tMax > 0 && tMin < 1;
+                };
 
                 // Try to keep moving forward while sliding toward the assigned
                 // passing height. If that diagonal is still blocked, sidestep at
@@ -6575,11 +6650,14 @@
 
                 for (const candidateX of xCandidates) {
                     for (const candidateY of uniqueY) {
+                        const crossesBody = otherBodies.some(other =>
+                            pathCrossesBody(candidateX, candidateY, other));
+                        if (crossesBody) continue;
                         const overlaps = overlappingAt(candidateX, candidateY);
                         if (overlaps.length > 0) {
                             const introducesOverlap = overlaps.some(other =>
                                 !currentOverlaps.includes(other));
-                            const candidateSeparation = otherEnemies.reduce((sum, other) =>
+                            const candidateSeparation = otherBodies.reduce((sum, other) =>
                                 sum + separationScore(candidateX, candidateY, other), 0);
                             const advancesToPassingLane = avoidanceEnemy &&
                                 Math.abs(candidateY - passingY) <
