@@ -1,13 +1,21 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.50 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.53 candidate
 
 **Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the current **v0.9.9.50 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The candidate keeps Saren aligned with her active pursuit target, makes her basic attacks follow that same target, and retains the five-hit melee stun resistance introduced in v0.9.9.49. Actual RPG Maker MZ 1.8.0 validation remains required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
+This guide applies to the current **v0.9.9.53 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The candidate makes melee enemies use consistent body-to-body contact for target selection, stopping and attacks; includes the selected ally in melee swept-collision checks; and keeps Saren on her current side until the enemy clears her collision footprint. Ranged enemy behavior is retained. Actual RPG Maker MZ 1.8.0 validation remains required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
+
+## Normal-enemy melee contact and Saren approach-side hysteresis (v0.9.9.53)
+
+The current core uses the same enemy-to-ally body-gap measurement for all non-ranged enemy target ranking, movement stopping, and attack eligibility. The selected target is a collision obstacle for melee enemies, preventing the movement solver from stepping through the ally it is approaching. SCOUT / ranged enemies retain their previous target distance, firing range, and vertical limit. Saren keeps her current front/rear approach side until the enemy has cleared the combined horizontal collision footprint; only then can her approach side switch.
+
+Before installing, the previous core is preserved in `project/backups/CC_Prototype_v0.9.9.52.js`. The backup manifest is `project/backups/README.md`; the change details and test notes are in [the v0.9.9.53 changelog](CHANGELOG_NORMAL_ENEMY_BODY_CONTACT_AND_SAREN_SIDE_HYSTERESIS.md).
+
+After replacing `CC_Prototype.js`, run a fresh normal-enemy battle. Verify that Saren approaches from either side without overlapping or passing through a normal enemy, and that the enemy stops at body-to-body attack range. Repeat with manual focus, test all three lanes, and confirm ranged SCOUT standoff / boss AOE behavior remain intact. The source-level tests do not replace an in-editor RPG Maker MZ 1.8.0 Playtest.
 
 ## Install the stable prototype
 
@@ -120,7 +128,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-`CC_ActorAnimation.js` v0.9.1.2, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.50.
+`CC_ActorAnimation.js` v0.9.1.2, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.53.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
@@ -185,6 +193,6 @@ When Auto Battle is ON, manually dragging an ally gives that ally a 3-second ove
 Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin load order unchanged. **This checkpoint has been confirmed working by the user in RPG Maker MZ 1.8.0.**
 
 
-## Melee hit-stun resistance (v0.9.9.50)
+## Melee hit-stun resistance (introduced in v0.9.9.49)
 
-All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.50 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
+All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.53 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
