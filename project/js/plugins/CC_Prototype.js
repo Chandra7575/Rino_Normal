@@ -1,10 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.53 consistent melee enemy body contact and Saren side hysteresis (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.54 Saren animation-aware melee front clearance (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.54 - SAREN ANIMATION-AWARE FRONT CLEARANCE
+ * - Derive Saren / WARRIOR's collision half-width from her active animation
+ *   profile display width and horizontal art offset (172px / -20px = 106px).
+ * - Match melee enemy movement barriers to the visible 0.44 / 0.40 body
+ *   footprint used by body-gap range checks; ranged SCOUT movement stays as-is.
+ *
  * VERSION 0.9.9.53 - MELEE ENEMY BODY CONTACT + SAREN SIDE HYSTERESIS
  * - Measure melee enemy acquisition, movement stopping and attack checks
  *   using enemy-to-ally body gaps for every melee enemy, not only assigned
@@ -3780,10 +3786,27 @@
         }
 
         playerCollisionHalfWidth(unit) {
-            const animated = !!(unit && unit._ccActorAnimation);
+            const animation = unit && unit._ccActorAnimation;
+            const animated = !!animation;
             const scale = unit && unit.sprite && unit.sprite.scale
                 ? Math.abs(Number(unit.sprite.scale.x) || 1) : 1;
-            return animated ? 66 : Math.max(32, 112 * scale * 0.38);
+            const baseHalfWidth = animated ? 66 : Math.max(32, 112 * scale * 0.38);
+
+            // Saren's current visual crop is 172px wide and shifted 20px left
+            // of her logical root. The farthest visual edge is therefore 106px
+            // from the root, not the old generic 66px animated-ally footprint.
+            // Derive the extent from the active profile so future pivot/size
+            // calibration automatically stays in sync with collision geometry.
+            const profile = animation && animation.profile;
+            if (unit && unit.className === "WARRIOR" && profile) {
+                const displayWidth = Number(profile.displayWidth);
+                const artOffsetX = Number(profile.artOffsetX) || 0;
+                if (Number.isFinite(displayWidth) && displayWidth > 0) {
+                    return Math.max(baseHalfWidth,
+                        displayWidth * 0.5 + Math.abs(artOffsetX));
+                }
+            }
+            return baseHalfWidth;
         }
 
         playerCollisionHalfHeight(unit) {
@@ -6565,6 +6588,10 @@
                         (other !== targetPlayer || !enemy.isRangedEnemy))
                 ];
                 const bodyPosition = other => framePosition(other);
+                const movingEnemyHalfWidth = this.enemyWidthPx(enemy) *
+                    (enemy.isRangedEnemy ? 0.38 : 0.44);
+                const movingEnemyHalfHeight = this.enemyHeightPx(enemy) *
+                    (enemy.isRangedEnemy ? 0.36 : 0.40);
                 const bodyHalfWidth = other => other.isEnemyUnit
                     ? this.enemyWidthPx(other) * 0.38
                     : this.playerCollisionHalfWidth(other);
@@ -6572,23 +6599,23 @@
                     ? this.enemyHeightPx(other) * 0.36
                     : this.playerCollisionHalfHeight(other);
                 const overlappingAt = (x, y) => otherBodies.filter(other => {
-                    const gapX = this.enemyWidthPx(enemy) * 0.38 + bodyHalfWidth(other) + 2;
-                    const gapY = this.enemyHeightPx(enemy) * 0.36 + bodyHalfHeight(other) + 2;
+                    const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
+                    const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
                     const position = bodyPosition(other);
                     return Math.abs(x - position.x) < gapX &&
                         Math.abs(y - position.y) < gapY;
                 });
                 const separationScore = (x, y, other) => {
-                    const gapX = this.enemyWidthPx(enemy) * 0.38 + bodyHalfWidth(other) + 2;
-                    const gapY = this.enemyHeightPx(enemy) * 0.36 + bodyHalfHeight(other) + 2;
+                    const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
+                    const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
                     const position = bodyPosition(other);
                     return (Math.abs(x - position.x) / gapX) ** 2 +
                         (Math.abs(y - position.y) / gapY) ** 2;
                 };
                 const pathCrossesBody = (toX, toY, other) => {
                     const position = bodyPosition(other);
-                    const gapX = this.enemyWidthPx(enemy) * 0.38 + bodyHalfWidth(other) + 2;
-                    const gapY = this.enemyHeightPx(enemy) * 0.36 + bodyHalfHeight(other) + 2;
+                    const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
+                    const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
                     const startDx = enemy.x - position.x;
                     const startDy = enemy.y - position.y;
                     const endDx = toX - position.x;
