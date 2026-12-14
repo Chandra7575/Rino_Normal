@@ -1,10 +1,20 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.52 Saren pursuit contact and collision corrections (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.53 consistent melee enemy body contact and Saren side hysteresis (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.53 - MELEE ENEMY BODY CONTACT + SAREN SIDE HYSTERESIS
+ * - Measure melee enemy acquisition, movement stopping and attack checks
+ *   using enemy-to-ally body gaps for every melee enemy, not only assigned
+ *   regular-enemy pursuit pairs. Ranged enemy range checks remain unchanged.
+ * - Include the selected ally as a swept movement obstacle for melee enemies
+ *   so an enemy cannot cross through the ally it is approaching.
+ * - Keep Saren on her current approach side until the enemy has cleared both
+ *   collision footprints; then allow the side to change without orbiting.
+ * - Preserve the v0.9.9.52 source in project/backups.
+ *
  * VERSION 0.9.9.52 - SAREN PURSUIT + COLLISION SOLVER CORRECTIONS
  * - Fix the candidate-separation variable used by the enemy collision solver.
  * - Use swept rectangle tests so enemies cannot step across a living ally.
@@ -1783,14 +1793,13 @@
             );
         }
 
-        regularMeleeBodyGap(enemy, player) {
+        meleeEnemyBodyGap(enemy, player) {
             if (!enemy || !player) return Infinity;
-            // Normal enemies are drawn at 88% of their logical cell footprint.
-            // Use the visible body widths and the ally's actual collision
-            // footprint instead of center-to-center distance. This is important
-            // when an ally deliberately takes the enemy's advancing/front side:
-            // a center-based range check lets the enemy walk through the ally
-            // before it finally considers the target close enough to attack.
+            // All melee enemies use the visible enemy footprint and the ally's
+            // actual collision footprint. This keeps target ranking, approach
+            // stopping and attack eligibility on one shared body-to-body metric.
+            // Enemy artwork occupies 88% of its logical cell width and 80% of
+            // its logical cell height for combat contact purposes.
             const enemyHalfWidth = this.enemyWidthPx(enemy) * 0.44;
             const enemyHalfHeight = this.enemyHeightPx(enemy) * 0.40;
             const playerHalfWidth = this.playerCollisionHalfWidth(player);
@@ -1802,10 +1811,19 @@
             return Math.hypot(horizontalGap, verticalGap);
         }
 
+        // Compatibility wrapper for the original Saren-vs-normal-enemy checks.
+        regularMeleeBodyGap(enemy, player) {
+            return this.meleeEnemyBodyGap(enemy, player);
+        }
+
         enemyCombatDistanceToPlayer(enemy, player) {
-            return this.isRegularMeleePursuitPair(enemy, player)
-                ? this.regularMeleeBodyGap(enemy, player)
-                : this.enemyDistanceToPlayer(enemy, player);
+            if (!enemy || !player) return Infinity;
+            // SCOUT / ranged enemies retain the established center/edge range
+            // model. Every non-ranged enemy, including a boss, measures the
+            // distance between actual enemy and ally body footprints.
+            return enemy.isRangedEnemy
+                ? this.enemyDistanceToPlayer(enemy, player)
+                : this.meleeEnemyBodyGap(enemy, player);
         }
 
         rangedAttackVerticalReachPx() {
@@ -1865,10 +1883,10 @@
                 return horizontalGap <= allowedHorizontal &&
                     verticalGap <= this.rangedAttackVerticalReachPx();
             }
-            const combatDistance = this.isRegularMeleePursuitPair(enemy, player)
-                ? this.regularMeleeBodyGap(enemy, player)
-                : this.enemyDistanceToPlayer(enemy, player);
-            return combatDistance <= enemy.attackRange;
+            // Share the same body-gap value used by enemy target ranking and
+            // movement stopping. A melee enemy must never use a different
+            // center-distance test when it decides whether to attack.
+            return this.enemyCombatDistanceToPlayer(enemy, player) <= enemy.attackRange;
         }
 
         meleeVerticalReachPx() {
@@ -4351,15 +4369,16 @@
                 return preferredSide === "rear" ? "rear" : "front";
             }
             const deltaX = Number(unit.x) - Number(enemy.x);
-            // The side is derived from Saren's actual position every update.
-            // Retaining a stale side while the target moves across her would
-            // make her path directly through the enemy. Only use the previous
-            // side for the exact-centre tie, where neither side is distinguishable.
-            if (Math.abs(deltaX) <= 1 &&
-                (preferredSide === "front" || preferredSide === "rear")) {
-                return preferredSide;
-            }
-            return deltaX >= 0 ? "front" : "rear";
+            const currentSide = deltaX >= 0 ? "front" : "rear";
+            // Do not reverse the approach side while the bodies are touching
+            // or overlapping. A stale side may be retained only inside this
+            // clearance band; once the enemy fully clears Saren, the side can
+            // change without sending either sprite through the other.
+            const clearance = this.playerCollisionHalfWidth(unit) +
+                this.enemyWidthPx(enemy) * 0.44 + 12;
+            if (preferredSide === "front" && deltaX >= -clearance) return "front";
+            if (preferredSide === "rear" && deltaX <= clearance) return "rear";
+            return currentSide;
         }
 
         autoWarriorInterceptionTarget(unit, target, targetX, targetY) {
@@ -6540,7 +6559,8 @@
                     ...this._enemies.filter(other =>
                         other && other !== enemy && other.active && other.alive),
                     ...this._players.filter(other =>
-                        other && other !== targetPlayer && other.alive)
+                        other && other.alive &&
+                        (other !== targetPlayer || enemy.isRangedEnemy))
                 ];
                 const bodyPosition = other => framePosition(other);
                 const bodyHalfWidth = other => other.isEnemyUnit
