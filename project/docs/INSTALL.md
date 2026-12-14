@@ -1,19 +1,32 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.54 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.55 candidate
 
 **Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the current **v0.9.9.54 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. Saren's collision half-width now follows her active animation profile's 172px display width and -20px art offset (106px maximum visible extent), so her approach point leaves room for the rendered sprite. Melee enemy movement also uses the 0.44 / 0.40 body footprint already used by contact-range checks. Ranged SCOUT movement and firing geometry are retained. Actual RPG Maker MZ 1.8.0 validation remains required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
+This guide applies to the current **v0.9.9.55 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The v0.9.9.54 collision foundation derives Saren's collision half-width from her active animation profile's 172px display width and -20px art offset (106px maximum visible extent), and matches melee enemy movement with the 0.44 / 0.40 body footprint used by contact checks. Version 0.9.9.55 adds front-side-only normal-enemy pursuit and a minimum 18–24px body gap before Saren's basic attacks can connect. Boss-side hysteresis and ranged SCOUT movement / firing geometry are retained. Actual RPG Maker MZ 1.8.0 validation remains required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
+
+## Saren front-side melee attack clearance (v0.9.9.55)
+
+For normal enemies, Saren / WARRIOR's pursuit side is now always the enemy's base-facing (right/front) side. Her basic-attack distance check also requires both conditions below before a hit is allowed:
+
+- Saren's logical root is to the right of the enemy's logical center (`player.x > enemy.x`).
+- The visible enemy and ally collision footprints have at least 18px of body-to-body clearance. The threshold scales with battlefield cell width and is capped at 24px.
+
+The ordinary attack range is still the maximum reach after these safety checks; it does not permit an attack from behind or through touching / overlapping bodies. The boss-side selection logic remains unchanged, as do non-Warrior melee and ranged attack rules. If an enemy reaches a point where the battlefield has no legal front-side approach space left, the existing boundary hold is retained and the attack gate prevents an unsafe hit.
+
+Before installing, the previous core is preserved exactly in `project/backups/CC_Prototype_v0.9.9.54.js`. See [the backup manifest](../backups/README.md) and [the v0.9.9.55 changelog](CHANGELOG_SAREN_FRONT_SIDE_ATTACK_CLEARANCE.md).
+
+After replacing `CC_Prototype.js`, test Auto Battle and manual focus against normal enemies in all three lanes. Confirm Saren stays on the right/front side, does not attack when touching or overlapping, and begins attacking once the minimum body gap is restored and the target is within her normal range. Also test a base-side boundary case, one ranged SCOUT, and one boss. The source-level checks do not replace an in-editor RPG Maker MZ 1.8.0 Playtest.
 
 ## Saren animation-aware front clearance (v0.9.9.54)
 
 Saren's active animation profile declares a 172px display width and a -20px X offset. Its farthest enemy-facing edge is therefore 106px from the logical root, but the old core used a fixed 66px collision half-width. Version 0.9.9.54 calculates Saren / WARRIOR's collision width from those live profile values and uses it for the pursuit standoff, melee body-gap checks, and allied collision resolution. Melee enemy movement now uses the same 0.44 / 0.40 visible-body footprint as melee contact calculations; ranged SCOUT movement keeps its previous 0.38 / 0.36 envelope.
 
-Before installing, the previous core is preserved in `project/backups/CC_Prototype_v0.9.9.53.js`. The backup manifest is `project/backups/README.md`; the change details and source-level test notes are in [the v0.9.9.54 changelog](CHANGELOG_SAREN_ANIMATION_AWARE_FRONT_CLEARANCE.md).
+Before installing v0.9.9.54, the previous core was preserved in `project/backups/CC_Prototype_v0.9.9.53.js`. The backup manifest is `project/backups/README.md`; the change details and source-level test notes are in [the v0.9.9.54 changelog](CHANGELOG_SAREN_ANIMATION_AWARE_FRONT_CLEARANCE.md).
 
 After replacing `CC_Prototype.js`, run a fresh normal-enemy battle. Confirm Saren remains on the base-facing side with a visible gap, still attacks at that distance, and does not get pushed through or overlapped by a moving enemy. Repeat with manual focus and all three lanes. Also check a ranged SCOUT and one boss encounter to verify ranged firing and AOE behavior. The source-level tests do not replace an in-editor RPG Maker MZ 1.8.0 Playtest.
 
@@ -128,7 +141,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-`CC_ActorAnimation.js` v0.9.1.2, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.53.
+`CC_ActorAnimation.js` v0.9.1.2, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.55.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
@@ -195,4 +208,4 @@ Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin lo
 
 ## Melee hit-stun resistance (introduced in v0.9.9.49)
 
-All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.53 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
+All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.55 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
