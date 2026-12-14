@@ -1,18 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.45 Route Auto Battle Saren around enemy bodies (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.46 Route Auto Battle Saren around all enemy bodies (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.45 - AUTO BATTLE WARRIOR ENEMY-BODY ROUTING
- * - Keep the v0.9.9.44 front-edge destination guard.
- * - When Auto Battle must move Saren from behind / inside an enemy's visible
- *   footprint to its base-facing side, route vertically outside the enemy's
- *   body before crossing horizontally, then return to the attack lane.
- * - Hold position if neither vertical bypass lane is available rather than
- *   walking through the enemy.
- * - Manual focus movement and other melee roles retain their existing paths.
+ * VERSION 0.9.9.46 - ALL-ENEMY AUTO BATTLE PATH CLEARANCE
+ * - Check the complete Auto Battle movement segment against every active
+ *   enemy's expanded visible-body rectangle, not only the assigned target.
+ * - Detect crossings in either horizontal direction and route around the
+ *   nearest blocking enemy using a vertical bypass followed by a horizontal
+ *   crossing. Re-check the remaining segment for additional enemies.
+ * - Hold if no collision-free bypass lane exists.
+ * - Manual focus movement and non-Warrior roles retain their existing paths.
  *
  * VERSION 0.9.9.37 - RELIABLE ANIMATED ALLY SELECTION AND DRAG
  * - Resolve supported animated-ally artwork hits before enemy hit tests when
@@ -4280,74 +4280,121 @@
 
             const halfWidth = this.playerCollisionHalfWidth(unit);
             const halfHeight = this.playerCollisionHalfHeight(unit);
-            const bodyHalfHeight = this.enemyHeightPx(enemy) * 0.40;
-            const verticalClearance = bodyHalfHeight + halfHeight + 8;
-            const frontClearX = this.enemyFrontEdge(enemy) +
-                (enemy.isBoss ? 8 : halfWidth + 8);
-            const segmentTop = Math.min(unit.y, targetY);
-            const segmentBottom = Math.max(unit.y, targetY);
-            const crossesEnemyBody = unit.x < frontClearX &&
-                targetX > frontClearX &&
-                segmentTop < enemy.y + verticalClearance &&
-                segmentBottom > enemy.y - verticalClearance;
+            const layout = this._layout;
+            const paddingX = halfWidth + 8;
+            const paddingY = halfHeight + 8;
+            const obstacles = (this._enemies || [])
+                .filter(other => other && other.active && other.alive)
+                .map(other => ({
+                    enemy: other,
+                    left: other.x - this.enemyWidthPx(other) * 0.44 - paddingX,
+                    right: other.x + this.enemyWidthPx(other) * 0.44 + paddingX,
+                    top: other.y - this.enemyHeightPx(other) * 0.40 - paddingY,
+                    bottom: other.y + this.enemyHeightPx(other) * 0.40 + paddingY
+                }));
 
-            if (unit._ccAutoWarriorBypassEnemy !== enemy) {
-                clearRoute();
-                if (!crossesEnemyBody) return finalPoint;
-                unit._ccAutoWarriorBypassEnemy = enemy;
-            } else if (!crossesEnemyBody &&
-                unit._ccAutoWarriorBypassPhase !== "horizontal" &&
-                unit._ccAutoWarriorBypassPhase !== "finish") {
+            // Segment / rectangle intersection via the slab method. Testing
+            // expanded enemy rectangles against the complete movement segment
+            // catches the assigned target AND any other enemy blocking the path.
+            const segmentEntry = (x1, y1, x2, y2, rect) => {
+                let tMin = 0;
+                let tMax = 1;
+                const axes = [
+                    [x1, x2 - x1, rect.left, rect.right],
+                    [y1, y2 - y1, rect.top, rect.bottom]
+                ];
+                for (const [origin, delta, minimum, maximum] of axes) {
+                    if (Math.abs(delta) < 0.000001) {
+                        if (origin < minimum || origin > maximum) return null;
+                        continue;
+                    }
+                    let t1 = (minimum - origin) / delta;
+                    let t2 = (maximum - origin) / delta;
+                    if (t1 > t2) {
+                        const swap = t1;
+                        t1 = t2;
+                        t2 = swap;
+                    }
+                    tMin = Math.max(tMin, t1);
+                    tMax = Math.min(tMax, t2);
+                    if (tMin > tMax) return null;
+                }
+                return tMax >= 0 && tMin <= 1 ? Math.max(0, tMin) : null;
+            };
+
+            const intersections = obstacles
+                .map(rect => ({
+                    ...rect,
+                    entry: segmentEntry(unit.x, unit.y, targetX, targetY, rect)
+                }))
+                .filter(rect => rect.entry !== null)
+                .sort((a, b) => a.entry - b.entry);
+
+            if (intersections.length === 0) {
                 clearRoute();
                 return finalPoint;
             }
 
-            // The final approach point must remain beyond the enemy's visible
-            // front edge. If the base clamp removes that space, do not attempt
-            // to cross the enemy's footprint.
-            if (targetX <= frontClearX) {
-                clearRoute();
-                return { x: unit.x, y: unit.y };
+            // Resolve the nearest blocking footprint first. Once the actor has
+            // cleared it, the next frame can detect another enemy along the
+            // remaining segment and route around that one in turn.
+            let blocker = intersections[0];
+            if (unit._ccAutoWarriorBypassEnemy) {
+                const existing = intersections.find(rect =>
+                    rect.enemy === unit._ccAutoWarriorBypassEnemy
+                );
+                if (existing) blocker = existing;
+                else clearRoute();
             }
 
-            const layout = this._layout;
+            if (unit._ccAutoWarriorBypassEnemy !== blocker.enemy) {
+                clearRoute();
+                unit._ccAutoWarriorBypassEnemy = blocker.enemy;
+            }
+
             const minY = layout.top + halfHeight + 2;
             const maxY = layout.bottom - halfHeight - 2;
-            const topY = enemy.y - verticalClearance;
-            const bottomY = enemy.y + verticalClearance;
-            const validBypass = value => value >= minY && value <= maxY;
-            let bypassY = Number(unit._ccAutoWarriorBypassY);
+            const candidateYs = [blocker.top - 2, blocker.bottom + 2]
+                .filter(y => y >= minY && y <= maxY);
 
-            // Re-evaluate the lane if the enemy changes height enough that the
-            // old waypoint would no longer clear its visible body.
-            if (!Number.isFinite(bypassY) ||
-                Math.abs(bypassY - enemy.y) < verticalClearance - 1 ||
-                !validBypass(bypassY)) {
-                const candidates = [topY, bottomY].filter(validBypass);
-                if (candidates.length === 0) {
-                    unit._ccAutoWarriorBypassEnemy = enemy;
+            const pathIsClear = (x1, y1, x2, y2, ignoredEnemy) =>
+                obstacles.every(rect => rect.enemy === ignoredEnemy ||
+                    segmentEntry(x1, y1, x2, y2, rect) === null);
+
+            let bypassY = Number(unit._ccAutoWarriorBypassY);
+            const savedBypassValid = Number.isFinite(bypassY) &&
+                candidateYs.some(y => Math.abs(y - bypassY) < 0.5) &&
+                pathIsClear(unit.x, unit.y, unit.x, bypassY, blocker.enemy) &&
+                pathIsClear(unit.x, bypassY, targetX, bypassY, blocker.enemy);
+
+            if (!savedBypassValid) {
+                const validCandidates = candidateYs.filter(y =>
+                    pathIsClear(unit.x, unit.y, unit.x, y, blocker.enemy) &&
+                    pathIsClear(unit.x, y, targetX, y, blocker.enemy)
+                );
+                if (validCandidates.length === 0) {
                     unit._ccAutoWarriorBypassY = null;
                     unit._ccAutoWarriorBypassPhase = "blocked";
                     return { x: unit.x, y: unit.y };
                 }
-                candidates.sort((a, b) =>
+                validCandidates.sort((a, b) =>
                     (Math.abs(a - unit.y) + Math.abs(a - targetY) * 0.08) -
                     (Math.abs(b - unit.y) + Math.abs(b - targetY) * 0.08)
                 );
-                bypassY = candidates[0];
+                bypassY = validCandidates[0];
                 unit._ccAutoWarriorBypassY = bypassY;
                 unit._ccAutoWarriorBypassPhase = "vertical";
             }
 
-            if (!unit._ccAutoWarriorBypassPhase ||
-                unit._ccAutoWarriorBypassPhase === "blocked") {
+            if (unit._ccAutoWarriorBypassPhase === "blocked") {
+                unit._ccAutoWarriorBypassPhase = "vertical";
+            }
+            if (!unit._ccAutoWarriorBypassPhase) {
                 unit._ccAutoWarriorBypassPhase = "vertical";
             }
 
             if (unit._ccAutoWarriorBypassPhase === "vertical") {
-                // Do not begin the horizontal leg until the actor has reached
-                // the fully clear bypass Y, not merely a few pixels from it.
-                if (Math.abs(unit.y - bypassY) <= 0.5) {
+                if (Math.abs(unit.y - bypassY) <= 1) {
                     unit._ccAutoWarriorBypassPhase = "horizontal";
                 } else {
                     return { x: unit.x, y: bypassY };
@@ -4355,28 +4402,19 @@
             }
 
             if (unit._ccAutoWarriorBypassPhase === "horizontal") {
-                if (unit.x >= frontClearX + 0.5) {
+                const passedRight = targetX >= blocker.right && unit.x >= blocker.right;
+                const passedLeft = targetX <= blocker.left && unit.x <= blocker.left;
+                if (passedRight || passedLeft) {
                     unit._ccAutoWarriorBypassPhase = "finish";
                 } else {
-                    // Stay outside the enemy's vertical body band until the
-                    // actor's full visible footprint has cleared its front.
                     return { x: targetX, y: bypassY };
                 }
             }
 
             if (unit._ccAutoWarriorBypassPhase === "finish") {
-                if (unit.x < frontClearX + 0.5) {
-                    unit._ccAutoWarriorBypassPhase = "horizontal";
-                    return { x: targetX, y: bypassY };
-                }
-                if (Math.abs(unit.x - targetX) <= 3 &&
-                    Math.abs(unit.y - targetY) <= 3) {
-                    clearRoute();
-                }
                 return finalPoint;
             }
-
-            return finalPoint;
+            return { x: unit.x, y: bypassY };
         }
 
         meleePursuitRearTargetX(enemy, offset = 0, unit = null) {
