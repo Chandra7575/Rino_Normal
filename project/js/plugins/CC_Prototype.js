@@ -1,10 +1,14 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.56 Saren swept pursuit movement and ground alignment (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.57 Saren swept pursuit movement and ground alignment (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.57 - PURSUIT BYPASS STATE INITIALIZATION FIX
+ * - Treat an unset Saren bypass Y as unset (not numeric zero), ensuring
+ *   obstacle detours choose a legal top / bottom clearance lane.
+ *
  * VERSION 0.9.9.56 - SAREN SWEPT PURSUIT + GROUND-LINE ALIGNMENT
  * - Route Saren around enemy body rectangles with swept-path checks in both
  *   manual-focus and Auto Battle pursuit, instead of moving through them.
@@ -3564,7 +3568,9 @@
             if ((side > 0 && targetX < clearX) || (side < 0 && targetX > clearX)) {
                 return { x: unit.x, y: unit.y };
             }
-            let bypassY = Number(unit._ccWarriorPathBypassY);
+            const savedBypassY = unit._ccWarriorPathBypassY;
+            let bypassY = savedBypassY !== null && savedBypassY !== undefined &&
+                Number.isFinite(Number(savedBypassY)) ? Number(savedBypassY) : NaN;
             if (!Number.isFinite(bypassY)) {
                 const options = [
                     { y: blocker.y - gapY },
