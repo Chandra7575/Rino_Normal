@@ -1,10 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.57 Saren swept pursuit movement and ground alignment (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.58 Saren runtime-pivot alignment and step collision (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.58 - RUNTIME PROFILE PIVOT + MOVEMENT STEP GUARD
+ * - Read normalized CC_ActorAnimation profile fields: pivot.type,
+ *   artBottomOffset and per-state frame art offsets.
+ * - Add a final swept body collision check to every actual manual / auto
+ *   Warrior movement step, so a waypoint cannot move Saren through an enemy.
+ * - Allow an already-overlapping Saren to increase separation on the same
+ *   side, but never cross horizontally through an enemy's centerline.
+ * - Require full vertical clearance before beginning the horizontal bypass.
+ *
  * VERSION 0.9.9.57 - PURSUIT BYPASS STATE INITIALIZATION FIX
  * - Treat an unset Saren bypass Y as unset (not numeric zero), ensuring
  *   obstacle detours choose a legal top / bottom clearance lane.
@@ -3446,13 +3455,21 @@
         warriorVisualGroundOffset(unit) {
             const animation = unit && unit._ccActorAnimation;
             const profile = animation && animation.profile;
-            if (!profile || !profile.anchor || profile.anchor.type !== "ground") return 0;
-            const artOffset = profile.artOffset || {};
-            const artBottom = Number(artOffset.bottom) || 0;
+            // The animation plugin normalizes manifest anchor / artOffset
+            // to runtime fields pivot / artBottomOffset.
+            if (!profile || !profile.pivot || profile.pivot.type !== "ground") return 0;
+            const artBottom = Number(profile.artBottomOffset) || 0;
             const frameAnchor = animation.currentFrameAnchor || animation.lastSyncedFrameAnchor;
             const frameBottom = frameAnchor && Number.isFinite(Number(frameAnchor.bottomY))
                 ? Number(frameAnchor.bottomY) : 0;
-            return artBottom + frameBottom;
+            const frames = Array.isArray(animation.frames) ? animation.frames : [];
+            const frameIndex = Number.isInteger(frames[animation.frame])
+                ? frames[animation.frame] : Number(animation.frame) || 0;
+            const stateOffsets = profile.frameArtOffsetYByState &&
+                profile.frameArtOffsetYByState[animation.state];
+            const frameArtOffset = stateOffsets && Number.isFinite(Number(stateOffsets[frameIndex]))
+                ? Number(stateOffsets[frameIndex]) : 0;
+            return artBottom + frameBottom + frameArtOffset;
         }
 
         warriorEnemyVisualHalfHeight(enemy) {
@@ -3479,14 +3496,16 @@
             const endDy = toY - enemy.y;
             const startedInside = Math.abs(startDx) < halfX && Math.abs(startDy) < halfY;
             if (startedInside) {
-                // Allow an already-overlapping Saren to move out on the same
-                // side. Never let her cross the enemy's centerline to emerge
-                // on the opposite side of its body.
+                // Allow an already-overlapping Saren to move only when the
+                // step increases normalized separation. She may escape
+                // vertically or back out on her current X side, but cannot
+                // cross the enemy's horizontal centerline.
                 const crossedX = startDx * endDx < -0.0001 &&
                     Math.abs(startDy) < halfY && Math.abs(endDy) < halfY;
-                const crossedY = startDy * endDy < -0.0001 &&
-                    Math.abs(startDx) < halfX && Math.abs(endDx) < halfX;
-                return crossedX || crossedY ? 0 : Infinity;
+                if (crossedX) return 0;
+                const startScore = (startDx / halfX) ** 2 + (startDy / halfY) ** 2;
+                const endScore = (endDx / halfX) ** 2 + (endDy / halfY) ** 2;
+                return endScore > startScore + 0.000001 ? Infinity : 0;
             }
             let tMin = 0;
             let tMax = 1;
@@ -3507,6 +3526,17 @@
                 if (tMin > tMax) return Infinity;
             }
             return tMax > 0 && tMin < 1 ? Math.max(0, tMin) : Infinity;
+        }
+
+        warriorCanMoveAlongSegment(unit, fromX, fromY, toX, toY) {
+            if (!unit || unit.className !== "WARRIOR") return true;
+            for (const enemy of this._enemies || []) {
+                if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) continue;
+                if (Number.isFinite(this.warriorSegmentEnemyEntry(
+                    unit, enemy, fromX, fromY, toX, toY
+                ))) return false;
+            }
+            return true;
         }
 
         warriorPursuitWaypoint(unit, enemy, targetX, targetY) {
@@ -3596,7 +3626,9 @@
                 bypassY = chosen.y;
                 unit._ccWarriorPathBypassY = bypassY;
             }
-            if (Math.abs(unit.y - bypassY) > 2) {
+            // Do not start the horizontal crossing while even a small part
+            // of Saren's step is still inside the expanded enemy body.
+            if (Math.abs(unit.y - bypassY) > 0.05) {
                 const blocked = obstacles.some(other =>
                     Number.isFinite(this.warriorSegmentEnemyEntry(
                         unit, other, unit.x, unit.y, unit.x, bypassY
@@ -3621,8 +3653,8 @@
             const maxY = this._layout.bottom - halfHeight - 2;
             const animation = unit._ccActorAnimation;
             const isGroundWarrior = unit.className === "WARRIOR" && !enemy.isBoss &&
-                animation && animation.profile && animation.profile.anchor &&
-                animation.profile.anchor.type === "ground";
+                animation && animation.profile && animation.profile.pivot &&
+                animation.profile.pivot.type === "ground";
             const desiredY = isGroundWarrior
                 ? Number(enemy.y) + this.warriorEnemyVisualHalfHeight(enemy) -
                     this.warriorVisualGroundOffset(unit) + (Number(offsetY) || 0)
@@ -3956,22 +3988,28 @@
                     const dy = moveTargetY - unit.y;
                     const staged = enemy.isBoss &&
                         this.shouldStageBossPursuitMovement(unit, targetX, targetY);
+                    let nextX = unit.x;
+                    let nextY = unit.y;
                     if (staged) {
-                        if (Math.abs(dy) <= step || Math.abs(dy) < 0.5) {
-                            unit.y = targetY;
-                        } else {
-                            unit.y += Math.sign(dy) * step;
-                        }
+                        nextY = Math.abs(dy) <= step || Math.abs(dy) < 0.5
+                            ? targetY : unit.y + Math.sign(dy) * step;
                     } else {
                         const distance = Math.sqrt(dx * dx + dy * dy);
                         if (distance <= step || distance < 0.5) {
-                            unit.x = moveTargetX;
-                            unit.y = moveTargetY;
+                            nextX = moveTargetX;
+                            nextY = moveTargetY;
                         } else {
-                            unit.x += dx / distance * step;
-                            unit.y += dy / distance * step;
+                            nextX = unit.x + dx / distance * step;
+                            nextY = unit.y + dy / distance * step;
                         }
                     }
+                    if (unit.className === "WARRIOR" && !enemy.isBoss &&
+                        !this.warriorCanMoveAlongSegment(unit, unit.x, unit.y, nextX, nextY)) {
+                        nextX = unit.x;
+                        nextY = unit.y;
+                    }
+                    unit.x = nextX;
+                    unit.y = nextY;
                     unit.lane = this.nearestPlayerLane(unit.y);
                     // Pursuit movement must not reset the attack cooldown each
                     // frame. updatePlayerAttacks() owns the shared cadence.
@@ -4950,29 +4988,38 @@
                 const staged = pursuing && unit.autoPursuitEnemy &&
                     unit.autoPursuitEnemy.isBoss &&
                     this.shouldStageBossPursuitMovement(unit, moveTargetX, moveTargetY);
+                let nextX = unit.x;
+                let nextY = unit.y;
+                let arrivedAtCell = false;
                 if (staged) {
-                    if (Math.abs(dy) <= step || Math.abs(dy) < 0.5) {
-                        unit.y = targetY;
-                    } else {
-                        unit.y += Math.sign(dy) * step;
-                    }
+                    nextY = Math.abs(dy) <= step || Math.abs(dy) < 0.5
+                        ? targetY : unit.y + Math.sign(dy) * step;
                 } else {
                     const distance = Math.sqrt(dx * dx + dy * dy);
                     if (distance <= step || distance < 0.5) {
-                        unit.x = moveTargetX;
-                        unit.y = moveTargetY;
-                        if (!pursuing) {
-                            // Only a true formation move changes the reserved cell.
-                            // Combat pursuit changes the sprite position / lane but
-                            // keeps row+col as the ally's legal formation reservation.
-                            unit.row = targetRow;
-                            unit.col = targetCol;
-                        }
+                        nextX = moveTargetX;
+                        nextY = moveTargetY;
+                        arrivedAtCell = !pursuing;
                     } else {
-                        unit.x += dx / distance * step;
-                        unit.y += dy / distance * step;
+                        nextX = unit.x + dx / distance * step;
+                        nextY = unit.y + dy / distance * step;
                     }
                 }
+                const guardRegularWarriorMove = unit.className === "WARRIOR" &&
+                    !(pursuing && unit.autoPursuitEnemy && unit.autoPursuitEnemy.isBoss);
+                if (guardRegularWarriorMove && !this.warriorCanMoveAlongSegment(
+                    unit, unit.x, unit.y, nextX, nextY
+                )) {
+                    nextX = unit.x;
+                    nextY = unit.y;
+                    arrivedAtCell = false;
+                }
+                if (arrivedAtCell) {
+                    unit.row = targetRow;
+                    unit.col = targetCol;
+                }
+                unit.x = nextX;
+                unit.y = nextY;
                 unit.lane = this.nearestPlayerLane(unit.y);
                 this.positionUnitSprite(unit);
             }
@@ -6702,8 +6749,8 @@
                     targetPlayer.className === "WARRIOR" &&
                     targetPlayer._ccActorAnimation &&
                     targetPlayer._ccActorAnimation.profile &&
-                    targetPlayer._ccActorAnimation.profile.anchor &&
-                    targetPlayer._ccActorAnimation.profile.anchor.type === "ground";
+                    targetPlayer._ccActorAnimation.profile.pivot &&
+                    targetPlayer._ccActorAnimation.profile.pivot.type === "ground";
                 const normalTargetY = warriorGroundTarget
                     ? targetPlayer.y + this.warriorVisualGroundOffset(targetPlayer) -
                         this.warriorEnemyVisualHalfHeight(enemy)
