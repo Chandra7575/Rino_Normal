@@ -1,10 +1,20 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.47 Stable-side Auto Battle Saren path clearance (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.48 Auto Battle retargets enemies blocking Saren's approach (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.48 - WARRIOR DIRECT-PATH INTERCEPTION
+ * - Remove moving-enemy bypass waypoints, which could make Saren orbit
+ *   blockers that were themselves following her.
+ * - After Auto Battle planning, test Saren's direct approach segment against
+ *   every active enemy other than her assigned target.
+ * - When an enemy blocks that segment, make the nearest blocker her next
+ *   pursuit target and approach its base-facing/front edge.
+ * - Keep the assigned target out of obstacle checks so Saren engages it
+ *   directly instead of navigating around the enemy she is attacking.
+ *
  * VERSION 0.9.9.47 - STABLE-SIDE AUTO BATTLE BYPASS
  * - Lock the selected above/below side for the active bypass blocker.
  * - Derive clearance Y from the moving enemy footprint instead of storing
@@ -4271,51 +4281,38 @@
             return Math.max(minimumX, Math.min(maximumX, correctedX));
         }
 
-        autoWarriorPursuitWaypoint(unit, enemy, targetX, targetY) {
-            const clearRoute = () => {
-                if (!unit) return;
-                unit._ccAutoWarriorBypassEnemy = null;
-                unit._ccAutoWarriorBypassX = null;
-                unit._ccAutoWarriorBypassY = null;
-                unit._ccAutoWarriorBypassSide = null;
-                unit._ccAutoWarriorBypassPhase = null;
-            };
-            const finalPoint = { x: targetX, y: targetY };
-            if (!unit || unit.className !== "WARRIOR" || !enemy ||
-                !enemy.active || !enemy.alive ||
-                !Number.isFinite(targetX) || !Number.isFinite(targetY)) {
-                clearRoute();
-                return finalPoint;
-            }
+        autoWarriorInterceptionTarget(unit, target, targetX, targetY) {
+            if (!unit || unit.className !== "WARRIOR" || !target ||
+                target.isBoss || !target.active || !target.alive ||
+                !Number.isFinite(targetX) || !Number.isFinite(targetY)) return null;
+            const halfWidth = this.playerCollisionHalfWidth(unit) + 8;
+            const halfHeight = this.playerCollisionHalfHeight(unit) + 8;
+            const candidates = [];
 
-            const halfWidth = this.playerCollisionHalfWidth(unit);
-            const halfHeight = this.playerCollisionHalfHeight(unit);
-            const layout = this._layout;
-            const paddingX = halfWidth + 8;
-            const paddingY = halfHeight + 8;
-            const obstacles = (this._enemies || [])
-                .filter(other => other && other.active && other.alive)
-                .map(other => ({
-                    enemy: other,
-                    left: other.x - this.enemyWidthPx(other) * 0.44 - paddingX,
-                    right: other.x + this.enemyWidthPx(other) * 0.44 + paddingX,
-                    top: other.y - this.enemyHeightPx(other) * 0.40 - paddingY,
-                    bottom: other.y + this.enemyHeightPx(other) * 0.40 + paddingY
-                }));
-
-            // Segment / rectangle intersection via the slab method. Testing
-            // expanded enemy rectangles against the complete movement segment
-            // catches the assigned target AND any other enemy blocking the path.
-            const segmentEntry = (x1, y1, x2, y2, rect) => {
+            // The assigned target is excluded: Saren should engage it directly,
+            // not treat it as an obstacle and orbit its moving body.
+            for (const other of this._enemies || []) {
+                if (!other || other === target || !other.active ||
+                    !other.alive || other.isEntering) continue;
+                const rect = {
+                    left: other.x - this.enemyWidthPx(other) * 0.44 - halfWidth,
+                    right: other.x + this.enemyWidthPx(other) * 0.44 + halfWidth,
+                    top: other.y - this.enemyHeightPx(other) * 0.40 - halfHeight,
+                    bottom: other.y + this.enemyHeightPx(other) * 0.40 + halfHeight
+                };
                 let tMin = 0;
                 let tMax = 1;
                 const axes = [
-                    [x1, x2 - x1, rect.left, rect.right],
-                    [y1, y2 - y1, rect.top, rect.bottom]
+                    [unit.x, targetX - unit.x, rect.left, rect.right],
+                    [unit.y, targetY - unit.y, rect.top, rect.bottom]
                 ];
+                let intersects = true;
                 for (const [origin, delta, minimum, maximum] of axes) {
                     if (Math.abs(delta) < 0.000001) {
-                        if (origin < minimum || origin > maximum) return null;
+                        if (origin < minimum || origin > maximum) {
+                            intersects = false;
+                            break;
+                        }
                         continue;
                     }
                     let t1 = (minimum - origin) / delta;
@@ -4327,157 +4324,17 @@
                     }
                     tMin = Math.max(tMin, t1);
                     tMax = Math.min(tMax, t2);
-                    if (tMin > tMax) return null;
+                    if (tMin > tMax) {
+                        intersects = false;
+                        break;
+                    }
                 }
-                return tMax >= 0 && tMin <= 1 ? Math.max(0, tMin) : null;
-            };
-
-            const pathIsClear = (x1, y1, x2, y2, ignoredEnemy) =>
-                obstacles.every(rect => rect.enemy === ignoredEnemy ||
-                    segmentEntry(x1, y1, x2, y2, rect) === null);
-            const sideOf = (x, rect) => x >= rect.right ? 1 :
-                (x <= rect.left ? -1 : 0);
-            const crossingXFor = rect => {
-                const targetSide = sideOf(targetX, rect);
-                const unitSide = sideOf(unit.x, rect);
-                if (targetSide !== 0 && unitSide === targetSide) return unit.x;
-                if (targetSide > 0) return rect.right + 2;
-                if (targetSide < 0) return rect.left - 2;
-                return targetX;
-            };
-
-            // Keep the same blocker and the same bypass side until Saren has
-            // reached a clear segment on the destination side. Enemy Y may move
-            // every frame, so the clearance Y is derived from the saved side;
-            // it is never re-selected merely because the enemy moved vertically.
-            let blocker = obstacles.find(rect =>
-                rect.enemy === unit._ccAutoWarriorBypassEnemy
-            ) || null;
-            if (unit._ccAutoWarriorBypassEnemy && !blocker) {
-                clearRoute();
-            } else if (blocker) {
-                const directEntry = segmentEntry(
-                    unit.x, unit.y, targetX, targetY, blocker
-                );
-                const targetSide = sideOf(targetX, blocker);
-                const unitSide = sideOf(unit.x, blocker);
-                const routeComplete = directEntry === null &&
-                    (targetSide === 0 ||
-                        (unitSide !== 0 && unitSide === targetSide));
-                if (routeComplete) {
-                    clearRoute();
-                    blocker = null;
+                if (intersects && tMax >= 0 && tMin <= 1) {
+                    candidates.push({ enemy: other, entry: Math.max(0, tMin) });
                 }
             }
-
-            if (!blocker) {
-                blocker = obstacles
-                    .map(rect => ({
-                        ...rect,
-                        entry: segmentEntry(
-                            unit.x, unit.y, targetX, targetY, rect
-                        )
-                    }))
-                    .filter(rect => rect.entry !== null)
-                    .sort((a, b) => a.entry - b.entry)[0] || null;
-
-                if (!blocker) {
-                    clearRoute();
-                    return finalPoint;
-                }
-                unit._ccAutoWarriorBypassEnemy = blocker.enemy;
-                unit._ccAutoWarriorBypassX = null;
-                unit._ccAutoWarriorBypassSide = null;
-                unit._ccAutoWarriorBypassPhase = "vertical";
-            }
-
-            const minY = layout.top + halfHeight + 2;
-            const maxY = layout.bottom - halfHeight - 2;
-            let side = Number(unit._ccAutoWarriorBypassSide);
-            if (side !== -1 && side !== 1) {
-                const candidates = [
-                    { side: -1, y: blocker.top - 2 },
-                    { side: 1, y: blocker.bottom + 2 }
-                ].map(candidate => ({
-                    ...candidate,
-                    crossingX: crossingXFor(blocker)
-                })).filter(candidate =>
-                    candidate.y >= minY && candidate.y <= maxY &&
-                    pathIsClear(unit.x, unit.y, unit.x, candidate.y, blocker.enemy) &&
-                    pathIsClear(unit.x, candidate.y, candidate.crossingX, candidate.y, blocker.enemy)
-                );
-                if (candidates.length === 0) {
-                    unit._ccAutoWarriorBypassX = null;
-                    unit._ccAutoWarriorBypassY = null;
-                    unit._ccAutoWarriorBypassPhase = "blocked";
-                    return { x: unit.x, y: unit.y };
-                }
-                candidates.sort((a, b) =>
-                    (Math.abs(a.y - unit.y) + Math.abs(a.y - targetY) * 0.08) -
-                    (Math.abs(b.y - unit.y) + Math.abs(b.y - targetY) * 0.08)
-                );
-                side = candidates[0].side;
-                unit._ccAutoWarriorBypassSide = side;
-                unit._ccAutoWarriorBypassPhase = "vertical";
-            }
-
-            // Track the selected side of a moving enemy instead of invalidating
-            // an absolute Y coordinate every time its footprint shifts.
-            const bypassY = side < 0 ? blocker.top - 2 : blocker.bottom + 2;
-            const crossingX = crossingXFor(blocker);
-            unit._ccAutoWarriorBypassY = bypassY;
-            unit._ccAutoWarriorBypassX = crossingX;
-            if (bypassY < minY || bypassY > maxY ||
-                !pathIsClear(unit.x, unit.y, unit.x, bypassY, blocker.enemy) ||
-                !pathIsClear(unit.x, bypassY, crossingX, bypassY, blocker.enemy)) {
-                // Keep the chosen side while waiting for a temporary obstruction
-                // to move. Do not switch to the opposite side and start circling.
-                unit._ccAutoWarriorBypassPhase = "blocked";
-                return { x: unit.x, y: unit.y };
-            }
-
-            if (unit._ccAutoWarriorBypassPhase === "blocked") {
-                unit._ccAutoWarriorBypassPhase = "vertical";
-            }
-            if (!unit._ccAutoWarriorBypassPhase) {
-                unit._ccAutoWarriorBypassPhase = "vertical";
-            }
-
-            if (unit._ccAutoWarriorBypassPhase === "vertical") {
-                if (Math.abs(unit.y - bypassY) <= 1) {
-                    unit._ccAutoWarriorBypassPhase = "horizontal";
-                } else {
-                    return { x: unit.x, y: bypassY };
-                }
-            }
-
-            if (unit._ccAutoWarriorBypassPhase === "horizontal") {
-                const targetSide = sideOf(targetX, blocker);
-                const unitSide = sideOf(unit.x, blocker);
-                if ((targetSide !== 0 && unitSide === targetSide) ||
-                    Math.abs(unit.x - crossingX) <= 1) {
-                    unit._ccAutoWarriorBypassPhase = "finish";
-                } else {
-                    // Clear only this nearest blocker. The next update checks the
-                    // remaining segment again, so a second enemy becomes the next
-                    // waypoint instead of forcing a route around the whole group.
-                    return { x: crossingX, y: bypassY };
-                }
-            }
-
-            if (unit._ccAutoWarriorBypassPhase === "finish") {
-                const directEntry = segmentEntry(
-                    unit.x, unit.y, targetX, targetY, blocker
-                );
-                if (directEntry !== null) {
-                    // The blocker is still on the direct segment. Stay on the
-                    // saved bypass lane instead of cutting back through it.
-                    return { x: crossingX, y: bypassY };
-                }
-                clearRoute();
-                return finalPoint;
-            }
-            return { x: unit.x, y: bypassY };
+            candidates.sort((a, b) => a.entry - b.entry);
+            return candidates.length > 0 ? candidates[0].enemy : null;
         }
 
         meleePursuitRearTargetX(enemy, offset = 0, unit = null) {
@@ -4526,15 +4383,7 @@
             let pursuitTargetLost = false;
             for (const unit of this._players) {
                 const target = unit.autoPursuitEnemy;
-                if (unit._ccAutoWarriorBypassEnemy &&
-                    unit._ccAutoWarriorBypassEnemy !== target) {
-                    unit._ccAutoWarriorBypassEnemy = null;
-                    unit._ccAutoWarriorBypassY = null;
-                    unit._ccAutoWarriorBypassX = null;
-                    unit._ccAutoWarriorBypassSide = null;
-                    unit._ccAutoWarriorBypassPhase = null;
-                }
-                if (!target) continue;
+if (!target) continue;
                 if (!target.active || !target.alive) {
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitX = null;
@@ -4545,11 +4394,6 @@
                     unit._ccRegularPursuitOffsetTarget = null;
                     unit._ccRegularPursuitOffsetX = 0;
                     unit._ccRegularPursuitOffsetY = 0;
-                    unit._ccAutoWarriorBypassEnemy = null;
-                    unit._ccAutoWarriorBypassY = null;
-                    unit._ccAutoWarriorBypassX = null;
-                    unit._ccAutoWarriorBypassSide = null;
-                    unit._ccAutoWarriorBypassPhase = null;
                     pursuitTargetLost = true;
                 } else {
                     unit.autoPursuitX = unit.autoPursuitSide === "rear"
@@ -4628,6 +4472,35 @@
             this.enforceUniqueAutoBattleDestinations();
             this.stabilizeActiveBossMeleePursuit();
 
+            // Do not route Saren around enemies blocking her direct path.
+            // They are the next enemies she should engage from the front edge.
+            // This runs after planning so a fresh planner pass cannot overwrite
+            // the intercept target before movement begins.
+            for (const unit of this._players) {
+                const target = unit.autoPursuitEnemy;
+                if (!unit.alive || unit.className !== "WARRIOR" ||
+                    !target || target.isBoss || !target.active || !target.alive) continue;
+                const offsets = this.regularMeleePursuitOffsets(unit, target);
+                const targetRow = this.nearestEnemyFootprintRow(target, unit.y);
+                const desiredX = this.meleePursuitTargetXForUnit(
+                    target, unit.autoPursuitOffset, unit, offsets.x
+                );
+                const desiredY = this._layout.laneYs[targetRow] + offsets.y;
+                const blocker = this.autoWarriorInterceptionTarget(
+                    unit, target, desiredX, desiredY
+                );
+                if (!blocker) continue;
+
+                unit.autoPursuitEnemy = blocker;
+                unit.autoPursuitOffset = 0;
+                unit.autoPursuitSide = "front";
+                unit.autoPursuitRow = this.nearestEnemyFootprintRow(blocker, unit.y);
+                const blockerOffsets = this.regularMeleePursuitOffsets(unit, blocker);
+                unit.autoPursuitX = this.meleePursuitTargetXForUnit(
+                    blocker, 0, unit, blockerOffsets.x
+                );
+            }
+
             const step = this._autoMoveSpeed * dt;
             for (const unit of this._players) {
                 if (!unit.alive || this.isPlayerActionLocked(unit) ||
@@ -4645,18 +4518,12 @@
                     ? this.bossPursuitTargetY(unit, unit.autoPursuitEnemy, targetRow)
                     : this._layout.laneYs[targetRow] +
                         (pursuing ? this.regularMeleePursuitOffsets(unit).y : 0);
-                const routePoint = pursuing && unit.autoPursuitEnemy
-                    ? this.autoWarriorPursuitWaypoint(
-                        unit, unit.autoPursuitEnemy, targetX, targetY
-                    )
-                    : { x: targetX, y: targetY };
-                const moveTargetX = routePoint.x;
-                const moveTargetY = routePoint.y;
+                const moveTargetX = targetX;
+                const moveTargetY = targetY;
                 const dx = moveTargetX - unit.x;
                 const dy = moveTargetY - unit.y;
                 const staged = pursuing && unit.autoPursuitEnemy &&
                     unit.autoPursuitEnemy.isBoss &&
-                    !unit._ccAutoWarriorBypassEnemy &&
                     this.shouldStageBossPursuitMovement(unit, moveTargetX, moveTargetY);
                 if (staged) {
                     if (Math.abs(dy) <= step || Math.abs(dy) < 0.5) {

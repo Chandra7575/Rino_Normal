@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.47 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.48 candidate
 
 **Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the current **v0.9.9.47 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The v0.9.9.47 candidate locks Saren's bypass side, tracks moving blockers, and handles multiple route obstacles one at a time; it still needs runtime validation in RPG Maker MZ 1.8.0. The current mapping is Actor 1 → ARCHER / Rino and Actor 2 → WARRIOR / Saren. `CC_DatabaseBridge.js` is v0.8.13; `CC_ActorAnimation.js` is v0.9.1.1 with manifest schema v2. Use matching files from `checkpoint/0.9.9.35`; do not mix plugin files from `main`, older feature branches, or backups.
+This guide applies to the current **v0.9.9.48 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. Candidate v0.9.9.48 removes moving-enemy bypass waypoints and instead switches Saren to the nearest active enemy physically blocking her direct approach. It still needs runtime validation in RPG Maker MZ 1.8.0. The current mapping is Actor 1 → ARCHER / Rino and Actor 2 → WARRIOR / Saren. `CC_DatabaseBridge.js` is v0.8.13; `CC_ActorAnimation.js` is v0.9.1.1 with manifest schema v2. Use matching files from `checkpoint/0.9.9.35`; do not mix plugin files from `main`, older feature branches, or backups.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
@@ -117,7 +117,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-`CC_ActorAnimation.js` v0.9.1.1, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.47. Both actors use the same generic renderer and per-state grounding schema while keeping independent display scales. Saren has no attack-specific reference frames; her attack inherits the configured state mode. Other classes need profile data and atlases before displaying animated artwork. The user has confirmed that v0.9.9.43 works in their RPG Maker MZ 1.8.0 project, including Saren's WARRIOR reclassification. When making further changes, use the checks above as a regression checklist for both actors, Rino's arrow behavior and the shared UI layers.
+`CC_ActorAnimation.js` v0.9.1.1, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.48. Both actors use the same generic renderer and per-state grounding schema while keeping independent display scales. Saren has no attack-specific reference frames; her attack inherits the configured state mode. Other classes need profile data and atlases before displaying animated artwork. The user has confirmed that v0.9.9.43 works in their RPG Maker MZ 1.8.0 project, including Saren's WARRIOR reclassification. When making further changes, use the checks above as a regression checklist for both actors, Rino's arrow behavior and the shared UI layers.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
