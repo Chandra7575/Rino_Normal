@@ -1,11 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.50 Saren target lock and stable front-edge pursuit (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.51 Saren pursuit contact and enemy ally-collision fixes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.50 - SAREN PURSUIT ALIGNMENT + ATTACK TARGET LOCK
+ * VERSION 0.9.9.51 - SAREN PURSUIT CONTACT + ENEMY ALLY-COLLISION FIX
+ * - Let Saren perform basic attacks while moving toward her locked target,
+ *   but only after the normal target/range checks succeed.
+ * - Choose the approach side Saren already occupies so her direct pursuit
+ *   path does not cross through the assigned enemy's body.
+ * - Enemy movement treats non-target allies as collision obstacles and
+ *   searches its existing movement candidates for a clear passing path.
+ *
  * - Regular melee pursuit follows the target enemy's actual continuous Y
  *   position instead of snapping to the nearest allied lane center.
  * - Commit Saren to the first enemy intercepting her direct approach until
@@ -3181,7 +3188,7 @@
                 const sideFor = player => {
                     // Saren / WARRIOR fights from the enemy's front edge (base-facing side).
                     // Keep this side stable as the boss advances.
-                    if (player.className === "WARRIOR") return "front";
+                    if (player.className === "WARRIOR") return this.warriorPursuitSideFor(player, enemy);
                     const frontX = this.meleePursuitTargetX(enemy, 0, player);
                     const rearX = this.meleePursuitRearTargetX(enemy, 0, player);
                     return Math.abs(frontX - player.x) <= Math.abs(rearX - player.x)
@@ -3239,7 +3246,7 @@
                 // take the less-used side so the special WARRIOR preference does
                 // not collapse two attackers onto the same approach point.
                 const approachSide = unit.className === "WARRIOR"
-                    ? "front"
+                    ? this.warriorPursuitSideFor(unit, enemy)
                     : (assignedBySide.front <= assignedBySide.rear ? "front" : "rear");
                 const spacingIndex = assignedBySide[approachSide];
                 const maxOffset = Math.max(0, unit.range - gap - 8);
@@ -4322,6 +4329,19 @@
             return Math.max(minimumX, Math.min(maximumX, correctedX));
         }
 
+        warriorPursuitSideFor(unit, enemy, preferredSide = null) {
+            if (!unit || !enemy || unit.className !== "WARRIOR") {
+                return preferredSide === "rear" ? "rear" : "front";
+            }
+            if (preferredSide === "front" || preferredSide === "rear") {
+                return preferredSide;
+            }
+            // Do not make Saren run through the target to reach its front edge.
+            // Approach from the side she is already on; this is stable even
+            // while the enemy moves and avoids reintroducing moving waypoints.
+            return Number(unit.x) >= Number(enemy.x) ? "front" : "rear";
+        }
+
         autoWarriorInterceptionTarget(unit, target, targetX, targetY) {
             if (!unit || unit.className !== "WARRIOR" || !target ||
                 target.isBoss || !target.active || !target.alive ||
@@ -4389,12 +4409,14 @@
             if (locked && locked.active && locked.alive) {
                 unit.autoPursuitEnemy = locked;
                 unit.autoPursuitOffset = 0;
-                unit.autoPursuitSide = "front";
+                unit.autoPursuitSide = this.warriorPursuitSideFor(
+                    unit, locked, unit.autoPursuitSide
+                );
                 unit.autoPursuitRow = this.nearestEnemyFootprintRow(locked, unit.y);
                 const offsets = this.regularMeleePursuitOffsets(unit, locked);
-                unit.autoPursuitX = this.meleePursuitTargetXForUnit(
-                    locked, 0, unit, offsets.x
-                );
+                unit.autoPursuitX = unit.autoPursuitSide === "rear"
+                    ? this.meleePursuitRearTargetX(locked, 0, unit) + offsets.x
+                    : this.meleePursuitTargetXForUnit(locked, 0, unit, offsets.x);
                 return locked;
             }
             unit._ccWarriorInterceptEnemy = null;
@@ -4416,12 +4438,12 @@
             unit._ccWarriorInterceptEnemy = blocker;
             unit.autoPursuitEnemy = blocker;
             unit.autoPursuitOffset = 0;
-            unit.autoPursuitSide = "front";
+            unit.autoPursuitSide = this.warriorPursuitSideFor(unit, blocker);
             unit.autoPursuitRow = this.nearestEnemyFootprintRow(blocker, unit.y);
             const blockerOffsets = this.regularMeleePursuitOffsets(unit, blocker);
-            unit.autoPursuitX = this.meleePursuitTargetXForUnit(
-                blocker, 0, unit, blockerOffsets.x
-            );
+            unit.autoPursuitX = unit.autoPursuitSide === "rear"
+                ? this.meleePursuitRearTargetX(blocker, 0, unit) + blockerOffsets.x
+                : this.meleePursuitTargetXForUnit(blocker, 0, unit, blockerOffsets.x);
             return blocker;
         }
 
@@ -5468,7 +5490,7 @@
                             // Distribute other attackers to the less-used side,
                             // then add 118px slots within each side as needed.
                             const approachSide = unit.className === "WARRIOR"
-                                ? "front"
+                                ? this.warriorPursuitSideFor(unit, target)
                                 : (used.front <= used.rear ? "front" : "rear");
                             const spacingIndex = used[approachSide];
                             used[approachSide]++;
@@ -5589,8 +5611,15 @@
 
         updatePlayerAttacks(dt) {
             for (const player of this._players) {
+                const hasWarriorPursuitOrder = player.className === "WARRIOR" &&
+                    player.role === "melee" && !player.autoEvading &&
+                    ((player.manualTargetEnemy && player.manualTargetEnemy.active &&
+                        player.manualTargetEnemy.alive) ||
+                     (player.autoPursuitEnemy && player.autoPursuitEnemy.active &&
+                        player.autoPursuitEnemy.alive));
                 if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
-                    this.isPlayerMoving(player) || this.isPlayerHitStunned(player) ||
+                    (this.isPlayerMoving(player) && !hasWarriorPursuitOrder) ||
+                    this.isPlayerHitStunned(player) ||
                     this.isPlayerDamageAnimationPlaying(player)) continue;
 
                 // Ranged allies must reach their assigned firing cell before
@@ -6466,22 +6495,33 @@
                     nextY = moveTowardY(enemy.y, avoidanceY);
                 }
 
-                const overlappingAt = (x, y) => this._enemies.filter(other => {
-                    if (!other || other === enemy || !other.active || !other.alive) return false;
-                    const gapX = this.enemyWidthPx(enemy) * 0.38 +
-                        this.enemyWidthPx(other) * 0.38 + 2;
-                    const gapY = this.enemyHeightPx(enemy) * 0.36 +
-                        this.enemyHeightPx(other) * 0.36 + 2;
-                    const position = framePosition(other);
+                // Keep enemies from walking through allied battlers. The selected
+                // target is excluded because approaching that ally is intentional;
+                // the attack-range check above stops the enemy and starts combat.
+                const otherBodies = [
+                    ...this._enemies.filter(other =>
+                        other && other !== enemy && other.active && other.alive),
+                    ...this._players.filter(other =>
+                        other && other !== targetPlayer && other.alive)
+                ];
+                const bodyPosition = other => framePosition(other);
+                const bodyHalfWidth = other => other.isEnemyUnit
+                    ? this.enemyWidthPx(other) * 0.38
+                    : this.playerCollisionHalfWidth(other);
+                const bodyHalfHeight = other => other.isEnemyUnit
+                    ? this.enemyHeightPx(other) * 0.36
+                    : this.playerCollisionHalfHeight(other);
+                const overlappingAt = (x, y) => otherBodies.filter(other => {
+                    const gapX = this.enemyWidthPx(enemy) * 0.38 + bodyHalfWidth(other) + 2;
+                    const gapY = this.enemyHeightPx(enemy) * 0.36 + bodyHalfHeight(other) + 2;
+                    const position = bodyPosition(other);
                     return Math.abs(x - position.x) < gapX &&
                         Math.abs(y - position.y) < gapY;
                 });
                 const separationScore = (x, y, other) => {
-                    const gapX = this.enemyWidthPx(enemy) * 0.38 +
-                        this.enemyWidthPx(other) * 0.38 + 2;
-                    const gapY = this.enemyHeightPx(enemy) * 0.36 +
-                        this.enemyHeightPx(other) * 0.36 + 2;
-                    const position = framePosition(other);
+                    const gapX = this.enemyWidthPx(enemy) * 0.38 + bodyHalfWidth(other) + 2;
+                    const gapY = this.enemyHeightPx(enemy) * 0.36 + bodyHalfHeight(other) + 2;
+                    const position = bodyPosition(other);
                     return (Math.abs(x - position.x) / gapX) ** 2 +
                         (Math.abs(y - position.y) / gapY) ** 2;
                 };
@@ -6492,9 +6532,7 @@
                 // This avoids the old all-or-nothing destination check that could
                 // leave two touching enemies frozen against each other.
                 const currentOverlaps = overlappingAt(enemy.x, enemy.y);
-                const otherEnemies = this._enemies.filter(other =>
-                    other && other !== enemy && other.active && other.alive);
-                const currentScore = otherEnemies.reduce((sum, other) =>
+                const currentScore = otherBodies.reduce((sum, other) =>
                     sum + separationScore(enemy.x, enemy.y, other), 0);
                 const passingY = avoidanceEnemy && Number.isFinite(enemy.avoidanceTargetY)
                     ? enemy.avoidanceTargetY : normalTargetY;
