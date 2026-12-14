@@ -1,13 +1,23 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.55 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.57 candidate
 
 **Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the current **v0.9.9.55 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The v0.9.9.54 collision foundation derives Saren's collision half-width from her active animation profile's 172px display width and -20px art offset (106px maximum visible extent), and matches melee enemy movement with the 0.44 / 0.40 body footprint used by contact checks. Version 0.9.9.55 adds front-side-only normal-enemy pursuit and a minimum 18–24px body gap before Saren's basic attacks can connect. Boss-side hysteresis and ranged SCOUT movement / firing geometry are retained. Actual RPG Maker MZ 1.8.0 validation remains required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
+This guide applies to the current **v0.9.9.57 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The v0.9.54–0.9.55 collision and attack-clearance foundation remains active. Version v0.9.9.57 adds swept enemy-body path checks to both manual and Auto Battle pursuit, ground-pivot-aware Y alignment, and a stationary-only basic-attack gate for Saren. The v0.9.9.56 intermediate build had an unset bypass-Y initialization defect and should not be installed. The current v0.9.9.57 core passed source-level syntax and focused route tests, but an actual RPG Maker MZ 1.8.0 Playtest is still required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
+
+## Saren swept pursuit movement and ground alignment (v0.9.9.57)
+
+Replace only `CC_Prototype.js` with v0.9.9.57; keep the existing plugin order unchanged. The core now checks Saren's movement segment against enemy bodies for both Auto Battle and manual focus. When the direct route crosses an enemy, Saren uses a vertical bypass lane before crossing beyond the expanded enemy footprint. If there is not enough legal battlefield space to clear the body, she holds rather than moving through it.
+
+Saren's target Y is calculated from the enemy sprite's rendered bottom and the active ground-pivot / frame-crop offset in her Actor Animation profile. Enemies pursuing her use the matching ground line. Her basic attack also pauses while she is moving and resumes after she reaches a stationary front-side position. The v0.9.9.55 minimum body-gap / front-side attack gate remains in force.
+
+Before installing, the exact v0.9.9.56 source is preserved as `project/backups/CC_Prototype_v0.9.9.56.js`, but that intermediate build contains a bypass-Y initialization defect and must not be installed. Use `project/backups/CC_Prototype_v0.9.9.55.js` as the fallback restore point. See [the backup manifest](../backups/README.md) and [the v0.9.9.57 changelog](CHANGELOG_SAREN_SWEPT_PURSUIT_AND_GROUND_ALIGNMENT.md).
+
+Playtest both Auto Battle and manual focus against normal enemies in all three lanes. Confirm Saren routes around enemy bodies, no longer attacks during movement, and attacks only after reaching a stationary front-side position. Check the relative ground line during idle / run / attack frames. Test an enemy near the base boundary, one ranged SCOUT, and one boss. The source-level tests do not replace an in-editor RPG Maker MZ 1.8.0 Playtest.
 
 ## Saren front-side melee attack clearance (v0.9.9.55)
 
