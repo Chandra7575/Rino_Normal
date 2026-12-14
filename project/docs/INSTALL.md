@@ -1,13 +1,27 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.58 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.59 candidate
 
 **Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the current **v0.9.9.58 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The v0.9.54–0.9.55 collision and attack-clearance foundation remains active. Version v0.9.9.58 corrects the runtime ground-pivot field lookup and adds a final swept collision check to each manual-focus and Auto Battle Warrior movement step. It also requires full vertical clearance before moving horizontally around an enemy. The v0.9.9.57 route / stationary-attack behavior remains active. Source-level syntax and focused movement tests passed; an actual RPG Maker MZ 1.8.0 Playtest is still required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
+This guide applies to the current **v0.9.9.59 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The v0.9.54–0.9.9.58 collision, animation-pivot and stationary-attack foundation remains active. Version 0.9.9.59 makes Auto Battle WARRIOR pursuit use the same target-point, obstacle-route and final swept-step movement helper as manual focus targeting. It removes Auto Battle's separate blocker-retargeting layer so the planner-assigned target remains locked while Saren routes around other enemies. It also keeps enemy-body separation active while normal enemies are in attack range, instead of returning early and allowing overlapping attackers to freeze together. Source syntax and focused synthetic movement / collision tests passed; an actual RPG Maker MZ 1.8.0 Playtest is still required. 
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
+
+## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
+
+Replace only `CC_Prototype.js` with v0.9.9.59. Keep the existing plugin order, `CC_ActorAnimation.js` v0.9.1.2, `CC_AnimationProfiles.json` schema v2, and all animation assets unchanged.
+
+For WARRIOR / Saren, manual focus and Auto Battle now call one shared movement helper. Auto Battle preserves the target selected by its planner; it no longer changes Saren's target to an incidental enemy that blocks the straight-line route. The shared helper keeps the front-side approach, animation-ground target Y, obstacle bypass waypoint, swept collision guard and movement-step calculation consistent between both command modes. The two modes still use their own configured movement speeds.
+
+When a normal enemy is already in attack range, it now holds its forward movement but continues through the existing body-collision solver. This allows two enemies that have crowded together to separate instead of having both bypass collision resolution and remain overlapped. The one-enemy-per-cell rule is unchanged.
+
+The source passed JavaScript syntax compilation. Focused simulations confirmed identical manual / Auto Warrior movement with the same target and speed and stable vertical separation for two overlapping enemies already in attack range. These are source-level tests only; the RPG Maker MZ 1.8.0 Playtest is still required.
+
+The exact previous core is preserved as `project/backups/CC_Prototype_v0.9.9.58.js`. See [the v0.9.9.59 changelog](CHANGELOG_0.9.9.59.md) and [the backup manifest](../backups/README.md).
+
+Playtest Auto Battle and manual focus against the same normal-enemy formation, particularly when another enemy stands between Saren and her selected target. Confirm she continues toward the assigned target rather than retargeting the blocker. Also test two enemies that meet while attacking the same ally, including one case with both enemies in normal attack range. Check regular waves, a base-boundary encounter and a boss so the existing boss pursuit staging remains intact.
 
 ## Saren step-level collision and runtime ground-pivot alignment (v0.9.9.58)
 
@@ -161,7 +175,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-`CC_ActorAnimation.js` v0.9.1.2, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.58.
+`CC_ActorAnimation.js` v0.9.1.2, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.59.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
