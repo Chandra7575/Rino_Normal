@@ -12,3 +12,15 @@ Backups in this folder are immutable snapshots of the core plugin before a targe
 - Purpose: preserve the full v0.9.9.52 core before the v0.9.9.53 melee-contact and Saren-side-hysteresis correction.
 
 Restore by copying this backup over `project/js/plugins/CC_Prototype.js` in the same branch. It is a source snapshot, not a full RPG Maker project backup.
+
+
+## CC_Prototype.js v0.9.9.53
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD before this targeted change: `a82b2158c9a8309d3ca14d635cc4f187b6357dd8`
+- Source file: `project/js/plugins/CC_Prototype.js`
+- Source blob SHA: `a975c0a44bf6987979dd1c9256bad8fc0551dd1d`
+- Backup file: `CC_Prototype_v0.9.9.53.js`
+- Purpose: preserve the full v0.9.9.53 core before the v0.9.9.54 Saren animation-aware collision-width and melee movement-footprint correction.
+
+Restore by copying this backup over `project/js/plugins/CC_Prototype.js` in the same branch. It is a source snapshot, not a full RPG Maker project backup.
