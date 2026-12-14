@@ -1,10 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.55 Saren front-side melee attack clearance (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.56 Saren swept pursuit movement and ground alignment (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.56 - SAREN SWEPT PURSUIT + GROUND-LINE ALIGNMENT
+ * - Route Saren around enemy body rectangles with swept-path checks in both
+ *   manual-focus and Auto Battle pursuit, instead of moving through them.
+ * - Align her ground pivot with the rendered bottom of the enemy battler;
+ *   enemy pursuit also targets the matching ground line when attacking her.
+ * - Pause Saren's basic attack while she is physically moving; she attacks
+ *   only after reaching a clear, stationary front-side position.
+ * - Keep the v0.9.9.55 front-side and minimum-gap attack gate.
+ *
  * VERSION 0.9.9.55 - SAREN FRONT-SIDE ATTACK GAP
  * - Keep Saren / WARRIOR on the enemy's base-facing side for normal enemies.
  * - Require a positive 18px minimum body-to-body gap before a Warrior can
@@ -3430,6 +3439,173 @@
             return this.nearestPlayerLane(enemy.y);
         }
 
+        warriorVisualGroundOffset(unit) {
+            const animation = unit && unit._ccActorAnimation;
+            const profile = animation && animation.profile;
+            if (!profile || !profile.anchor || profile.anchor.type !== "ground") return 0;
+            const artOffset = profile.artOffset || {};
+            const artBottom = Number(artOffset.bottom) || 0;
+            const frameAnchor = animation.currentFrameAnchor || animation.lastSyncedFrameAnchor;
+            const frameBottom = frameAnchor && Number.isFinite(Number(frameAnchor.bottomY))
+                ? Number(frameAnchor.bottomY) : 0;
+            return artBottom + frameBottom;
+        }
+
+        warriorEnemyVisualHalfHeight(enemy) {
+            const sprite = enemy && enemy.sprite;
+            const bitmapHeight = Number(sprite && sprite.bitmap && sprite.bitmap.height);
+            const scaleY = sprite && sprite.scale
+                ? Math.abs(Number(sprite.scale.y) || 1) : 1;
+            if (Number.isFinite(bitmapHeight) && bitmapHeight > 0) {
+                return bitmapHeight * scaleY * 0.5;
+            }
+            return this.enemyHeightPx(enemy) * 0.39;
+        }
+
+        warriorSegmentEnemyEntry(unit, enemy, fromX, fromY, toX, toY) {
+            if (!unit || !enemy || !Number.isFinite(fromX) || !Number.isFinite(fromY) ||
+                !Number.isFinite(toX) || !Number.isFinite(toY)) return Infinity;
+            const halfX = this.playerCollisionHalfWidth(unit) +
+                this.enemyWidthPx(enemy) * 0.44 + 10;
+            const halfY = this.playerCollisionHalfHeight(unit) +
+                this.enemyHeightPx(enemy) * 0.40 + 10;
+            const startDx = fromX - enemy.x;
+            const startDy = fromY - enemy.y;
+            const endDx = toX - enemy.x;
+            const endDy = toY - enemy.y;
+            const startedInside = Math.abs(startDx) < halfX && Math.abs(startDy) < halfY;
+            if (startedInside) {
+                // Allow an already-overlapping Saren to move out on the same
+                // side. Never let her cross the enemy's centerline to emerge
+                // on the opposite side of its body.
+                const crossedX = startDx * endDx < -0.0001 &&
+                    Math.abs(startDy) < halfY && Math.abs(endDy) < halfY;
+                const crossedY = startDy * endDy < -0.0001 &&
+                    Math.abs(startDx) < halfX && Math.abs(endDx) < halfX;
+                return crossedX || crossedY ? 0 : Infinity;
+            }
+            let tMin = 0;
+            let tMax = 1;
+            const axes = [
+                [fromX, toX - fromX, enemy.x - halfX, enemy.x + halfX],
+                [fromY, toY - fromY, enemy.y - halfY, enemy.y + halfY]
+            ];
+            for (const [origin, delta, minimum, maximum] of axes) {
+                if (Math.abs(delta) < 0.000001) {
+                    if (origin <= minimum || origin >= maximum) return Infinity;
+                    continue;
+                }
+                let t1 = (minimum - origin) / delta;
+                let t2 = (maximum - origin) / delta;
+                if (t1 > t2) { const swap = t1; t1 = t2; t2 = swap; }
+                tMin = Math.max(tMin, t1);
+                tMax = Math.min(tMax, t2);
+                if (tMin > tMax) return Infinity;
+            }
+            return tMax > 0 && tMin < 1 ? Math.max(0, tMin) : Infinity;
+        }
+
+        warriorPursuitWaypoint(unit, enemy, targetX, targetY) {
+            const direct = { x: targetX, y: targetY };
+            if (!unit || unit.className !== "WARRIOR" || !enemy || enemy.isBoss ||
+                !Number.isFinite(targetX) || !Number.isFinite(targetY)) return direct;
+            if (unit._ccWarriorPathTarget !== enemy) {
+                unit._ccWarriorPathTarget = enemy;
+                unit._ccWarriorPathBlocker = null;
+                unit._ccWarriorPathSide = 0;
+                unit._ccWarriorPathBypassY = null;
+            }
+            const obstacles = (this._enemies || []).filter(other =>
+                other && other.active && other.alive && !other.isEntering
+            );
+            const minY = this._layout.top + this.playerCollisionHalfHeight(unit) + 2;
+            const maxY = this._layout.bottom - this.playerCollisionHalfHeight(unit) - 2;
+            let blocker = unit._ccWarriorPathBlocker;
+            if (blocker && (!blocker.active || !blocker.alive || blocker.isEntering)) {
+                blocker = null;
+                unit._ccWarriorPathBlocker = null;
+                unit._ccWarriorPathSide = 0;
+                unit._ccWarriorPathBypassY = null;
+            }
+            if (!blocker) {
+                const intersections = obstacles.map(other => ({
+                    enemy: other,
+                    entry: this.warriorSegmentEnemyEntry(
+                        unit, other, unit.x, unit.y, targetX, targetY
+                    )
+                })).filter(entry => Number.isFinite(entry.entry))
+                    .sort((a, b) => a.entry - b.entry);
+                if (intersections.length > 0) {
+                    blocker = intersections[0].enemy;
+                    unit._ccWarriorPathBlocker = blocker;
+                    unit._ccWarriorPathSide = Math.sign(targetX - blocker.x) ||
+                        (unit.x >= blocker.x ? 1 : -1);
+                    unit._ccWarriorPathBypassY = null;
+                }
+            }
+            if (!blocker) return direct;
+
+            const gapX = this.playerCollisionHalfWidth(unit) +
+                this.enemyWidthPx(blocker) * 0.44 + 10;
+            const gapY = this.playerCollisionHalfHeight(unit) +
+                this.enemyHeightPx(blocker) * 0.40 + 10;
+            const side = Number(unit._ccWarriorPathSide) >= 0 ? 1 : -1;
+            const clearX = blocker.x + side * (gapX + 3);
+            const alreadyClear = (unit.x - blocker.x) * side >= gapX + 2 &&
+                Math.abs(unit.y - blocker.y) >= gapY;
+            if (alreadyClear) {
+                unit._ccWarriorPathBlocker = null;
+                unit._ccWarriorPathSide = 0;
+                unit._ccWarriorPathBypassY = null;
+                return direct;
+            }
+            // If the base-side clamp leaves no room to clear this obstacle on
+            // the selected side, do not push Saren through its body.
+            if ((side > 0 && targetX < clearX) || (side < 0 && targetX > clearX)) {
+                return { x: unit.x, y: unit.y };
+            }
+            let bypassY = Number(unit._ccWarriorPathBypassY);
+            if (!Number.isFinite(bypassY)) {
+                const options = [
+                    { y: blocker.y - gapY },
+                    { y: blocker.y + gapY }
+                ].filter(option => option.y >= minY && option.y <= maxY)
+                    .sort((a, b) => Math.abs(a.y - unit.y) - Math.abs(b.y - unit.y));
+                let chosen = null;
+                for (const option of options) {
+                    const blockedOnVerticalLeg = obstacles.some(other => other !== blocker &&
+                        Number.isFinite(this.warriorSegmentEnemyEntry(
+                            unit, other, unit.x, unit.y, unit.x, option.y
+                        )));
+                    const blockedOnHorizontalLeg = obstacles.some(other => other !== blocker &&
+                        Number.isFinite(this.warriorSegmentEnemyEntry(
+                            unit, other, unit.x, option.y, clearX, option.y
+                        )));
+                    if (!blockedOnVerticalLeg && !blockedOnHorizontalLeg) {
+                        chosen = option;
+                        break;
+                    }
+                }
+                if (!chosen) return { x: unit.x, y: unit.y };
+                bypassY = chosen.y;
+                unit._ccWarriorPathBypassY = bypassY;
+            }
+            if (Math.abs(unit.y - bypassY) > 2) {
+                const blocked = obstacles.some(other =>
+                    Number.isFinite(this.warriorSegmentEnemyEntry(
+                        unit, other, unit.x, unit.y, unit.x, bypassY
+                    ))
+                );
+                return blocked ? { x: unit.x, y: unit.y } : { x: unit.x, y: bypassY };
+            }
+            const blocked = obstacles.some(other =>
+                Number.isFinite(this.warriorSegmentEnemyEntry(
+                    unit, other, unit.x, unit.y, clearX, bypassY
+                ))
+            );
+            return blocked ? { x: unit.x, y: unit.y } : { x: clearX, y: bypassY };
+        }
+
         meleePursuitTargetYForUnit(enemy, unit, offsetY = 0) {
             if (!enemy || !unit || !this._layout) {
                 return unit && Number.isFinite(unit.y) ? unit.y : 0;
@@ -3437,7 +3613,14 @@
             const halfHeight = this.playerCollisionHalfHeight(unit);
             const minY = this._layout.top + halfHeight + 2;
             const maxY = this._layout.bottom - halfHeight - 2;
-            const desiredY = Number(enemy.y) + (Number(offsetY) || 0);
+            const animation = unit._ccActorAnimation;
+            const isGroundWarrior = unit.className === "WARRIOR" && !enemy.isBoss &&
+                animation && animation.profile && animation.profile.anchor &&
+                animation.profile.anchor.type === "ground";
+            const desiredY = isGroundWarrior
+                ? Number(enemy.y) + this.warriorEnemyVisualHalfHeight(enemy) -
+                    this.warriorVisualGroundOffset(unit) + (Number(offsetY) || 0)
+                : Number(enemy.y) + (Number(offsetY) || 0);
             return Math.max(minY, Math.min(maxY, desiredY));
         }
 
@@ -3758,8 +3941,13 @@
                     const targetY = enemy.isBoss
                         ? this.bossPursuitTargetY(unit, enemy, targetRow)
                         : this.meleePursuitTargetYForUnit(enemy, unit, offsets.y);
-                    const dx = targetX - unit.x;
-                    const dy = targetY - unit.y;
+                    const waypoint = unit.className === "WARRIOR" && !enemy.isBoss
+                        ? this.warriorPursuitWaypoint(unit, enemy, targetX, targetY)
+                        : { x: targetX, y: targetY };
+                    const moveTargetX = waypoint.x;
+                    const moveTargetY = waypoint.y;
+                    const dx = moveTargetX - unit.x;
+                    const dy = moveTargetY - unit.y;
                     const staged = enemy.isBoss &&
                         this.shouldStageBossPursuitMovement(unit, targetX, targetY);
                     if (staged) {
@@ -3771,8 +3959,8 @@
                     } else {
                         const distance = Math.sqrt(dx * dx + dy * dy);
                         if (distance <= step || distance < 0.5) {
-                            unit.x = targetX;
-                            unit.y = targetY;
+                            unit.x = moveTargetX;
+                            unit.y = moveTargetY;
                         } else {
                             unit.x += dx / distance * step;
                             unit.y += dy / distance * step;
@@ -4743,8 +4931,14 @@
                             this.regularMeleePursuitOffsets(unit).y
                         ))
                     : this._layout.laneYs[targetRow];
-                const moveTargetX = targetX;
-                const moveTargetY = targetY;
+                const waypoint = pursuing && unit.className === "WARRIOR" &&
+                    unit.autoPursuitEnemy && !unit.autoPursuitEnemy.isBoss
+                    ? this.warriorPursuitWaypoint(
+                        unit, unit.autoPursuitEnemy, targetX, targetY
+                    )
+                    : { x: targetX, y: targetY };
+                const moveTargetX = waypoint.x;
+                const moveTargetY = waypoint.y;
                 const dx = moveTargetX - unit.x;
                 const dy = moveTargetY - unit.y;
                 const staged = pursuing && unit.autoPursuitEnemy &&
@@ -5721,14 +5915,8 @@
 
         updatePlayerAttacks(dt) {
             for (const player of this._players) {
-                const hasWarriorPursuitOrder = player.className === "WARRIOR" &&
-                    player.role === "melee" && !player.autoEvading &&
-                    ((player.manualTargetEnemy && player.manualTargetEnemy.active &&
-                        player.manualTargetEnemy.alive) ||
-                     (player.autoPursuitEnemy && player.autoPursuitEnemy.active &&
-                        player.autoPursuitEnemy.alive));
                 if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
-                    (this.isPlayerMoving(player) && !hasWarriorPursuitOrder) ||
+                    this.isPlayerMoving(player) ||
                     this.isPlayerHitStunned(player) ||
                     this.isPlayerDamageAnimationPlaying(player)) continue;
 
@@ -6504,7 +6692,16 @@
                     const delta = Math.max(-verticalStep, Math.min(verticalStep, toY - fromY));
                     return clampY(enemy, fromY + delta);
                 };
-                const normalTargetY = targetPlayer ? targetPlayer.y : enemy.y;
+                const warriorGroundTarget = targetPlayer &&
+                    targetPlayer.className === "WARRIOR" &&
+                    targetPlayer._ccActorAnimation &&
+                    targetPlayer._ccActorAnimation.profile &&
+                    targetPlayer._ccActorAnimation.profile.anchor &&
+                    targetPlayer._ccActorAnimation.profile.anchor.type === "ground";
+                const normalTargetY = warriorGroundTarget
+                    ? targetPlayer.y + this.warriorVisualGroundOffset(targetPlayer) -
+                        this.warriorEnemyVisualHalfHeight(enemy)
+                    : (targetPlayer ? targetPlayer.y : enemy.y);
                 let nextY = moveTowardY(enemy.y, normalTargetY);
                 let nextX = enemy.x + moveX;
 
