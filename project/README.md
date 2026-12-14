@@ -3,7 +3,7 @@
 This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
 
 **Latest user-confirmed checkpoint:** 0.9.9.43 (Saren / Actor 2 reclassified as WARRIOR; confirmed working in RPG Maker MZ 1.8.0)  
-**Current source candidate:** 0.9.9.58 (Saren movement steps have a final swept enemy-body guard and ground alignment uses normalized animation-profile fields; runtime validation pending)  
+**Current source candidate:** 0.9.9.59 (Auto Battle WARRIOR pursuit now shares manual-focus routing and keeps its assigned target locked; enemy body separation remains active at normal attack range; MZ runtime validation pending)  
 **Previous behavior baseline:** 0.9.9.42 (enemy pushing is now very rare, but not confirmed completely eliminated)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
@@ -20,7 +20,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.58 | Saren step-level swept collision, runtime-pivot ground alignment, and stationary attacks |
+| `CC_Prototype.js` | 0.9.9.59 | Shared manual / Auto WARRIOR pursuit, target-locked obstacle bypass, and enemy attack-range collision separation |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -30,6 +30,16 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
 | `CC_ActorAnimation.js` | 0.9.1.2 | Idle-first calibration, batched atlas bounds, schema-v2 validation, and melee hit-stun resistance animation support |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
+
+## Shared WARRIOR pursuit and enemy collision stability — v0.9.9.59
+
+Auto Battle WARRIOR pursuit now uses the same target-point calculation, obstacle waypoint, exact-step swept collision guard, and movement commit helper as manual focus targeting. The separate Auto Battle blocker-interception retarget layer has been removed, so Saren keeps the enemy assigned by the Auto Battle planner and routes around other enemies instead of switching to the first blocker in her path.
+
+Enemy movement also continues through its body-collision solver while a regular enemy is holding an attack position. Previously, entering normal attack range returned early and skipped this solver; two enemies that had crowded together could therefore remain physically overlapped and appear to vibrate or stop. The updated path holds horizontal advance while still resolving enemy-to-enemy body separation.
+
+**Validation:** JavaScript syntax compilation passed. Synthetic parity tests produced identical Saren positions for manual and Auto movement with the same target and speed. A two-enemy attack-range simulation separated the pair into stable vertical lanes. These are source-level tests, not an RPG Maker MZ Playtest; the actual MZ 1.8.0 runtime check remains pending.
+
+Replace only `CC_Prototype.js` with v0.9.9.59. Keep `CC_ActorAnimation.js` v0.9.1.2, `CC_AnimationProfiles.json` schema v2, all animation assets, and the existing plugin order unchanged. The exact v0.9.9.58 core is preserved in `project/backups/CC_Prototype_v0.9.9.58.js`. See [CHANGELOG_0.9.9.59.md](docs/CHANGELOG_0.9.9.59.md).
 
 ## Saren step-level collision and runtime ground-pivot alignment — v0.9.9.58
 
