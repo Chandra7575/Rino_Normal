@@ -6552,9 +6552,11 @@
                     nextY = moveTowardY(enemy.y, avoidanceY);
                 }
 
-                // Keep enemies from walking through allied battlers. The selected
-                // target is excluded because approaching that ally is intentional;
-                // the attack-range check above stops the enemy and starts combat.
+                // Keep melee enemies from walking through any allied battler,
+                // including the selected target. Body-gap range should stop a
+                // melee enemy before contact; the obstacle is a swept-path
+                // safeguard against tunnelling. Ranged enemies exclude their
+                // selected target so the existing firing standoff is preserved.
                 const otherBodies = [
                     ...this._enemies.filter(other =>
                         other && other !== enemy && other.active && other.alive),
