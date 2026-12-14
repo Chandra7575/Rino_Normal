@@ -3,6 +3,7 @@
 This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
 
 **Latest user-confirmed checkpoint:** 0.9.9.43 (Saren / Actor 2 reclassified as WARRIOR; confirmed working in RPG Maker MZ 1.8.0)  
+**Current source candidate:** 0.9.9.44 (Saren front-edge overshoot guard; runtime validation pending)  
 **Previous behavior baseline:** 0.9.9.42 (enemy pushing is now very rare, but not confirmed completely eliminated)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
@@ -18,7 +19,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.43 | Core battle system; Saren is now WARRIOR while retaining front-edge pursuit and collision-aware melee behavior |
+| `CC_Prototype.js` | 0.9.9.44 | Core battle system; resolves Saren's front-edge destination after collision offsets and holds when no legal front-side point remains |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -29,11 +30,11 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_ActorAnimation.js` | 0.9.1.1 | Idle-first calibration, batched atlas bounds, session-persistent compact atlas cache and strict schema-v2 validation |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
 
-## Saren / WARRIOR melee behavior — confirmed in v0.9.9.43
+## Saren / WARRIOR melee behavior — v0.9.9.43 confirmed; v0.9.9.44 candidate
 
 Saren is now assigned to the **WARRIOR** tactical role. Her normal melee attacks, Power Slash skill, and offensive Warrior behavior now match her intended damage-dealer identity. Her established front-edge approach remains: in regular-enemy and boss encounters, Auto Battle and manual focus place the Warrior on the enemy's base-facing side. When a manually focused target dies or breaches, the Warrior selects the nearest active, non-entering enemy from her current battlefield position and continues pursuit without first returning to the ally grid. Explicitly clearing focus still returns her to formation. The KNIGHT role retains Guard and is reserved for a future defensive character.
 
-The v0.9.9.42 normal-enemy contact adjustment uses visible body-to-body distance for assigned melee pursuers and adds attacker-width clearance to approach points. The user reports that enemy pushing is now very rare, but it has not been claimed completely eliminated. v0.9.9.43 preserves that logic. The user has confirmed that the Saren WARRIOR role, database mapping, and animation profile work in RPG Maker MZ 1.8.0. See [the enemy contact-distance changelog](docs/CHANGELOG_ENEMY_MELEE_CONTACT_DISTANCE.md) and [the Saren reclassification changelog](docs/CHANGELOG_SAREN_WARRIOR_RECLASS.md).
+The v0.9.9.42 normal-enemy contact adjustment uses visible body-to-body distance for assigned melee pursuers and adds attacker-width clearance to approach points. The user reports that enemy pushing is now very rare, but it has not been claimed completely eliminated. v0.9.9.43 preserves that logic. The user has confirmed that the Saren WARRIOR role, database mapping, and animation profile work in RPG Maker MZ 1.8.0. Candidate v0.9.9.44 resolves the final front-edge destination after collision corrections and holds Saren when no legal front-side point remains before the base; runtime playtesting is pending. See [the enemy contact-distance changelog](docs/CHANGELOG_ENEMY_MELEE_CONTACT_DISTANCE.md), [the Saren reclassification changelog](docs/CHANGELOG_SAREN_WARRIOR_RECLASS.md), and [the front-edge overshoot changelog](docs/CHANGELOG_SAREN_FRONT_EDGE_OVERSHOOT.md).
 
 ### Battle background
 

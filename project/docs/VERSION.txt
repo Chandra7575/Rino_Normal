@@ -3,7 +3,8 @@ CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 CURRENT USER-CONFIRMED CHECKPOINT
 - Latest user-confirmed working checkpoint: CC_Prototype.js v0.9.9.43; Saren / Actor 2 is reclassified as WARRIOR and the user confirms this build works in RPG Maker MZ 1.8.0.
 - Previous behavior baseline: CC_Prototype.js v0.9.9.42; the user reports normal-enemy pushing is now very rare, though not fully eliminated.
-- v0.9.9.43 role / database / animation mapping is now playtest-confirmed; no pending runtime validation remains for this reclassification.
+- v0.9.9.43 role / database / animation mapping is playtest-confirmed.
+- Current unconfirmed source candidate: CC_Prototype.js v0.9.9.44 adds Saren's front-edge overshoot guard; user runtime playtesting is pending.
 - Superseded candidate: CC_Prototype.js v0.9.9.38 assigned KNIGHT / Saren to the enemy rear edge due to a misunderstood front/rear requirement.
 - Superseded candidate: CC_Prototype.js v0.9.9.39 assigns KNIGHT / Saren to the enemy's front edge for regular enemies and bosses.
 - Superseded candidate: CC_Prototype.js v0.9.9.40 adds Saren's nearest-enemy follow-up after manual focus target defeat.
@@ -23,7 +24,7 @@ CURRENT ANIMATION ADD-ON CHECKPOINT
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.43 (Saren is WARRIOR; retains normal-enemy body-to-body contact distance and melee approach clearance)
+1. CC_Prototype.js v0.9.9.44 (candidate: Saren front-edge destination guard after collision offsets; last confirmed baseline remains v0.9.9.43)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -163,4 +164,10 @@ SAREN WARRIOR RECLASSIFICATION — PLAYTEST CONFIRMED (2026-12-14)
 - User-confirmed in RPG Maker MZ 1.8.0: v0.9.9.43 works with Actor 2 / Saren assigned to WARRIOR.
 - Saren's WARRIOR role uses the existing actor_02 animation profile and the offensive Power Slash skill.
 - Enemy-front-edge targeting and nearest-enemy continuation remain assigned to WARRIOR; Knight's defensive Guard behavior remains separate.
+
+SAREN FRONT-EDGE OVERSHOOT GUARD (0.9.9.44 CANDIDATE — 2026-12-14)
+- Resolve Saren's final front-edge X after persistent regular-melee collision corrections. The corrected position is constrained to the legal interval on the enemy's base-facing side, preventing a negative correction from placing her behind the target.
+- When the enemy's front edge advances beyond the maximum legal approach point, hold Saren's current X rather than moving toward the old clamped point behind the enemy.
+- Apply the guard to manual focus, Auto Battle, regular enemies, and boss approach calculations. Existing target selection, attack cadence, enemy contact calculations, and other melee-role movement remain unchanged.
+- Source inspection and JavaScript syntax validation passed. Runtime playtesting in RPG Maker MZ 1.8.0 is pending.
 - The user reports the reclassification build is working. The rare enemy-contact issue from v0.9.9.42 remains documented as very rare, not fully eliminated.

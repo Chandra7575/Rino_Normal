@@ -1,24 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.43 Reclassify Saren as an offensive WARRIOR (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.44 Guard Saren's front-edge pursuit position (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.43 - SAREN WARRIOR RECLASS
- * - Keep WARRIOR / Saren on the enemy's front edge for regular enemies and
- *   bosses in Auto Battle and manual focus.
- * - When a manually focused target dies or breaches, Saren immediately
- *   retargets the nearest active enemy instead of returning to formation.
- * - If no valid enemy remains, she returns home; explicitly clearing focus
- *   still returns her to formation as before.
- * - Normal enemies now measure contact / attack range from visible body
- *   footprints when engaging an assigned melee pursuer, so they stop before
- *   moving through the ally's position.
- * - Normal-enemy melee approach points include the attacker's collision width
- *   so the two visible bodies keep a gap instead of overlapping.
- * - Preserve per-side attacker spacing and collision-aware boss approach
- *   coordination. Other melee roles keep balanced / side-aware assignments.
+ * VERSION 0.9.9.44 - SAREN FRONT-EDGE OVERSHOOT GUARD
+ * - Resolve Saren's final front-edge X after persistent regular-melee
+ *   collision offsets, then constrain it to the target's base-facing side.
+ * - If an enemy advances so far that no legal front-side approach remains
+ *   before the base boundary, hold Saren's current X instead of following a
+ *   clamped point behind the enemy.
+ * - Apply the guard to manual focus, Auto Battle and boss approach planning.
+ * - Preserve nearest-enemy continuation, body-gap enemy contact, per-side
+ *   attacker spacing, boss collision coordination, and other melee roles.
  *
  * VERSION 0.9.9.37 - RELIABLE ANIMATED ALLY SELECTION AND DRAG
  * - Resolve supported animated-ally artwork hits before enemy hit tests when
@@ -3179,7 +3174,7 @@
                         const offset = Math.min(orderIndex * spacing, maxOffset);
                         const x = side === "rear"
                             ? this.meleePursuitRearTargetX(enemy, offset, player)
-                            : this.meleePursuitTargetX(enemy, offset, player);
+                            : this.meleePursuitTargetXForUnit(enemy, offset, player);
                         const row = this.nearestEnemyFootprintRow(enemy, player.y);
                         const y = this._layout.laneYs[row];
                         planned.push({ player, side, offset, x, y });
@@ -3413,7 +3408,7 @@
             const offset = manual ? unit.manualTargetOffset : unit.autoPursuitOffset;
             const x = side === "rear"
                 ? this.meleePursuitRearTargetX(boss, offset, unit)
-                : this.meleePursuitTargetX(boss, offset, unit);
+                : this.meleePursuitTargetXForUnit(boss, offset, unit);
             const row = this.bossPursuitTargetRow(unit, boss);
             const baseY = this._layout.laneYs[row];
             return {
@@ -3627,10 +3622,11 @@
                     if (!enemy.active || !enemy.alive) continue;
                     const targetRow = this.nearestEnemyFootprintRow(enemy, unit.y);
                     const offsets = this.regularMeleePursuitOffsets(unit, enemy);
-                    const targetX = (unit.manualTargetSide === "rear"
-                        ? this.meleePursuitRearTargetX(enemy, unit.manualTargetOffset, unit)
-                        : this.meleePursuitTargetX(enemy, unit.manualTargetOffset, unit)) +
-                        offsets.x;
+                    const targetX = unit.manualTargetSide === "rear"
+                        ? this.meleePursuitRearTargetX(enemy, unit.manualTargetOffset, unit) + offsets.x
+                        : this.meleePursuitTargetXForUnit(
+                            enemy, unit.manualTargetOffset, unit, offsets.x
+                        );
                     const targetY = enemy.isBoss
                         ? this.bossPursuitTargetY(unit, enemy, targetRow)
                         : this._layout.laneYs[targetRow] + offsets.y;
@@ -4238,6 +4234,36 @@
             return Math.max(minX, Math.min(maxX, desired));
         }
 
+        meleePursuitTargetXForUnit(enemy, offset = 0, unit = null, collisionOffsetX = 0) {
+            const targetX = this.meleePursuitTargetX(enemy, offset, unit);
+            if (!unit || unit.className !== "WARRIOR" || !enemy) {
+                return targetX + (Number(collisionOffsetX) || 0);
+            }
+
+            const layout = this._layout;
+            const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
+            const minimumX = Math.max(
+                layout.left + layout.cellWidth * 0.55,
+                this.enemyFrontEdge(enemy) + gap +
+                    (unit.role === "melee" && !enemy.isBoss
+                        ? this.playerCollisionHalfWidth(unit) : 0)
+            );
+            const maximumX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
+
+            // The legal front-side approach point is no longer inside the
+            // battlefield. Do not follow the clamped X: it would now be behind
+            // the enemy and pull Saren through its visible body.
+            if (minimumX > maximumX) {
+                return Number.isFinite(Number(unit.x)) ? Number(unit.x) : targetX;
+            }
+
+            // Collision resolution may persist an X correction for the same
+            // pursuit target. Project that corrected destination back onto the
+            // legal front-side interval so it cannot cross behind the enemy.
+            const correctedX = targetX + (Number(collisionOffsetX) || 0);
+            return Math.max(minimumX, Math.min(maximumX, correctedX));
+        }
+
         meleePursuitRearTargetX(enemy, offset = 0, unit = null) {
             const layout = this._layout;
             const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
@@ -4299,7 +4325,12 @@
                 } else {
                     unit.autoPursuitX = unit.autoPursuitSide === "rear"
                         ? this.meleePursuitRearTargetX(target, unit.autoPursuitOffset, unit)
-                        : this.meleePursuitTargetX(target, unit.autoPursuitOffset, unit);
+                        : this.meleePursuitTargetXForUnit(
+                            target,
+                            unit.autoPursuitOffset,
+                            unit,
+                            this.regularMeleePursuitOffsets(unit, target).x
+                        );
                     // Preserve the same target while it changes rows. During
                     // the animation, the nearest origin/destination footprint
                     // row remains attackable; after completion this resolves to
@@ -4327,7 +4358,9 @@
                     return this._layout.playerGridXs[unit.autoTargetCol];
                 }
                 const offsets = this.regularMeleePursuitOffsets(unit);
-                return unit.autoPursuitX + offsets.x;
+                return unit.autoPursuitSide === "rear"
+                    ? unit.autoPursuitX + offsets.x
+                    : unit.autoPursuitX;
             };
             const targetYFor = unit => {
                 const pursuing = Number.isFinite(unit.autoPursuitX) &&
@@ -4883,7 +4916,12 @@
                     const row = this.nearestEnemyFootprintRow(manualTarget, other.y);
                     plannedX = other.manualTargetSide === "rear"
                         ? this.meleePursuitRearTargetX(manualTarget, other.manualTargetOffset, other)
-                        : this.meleePursuitTargetX(manualTarget, other.manualTargetOffset, other);
+                        : this.meleePursuitTargetXForUnit(
+                            manualTarget,
+                            other.manualTargetOffset,
+                            other,
+                            this.regularMeleePursuitOffsets(other, manualTarget).x
+                        );
                     plannedY = layout.laneYs[row];
                 } else if (Number.isFinite(other.autoPursuitX) &&
                     Number.isInteger(other.autoPursuitRow)) {
@@ -4957,7 +4995,7 @@
                     for (const offset of offsets) {
                         const x = approachSide === "rear"
                             ? this.meleePursuitRearTargetX(boss, offset, unit)
-                            : this.meleePursuitTargetX(boss, offset, unit);
+                            : this.meleePursuitTargetXForUnit(boss, offset, unit);
                         if (!Number.isFinite(x) ||
                             this.enemyDistanceToX(boss, x) > unit.range - 4) continue;
                         if (candidates.some(candidate =>
@@ -5244,7 +5282,12 @@
                             unit.autoPursuitSide = approachSide;
                             unit.autoPursuitX = approachSide === "rear"
                                 ? this.meleePursuitRearTargetX(target, offset, unit)
-                                : this.meleePursuitTargetX(target, offset, unit);
+                                : this.meleePursuitTargetXForUnit(
+                                    target,
+                                    offset,
+                                    unit,
+                                    this.regularMeleePursuitOffsets(unit, target).x
+                                );
                         }
                     }
                 } else {
