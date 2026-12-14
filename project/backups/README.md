@@ -2,6 +2,25 @@
 
 Backups in this folder are immutable snapshots of the core plugin before a targeted change.
 
+## CC_Prototype.js v0.9.9.56
+
+- Original branch: `checkpoint/0.9.9.35`
+- Source blob SHA: `902b17bcc408375e39028b2a0f8b38fbfa798d34`
+- Backup file: `CC_Prototype_v0.9.9.56.js`
+- Backup commit: `805734ea9cd086b60555e7242e3a7bdaa4ecdac7`
+- Purpose: preserve the initial swept-pursuit implementation before v0.9.9.57 corrected its unset bypass-Y sentinel. **Intermediate audit snapshot only; do not install.**
+
+## CC_Prototype.js v0.9.9.55
+
+- Original branch: `checkpoint/0.9.9.35`
+- Source blob SHA: `0ab67790287da321353a9f61dd22c818fa2882aa`
+- Backup file: `CC_Prototype_v0.9.9.55.js`
+- Backup commit: `6e3ff497a7acd1c76a4b3e0a8fa85870aa0715c8`
+- Purpose: recommended fallback restore point before the swept-pursuit movement and ground-alignment changes in v0.9.9.57.
+
+Restore by copying the selected backup over `project/js/plugins/CC_Prototype.js` in the same branch. Backups are source snapshots, not full RPG Maker project backups.
+
+
 ## CC_Prototype.js v0.9.9.54
 
 - Original branch: `checkpoint/0.9.9.35`
