@@ -4,7 +4,7 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - Latest user-confirmed working checkpoint: CC_Prototype.js v0.9.9.43; Saren / Actor 2 is reclassified as WARRIOR and the user confirms this build works in RPG Maker MZ 1.8.0.
 - Previous behavior baseline: CC_Prototype.js v0.9.9.42; the user reports normal-enemy pushing is now very rare, though not fully eliminated.
 - v0.9.9.43 role / database / animation mapping is playtest-confirmed.
-- Current unconfirmed source candidate: CC_Prototype.js v0.9.9.46 checks Saren's complete Auto Battle movement segment against every active enemy footprint and routes around the nearest blocker; user runtime playtesting is pending.
+- Current unconfirmed source candidate: CC_Prototype.js v0.9.9.47 locks Saren's selected above/below bypass side, follows the moving blocker without reselecting sides, and clears multiple blockers sequentially; user runtime playtesting is pending.
 - v0.9.9.45 still missed the reported case because its route check considered only the assigned enemy and one horizontal crossing direction. v0.9.9.44 destination clamping alone was also insufficient.
 - Superseded candidate: CC_Prototype.js v0.9.9.38 assigned KNIGHT / Saren to the enemy rear edge due to a misunderstood front/rear requirement.
 - Superseded candidate: CC_Prototype.js v0.9.9.39 assigns KNIGHT / Saren to the enemy's front edge for regular enemies and bosses.
@@ -25,7 +25,7 @@ CURRENT ANIMATION ADD-ON CHECKPOINT
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.46 (candidate: all-enemy Auto Battle route clearance for Saren; last confirmed baseline remains v0.9.9.43)
+1. CC_Prototype.js v0.9.9.47 (candidate: stable-side, sequential Auto Battle bypass for Saren; last confirmed baseline remains v0.9.9.43)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -187,3 +187,9 @@ AUTO BATTLE SAREN ALL-ENEMY PATH CLEARANCE (0.9.9.46 CANDIDATE — 2026-12-14)
 - v0.9.9.46 tests the complete proposed movement segment against expanded visible-body rectangles for all active enemies. It routes around the nearest intersecting obstacle using vertical and horizontal waypoints, then re-checks the remaining segment for subsequent blockers.
 - It holds position when no collision-free bypass lane is available. Manual-focus behavior and non-Warrior movement are unchanged.
 - Headless tests exercise the extracted route and Auto Battle methods; actual RPG Maker MZ 1.8.0 playtesting remains required.
+
+
+AUTO BATTLE SAREN STABLE-SIDE BYPASS (0.9.9.47 CANDIDATE — 2026-12-14)
+- The user tested v0.9.9.46 and reported that the problem was not fixed: Saren could still move around an enemy in a circle. Code inspection found that the helper stored an absolute bypass Y and invalidated it whenever a moving enemy shifted its footprint; the next frame could choose the opposite side. Ally collision resolution also runs after movement and can perturb the position used by the next frame's route calculation.
+- v0.9.9.47 stores the chosen above/below side for the active blocker and derives the clearance Y from that enemy's current footprint. It does not switch sides because the enemy moved. It crosses only the nearest blocker edge, then checks the remaining route for the next obstacle. When the selected bypass lane is temporarily obstructed, Saren holds rather than flipping sides.
+- JavaScript syntax and targeted headless tests passed, including a vertically moving blocker with post-movement position nudges, reverse-direction crossing, two blockers cleared sequentially, and a no-legal-lane hold. RPG Maker MZ 1.8.0 runtime playtesting remains required.

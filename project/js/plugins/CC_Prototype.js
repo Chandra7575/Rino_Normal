@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.46 Route Auto Battle Saren around all enemy bodies (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.47 Stable-side Auto Battle Saren path clearance (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.47 - STABLE-SIDE AUTO BATTLE BYPASS
+ * - Lock the selected above/below side for the active bypass blocker.
+ * - Derive clearance Y from the moving enemy footprint instead of storing
+ *   a stale absolute Y that invalidates on every enemy movement update.
+ * - Cross only the nearest blocker edge, then inspect the remaining route
+ *   so following enemies are handled one at a time.
+ * - Hold on the saved side if a temporary obstruction blocks the waypoint.
+ *
  * VERSION 0.9.9.46 - ALL-ENEMY AUTO BATTLE PATH CLEARANCE
  * - Check the complete Auto Battle movement segment against every active
  *   enemy's expanded visible-body rectangle, not only the assigned target.
@@ -4267,7 +4275,9 @@
             const clearRoute = () => {
                 if (!unit) return;
                 unit._ccAutoWarriorBypassEnemy = null;
+                unit._ccAutoWarriorBypassX = null;
                 unit._ccAutoWarriorBypassY = null;
+                unit._ccAutoWarriorBypassSide = null;
                 unit._ccAutoWarriorBypassPhase = null;
             };
             const finalPoint = { x: targetX, y: targetY };
@@ -4322,68 +4332,108 @@
                 return tMax >= 0 && tMin <= 1 ? Math.max(0, tMin) : null;
             };
 
-            const intersections = obstacles
-                .map(rect => ({
-                    ...rect,
-                    entry: segmentEntry(unit.x, unit.y, targetX, targetY, rect)
-                }))
-                .filter(rect => rect.entry !== null)
-                .sort((a, b) => a.entry - b.entry);
+            const pathIsClear = (x1, y1, x2, y2, ignoredEnemy) =>
+                obstacles.every(rect => rect.enemy === ignoredEnemy ||
+                    segmentEntry(x1, y1, x2, y2, rect) === null);
+            const sideOf = (x, rect) => x >= rect.right ? 1 :
+                (x <= rect.left ? -1 : 0);
+            const crossingXFor = rect => {
+                const targetSide = sideOf(targetX, rect);
+                const unitSide = sideOf(unit.x, rect);
+                if (targetSide !== 0 && unitSide === targetSide) return unit.x;
+                if (targetSide > 0) return rect.right + 2;
+                if (targetSide < 0) return rect.left - 2;
+                return targetX;
+            };
 
-            if (intersections.length === 0) {
+            // Keep the same blocker and the same bypass side until Saren has
+            // reached a clear segment on the destination side. Enemy Y may move
+            // every frame, so the clearance Y is derived from the saved side;
+            // it is never re-selected merely because the enemy moved vertically.
+            let blocker = obstacles.find(rect =>
+                rect.enemy === unit._ccAutoWarriorBypassEnemy
+            ) || null;
+            if (unit._ccAutoWarriorBypassEnemy && !blocker) {
                 clearRoute();
-                return finalPoint;
-            }
-
-            // Resolve the nearest blocking footprint first. Once the actor has
-            // cleared it, the next frame can detect another enemy along the
-            // remaining segment and route around that one in turn.
-            let blocker = intersections[0];
-            if (unit._ccAutoWarriorBypassEnemy) {
-                const existing = intersections.find(rect =>
-                    rect.enemy === unit._ccAutoWarriorBypassEnemy
+            } else if (blocker) {
+                const directEntry = segmentEntry(
+                    unit.x, unit.y, targetX, targetY, blocker
                 );
-                if (existing) blocker = existing;
-                else clearRoute();
+                const targetSide = sideOf(targetX, blocker);
+                const unitSide = sideOf(unit.x, blocker);
+                const routeComplete = directEntry === null &&
+                    (targetSide === 0 ||
+                        (unitSide !== 0 && unitSide === targetSide));
+                if (routeComplete) {
+                    clearRoute();
+                    blocker = null;
+                }
             }
 
-            if (unit._ccAutoWarriorBypassEnemy !== blocker.enemy) {
-                clearRoute();
+            if (!blocker) {
+                blocker = obstacles
+                    .map(rect => ({
+                        ...rect,
+                        entry: segmentEntry(
+                            unit.x, unit.y, targetX, targetY, rect
+                        )
+                    }))
+                    .filter(rect => rect.entry !== null)
+                    .sort((a, b) => a.entry - b.entry)[0] || null;
+
+                if (!blocker) {
+                    clearRoute();
+                    return finalPoint;
+                }
                 unit._ccAutoWarriorBypassEnemy = blocker.enemy;
+                unit._ccAutoWarriorBypassX = null;
+                unit._ccAutoWarriorBypassSide = null;
+                unit._ccAutoWarriorBypassPhase = "vertical";
             }
 
             const minY = layout.top + halfHeight + 2;
             const maxY = layout.bottom - halfHeight - 2;
-            const candidateYs = [blocker.top - 2, blocker.bottom + 2]
-                .filter(y => y >= minY && y <= maxY);
-
-            const pathIsClear = (x1, y1, x2, y2, ignoredEnemy) =>
-                obstacles.every(rect => rect.enemy === ignoredEnemy ||
-                    segmentEntry(x1, y1, x2, y2, rect) === null);
-
-            let bypassY = Number(unit._ccAutoWarriorBypassY);
-            const savedBypassValid = Number.isFinite(bypassY) &&
-                candidateYs.some(y => Math.abs(y - bypassY) < 0.5) &&
-                pathIsClear(unit.x, unit.y, unit.x, bypassY, blocker.enemy) &&
-                pathIsClear(unit.x, bypassY, targetX, bypassY, blocker.enemy);
-
-            if (!savedBypassValid) {
-                const validCandidates = candidateYs.filter(y =>
-                    pathIsClear(unit.x, unit.y, unit.x, y, blocker.enemy) &&
-                    pathIsClear(unit.x, y, targetX, y, blocker.enemy)
+            let side = Number(unit._ccAutoWarriorBypassSide);
+            if (side !== -1 && side !== 1) {
+                const candidates = [
+                    { side: -1, y: blocker.top - 2 },
+                    { side: 1, y: blocker.bottom + 2 }
+                ].map(candidate => ({
+                    ...candidate,
+                    crossingX: crossingXFor(blocker)
+                })).filter(candidate =>
+                    candidate.y >= minY && candidate.y <= maxY &&
+                    pathIsClear(unit.x, unit.y, unit.x, candidate.y, blocker.enemy) &&
+                    pathIsClear(unit.x, candidate.y, candidate.crossingX, candidate.y, blocker.enemy)
                 );
-                if (validCandidates.length === 0) {
+                if (candidates.length === 0) {
+                    unit._ccAutoWarriorBypassX = null;
                     unit._ccAutoWarriorBypassY = null;
                     unit._ccAutoWarriorBypassPhase = "blocked";
                     return { x: unit.x, y: unit.y };
                 }
-                validCandidates.sort((a, b) =>
-                    (Math.abs(a - unit.y) + Math.abs(a - targetY) * 0.08) -
-                    (Math.abs(b - unit.y) + Math.abs(b - targetY) * 0.08)
+                candidates.sort((a, b) =>
+                    (Math.abs(a.y - unit.y) + Math.abs(a.y - targetY) * 0.08) -
+                    (Math.abs(b.y - unit.y) + Math.abs(b.y - targetY) * 0.08)
                 );
-                bypassY = validCandidates[0];
-                unit._ccAutoWarriorBypassY = bypassY;
+                side = candidates[0].side;
+                unit._ccAutoWarriorBypassSide = side;
                 unit._ccAutoWarriorBypassPhase = "vertical";
+            }
+
+            // Track the selected side of a moving enemy instead of invalidating
+            // an absolute Y coordinate every time its footprint shifts.
+            const bypassY = side < 0 ? blocker.top - 2 : blocker.bottom + 2;
+            const crossingX = crossingXFor(blocker);
+            unit._ccAutoWarriorBypassY = bypassY;
+            unit._ccAutoWarriorBypassX = crossingX;
+            if (bypassY < minY || bypassY > maxY ||
+                !pathIsClear(unit.x, unit.y, unit.x, bypassY, blocker.enemy) ||
+                !pathIsClear(unit.x, bypassY, crossingX, bypassY, blocker.enemy)) {
+                // Keep the chosen side while waiting for a temporary obstruction
+                // to move. Do not switch to the opposite side and start circling.
+                unit._ccAutoWarriorBypassPhase = "blocked";
+                return { x: unit.x, y: unit.y };
             }
 
             if (unit._ccAutoWarriorBypassPhase === "blocked") {
@@ -4402,16 +4452,29 @@
             }
 
             if (unit._ccAutoWarriorBypassPhase === "horizontal") {
-                const passedRight = targetX >= blocker.right && unit.x >= blocker.right;
-                const passedLeft = targetX <= blocker.left && unit.x <= blocker.left;
-                if (passedRight || passedLeft) {
+                const targetSide = sideOf(targetX, blocker);
+                const unitSide = sideOf(unit.x, blocker);
+                if ((targetSide !== 0 && unitSide === targetSide) ||
+                    Math.abs(unit.x - crossingX) <= 1) {
                     unit._ccAutoWarriorBypassPhase = "finish";
                 } else {
-                    return { x: targetX, y: bypassY };
+                    // Clear only this nearest blocker. The next update checks the
+                    // remaining segment again, so a second enemy becomes the next
+                    // waypoint instead of forcing a route around the whole group.
+                    return { x: crossingX, y: bypassY };
                 }
             }
 
             if (unit._ccAutoWarriorBypassPhase === "finish") {
+                const directEntry = segmentEntry(
+                    unit.x, unit.y, targetX, targetY, blocker
+                );
+                if (directEntry !== null) {
+                    // The blocker is still on the direct segment. Stay on the
+                    // saved bypass lane instead of cutting back through it.
+                    return { x: crossingX, y: bypassY };
+                }
+                clearRoute();
                 return finalPoint;
             }
             return { x: unit.x, y: bypassY };
@@ -4467,6 +4530,8 @@
                     unit._ccAutoWarriorBypassEnemy !== target) {
                     unit._ccAutoWarriorBypassEnemy = null;
                     unit._ccAutoWarriorBypassY = null;
+                    unit._ccAutoWarriorBypassX = null;
+                    unit._ccAutoWarriorBypassSide = null;
                     unit._ccAutoWarriorBypassPhase = null;
                 }
                 if (!target) continue;
@@ -4482,6 +4547,8 @@
                     unit._ccRegularPursuitOffsetY = 0;
                     unit._ccAutoWarriorBypassEnemy = null;
                     unit._ccAutoWarriorBypassY = null;
+                    unit._ccAutoWarriorBypassX = null;
+                    unit._ccAutoWarriorBypassSide = null;
                     unit._ccAutoWarriorBypassPhase = null;
                     pursuitTargetLost = true;
                 } else {

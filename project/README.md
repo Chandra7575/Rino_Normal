@@ -3,7 +3,7 @@
 This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
 
 **Latest user-confirmed checkpoint:** 0.9.9.43 (Saren / Actor 2 reclassified as WARRIOR; confirmed working in RPG Maker MZ 1.8.0)  
-**Current source candidate:** 0.9.9.46 (Auto Battle Saren routes around every active enemy footprint; runtime validation pending)  
+**Current source candidate:** 0.9.9.47 (Auto Battle locks its bypass side, clears one obstacle at a time, and avoids frame-to-frame side switching; runtime validation pending)  
 **Previous behavior baseline:** 0.9.9.42 (enemy pushing is now very rare, but not confirmed completely eliminated)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
@@ -19,7 +19,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.46 | Core battle system; Auto Battle checks the full route against every active enemy footprint and bypasses blockers |
+| `CC_Prototype.js` | 0.9.9.47 | Core battle system; Saren keeps a stable bypass side and clears route blockers sequentially |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -34,7 +34,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 Saren is now assigned to the **WARRIOR** tactical role. Her normal melee attacks, Power Slash skill, and offensive Warrior behavior now match her intended damage-dealer identity. Her established front-edge approach remains: in regular-enemy and boss encounters, Auto Battle and manual focus place the Warrior on the enemy's base-facing side. When a manually focused target dies or breaches, the Warrior selects the nearest active, non-entering enemy from her current battlefield position and continues pursuit without first returning to the ally grid. Explicitly clearing focus still returns her to formation. The KNIGHT role retains Guard and is reserved for a future defensive character.
 
-The v0.9.9.42 normal-enemy contact adjustment uses visible body-to-body distance for assigned melee pursuers and adds attacker-width clearance to approach points. The user reports that enemy pushing is now very rare, but it has not been claimed completely eliminated. v0.9.9.43 preserves that logic. The user has confirmed that the Saren WARRIOR role, database mapping, and animation profile work in RPG Maker MZ 1.8.0. Candidate v0.9.9.44 fixed the final destination but did not prevent Auto Battle from taking a straight-line path through an enemy. Candidate v0.9.9.45 still missed cases because it checked only the assigned target and one crossing direction. Candidate v0.9.9.46 checks the movement segment against every active enemy footprint, then routes around the nearest blocker; runtime playtesting is pending. See [the enemy contact-distance changelog](docs/CHANGELOG_ENEMY_MELEE_CONTACT_DISTANCE.md), [the Saren reclassification changelog](docs/CHANGELOG_SAREN_WARRIOR_RECLASS.md), and [the front-edge overshoot changelog](docs/CHANGELOG_SAREN_FRONT_EDGE_OVERSHOOT.md), plus [the Auto Battle bypass changelog](docs/CHANGELOG_SAREN_AUTO_BATTLE_BYPASS.md) and [the all-enemy path clearance changelog](docs/CHANGELOG_SAREN_AUTO_BATTLE_PATH_CLEARANCE.md).
+The v0.9.9.42 normal-enemy contact adjustment uses visible body-to-body distance for assigned melee pursuers and adds attacker-width clearance to approach points. The user reports that enemy pushing is now very rare, but it has not been claimed completely eliminated. v0.9.9.43 preserves that logic. The user has confirmed that the Saren WARRIOR role, database mapping, and animation profile work in RPG Maker MZ 1.8.0. Candidate v0.9.9.44 fixed the final destination but did not prevent Auto Battle from taking a straight-line path through an enemy. Candidate v0.9.9.45 still missed cases because it checked only the assigned target and one crossing direction. Candidate v0.9.9.46 still recalculated its bypass side when moving enemy footprints changed the stored clearance Y, which could make Saren circle between sides. Candidate v0.9.9.47 stores the above/below side, tracks the moving footprint, crosses only the nearest blocker edge, and then checks the remaining path; runtime playtesting is pending. See [the enemy contact-distance changelog](docs/CHANGELOG_ENEMY_MELEE_CONTACT_DISTANCE.md), [the Saren reclassification changelog](docs/CHANGELOG_SAREN_WARRIOR_RECLASS.md), and [the front-edge overshoot changelog](docs/CHANGELOG_SAREN_FRONT_EDGE_OVERSHOOT.md), plus [the Auto Battle bypass changelog](docs/CHANGELOG_SAREN_AUTO_BATTLE_BYPASS.md) and [the all-enemy path clearance changelog](docs/CHANGELOG_SAREN_AUTO_BATTLE_PATH_CLEARANCE.md).
 
 ### Battle background
 
