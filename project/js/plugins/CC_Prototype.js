@@ -4351,17 +4351,15 @@
                 return preferredSide === "rear" ? "rear" : "front";
             }
             const deltaX = Number(unit.x) - Number(enemy.x);
-            const currentSide = deltaX >= 0 ? "front" : "rear";
-            // Keep the previous side while the two collision footprints are
-            // close. Once the enemy has clearly moved past Saren, follow her
-            // actual side instead of sending her back through its body.
-            const sideHysteresis = this.playerCollisionHalfWidth(unit) +
-                this.enemyWidthPx(enemy) * 0.44 + 12;
-            if (Math.abs(deltaX) <= sideHysteresis &&
+            // The side is derived from Saren's actual position every update.
+            // Retaining a stale side while the target moves across her would
+            // make her path directly through the enemy. Only use the previous
+            // side for the exact-centre tie, where neither side is distinguishable.
+            if (Math.abs(deltaX) <= 1 &&
                 (preferredSide === "front" || preferredSide === "rear")) {
                 return preferredSide;
             }
-            return currentSide;
+            return deltaX >= 0 ? "front" : "rear";
         }
 
         autoWarriorInterceptionTarget(unit, target, targetX, targetY) {
