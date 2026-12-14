@@ -1,21 +1,21 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.53 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.54 candidate
 
 **Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the current **v0.9.9.53 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The candidate makes melee enemies use consistent body-to-body contact for target selection, stopping and attacks; includes the selected ally in melee swept-collision checks; and keeps Saren on her current side until the enemy clears her collision footprint. Ranged enemy behavior is retained. Actual RPG Maker MZ 1.8.0 validation remains required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
+This guide applies to the current **v0.9.9.54 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. Saren's collision half-width now follows her active animation profile's 172px display width and -20px art offset (106px maximum visible extent), so her approach point leaves room for the rendered sprite. Melee enemy movement also uses the 0.44 / 0.40 body footprint already used by contact-range checks. Ranged SCOUT movement and firing geometry are retained. Actual RPG Maker MZ 1.8.0 validation remains required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
-## Normal-enemy melee contact and Saren approach-side hysteresis (v0.9.9.53)
+## Saren animation-aware front clearance (v0.9.9.54)
 
-The current core uses the same enemy-to-ally body-gap measurement for all non-ranged enemy target ranking, movement stopping, and attack eligibility. The selected target is a collision obstacle for melee enemies, preventing the movement solver from stepping through the ally it is approaching. SCOUT / ranged enemies retain their previous target distance, firing range, and vertical limit. Saren keeps her current front/rear approach side until the enemy has cleared the combined horizontal collision footprint; only then can her approach side switch.
+Saren's active animation profile declares a 172px display width and a -20px X offset. Its farthest enemy-facing edge is therefore 106px from the logical root, but the old core used a fixed 66px collision half-width. Version 0.9.9.54 calculates Saren / WARRIOR's collision width from those live profile values and uses it for the pursuit standoff, melee body-gap checks, and allied collision resolution. Melee enemy movement now uses the same 0.44 / 0.40 visible-body footprint as melee contact calculations; ranged SCOUT movement keeps its previous 0.38 / 0.36 envelope.
 
-Before installing, the previous core is preserved in `project/backups/CC_Prototype_v0.9.9.52.js`. The backup manifest is `project/backups/README.md`; the change details and test notes are in [the v0.9.9.53 changelog](CHANGELOG_NORMAL_ENEMY_BODY_CONTACT_AND_SAREN_SIDE_HYSTERESIS.md).
+Before installing, the previous core is preserved in `project/backups/CC_Prototype_v0.9.9.53.js`. The backup manifest is `project/backups/README.md`; the change details and source-level test notes are in [the v0.9.9.54 changelog](CHANGELOG_SAREN_ANIMATION_AWARE_FRONT_CLEARANCE.md).
 
-After replacing `CC_Prototype.js`, run a fresh normal-enemy battle. Verify that Saren approaches from either side without overlapping or passing through a normal enemy, and that the enemy stops at body-to-body attack range. Repeat with manual focus, test all three lanes, and confirm ranged SCOUT standoff / boss AOE behavior remain intact. The source-level tests do not replace an in-editor RPG Maker MZ 1.8.0 Playtest.
+After replacing `CC_Prototype.js`, run a fresh normal-enemy battle. Confirm Saren remains on the base-facing side with a visible gap, still attacks at that distance, and does not get pushed through or overlapped by a moving enemy. Repeat with manual focus and all three lanes. Also check a ranged SCOUT and one boss encounter to verify ranged firing and AOE behavior. The source-level tests do not replace an in-editor RPG Maker MZ 1.8.0 Playtest.
 
 ## Install the stable prototype
 
