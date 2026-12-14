@@ -1,13 +1,23 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.57 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.58 candidate
 
 **Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the current **v0.9.9.57 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The v0.9.54–0.9.55 collision and attack-clearance foundation remains active. Version v0.9.9.57 adds swept enemy-body path checks to both manual and Auto Battle pursuit, ground-pivot-aware Y alignment, and a stationary-only basic-attack gate for Saren. The v0.9.9.56 intermediate build had an unset bypass-Y initialization defect and should not be installed. The current v0.9.9.57 core passed source-level syntax and focused route tests, but an actual RPG Maker MZ 1.8.0 Playtest is still required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
+This guide applies to the current **v0.9.9.58 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The v0.9.54–0.9.55 collision and attack-clearance foundation remains active. Version v0.9.9.58 corrects the runtime ground-pivot field lookup and adds a final swept collision check to each manual-focus and Auto Battle Warrior movement step. It also requires full vertical clearance before moving horizontally around an enemy. The v0.9.9.57 route / stationary-attack behavior remains active. Source-level syntax and focused movement tests passed; an actual RPG Maker MZ 1.8.0 Playtest is still required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
+
+## Saren step-level collision and runtime ground-pivot alignment (v0.9.9.58)
+
+Replace only `CC_Prototype.js` with v0.9.9.58; keep the existing plugin order and `CC_ActorAnimation.js` v0.9.1.2 unchanged. The ground-alignment fix now uses the animation plugin's normalized runtime fields (`profile.pivot.type`, `profile.artBottomOffset`, current-frame crop anchor and frame Y offset). The earlier v0.9.9.57 code checked manifest-style property names that do not exist on the normalized runtime profile, so that ground-pivot branch did not activate.
+
+Both manual-focus and Auto Battle movement now run a final swept enemy-body check on the actual next movement step, after calculating the detour waypoint. A step that crosses an active enemy footprint is rejected. If Saren begins already overlapping, she may move only to increase separation and may not cross the enemy's horizontal centerline. The detour now reaches the full vertical clearance before beginning its horizontal crossing. Her basic attacks still wait for movement to stop.
+
+Before installing, v0.9.9.57 is preserved exactly in `project/backups/CC_Prototype_v0.9.9.57.js`. This is the recommended fallback source if the new candidate causes a regression; the older v0.9.9.55 fallback also remains available. See [the backup manifest](../backups/README.md) and [the v0.9.9.58 changelog](CHANGELOG_SAREN_RUNTIME_PIVOT_AND_STEP_COLLISION.md).
+
+Playtest Auto Battle and manual focus against ordinary enemies in all three lanes. Check that Saren cannot cross an enemy even if a detour point is stale, that she escapes an existing overlap without crossing to the opposite side, and that her feet line up with the enemy's visible ground level in idle / run / attack states. Also check a base-boundary case, one SCOUT and one boss. Source-level simulation does not replace the RPG Maker MZ 1.8.0 Playtest.
 
 ## Saren swept pursuit movement and ground alignment (v0.9.9.57)
 
@@ -151,7 +161,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-`CC_ActorAnimation.js` v0.9.1.2, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.55.
+`CC_ActorAnimation.js` v0.9.1.2, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.58.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
