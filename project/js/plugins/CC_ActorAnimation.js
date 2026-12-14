@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.1 data-driven actor grounding and pivot guides (MZ 1.8.0).
+ * @plugindesc v0.9.1.2 actor grounding with melee hit-stun resistance support (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.1
+ * CC_ActorAnimation.js v0.9.1.2
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -1576,10 +1576,17 @@
             const hpAfter = unit ? Number(unit.hp) : NaN;
             const tookDamage = unit && Number.isFinite(oldHp) &&
                 Number.isFinite(hpAfter) && hpAfter < oldHp;
+            const skipDamageFlinch = !!(unit && unit._ccSkipDamageAnimationOnce);
+            if (unit) unit._ccSkipDamageAnimationOnce = false;
             if (wasAlive && tookDamage && isTargetActor(unit)) {
-                if (!unit._ccActorAnimation) createAnimation(this, unit);
-                if (isDeadUnit(unit)) unit.deathCellReserved = true;
-                playAction(unit, isDeadUnit(unit) ? "death" : "damage");
+                if (isDeadUnit(unit)) {
+                    if (!unit._ccActorAnimation) createAnimation(this, unit);
+                    unit.deathCellReserved = true;
+                    playAction(unit, "death");
+                } else if (!skipDamageFlinch) {
+                    if (!unit._ccActorAnimation) createAnimation(this, unit);
+                    playAction(unit, "damage");
+                }
             }
             return result;
         };
@@ -1635,7 +1642,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.1",
+        version: "0.9.1.2",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1722,6 +1729,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.1. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.2. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
     loadAnimationManifest();
 })();

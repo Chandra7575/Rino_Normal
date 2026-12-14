@@ -1,11 +1,11 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.48 candidate
+# Installation — Chain Chronicle MZ Prototype 0.9.9.49 candidate
 
 **Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the current **v0.9.9.48 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. Candidate v0.9.9.48 removes moving-enemy bypass waypoints and instead switches Saren to the nearest active enemy physically blocking her direct approach. It still needs runtime validation in RPG Maker MZ 1.8.0. The current mapping is Actor 1 → ARCHER / Rino and Actor 2 → WARRIOR / Saren. `CC_DatabaseBridge.js` is v0.8.13; `CC_ActorAnimation.js` is v0.9.1.1 with manifest schema v2. Use matching files from `checkpoint/0.9.9.35`; do not mix plugin files from `main`, older feature branches, or backups.
+This guide applies to the current **v0.9.9.49 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The candidate follows regular melee enemies at their continuous Y position, commits Saren to the first enemy blocking her approach until defeat, and gives melee allies five successful hits of stun immunity before hit six stuns. Actual RPG Maker MZ 1.8.0 validation remains required. Companion `CC_ActorAnimation.js` is v0.9.1.2 with the existing manifest schema v2.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
@@ -48,7 +48,7 @@ The animation add-on is optional and does not replace or change the stable eight
 6. Confirm `Enabled = true`. Normal battle orientation is defined by each profile's `defaultFacing` in `data/CC_AnimationProfiles.json`. For attack / skill art, both profiles use `sourceFacing = left` and `defaultFacing = right`. Idle source art faces right and is displayed left (`idleSourceFacing = right`, `idleFacing = left`); run art faces right and follows horizontal movement. The old `FlipAllAllyAnimations` setting is not used. Only animated artwork is mirrored; vertical-only movement does not change facing and the logical root, UI and projectile direction remain unchanged. Shadows, UI and projectile direction are not mirrored.
 7. Save and run Playtest. Check both actors' idle, run, normal attack, skill, damage, death, and victory animations.
 
-`CC_ActorAnimation.js` v0.9.1.1 loads Rino and Saren from the existing `data/CC_AnimationProfiles.json` schema v2. Each profile declares a fixed pivot, optional art offsets and state-driven grounding. Omitted art offsets default to neutral (0, 0). Rino uses X = 0px / bottom = 35px with perFrame grounding for every state. Saren uses the fixed ground pivot (270, 380) / normalized (0.5, 0.59375), X = -20px / bottom = 30px, and perFrame grounding for every state. Her replacement atlases retain a common ground/shadow reference; no attack-specific reference-frame list is used.
+`CC_ActorAnimation.js` v0.9.1.2 loads Rino and Saren from the existing `data/CC_AnimationProfiles.json` schema v2 and respects the core's five-hit melee stun resistance.
 
 Grounding is configured through `grounding.defaultMode` and optional `grounding.states` overrides. `perFrame` preserves authored frame placement relative to the fixed pivot. `idleReference` reuses the first visible idle frame's crop reference for a configured state. Supported states are idle, walk, attack, skill, damage, death and result. Intentional per-frame corrections remain in `frameArtOffsetYByState` profile data.
 
@@ -117,7 +117,7 @@ After installing the matching files, verify the intended behavior:
 
 This repository folder is a source snapshot of the custom battle prototype plugins and related assets. It is **not** a complete RPG Maker MZ project: the actual `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets are not included. Copy the required files into your existing MZ project; do not try to open this repository folder as a standalone game.
 
-`CC_ActorAnimation.js` v0.9.1.1, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.48. Both actors use the same generic renderer and per-state grounding schema while keeping independent display scales. Saren has no attack-specific reference frames; her attack inherits the configured state mode. Other classes need profile data and atlases before displaying animated artwork. The user has confirmed that v0.9.9.43 works in their RPG Maker MZ 1.8.0 project, including Saren's WARRIOR reclassification. When making further changes, use the checks above as a regression checklist for both actors, Rino's arrow behavior and the shared UI layers.
+`CC_ActorAnimation.js` v0.9.1.2, `CC_DatabaseBridge.js` v0.8.13, and `CC_ArrowProjectile.js` v0.1.3 remain the companion versions for the v0.9.9.43 baseline; the current core candidate is v0.9.9.49.
 
 
 ## Archer horizontal range balance (introduced in 0.9.9.2)
@@ -180,3 +180,8 @@ Replace `CC_Prototype.js` with v0.9.9.9. Keep the existing eight-plugin load ord
 When Auto Battle is ON, manually dragging an ally gives that ally a 3-second override. Repositioning it again resets its own countdown. The timer uses a small floating-point tolerance so the handoff occurs on the intended 180th 60Hz update. When the timer expires, Auto Battle immediately replans and resumes control of that ally, even if other allies are still moving. The unique-cell integrity check from v0.9.9.9 remains active, so the returning ally must use a valid unclaimed destination; it cannot share another ally's cell.
 
 Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin load order unchanged. **This checkpoint has been confirmed working by the user in RPG Maker MZ 1.8.0.**
+
+
+## Melee hit-stun resistance (v0.9.9.49)
+
+All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.49 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
