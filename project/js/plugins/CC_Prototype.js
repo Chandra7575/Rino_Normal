@@ -4511,7 +4511,9 @@
                 } else if (lockedIntercept && unit.className === "WARRIOR" && !unit.autoEvading) {
                     unit.autoPursuitEnemy = lockedIntercept;
                     unit.autoPursuitOffset = 0;
-                    unit.autoPursuitSide = "front";
+                    unit.autoPursuitSide = this.warriorPursuitSideFor(
+                        unit, lockedIntercept, unit.autoPursuitSide
+                    );
                 }
 
                 const target = unit.autoPursuitEnemy;
