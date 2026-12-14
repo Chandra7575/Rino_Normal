@@ -2,6 +2,18 @@
 
 Backups in this folder are immutable snapshots of the core plugin before a targeted change.
 
+## CC_Prototype.js v0.9.9.54
+
+- Original branch: `checkpoint/0.9.9.35`
+- Source file before the v0.9.9.55 change: `project/js/plugins/CC_Prototype.js`
+- Source blob SHA: `ebd923f49c460481456250267dc72335d5e775c7`
+- Backup file: `CC_Prototype_v0.9.9.54.js`
+- Backup commit: `3db17f6160df5033ed96b9b1aeab2188d094729a`
+- Purpose: preserve the full v0.9.9.54 core before the Saren front-side attack and minimum body-gap gate in v0.9.9.55.
+
+Restore by copying this backup over `project/js/plugins/CC_Prototype.js` in the same branch. It is a source snapshot, not a full RPG Maker project backup.
+
+
 ## CC_Prototype.js v0.9.9.52
 
 - Original branch: `checkpoint/0.9.9.35`
