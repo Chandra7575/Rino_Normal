@@ -3,7 +3,7 @@
 This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
 
 **Latest user-confirmed checkpoint:** 0.9.9.43 (Saren / Actor 2 reclassified as WARRIOR; confirmed working in RPG Maker MZ 1.8.0)  
-**Current source candidate:** 0.9.9.57 (Saren uses swept enemy-body path checks, ground-pivot alignment, and stationary front-side attacks; runtime validation pending)  
+**Current source candidate:** 0.9.9.58 (Saren movement steps have a final swept enemy-body guard and ground alignment uses normalized animation-profile fields; runtime validation pending)  
 **Previous behavior baseline:** 0.9.9.42 (enemy pushing is now very rare, but not confirmed completely eliminated)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
@@ -20,7 +20,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.57 | Saren swept pursuit routing, ground alignment, and stationary front-side attacks |
+| `CC_Prototype.js` | 0.9.9.58 | Saren step-level swept collision, runtime-pivot ground alignment, and stationary attacks |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -30,6 +30,14 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
 | `CC_ActorAnimation.js` | 0.9.1.2 | Idle-first calibration, batched atlas bounds, schema-v2 validation, and melee hit-stun resistance animation support |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
+
+## Saren step-level collision and runtime ground-pivot alignment — v0.9.9.58
+
+Version 0.9.9.57 still failed in the user's Playtest. A source audit found that its ground-alignment code checked `profile.anchor` / `profile.artOffset`, but `CC_ActorAnimation.js` v0.9.1.2 normalizes those manifest fields to runtime properties `profile.pivot` / `profile.artBottomOffset`. The checks therefore fell back to center-Y behavior rather than using Saren's actual ground pivot. Version 0.9.9.58 reads the normalized runtime fields, the current frame's crop-bottom anchor, and any per-state frame Y offset.
+
+The movement waypoint alone was also insufficient as a final barrier. Version 0.9.9.58 adds a second swept test to the actual proposed movement step in both manual-focus and Auto Battle paths. A step that would intersect an active enemy's expanded body rectangle is rejected even if the waypoint calculation produces an unsafe destination. When Saren is already overlapping an enemy, she may move only in a direction that increases body separation and may not cross the enemy's horizontal centerline. The bypass path now waits for the full vertical clearance (rather than a two-pixel tolerance) before beginning its horizontal leg. Stationary-only basic attacks and the v0.9.9.55 front-side / minimum-gap checks remain active.
+
+Source-level tests passed for the normalized profile offset, ground target calculation, direct crossing rejection, rear-side routing from both outside and already-overlapping start positions, manual / Auto Battle guard integration, and stationary attack gating. This remains a source candidate pending a fresh RPG Maker MZ 1.8.0 Playtest. See [the v0.9.9.58 changelog](docs/CHANGELOG_SAREN_RUNTIME_PIVOT_AND_STEP_COLLISION.md).
 
 ## Saren swept pursuit movement and ground alignment — v0.9.9.57
 
