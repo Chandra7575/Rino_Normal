@@ -4032,14 +4032,33 @@
                     const offsets = this.regularMeleePursuitOffsets(unit, enemy);
                     const targetX = unit.manualTargetSide === "rear"
                         ? this.meleePursuitRearTargetX(enemy, unit.manualTargetOffset, unit) + offsets.x
-                        : this.meleePursuitTargetXForUnit(enemy, unit.manualTargetOffset, unit, offsets.x);
+                        : this.meleePursuitTargetXForUnit(
+                            enemy, unit.manualTargetOffset, unit, offsets.x
+                        );
                     const targetY = enemy.isBoss
                         ? this.bossPursuitTargetY(unit, enemy, targetRow)
                         : this.meleePursuitTargetYForUnit(enemy, unit, offsets.y);
-                    const dx = targetX - unit.x, dy = targetY - unit.y;
-                    const distance = Math.hypot(dx, dy);
-                    if (distance <= step || distance < 0.5) { unit.x = targetX; unit.y = targetY; }
-                    else { unit.x += dx / distance * step; unit.y += dy / distance * step; }
+                    const dx = targetX - unit.x;
+                    const dy = targetY - unit.y;
+                    const staged = enemy.isBoss &&
+                        this.shouldStageBossPursuitMovement(unit, targetX, targetY);
+                    let nextX = unit.x;
+                    let nextY = unit.y;
+                    if (staged) {
+                        nextY = Math.abs(dy) <= step || Math.abs(dy) < 0.5
+                            ? targetY : unit.y + Math.sign(dy) * step;
+                    } else {
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        if (distance <= step || distance < 0.5) {
+                            nextX = targetX;
+                            nextY = targetY;
+                        } else {
+                            nextX = unit.x + dx / distance * step;
+                            nextY = unit.y + dy / distance * step;
+                        }
+                    }
+                    unit.x = nextX;
+                    unit.y = nextY;
                     unit.lane = this.nearestPlayerLane(unit.y);
                     unit.manualReturnToFormation = false;
                     this.positionUnitSprite(unit);
