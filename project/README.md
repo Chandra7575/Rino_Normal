@@ -3,7 +3,7 @@
 This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
 
 **Latest user-confirmed checkpoint:** 0.9.9.43 (Saren / Actor 2 reclassified as WARRIOR; confirmed working in RPG Maker MZ 1.8.0)  
-**Current source candidate:** 0.9.9.55 (Saren normal-enemy pursuit is front-side only and basic attacks require a minimum body gap; runtime validation pending)  
+**Current source candidate:** 0.9.9.57 (Saren uses swept enemy-body path checks, ground-pivot alignment, and stationary front-side attacks; runtime validation pending)  
 **Previous behavior baseline:** 0.9.9.42 (enemy pushing is now very rare, but not confirmed completely eliminated)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
@@ -20,7 +20,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.55 | Saren front-side pursuit and minimum melee attack clearance |
+| `CC_Prototype.js` | 0.9.9.57 | Saren swept pursuit routing, ground alignment, and stationary front-side attacks |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -30,6 +30,12 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
 | `CC_ActorAnimation.js` | 0.9.1.2 | Idle-first calibration, batched atlas bounds, schema-v2 validation, and melee hit-stun resistance animation support |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
+
+## Saren swept pursuit movement and ground alignment — v0.9.9.57
+
+Both manual-focus and Auto Battle pursuit now check Saren's full movement segment against expanded enemy-body rectangles. If the direct route crosses a normal enemy, she takes a vertical bypass lane, crosses beyond the enemy's collision footprint, and then returns to her ground-aligned front-side attack position. Blocker and bypass-side state is kept stable during the crossing. If there is no legal route inside the battlefield, Saren holds rather than clipping through the enemy.
+
+Her pursuit Y target is based on the enemy sprite's rendered bottom and Saren's ground-pivot / per-frame crop offset, instead of copying the enemy's center Y. Enemies pursuing Saren use the corresponding ground line. Basic attacks pause while she is physically moving and resume after she reaches a stationary position. The v0.9.9.55 front-side-only and minimum body-gap checks remain active. This source candidate passed JavaScript syntax and focused synthetic route tests; a fresh RPG Maker MZ 1.8.0 Playtest is still required. Version v0.9.9.56 was an intermediate build with an unset bypass-Y initialization defect; install v0.9.9.57 instead. See [the v0.9.9.57 changelog](docs/CHANGELOG_SAREN_SWEPT_PURSUIT_AND_GROUND_ALIGNMENT.md).
 
 ## Saren front-side melee attack clearance — v0.9.9.55
 
