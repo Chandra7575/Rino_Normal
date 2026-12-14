@@ -2,6 +2,14 @@
 
 Backups in this folder are immutable snapshots of the core plugin before a targeted change.
 
+## CC_Prototype.js v0.9.9.58
+
+- Original branch: `checkpoint/0.9.9.35`
+- Source blob SHA: `ca74831aaab79a0d36ee3cb93bd0f15ce83bfae3`
+- Backup file: `CC_Prototype_v0.9.9.58.js`
+- Backup commit: `52de9673717aa11e60433e7da711471e07c9a1e5`
+- Purpose: exact fallback before v0.9.9.59 unified manual / Auto WARRIOR pursuit and kept enemy body separation active during normal attacks.
+
 ## CC_Prototype.js v0.9.9.57
 
 - Original branch: `checkpoint/0.9.9.35`
