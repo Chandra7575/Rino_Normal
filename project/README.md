@@ -3,7 +3,7 @@
 This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
 
 **Latest user-confirmed checkpoint:** 0.9.9.43 (Saren / Actor 2 reclassified as WARRIOR; confirmed working in RPG Maker MZ 1.8.0)  
-**Current source candidate:** 0.9.9.53 (melee enemies use consistent body-to-body contact, melee target collision blocking, and Saren side hysteresis; runtime validation pending)  
+**Current source candidate:** 0.9.9.54 (Saren's collision footprint follows her animated artwork and melee enemy movement uses the same visible footprint as contact checks; runtime validation pending)  
 **Previous behavior baseline:** 0.9.9.42 (enemy pushing is now very rare, but not confirmed completely eliminated)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
@@ -20,7 +20,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.53 | Melee enemy body contact, swept target collision blocking, and Saren side hysteresis |
+| `CC_Prototype.js` | 0.9.9.54 | Saren animation-aware front clearance and matching melee enemy movement footprint |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -30,6 +30,10 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
 | `CC_ActorAnimation.js` | 0.9.1.2 | Idle-first calibration, batched atlas bounds, schema-v2 validation, and melee hit-stun resistance animation support |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
+
+## Saren animation-aware front clearance — v0.9.9.54
+
+Saren's 172px animated profile is shifted 20px left of her logical root, so the enemy-facing visual extent reaches 106px from the root. The previous core used only 66px for every animated ally. The new core derives Saren / WARRIOR's collision half-width from the active profile and reuses it for pursuit, body-gap checks, ally collision resolution, and enemy collision stopping. Melee enemies also use the same 0.44 / 0.40 visible-body footprint as their contact-range checks; ranged SCOUT movement retains its previous envelope. This candidate still needs a fresh RPG Maker MZ 1.8.0 Playtest. See [the v0.9.9.54 changelog](docs/CHANGELOG_SAREN_ANIMATION_AWARE_FRONT_CLEARANCE.md).
 
 ## Saren / WARRIOR melee behavior — v0.9.9.43 confirmed; v0.9.9.44 candidate
 
