@@ -3,7 +3,7 @@
 This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
 
 **Latest user-confirmed checkpoint:** 0.9.9.43 (Saren / Actor 2 reclassified as WARRIOR; confirmed working in RPG Maker MZ 1.8.0)  
-**Current source candidate:** 0.9.9.54 (Saren's collision footprint follows her animated artwork and melee enemy movement uses the same visible footprint as contact checks; runtime validation pending)  
+**Current source candidate:** 0.9.9.55 (Saren normal-enemy pursuit is front-side only and basic attacks require a minimum body gap; runtime validation pending)  
 **Previous behavior baseline:** 0.9.9.42 (enemy pushing is now very rare, but not confirmed completely eliminated)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
@@ -20,7 +20,7 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 
 | Plugin | Version | Purpose |
 |---|---:|---|
-| `CC_Prototype.js` | 0.9.9.54 | Saren animation-aware front clearance and matching melee enemy movement footprint |
+| `CC_Prototype.js` | 0.9.9.55 | Saren front-side pursuit and minimum melee attack clearance |
 | `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
 | `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
 | `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
@@ -30,6 +30,12 @@ This repository is a battle-system source snapshot, not a complete standalone RP
 | `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
 | `CC_ActorAnimation.js` | 0.9.1.2 | Idle-first calibration, batched atlas bounds, schema-v2 validation, and melee hit-stun resistance animation support |
 | `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
+
+## Saren front-side melee attack clearance — v0.9.9.55
+
+Normal-enemy pursuit now assigns Saren / WARRIOR to the enemy's base-facing side, rather than retaining a rear-side approach based only on her current X position. Before her basic attack can connect, her logical root must also be on that front side and the existing visible-body collision footprints must have a positive gap of at least 18px (scaled up to 24px for wider battlefield cells). The normal attack range remains the maximum allowed body distance; it cannot bypass the front-side or minimum-gap checks. Boss-side hysteresis, non-Warrior melee behavior, ranged attacks, and the v0.9.9.54 animation-aware collision footprint are retained.
+
+If a normal enemy has advanced so far toward the base that no legal front-side approach position fits inside the battlefield, the existing boundary hold remains in effect. In that constrained case, Saren will not attack from the rear or while her body footprint touches / overlaps the enemy. This candidate passed source-level syntax and focused helper checks; a fresh RPG Maker MZ 1.8.0 Playtest is still required. See [the v0.9.9.55 changelog](docs/CHANGELOG_SAREN_FRONT_SIDE_ATTACK_CLEARANCE.md).
 
 ## Saren animation-aware front clearance — v0.9.9.54
 
