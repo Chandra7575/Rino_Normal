@@ -2,6 +2,14 @@
 
 Backups in this folder are immutable snapshots of the core plugin before a targeted change.
 
+## CC_Prototype.js v0.9.9.57
+
+- Original branch: `checkpoint/0.9.9.35`
+- Source blob SHA: `233617cb19409ae8cda73f2a562eaebd91c8af92`
+- Backup file: `CC_Prototype_v0.9.9.57.js`
+- Backup commit: `461119a1a6eb9b4c01d1dabd305dd9d06d32fccd`
+- Purpose: exact fallback source before v0.9.9.58 corrected the animation runtime-pivot lookup and added final swept movement-step collision checks.
+
 ## CC_Prototype.js v0.9.9.56
 
 - Original branch: `checkpoint/0.9.9.35`
