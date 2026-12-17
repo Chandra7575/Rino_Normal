@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.3 shared Saren animation profile for configured Warrior and Knight roles (MZ 1.8.0).
+ * @plugindesc v0.9.1.4 Saren animation assigned only to the configured Warrior role (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.3
+ * CC_ActorAnimation.js v0.9.1.4
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -34,10 +34,9 @@
  * ATLAS MAPPING (6 columns x 5 rows, 540x640 cells)
  *   Rino / ARCHER (Actor ID 1): idle, run, attack, skill 1-3, damage and
  *     victory use all 30 cells; death uses cells 0-13 and holds cell 13.
- *   Saren / WARRIOR and optional KNIGHT role: idle, run, attack, skill 1-3,
- *     damage, death and victory use all 30 cells. Configure KnightActorId in
- *     CC_DatabaseBridge to enable the KNIGHT mapping; both roles may share
- *     the same Saren profile while keeping separate database Actor identities.
+ *   Saren / WARRIOR only (Gale; Actor ID selected by WarriorActorId): idle,
+ *     run, attack, skill 1-3, damage, death and victory use all 30 cells.
+ *     KNIGHT does not use the Saren animation profile.
  *   All supported ally profiles share the same
  *     default-facing setting, enabled by default toward the enemy side; the
  *     visible artwork mirrors during backward horizontal movement.
@@ -578,10 +577,15 @@
 
     function actorProfileForUnit(unit) {
         if (!unit || PROFILE_MANIFEST_STATE !== "ready") return null;
-        const databaseActorId = Number(unit.databaseActorId) || 0;
-        if (databaseActorId > 0) return ACTOR_PROFILES_BY_ID.get(databaseActorId) || null;
+        // Animation ownership is role-specific. Gale's WARRIOR slot owns
+        // the Saren profile; a KNIGHT must not inherit it merely because its
+        // database Actor ID happens to match WarriorActorId.
         const role = String(unit.className || "").trim().toUpperCase();
-        return ACTOR_PROFILES_BY_ROLE.get(role) || null;
+        const profile = ACTOR_PROFILES_BY_ROLE.get(role) || null;
+        if (!profile) return null;
+        const databaseActorId = Number(unit.databaseActorId) || 0;
+        if (databaseActorId > 0 && databaseActorId !== profile.actorId) return null;
+        return profile;
     }
 
     function isTargetActor(unit) {
@@ -1743,6 +1747,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.2. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.4. Loading data/CC_AnimationProfiles.json; actor animation is resolved by configured battle role and Actor ID.");
     loadAnimationManifest();
 })();

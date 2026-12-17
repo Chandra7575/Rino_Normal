@@ -1,3 +1,25 @@
+# Backups for the v0.9.9.67 Saren animation ownership update
+
+These are exact snapshots from parent checkpoint `42c37a6bd59ebf5f11d3e81d30f1da5bbe851b98`, saved before making Gale / WARRIOR the sole owner of the Saren animation profile.
+
+## CC_ActorAnimation.js v0.9.1.3
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `42c37a6bd59ebf5f11d3e81d30f1da5bbe851b98`
+- Source blob SHA: `66c1a24970393009e0a808db4c1f2f0fe2144c30`
+- Backup file: `CC_ActorAnimation_v0.9.1.3.js`
+- Purpose: exact fallback before v0.9.1.4 changed animation lookup to require an explicit role mapping and removed accidental cross-role Actor ID inheritance.
+
+## CC_AnimationProfiles.json (pre-v0.9.9.67)
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `42c37a6bd59ebf5f11d3e81d30f1da5bbe851b98`
+- Source blob SHA: `4cac58b920eb46f106b81ea0798284465f7ec607`
+- Backup file: `CC_AnimationProfiles_v0.9.9.66.json`
+- Purpose: exact fallback before removing the optional KNIGHT-to-Saren animation mapping.
+
+---
+
 # Backups for the v0.9.9.66 Knight melee-AI update
 
 These are exact source snapshots from parent checkpoint `6119929534cd8529402dd4acb358e5320d157d6f`. They were committed atomically with the v0.9.9.66 code and documentation.
