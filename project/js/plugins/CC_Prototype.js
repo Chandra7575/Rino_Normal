@@ -1,10 +1,20 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.64 Auto front-side pursuit and ally attack spacing (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.65 Restored Warrior Auto routing, moving attacks and evasion replanning (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.65 - SAREN AUTO ROUTING, MOVING ATTACKS + EVASION REPLAN
+ * - Restore obstacle-aware waypoints for regular-enemy Auto pursuit while
+ *   keeping the assigned target out of obstacle checks and front-side locked.
+ * - Re-evaluate a saved bypass route when moving enemies block it, selecting
+ *   another reachable vertical clearance lane instead of waiting indefinitely.
+ * - Allow Saren to start a basic attack or offensive skill while moving only
+ *   when her current Warrior target is valid, in range and on the front side.
+ * - Re-plan a local AoE dodge after its saved movement segment becomes blocked;
+ *   retain the current position only when it is already a safe hold point.
+ *
  * VERSION 0.9.9.64 - SAREN FRONT-ONLY AUTO PURSUIT + ATTACK COLLISION
  * - Keep WARRIOR / Saren on the enemy's base-facing front side for normal
  *   enemies and bosses; never turn the boss order into a rear-side approach.
@@ -1507,6 +1517,7 @@
                     autoEvading: false,
                     _ccAutoEvadeX: null,
                     _ccAutoEvadeY: null,
+                    _ccAutoEvadeBlocked: false,
                     manualTargetEnemy: null,
                     manualTargetOffset: 0,
                     manualTargetSide: null,
@@ -2820,7 +2831,7 @@
         activateSkill(unit, chosenTarget = null, skillSlot = 0) {
             if (this._result || !unit || !unit.alive) return false;
             if (!Number.isInteger(skillSlot) || skillSlot < 0 || skillSlot > 2) return false;
-            if (this.isPlayerMoving(unit) || this.isPlayerActionLocked(unit)) return false;
+            if (this.isPlayerActionLocked(unit)) return false;
             const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config || this.isPassiveSkillConfig(config)) return false;
             // Offensive skills also start one-shot clips and lock movement.
@@ -2850,6 +2861,16 @@
                 this.showStatusMessage(`${config.name}: WAITING FOR VALID TARGET`);
                 return false;
             }
+            // A moving Warrior may begin an offensive skill only after the
+            // locked target is already attackable from the legal front side.
+            // The skill's one-shot animation then locks further movement.
+            const warriorCanSkillWhileMoving =
+                !(unit === this._selectedPlayer && this._isDraggingPlayer) &&
+                unit.className === "WARRIOR" && unit.role === "melee" && primaryTarget &&
+                inRangeEnemies.includes(primaryTarget) &&
+                this.canPlayerTargetEnemyFromLane(unit, primaryTarget, unit.lane) &&
+                this.playerAttackDistanceToEnemy(primaryTarget, unit) <= unit.range;
+            if (this.isPlayerMoving(unit) && !warriorCanSkillWhileMoving) return false;
             if (!this.spendMana(config.cost)) return false;
 
             let affected = 0;
@@ -3651,20 +3672,35 @@
                 unit._ccWarriorPathSide = 0;
                 unit._ccWarriorPathBypassY = null;
             }
-            // The assigned enemy is the destination, not an obstacle to
-            // circle around. The swept movement guard still protects its body.
+
+            // The assigned enemy is the destination, not an obstacle to circle
+            // around. Only unrelated active enemies may become path blockers.
             const obstacles = (this._enemies || []).filter(other =>
                 other !== enemy && other && other.active && other.alive && !other.isEntering
             );
             const minY = this._layout.top + this.playerCollisionHalfHeight(unit) + 2;
             const maxY = this._layout.bottom - this.playerCollisionHalfHeight(unit) - 2;
-            let blocker = unit._ccWarriorPathBlocker;
-            if (blocker && (!blocker.active || !blocker.alive || blocker.isEntering)) {
-                blocker = null;
+            const resetPath = () => {
                 unit._ccWarriorPathBlocker = null;
                 unit._ccWarriorPathSide = 0;
                 unit._ccWarriorPathBypassY = null;
+            };
+
+            let blocker = unit._ccWarriorPathBlocker;
+            if (blocker && (!blocker.active || !blocker.alive || blocker.isEntering)) {
+                resetPath();
+                blocker = null;
             }
+
+            // A blocker that has moved clear of the direct segment must not
+            // keep Saren following a stale detour.
+            if (blocker && !Number.isFinite(this.warriorSegmentEnemyEntry(
+                unit, blocker, unit.x, unit.y, targetX, targetY
+            ))) {
+                resetPath();
+                blocker = null;
+            }
+
             if (!blocker) {
                 const intersections = obstacles.map(other => ({
                     enemy: other,
@@ -3687,65 +3723,73 @@
                 this.enemyWidthPx(blocker) * 0.44 + 10;
             const gapY = this.playerCollisionHalfHeight(unit) +
                 this.enemyHeightPx(blocker) * 0.40 + 10;
-            const side = Number(unit._ccWarriorPathSide) >= 0 ? 1 : -1;
+            let side = Number(unit._ccWarriorPathSide) >= 0 ? 1 : -1;
+            const desiredSide = Math.sign(targetX - blocker.x) ||
+                (unit.x >= blocker.x ? 1 : -1);
+            if (side !== desiredSide) {
+                side = desiredSide;
+                unit._ccWarriorPathSide = side;
+                unit._ccWarriorPathBypassY = null;
+            }
             const clearX = blocker.x + side * (gapX + 3);
             const alreadyClear = (unit.x - blocker.x) * side >= gapX + 2 &&
                 Math.abs(unit.y - blocker.y) >= gapY;
             if (alreadyClear) {
-                unit._ccWarriorPathBlocker = null;
-                unit._ccWarriorPathSide = 0;
-                unit._ccWarriorPathBypassY = null;
+                resetPath();
                 return direct;
             }
-            // If the base-side clamp leaves no room to clear this obstacle on
-            // the selected side, do not push Saren through its body.
+
+            // Do not cross a blocker if doing so would put the destination on
+            // the other side of Saren's assigned target/front-side boundary.
             if ((side > 0 && targetX < clearX) || (side < 0 && targetX > clearX)) {
                 return { x: unit.x, y: unit.y };
             }
+
+            // Moving enemies can invalidate a previously selected bypass lane.
+            // Validate both vertical and horizontal legs every update and choose
+            // the other legal lane if the saved route becomes obstructed.
+            const routeIsClear = bypassY => {
+                const verticalBlocked = obstacles.some(other =>
+                    Number.isFinite(this.warriorSegmentEnemyEntry(
+                        unit, other, unit.x, unit.y, unit.x, bypassY
+                    ))
+                );
+                if (verticalBlocked) return false;
+                const horizontalBlocked = obstacles.some(other =>
+                    Number.isFinite(this.warriorSegmentEnemyEntry(
+                        unit, other, unit.x, bypassY, clearX, bypassY
+                    ))
+                );
+                return !horizontalBlocked;
+            };
+
             const savedBypassY = unit._ccWarriorPathBypassY;
             let bypassY = savedBypassY !== null && savedBypassY !== undefined &&
                 Number.isFinite(Number(savedBypassY)) ? Number(savedBypassY) : NaN;
+            if (Number.isFinite(bypassY) && !routeIsClear(bypassY)) {
+                bypassY = NaN;
+                unit._ccWarriorPathBypassY = null;
+            }
+
             if (!Number.isFinite(bypassY)) {
                 const options = [
                     { y: blocker.y - gapY },
                     { y: blocker.y + gapY }
                 ].filter(option => option.y >= minY && option.y <= maxY)
                     .sort((a, b) => Math.abs(a.y - unit.y) - Math.abs(b.y - unit.y));
-                let chosen = null;
-                for (const option of options) {
-                    const blockedOnVerticalLeg = obstacles.some(other => other !== blocker &&
-                        Number.isFinite(this.warriorSegmentEnemyEntry(
-                            unit, other, unit.x, unit.y, unit.x, option.y
-                        )));
-                    const blockedOnHorizontalLeg = obstacles.some(other => other !== blocker &&
-                        Number.isFinite(this.warriorSegmentEnemyEntry(
-                            unit, other, unit.x, option.y, clearX, option.y
-                        )));
-                    if (!blockedOnVerticalLeg && !blockedOnHorizontalLeg) {
-                        chosen = option;
-                        break;
-                    }
+                const chosen = options.find(option => routeIsClear(option.y));
+                if (!chosen) {
+                    unit._ccWarriorPathBypassY = null;
+                    return { x: unit.x, y: unit.y };
                 }
-                if (!chosen) return { x: unit.x, y: unit.y };
                 bypassY = chosen.y;
                 unit._ccWarriorPathBypassY = bypassY;
             }
-            // Do not start the horizontal crossing while even a small part
-            // of Saren's step is still inside the expanded enemy body.
+
             if (Math.abs(unit.y - bypassY) > 0.05) {
-                const blocked = obstacles.some(other =>
-                    Number.isFinite(this.warriorSegmentEnemyEntry(
-                        unit, other, unit.x, unit.y, unit.x, bypassY
-                    ))
-                );
-                return blocked ? { x: unit.x, y: unit.y } : { x: unit.x, y: bypassY };
+                return { x: unit.x, y: bypassY };
             }
-            const blocked = obstacles.some(other =>
-                Number.isFinite(this.warriorSegmentEnemyEntry(
-                    unit, other, unit.x, unit.y, clearX, bypassY
-                ))
-            );
-            return blocked ? { x: unit.x, y: unit.y } : { x: clearX, y: bypassY };
+            return { x: clearX, y: bypassY };
         }
 
         meleePursuitTargetYForUnit(enemy, unit, offsetY = 0) {
@@ -4123,10 +4167,11 @@
             if (!targetPoint) return false;
             const targetX = targetPoint.x;
             const targetY = targetPoint.y;
-            // Manual focus keeps its existing obstacle bypass. Auto Battle
-            // uses a direct front-side route and waits if another enemy blocks
-            // it; it must not circle above/below a target to reach a new side.
-            const waypoint = enemy.isBoss || order.source === "auto"
+            // Manual and Auto use the same obstacle-aware route for regular
+            // enemies. The assigned target is excluded by the waypoint helper,
+            // so Saren bypasses blockers without orbiting her own target.
+            // Bosses retain their dedicated staged approach.
+            const waypoint = enemy.isBoss
                 ? { x: targetX, y: targetY }
                 : this.warriorPursuitWaypoint(unit, enemy, targetX, targetY);
             const dx = waypoint.x - unit.x;
@@ -4976,6 +5021,7 @@
                     unit.autoEvading = false;
                     unit._ccAutoEvadeX = null;
                     unit._ccAutoEvadeY = null;
+                    unit._ccAutoEvadeBlocked = false;
                 }
             }
 
@@ -6121,8 +6167,15 @@
 
         updatePlayerAttacks(dt) {
             for (const player of this._players) {
+                const warriorOrder = player.role === "melee" && player.className === "WARRIOR"
+                    ? this.getWarriorPursuitOrder(player) : null;
+                const warriorTarget = warriorOrder && warriorOrder.enemy;
+                const warriorCanAttackWhileMoving = !!(warriorTarget &&
+                    warriorTarget.active && warriorTarget.alive && !warriorTarget.isEntering &&
+                    this.canPlayerTargetEnemyFromLane(player, warriorTarget, player.lane) &&
+                    this.playerAttackDistanceToEnemy(warriorTarget, player) <= player.range);
                 if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
-                    this.isPlayerMoving(player) ||
+                    (this.isPlayerMoving(player) && !warriorCanAttackWhileMoving) ||
                     this.isPlayerHitStunned(player) ||
                     this.isPlayerDamageAnimationPlaying(player)) continue;
 
@@ -6183,9 +6236,6 @@
                 }
 
                 let target = null;
-                const warriorOrder = player.role === "melee" &&
-                    player.className === "WARRIOR"
-                    ? this.getWarriorPursuitOrder(player) : null;
                 if (warriorOrder || player.manualTargetEnemy) {
                     const focused = warriorOrder
                         ? warriorOrder.enemy : player.manualTargetEnemy;
@@ -6450,9 +6500,11 @@
             // keep the evasion order and retry on the next update.
             if (unit.className === "WARRIOR" && distance > 0.5 &&
                 !this.warriorCanMoveAlongSegment(unit, unit.x, unit.y, nextX, nextY)) {
+                unit._ccAutoEvadeBlocked = true;
                 return true;
             }
 
+            if (unit.className === "WARRIOR") unit._ccAutoEvadeBlocked = false;
             unit.x = nextX;
             unit.y = nextY;
             unit.lane = this.nearestPlayerLane(unit.y);
@@ -6495,6 +6547,7 @@
                     player.autoEvading = false;
                     player._ccAutoEvadeX = null;
                     player._ccAutoEvadeY = null;
+                    player._ccAutoEvadeBlocked = false;
                 }
             }
 
@@ -6513,6 +6566,8 @@
                     : player.autoTargetRow != null && player.autoTargetCol != null &&
                         isDanger(player.autoTargetRow, player.autoTargetCol);
                 const localEvasion = isLocalWarriorEvasion(player);
+                const blockedWarriorRoute = player.className === "WARRIOR" &&
+                    player.autoEvading && player._ccAutoEvadeBlocked === true;
                 const evadeCell = localEvasion
                     ? cellAt(player, player._ccAutoEvadeX, player._ccAutoEvadeY) : null;
                 const targetIsSafe = player.autoEvading && (
@@ -6521,7 +6576,8 @@
                         : player.autoTargetRow != null && player.autoTargetCol != null &&
                             !isDanger(player.autoTargetRow, player.autoTargetCol)
                 );
-                return (currentlyThreatened || movingTowardDanger) && !targetIsSafe;
+                return blockedWarriorRoute ||
+                    ((currentlyThreatened || movingTowardDanger) && !targetIsSafe);
             });
             if (movable.length === 0) return;
 
@@ -6588,6 +6644,7 @@
                     // exists under the current 3x3 target-cell model.
                     unit._ccAutoEvadeX = best ? best.x : unit.x;
                     unit._ccAutoEvadeY = best ? best.y : unit.y;
+                    unit._ccAutoEvadeBlocked = !best;
                     unit.autoEvading = true;
                     moved++;
                     continue;

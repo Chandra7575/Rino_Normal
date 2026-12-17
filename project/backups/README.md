@@ -1,3 +1,11 @@
+## CC_Prototype.js v0.9.9.64
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `11a4f64eb23c9886143c3b57475e90766bbb5c03`
+- Source blob SHA: `9b9ebf06bb127b5dd5be3c5d9273084fa43a7285`
+- Backup file: `CC_Prototype_v0.9.9.64.js`
+- Purpose: exact fallback before v0.9.9.65 restored obstacle-aware regular-enemy Auto pursuit, allowed in-range front-side Warrior attacks during movement, and added local AoE evasion route replanning.
+
 ## CC_Prototype.js v0.9.9.63
 
 - Original branch: `checkpoint/0.9.9.35`
