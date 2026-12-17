@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.65 Restored Warrior Auto routing, moving attacks and evasion replanning (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.66 Shared obstacle-aware Warrior/Knight pursuit, moving attacks and evasion (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.66 - SAREN KNIGHT MELEE AI PARITY
+ * - Extend obstacle-aware manual / Auto pursuit, moving basic attacks, and
+ *   local AoE route-checked evasion to the KNIGHT melee role as well.
+ * - Keep WARRIOR-only front-side interception rules and the KNIGHT Guard
+ *   skill separate; both roles share navigation and valid in-range attacks.
+ * - Preserve the Saren animation profile for a configured KNIGHT Actor ID
+ *   while allowing the same profile to be mapped to Gale's WARRIOR Actor ID.
+ *
  * VERSION 0.9.9.65 - SAREN AUTO ROUTING, MOVING ATTACKS + EVASION REPLAN
  * - Restore obstacle-aware waypoints for regular-enemy Auto pursuit while
  *   keeping the assigned target out of obstacle checks and front-side locked.
@@ -3475,7 +3483,7 @@
             unit.manualReturnToFormation = true;
             if (this._autoBattle) this._autoPlanTimer = 0;
 
-            if (!unit.alive || unit.className !== "WARRIOR") return false;
+            if (!unit.alive || !this.usesObstacleAwareMeleePursuit(unit)) return false;
 
             // Pick by actual battlefield distance from Saren's current position,
             // not formation-cell distance. This lets her continue naturally from
@@ -3606,6 +3614,14 @@
             return this.enemyHeightPx(enemy) * 0.39;
         }
 
+        // WARRIOR and KNIGHT are both melee pursuers. Keep class-specific
+        // front-side rules elsewhere so Saren can share safe navigation
+        // without converting her KNIGHT role or replacing her Guard skill.
+        usesObstacleAwareMeleePursuit(unit) {
+            return !!(unit && unit.role === "melee" &&
+                (unit.className === "WARRIOR" || unit.className === "KNIGHT"));
+        }
+
         warriorSegmentEnemyEntry(unit, enemy, fromX, fromY, toX, toY) {
             if (!unit || !enemy || !Number.isFinite(fromX) || !Number.isFinite(fromY) ||
                 !Number.isFinite(toX) || !Number.isFinite(toY)) return Infinity;
@@ -3652,7 +3668,7 @@
         }
 
         warriorCanMoveAlongSegment(unit, fromX, fromY, toX, toY) {
-            if (!unit || unit.className !== "WARRIOR") return true;
+            if (!this.usesObstacleAwareMeleePursuit(unit)) return true;
             for (const enemy of this._enemies || []) {
                 if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) continue;
                 if (Number.isFinite(this.warriorSegmentEnemyEntry(
@@ -3664,7 +3680,7 @@
 
         warriorPursuitWaypoint(unit, enemy, targetX, targetY) {
             const direct = { x: targetX, y: targetY };
-            if (!unit || unit.className !== "WARRIOR" || !enemy || enemy.isBoss ||
+            if (!this.usesObstacleAwareMeleePursuit(unit) || !enemy || enemy.isBoss ||
                 !Number.isFinite(targetX) || !Number.isFinite(targetY)) return direct;
             if (unit._ccWarriorPathTarget !== enemy) {
                 unit._ccWarriorPathTarget = enemy;
@@ -3800,7 +3816,7 @@
             const minY = this._layout.top + halfHeight + 2;
             const maxY = this._layout.bottom - halfHeight - 2;
             const animation = unit._ccActorAnimation;
-            const isGroundWarrior = unit.className === "WARRIOR" && !enemy.isBoss &&
+            const isGroundWarrior = this.usesObstacleAwareMeleePursuit(unit) && !enemy.isBoss &&
                 animation && animation.profile && animation.profile.pivot &&
                 animation.profile.pivot.type === "ground";
             const desiredY = isGroundWarrior
@@ -4090,7 +4106,7 @@
         }
 
         getWarriorPursuitOrder(unit) {
-            if (!unit || unit.role !== "melee" || unit.className !== "WARRIOR") return null;
+            if (!this.usesObstacleAwareMeleePursuit(unit)) return null;
 
             // Manual focus has priority. Auto Battle may acquire a target, but
             // both sources resolve into this one runtime order before movement
@@ -4154,13 +4170,13 @@
         }
 
         moveWarriorPursuitStep(unit, enemy, dt, speed) {
-            if (!unit || !unit.alive || unit.className !== "WARRIOR" ||
+            if (!this.usesObstacleAwareMeleePursuit(unit) || !unit.alive ||
                 !enemy || !enemy.active || !enemy.alive) return false;
 
             // If the enemy has already crossed to Saren's rear, do not run
             // around its back or detour above/below it to manufacture a front.
             // Auto Battle will release and reacquire a valid forward target.
-            if (!this.isWarriorOnFrontSideOfEnemy(unit, enemy)) return true;
+            if (unit.className === "WARRIOR" && !this.isWarriorOnFrontSideOfEnemy(unit, enemy)) return true;
 
             const order = this.getWarriorPursuitOrder(unit);
             const targetPoint = this.warriorPursuitTargetPoint(unit, enemy, order);
@@ -4228,7 +4244,7 @@
                     if (this._autoBattle && unit.autoEvading) continue;
                     const enemy = unit.manualTargetEnemy;
                     if (!enemy.active || !enemy.alive) continue;
-                    if (unit.className === "WARRIOR") {
+                    if (this.usesObstacleAwareMeleePursuit(unit)) {
                         this.moveWarriorPursuitStep(unit, enemy, dt, this._manualPursuitSpeed);
                         continue;
                     }
@@ -4307,7 +4323,7 @@
             // Derive the extent from the active profile so future pivot/size
             // calibration automatically stays in sync with collision geometry.
             const profile = animation && animation.profile;
-            if (unit && unit.className === "WARRIOR" && profile) {
+            if (this.usesObstacleAwareMeleePursuit(unit) && profile) {
                 const displayWidth = Number(profile.displayWidth);
                 const artOffsetX = Number(profile.artOffsetX) || 0;
                 if (Number.isFinite(displayWidth) && displayWidth > 0) {
@@ -4352,7 +4368,7 @@
 
             const halfWidth = unit => this.playerCollisionHalfWidth(unit);
             const halfHeight = unit => this.playerCollisionHalfHeight(unit);
-            const isWarriorPursuitAnchor = unit => unit.className === "WARRIOR" &&
+            const isWarriorPursuitAnchor = unit => this.usesObstacleAwareMeleePursuit(unit) &&
                 !!(this.regularMeleePursuitTargetFor(unit) || this.bossPursuitTargetFor(unit));
 
             for (let pass = 0; pass < 3; pass++) {
@@ -4873,7 +4889,7 @@
             const minX = layout.left + layout.cellWidth * 0.55;
             const maxX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
             const bodyClearance = unit && unit.role === "melee" &&
-                (!enemy.isBoss || unit.className === "WARRIOR")
+                (!enemy.isBoss || this.usesObstacleAwareMeleePursuit(unit))
                 ? this.playerCollisionHalfWidth(unit) : 0;
             const desired = this.enemyFrontEdge(enemy) + gap + bodyClearance +
                 Math.max(0, offset || 0);
@@ -5029,7 +5045,7 @@
             const targetXFor = unit => {
                 if (unit.autoEvading && Number.isFinite(unit._ccAutoEvadeX) &&
                     Number.isFinite(unit._ccAutoEvadeY)) return unit._ccAutoEvadeX;
-                const warriorOrder = unit.className === "WARRIOR"
+                const warriorOrder = this.usesObstacleAwareMeleePursuit(unit)
                     ? this.getWarriorPursuitOrder(unit) : null;
                 if (warriorOrder && warriorOrder.source === "auto" &&
                     !warriorOrder.enemy.isBoss) {
@@ -5049,7 +5065,7 @@
             const targetYFor = unit => {
                 if (unit.autoEvading && Number.isFinite(unit._ccAutoEvadeX) &&
                     Number.isFinite(unit._ccAutoEvadeY)) return unit._ccAutoEvadeY;
-                const warriorOrder = unit.className === "WARRIOR"
+                const warriorOrder = this.usesObstacleAwareMeleePursuit(unit)
                     ? this.getWarriorPursuitOrder(unit) : null;
                 if (warriorOrder && warriorOrder.source === "auto" &&
                     !warriorOrder.enemy.isBoss) {
@@ -5109,7 +5125,7 @@
                 const pursuing = Number.isFinite(unit.autoPursuitX) &&
                     Number.isInteger(unit.autoPursuitRow);
                 const targetRow = pursuing ? unit.autoPursuitRow : unit.autoTargetRow;
-                const warriorOrder = unit.className === "WARRIOR"
+                const warriorOrder = this.usesObstacleAwareMeleePursuit(unit)
                     ? this.getWarriorPursuitOrder(unit) : null;
                 if (warriorOrder && warriorOrder.source === "auto") {
                     const pursuitSpeed = warriorOrder.enemy.isBoss
@@ -5129,7 +5145,7 @@
                             this.regularMeleePursuitOffsets(unit).y
                         ))
                     : this._layout.laneYs[targetRow];
-                const waypoint = pursuing && unit.className === "WARRIOR" &&
+                const waypoint = pursuing && this.usesObstacleAwareMeleePursuit(unit) &&
                     unit.autoPursuitEnemy && !unit.autoPursuitEnemy.isBoss
                     ? this.warriorPursuitWaypoint(
                         unit, unit.autoPursuitEnemy, targetX, targetY
@@ -5159,7 +5175,7 @@
                         nextY = unit.y + dy / distance * step;
                     }
                 }
-                const guardRegularWarriorMove = unit.className === "WARRIOR" &&
+                const guardRegularWarriorMove = this.usesObstacleAwareMeleePursuit(unit) &&
                     !(pursuing && unit.autoPursuitEnemy && unit.autoPursuitEnemy.isBoss);
                 if (guardRegularWarriorMove && !this.warriorCanMoveAlongSegment(
                     unit, unit.x, unit.y, nextX, nextY
@@ -5195,10 +5211,10 @@
                 unit.autoOverrideTimer > 0 ||
                 (unit.manualTargetEnemy && unit.manualTargetEnemy.active &&
                     unit.manualTargetEnemy.alive && !unit.autoEvading) ||
-                (unit.className === "WARRIOR" && unit.autoPursuitEnemy &&
+                (this.usesObstacleAwareMeleePursuit(unit) && unit.autoPursuitEnemy &&
                     unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive &&
                     !unit.autoPursuitEnemy.isBoss) ||
-                (unit.className === "WARRIOR" && unit.autoEvading &&
+                (this.usesObstacleAwareMeleePursuit(unit) && unit.autoEvading &&
                     Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY));
 
             const currentOwners = new Map();
@@ -5815,10 +5831,10 @@
                 (unit === this._selectedPlayer && this._isDraggingPlayer) ||
                 unit.autoOverrideTimer > 0 ||
                 (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive) ||
-                (unit.className === "WARRIOR" && unit.autoPursuitEnemy &&
+                (this.usesObstacleAwareMeleePursuit(unit) && unit.autoPursuitEnemy &&
                     unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive &&
                     !unit.autoPursuitEnemy.isBoss) ||
-                (unit.className === "WARRIOR" && unit.autoEvading &&
+                (this.usesObstacleAwareMeleePursuit(unit) && unit.autoEvading &&
                     Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY))
             );
             const rowAssigned = [0, 0, 0];
@@ -6167,7 +6183,7 @@
 
         updatePlayerAttacks(dt) {
             for (const player of this._players) {
-                const warriorOrder = player.role === "melee" && player.className === "WARRIOR"
+                const warriorOrder = this.usesObstacleAwareMeleePursuit(player)
                     ? this.getWarriorPursuitOrder(player) : null;
                 const warriorTarget = warriorOrder && warriorOrder.enemy;
                 const warriorCanAttackWhileMoving = !!(warriorTarget &&
@@ -6498,13 +6514,13 @@
             // A local dodge must not push Saren through an enemy body. If a
             // moving enemy blocks the route after the destination was picked,
             // keep the evasion order and retry on the next update.
-            if (unit.className === "WARRIOR" && distance > 0.5 &&
+            if (this.usesObstacleAwareMeleePursuit(unit) && distance > 0.5 &&
                 !this.warriorCanMoveAlongSegment(unit, unit.x, unit.y, nextX, nextY)) {
                 unit._ccAutoEvadeBlocked = true;
                 return true;
             }
 
-            if (unit.className === "WARRIOR") unit._ccAutoEvadeBlocked = false;
+            if (this.usesObstacleAwareMeleePursuit(unit)) unit._ccAutoEvadeBlocked = false;
             unit.x = nextX;
             unit.y = nextY;
             unit.lane = this.nearestPlayerLane(unit.y);
@@ -6521,9 +6537,9 @@
                 x,
                 y
             });
-            const isLocalWarriorEvasion = unit => unit && unit.className === "WARRIOR" &&
+            const isLocalWarriorEvasion = unit => this.usesObstacleAwareMeleePursuit(unit) &&
                 Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY);
-            const orderFor = unit => unit && unit.className === "WARRIOR" &&
+            const orderFor = unit => this.usesObstacleAwareMeleePursuit(unit) &&
                 unit.role === "melee" && typeof this.getWarriorPursuitOrder === "function"
                 ? this.getWarriorPursuitOrder(unit) : null;
             const pursuitCellFor = (unit, order) => {
@@ -6536,7 +6552,7 @@
             // her intended pursuit point is threatened. A different ally's
             // unrelated warning should not keep her paused.
             for (const player of this._players) {
-                if (!player || player.className !== "WARRIOR" || !player.autoEvading ||
+                if (!player || !this.usesObstacleAwareMeleePursuit(player) || !player.autoEvading ||
                     !isLocalWarriorEvasion(player)) continue;
                 const current = this.playerGridCell(player);
                 const order = orderFor(player);
@@ -6566,7 +6582,7 @@
                     : player.autoTargetRow != null && player.autoTargetCol != null &&
                         isDanger(player.autoTargetRow, player.autoTargetCol);
                 const localEvasion = isLocalWarriorEvasion(player);
-                const blockedWarriorRoute = player.className === "WARRIOR" &&
+                const blockedWarriorRoute = this.usesObstacleAwareMeleePursuit(player) &&
                     player.autoEvading && player._ccAutoEvadeBlocked === true;
                 const evadeCell = localEvasion
                     ? cellAt(player, player._ccAutoEvadeX, player._ccAutoEvadeY) : null;
@@ -6604,7 +6620,7 @@
             for (const unit of movable) {
                 const order = orderFor(unit);
                 const preservePursuit = !!order ||
-                    (unit.className === "WARRIOR" && isLocalWarriorEvasion(unit));
+                    (this.usesObstacleAwareMeleePursuit(unit) && isLocalWarriorEvasion(unit));
 
                 if (preservePursuit) {
                     const xs = this._layout.playerGridXs || [];
@@ -7080,7 +7096,7 @@
                     return clampY(enemy, fromY + delta);
                 };
                 const warriorGroundTarget = targetPlayer &&
-                    targetPlayer.className === "WARRIOR" &&
+                    this.usesObstacleAwareMeleePursuit(targetPlayer) &&
                     targetPlayer._ccActorAnimation &&
                     targetPlayer._ccActorAnimation.profile &&
                     targetPlayer._ccActorAnimation.profile.pivot &&

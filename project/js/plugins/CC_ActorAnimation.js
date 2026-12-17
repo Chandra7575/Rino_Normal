@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.2 actor grounding with melee hit-stun resistance support (MZ 1.8.0).
+ * @plugindesc v0.9.1.3 shared Saren animation profile for configured Warrior and Knight roles (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.2
+ * CC_ActorAnimation.js v0.9.1.3
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -34,8 +34,11 @@
  * ATLAS MAPPING (6 columns x 5 rows, 540x640 cells)
  *   Rino / ARCHER (Actor ID 1): idle, run, attack, skill 1-3, damage and
  *     victory use all 30 cells; death uses cells 0-13 and holds cell 13.
- *   Saren / WARRIOR (Actor ID 2): idle, run, attack, skill 1-3, damage, death
- *     and victory use all 30 cells. All supported ally profiles share the same
+ *   Saren / WARRIOR and optional KNIGHT role: idle, run, attack, skill 1-3,
+ *     damage, death and victory use all 30 cells. Configure KnightActorId in
+ *     CC_DatabaseBridge to enable the KNIGHT mapping; both roles may share
+ *     the same Saren profile while keeping separate database Actor identities.
+ *   All supported ally profiles share the same
  *     default-facing setting, enabled by default toward the enemy side; the
  *     visible artwork mirrors during backward horizontal movement.
  *
@@ -514,11 +517,22 @@
         const bridgeIds = window.CC_DatabaseBridge && window.CC_DatabaseBridge.actorIds ? window.CC_DatabaseBridge.actorIds : {};
         for (const mapping of manifest.actorMappings) {
             const role = String(mapping.role || "").trim().toUpperCase(), profileId = String(mapping.profileId || "").trim(), defaultId = Number(mapping.defaultDatabaseId);
-            if (!/^[A-Z0-9_]+$/.test(role) || !/^[a-z0-9_-]+$/.test(profileId) || !Number.isInteger(defaultId) || defaultId <= 0) throw new Error("Invalid actorMappings entry.");
+            if (!/^[A-Z0-9_]+$/.test(role) || !/^[a-z0-9_-]+$/.test(profileId) || !Number.isInteger(defaultId) || defaultId < 0) throw new Error("Invalid actorMappings entry.");
             if (!Object.prototype.hasOwnProperty.call(manifest.profiles, profileId)) throw new Error("Missing mapped profile: " + profileId);
             const configuredId = Number(bridgeIds[role]), effectiveId = Number.isInteger(configuredId) && configuredId > 0 ? configuredId : defaultId;
-            if (idProfiles.has(effectiveId) || roleMap.has(role)) throw new Error("Duplicate actor mapping for " + role + " / ID " + effectiveId);
-            const profile = createActorProfile(profileId, role, effectiveId, manifest.profiles[profileId], defaults);
+            // A zero default means this role is opt-in and requires an explicit
+            // DatabaseBridge Actor ID. This keeps an unassigned KNIGHT from
+            // silently taking the WARRIOR actor's database identity.
+            if (!Number.isInteger(effectiveId) || effectiveId <= 0) continue;
+            if (roleMap.has(role)) throw new Error("Duplicate actor role mapping: " + role);
+            const existingProfile = idProfiles.get(effectiveId);
+            if (existingProfile && existingProfile.profileId !== profileId) {
+                throw new Error("Conflicting animation profiles for Actor ID " + effectiveId);
+            }
+            // Multiple battle roles may intentionally use one Actor ID and one
+            // profile. Reuse the same object instead of treating that alias as a
+            // duplicate; separately configured IDs get separate profile objects.
+            const profile = existingProfile || createActorProfile(profileId, role, effectiveId, manifest.profiles[profileId], defaults);
             idProfiles.set(effectiveId, profile); roleMap.set(role, profile); roleProfiles[role] = profile;
         }
         if (!Object.keys(roleProfiles).length) throw new Error("No valid actor profiles in manifest.");

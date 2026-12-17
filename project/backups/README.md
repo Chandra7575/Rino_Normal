@@ -1,3 +1,33 @@
+# Backups for the v0.9.9.66 Knight melee-AI update
+
+These are exact source snapshots from parent checkpoint `6119929534cd8529402dd4acb358e5320d157d6f`. They were committed atomically with the v0.9.9.66 code and documentation.
+
+## CC_Prototype.js v0.9.9.65
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `6119929534cd8529402dd4acb358e5320d157d6f`
+- Source blob SHA: `6e4b4f324cca7be8fb1a52239f77dc4e19dd0854`
+- Backup file: `CC_Prototype_v0.9.9.65.js`
+- Purpose: exact core restore point before extending obstacle-aware pursuit, moving basic attacks, and local AoE evasion from WARRIOR to KNIGHT.
+
+## CC_ActorAnimation.js v0.9.1.2
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `6119929534cd8529402dd4acb358e5320d157d6f`
+- Source blob SHA: `8b1b5681db37179d7ffb65dc716537be8dabd998`
+- Backup file: `CC_ActorAnimation_v0.9.1.2.js`
+- Purpose: exact animation plugin restore point before adding the optional KNIGHT-to-Saren profile mapping and same-profile Actor ID alias support.
+
+## CC_AnimationProfiles.json (pre-v0.9.9.66)
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `6119929534cd8529402dd4acb358e5320d157d6f`
+- Source blob SHA: `eea290663f4dd13fc0d23e2efe34d8463c867f8e`
+- Backup file: `CC_AnimationProfiles_v0.9.9.65.json`
+- Purpose: exact actor profile manifest before adding the opt-in KNIGHT mapping to the Saren profile.
+
+---
+
 ## CC_Prototype.js v0.9.9.64
 
 - Original branch: `checkpoint/0.9.9.35`

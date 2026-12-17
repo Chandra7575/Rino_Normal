@@ -26,6 +26,11 @@
       "role": "WARRIOR",
       "defaultDatabaseId": 2,
       "profileId": "saren"
+    },
+    {
+      "role": "KNIGHT",
+      "defaultDatabaseId": 0,
+      "profileId": "saren"
     }
   ],
   "profiles": {
