@@ -228,3 +228,57 @@ This is a strong source-level explanation for the observed behavior, but it is n
 ### Exact follow-up needed
 
 Request only Rook's two booleans (and target identity if available), using the JSON-stringified console snippet. If Rook is a pursuit anchor and is not actually action-locked, a focused source change can preserve Saren / WARRIOR as the higher-priority anchor while allowing the KNIGHT to be collision-separated. Do not remove the general attack-overlap safety gate.
+
+
+## Runtime diagnostic — collision-anchor deadlock confirmed
+
+The user supplied the expanded F8 output for Saren and the overlapping melee ally:
+
+**Saren / WARRIOR**
+- Position: X = 434.2367, Y = 326.9833
+- `actionLocked = false`
+- `pursuitAnchor = true`
+
+**Gale / KNIGHT**
+- Position: X = (relative to Saren) 88.3315px left; Y = 28.3835px lower
+- `className = "KNIGHT"`
+- `actionLocked = false`
+- `pursuitAnchor = true`
+- `autoTarget = "Goblin"`
+- `manualTarget = null`
+- No actor animation add-on state
+
+Their collision clearances are:
+- Required horizontal center separation: 150.56px; actual: 88.3315px.
+- Required vertical center separation: 82.64px; actual: 28.3835px.
+- The collision rectangles overlap on both axes.
+
+### Confirmed source-level root cause
+
+Both units have active Auto pursuit orders for the same Goblin. The collision solver's local `isWarriorPursuitAnchor` predicate currently treats every `usesObstacleAwareMeleePursuit()` unit as an anchor. That predicate includes both WARRIOR and KNIGHT.
+
+Consequently:
+- Saren is classified as an anchor.
+- Gale is also classified as an anchor.
+- Neither is actually action-locked.
+- The solver combines those two states into `aActionLocked` / `bActionLocked` and skips the overlapping pair via `if (aActionLocked && bActionLocked) continue;`.
+- Saren's basic-attack loop separately blocks attacks while `hasOverlappingAllyBody()` is true.
+
+This confirms the persistent overlap deadlock for the supplied runtime sample. The missing attack is a consequence of collision separation being skipped, not a target-assignment or strike-range failure.
+
+### Narrow correction planned
+
+- Keep a valid WARRIOR / Saren pursuit as the higher-priority collision anchor.
+- Do not treat a KNIGHT / Gale pursuit as an immovable collision anchor merely because it has a pursuit target.
+- Let the existing solver displace the non-action-locked KNIGHT when it overlaps the WARRIOR pursuit anchor.
+- Retain the existing persistent regular-pursuit correction so Gale's displacement becomes a pursuit offset rather than being immediately cancelled by the next movement step.
+- Keep genuinely action-locked units protected.
+- Keep the general attack-overlap guard. Do not allow an animated actor to attack while its body is stacked with another ally.
+
+This change should affect only collision priority; it must not change target selection, front-side rules, attack range, or boss target assignment.
+
+### Validation status
+
+- Actual RPG Maker MZ 1.8.0 F8 output confirms Saren and Gale are both pursuing the Goblin and both were marked as pursuit anchors while neither was action-locked.
+- The source path explains exactly why their overlapping collision bodies were not separated.
+- The planned code change and subsequent in-editor retest remain pending at the time of this note.
