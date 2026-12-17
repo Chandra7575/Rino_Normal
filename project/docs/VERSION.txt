@@ -51,7 +51,7 @@ Optional add-ons:
    - Releases the arrow after attack frame 20 has remained visible for its full duration.
    - Applies damage on impact; invalid targets remove the projectile without damage.
    - WARRIOR / Saren continues to use the core's direct melee damage path.
-11. CC_SkillProgression.js v0.1.0 (source-level checks passed; MZ playtest pending)
+11. CC_SkillProgression.js v0.1.0 (user-confirmed working in MZ 1.8.0 on 2026-12-18)
    - Awards 1 skill point for each new level reached; multi-level EXP gains award per level crossed.
    - Stores unspent points, lifetime-earned total and highest awarded level on the RPG Maker Actor.
    - Copies Actor level and point totals onto its battle unit after Database Bridge binding.
@@ -72,9 +72,10 @@ SKILL POINT PROGRESSION — v0.1.0 CANDIDATE
 - The highest level that has already generated points is retained, so lowering and regaining a level does not duplicate awards.
 - Skill points and lifetime-earned totals are stored on Game_Actor and persist in normal MZ save data.
 - Skill upgrade UI, passive-stat purchases, allocation rules and effect calculations are future stages. Existing combat formulas and skill effects are unchanged.
-- Source-level tests passed; actual RPG Maker MZ 1.8.0 Playtest is pending.
+- Source-level tests passed. User installed the plugin and confirmed the progression test worked correctly in the actual RPG Maker MZ 1.8.0 project on 2026-12-18.
+- Playtest record: docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md
 - Details: docs/CHANGELOG_SKILL_PROGRESSION_0.1.0.md
-- Playtest checklist: docs/PLAYTEST_SKILL_PROGRESSION_0.1.0.md
+- Test checklist: docs/PLAYTEST_SKILL_PROGRESSION_0.1.0.md
 
 DATABASE BRIDGE DEFAULTS
 - WarriorActorId = 2 (Saren / Actor 2)
