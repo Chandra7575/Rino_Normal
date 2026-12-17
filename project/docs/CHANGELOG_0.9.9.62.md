@@ -6,7 +6,7 @@
 **Baseline core blob SHA:** `52b2d9e0f35937660a16a1ded6b86157a6bfa5f3`  
 **Backup:** `project/backups/CC_Prototype_v0.9.9.61.js`  
 **Engine target:** RPG Maker MZ 1.8.0  
-**Status:** Source candidate committed; actual MZ 1.8.0 battle playtest still required.
+**Status:** User-tested in RPG Maker MZ 1.8.0. Shared pursuit is functioning, with additional bugs reported; detailed symptoms are pending.
 
 ## Problem
 
@@ -37,6 +37,15 @@ This allowed Auto Battle to diverge from the manually verified approach: selecti
 - Static checks confirmed both movement update paths call the shared step, Auto normal-enemy target locking is present in formation planning, Saren's shared pursuit branch runs before formation-cell validation, and boss Auto speed is preserved.
 
 **Test scope:** These are JavaScript syntax and isolated production-method harness checks. They are not an RPG Maker MZ runtime test and do not verify live sprites, the complete enemy collision layout, or Android/Windows rendering.
+
+## Runtime playtest update — 2026-12-17
+
+The user tested v0.9.9.62 in the actual project and confirmed that the shared pursuit change **works**, but reported that some bugs remain.
+
+- This is an initial positive runtime confirmation of the shared manual / Auto pursuit direction.
+- The remaining bugs have not yet been described or reproduced in this checkpoint.
+- No fixes are included in this documentation update.
+- Keep the v0.9.9.62 plugin unchanged until the user provides the symptoms. Record and isolate each reported issue before making another code change.
 
 ## RPG Maker MZ 1.8.0 playtest
 
