@@ -1,3 +1,12 @@
+## CC_Prototype.js v0.9.9.62
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `d883920cdf1638b21763e578c421757422d4409f`
+- Source blob SHA: `af237285a40c9cacfa6fd919ae1d800b072876a1`
+- Backup file: `CC_Prototype_v0.9.9.62.js`
+- Backup commit: `025378a5e8e8acb2b5361695836dbc94cb52d54d`
+- Purpose: exact fallback before v0.9.9.63 changed Saren's Auto Battle telegraph evasion to use local battlefield positions while preserving her pursuit order.
+
 ## CC_Prototype.js v0.9.9.61
 
 - Original branch: `checkpoint/0.9.9.35`

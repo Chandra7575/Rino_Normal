@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.62 shared manual/Auto Saren pursuit order (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.63 local Saren telegraph evasion (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.63 - LOCAL SAREN THREAT EVASION
+ * - Evaluate Saren's actual battlefield cell and pursuit point, not her
+ *   reserved ally formation cell, when checking telegraph danger.
+ * - Dodge to the nearest reachable safe projected cell while preserving
+ *   her assigned enemy, side, offset and forward X position where possible.
+ * - Resume the same pursuit when her current cell and approach point are safe.
+ * - Keep existing grid-based AoE evacuation for other allies.
+ *
  * VERSION 0.9.9.62 - SHARED SAREN MANUAL / AUTO PURSUIT ORDER
  * - Let Auto Battle choose Saren's enemy, then use the same canonical
  *   front-side pursuit order, movement, waypoint, collision and attack lock
@@ -1343,6 +1351,8 @@
                     if (!unit.alive) continue;
                     unit.autoOverrideTimer = 0;
                     unit.autoEvading = false;
+                    unit._ccAutoEvadeX = null;
+                    unit._ccAutoEvadeY = null;
                     if (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive) {
                         // Explicit player focus orders remain active even when
                         // formation automation is disabled.
@@ -1485,6 +1495,8 @@
                     autoRangedTargetEnemy: null,
                     autoOverrideTimer: 0,
                     autoEvading: false,
+                    _ccAutoEvadeX: null,
+                    _ccAutoEvadeY: null,
                     manualTargetEnemy: null,
                     manualTargetOffset: 0,
                     manualTargetSide: null,
@@ -3237,6 +3249,8 @@
                     unit._ccWarriorInterceptEnemy = null;
                     unit.autoOverrideTimer = this._autoBattle ? this._autoOverrideDuration : 0;
                     unit.autoEvading = false;
+                    unit._ccAutoEvadeX = null;
+                    unit._ccAutoEvadeY = null;
                     unit.manualReturnToFormation = false;
                     if (this._autoBattle) {
                         // The manually moved ally becomes fixed during its
@@ -3386,6 +3400,8 @@
             unit._ccWarriorInterceptEnemy = null;
             unit.autoOverrideTimer = 0;
             unit.autoEvading = false;
+            unit._ccAutoEvadeX = null;
+            unit._ccAutoEvadeY = null;
             // Manual focus changes target selection and movement only. Do not
             // shorten the basic-attack cooldown: manual focus and Auto Battle
             // must share the same attack cadence.
@@ -4921,11 +4937,17 @@
             if (dangerCells.size > 0) {
                 this.applyAutoTelegraphEvasion(dangerCells);
             } else {
-                for (const unit of this._players) unit.autoEvading = false;
+                for (const unit of this._players) {
+                    unit.autoEvading = false;
+                    unit._ccAutoEvadeX = null;
+                    unit._ccAutoEvadeY = null;
+                }
             }
 
             this._autoPlanTimer = Math.max(0, this._autoPlanTimer - dt);
             const targetXFor = unit => {
+                if (unit.autoEvading && Number.isFinite(unit._ccAutoEvadeX) &&
+                    Number.isFinite(unit._ccAutoEvadeY)) return unit._ccAutoEvadeX;
                 const warriorOrder = unit.className === "WARRIOR"
                     ? this.getWarriorPursuitOrder(unit) : null;
                 if (warriorOrder && warriorOrder.source === "auto" &&
@@ -4944,6 +4966,8 @@
                     : unit.autoPursuitX;
             };
             const targetYFor = unit => {
+                if (unit.autoEvading && Number.isFinite(unit._ccAutoEvadeX) &&
+                    Number.isFinite(unit._ccAutoEvadeY)) return unit._ccAutoEvadeY;
                 const warriorOrder = unit.className === "WARRIOR"
                     ? this.getWarriorPursuitOrder(unit) : null;
                 if (warriorOrder && warriorOrder.source === "auto" &&
@@ -4996,9 +5020,10 @@
             const step = this._autoMoveSpeed * dt;
             for (const unit of this._players) {
                 if (!unit.alive || this.isPlayerActionLocked(unit) ||
-                    unit._ccBossPursuitHoldPosition ||
                     (unit === this._selectedPlayer && this._isDraggingPlayer) || unit.autoOverrideTimer > 0 ||
                     (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading)) continue;
+                if (this.moveAutoEvadingUnit(unit, dt)) continue;
+                if (unit._ccBossPursuitHoldPosition) continue;
                 const targetCol = unit.autoTargetCol;
                 const pursuing = Number.isFinite(unit.autoPursuitX) &&
                     Number.isInteger(unit.autoPursuitRow);
@@ -5088,7 +5113,12 @@
                 (unit === this._selectedPlayer && this._isDraggingPlayer) ||
                 unit.autoOverrideTimer > 0 ||
                 (unit.manualTargetEnemy && unit.manualTargetEnemy.active &&
-                    unit.manualTargetEnemy.alive && !unit.autoEvading);
+                    unit.manualTargetEnemy.alive && !unit.autoEvading) ||
+                (unit.className === "WARRIOR" && unit.autoPursuitEnemy &&
+                    unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive &&
+                    !unit.autoPursuitEnemy.isBoss) ||
+                (unit.className === "WARRIOR" && unit.autoEvading &&
+                    Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY));
 
             const currentOwners = new Map();
             for (const unit of living) {
@@ -5705,7 +5735,9 @@
                 (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive) ||
                 (unit.className === "WARRIOR" && unit.autoPursuitEnemy &&
                     unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive &&
-                    !unit.autoPursuitEnemy.isBoss)
+                    !unit.autoPursuitEnemy.isBoss) ||
+                (unit.className === "WARRIOR" && unit.autoEvading &&
+                    Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY))
             );
             const rowAssigned = [0, 0, 0];
             const cellKey = (row, col) => `${row},${col}`;
@@ -6313,20 +6345,102 @@
             if (!this._players.some(player => player.alive)) this.checkBattleResult();
         }
 
+        moveAutoEvadingUnit(unit, dt) {
+            if (!unit || !unit.alive || !unit.autoEvading ||
+                !Number.isFinite(unit._ccAutoEvadeX) ||
+                !Number.isFinite(unit._ccAutoEvadeY)) return false;
+
+            const dx = unit._ccAutoEvadeX - unit.x;
+            const dy = unit._ccAutoEvadeY - unit.y;
+            const distance = Math.hypot(dx, dy);
+            const step = Math.max(0, Number(this._autoMoveSpeed) || 0) *
+                Math.max(0, Number(dt) || 0);
+            let nextX = unit.x;
+            let nextY = unit.y;
+            if (distance <= step || distance < 0.5) {
+                nextX = unit._ccAutoEvadeX;
+                nextY = unit._ccAutoEvadeY;
+            } else if (distance > 0) {
+                nextX += dx / distance * step;
+                nextY += dy / distance * step;
+            }
+
+            // A local dodge must not push Saren through an enemy body. If a
+            // moving enemy blocks the route after the destination was picked,
+            // keep the evasion order and retry on the next update.
+            if (unit.className === "WARRIOR" && distance > 0.5 &&
+                !this.warriorCanMoveAlongSegment(unit, unit.x, unit.y, nextX, nextY)) {
+                return true;
+            }
+
+            unit.x = nextX;
+            unit.y = nextY;
+            unit.lane = this.nearestPlayerLane(unit.y);
+            this.positionUnitSprite(unit);
+            return true;
+        }
+
         applyAutoTelegraphEvasion(dangerCells) {
-            if (!this._autoBattle || dangerCells.size === 0) return;
+            if (!this._autoBattle || !dangerCells || dangerCells.size === 0) return;
             const isDanger = (row, col) => dangerCells.has(`${row},${col}`);
+            const cellAt = (unit, x, y) => this.playerGridCell({
+                row: unit.row,
+                col: unit.col,
+                x,
+                y
+            });
+            const isLocalWarriorEvasion = unit => unit && unit.className === "WARRIOR" &&
+                Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY);
+            const orderFor = unit => unit && unit.className === "WARRIOR" &&
+                unit.role === "melee" && typeof this.getWarriorPursuitOrder === "function"
+                ? this.getWarriorPursuitOrder(unit) : null;
+            const pursuitCellFor = (unit, order) => {
+                if (!order) return null;
+                const point = this.warriorPursuitTargetPoint(unit, order.enemy, order);
+                return point ? cellAt(unit, point.x, point.y) : null;
+            };
+
+            // Clear Saren's local hold as soon as neither her actual cell nor
+            // her intended pursuit point is threatened. A different ally's
+            // unrelated warning should not keep her paused.
+            for (const player of this._players) {
+                if (!player || player.className !== "WARRIOR" || !player.autoEvading ||
+                    !isLocalWarriorEvasion(player)) continue;
+                const current = this.playerGridCell(player);
+                const order = orderFor(player);
+                const pursuitCell = pursuitCellFor(player, order);
+                const stillThreatened = isDanger(current.row, current.col) ||
+                    !!(pursuitCell && isDanger(pursuitCell.row, pursuitCell.col));
+                if (!stillThreatened) {
+                    player.autoEvading = false;
+                    player._ccAutoEvadeX = null;
+                    player._ccAutoEvadeY = null;
+                }
+            }
+
             const movable = this._players.filter(player => {
-                if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) || player.autoOverrideTimer > 0) return false;
+                if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
+                    player.autoOverrideTimer > 0) return false;
                 const current = this.playerGridCell(player);
                 const currentlyThreatened = isDanger(current.row, current.col);
-                const movingTowardDanger = player.autoTargetRow != null && player.autoTargetCol != null &&
-                    isDanger(player.autoTargetRow, player.autoTargetCol);
-                const targetIsSafe = player.autoEvading && player.autoTargetRow != null &&
-                    player.autoTargetCol != null && !isDanger(player.autoTargetRow, player.autoTargetCol);
-                // Evacuate both allies already in a warning cell and allies whose
-                // existing Auto Battle destination has just become dangerous.
-                // Do not keep changing a safe evacuation destination each frame.
+                const order = orderFor(player);
+                const pursuitCell = pursuitCellFor(player, order);
+                // For a pursuing Warrior, autoTargetRow/Col is only the reserved
+                // ally formation cell. It is not where her combat sprite is or
+                // where an incoming telegraph will resolve.
+                const movingTowardDanger = order
+                    ? !!(pursuitCell && isDanger(pursuitCell.row, pursuitCell.col))
+                    : player.autoTargetRow != null && player.autoTargetCol != null &&
+                        isDanger(player.autoTargetRow, player.autoTargetCol);
+                const localEvasion = isLocalWarriorEvasion(player);
+                const evadeCell = localEvasion
+                    ? cellAt(player, player._ccAutoEvadeX, player._ccAutoEvadeY) : null;
+                const targetIsSafe = player.autoEvading && (
+                    localEvasion
+                        ? !!evadeCell && !isDanger(evadeCell.row, evadeCell.col)
+                        : player.autoTargetRow != null && player.autoTargetCol != null &&
+                            !isDanger(player.autoTargetRow, player.autoTargetCol)
+                );
                 return (currentlyThreatened || movingTowardDanger) && !targetIsSafe;
             });
             if (movable.length === 0) return;
@@ -6334,16 +6448,12 @@
             const movableSet = new Set(movable);
             const reserved = new Set();
 
-            // Formation occupancy is defined by the committed legal row/col,
-            // not by the sprite's nearest visual grid coordinate. Melee allies
-            // can be pursuing enemies outside the formation; playerGridCell()
-            // maps all such sprites toward the edge column and can therefore
-            // hide the actual cells they still reserve.
+            // Formation occupancy remains based on each ally's committed
+            // row/col. A pursuing Saren also keeps her reservation while her
+            // actual combat sprite performs a local dodge outside the grid.
             for (const player of this._players) {
                 if (!player.alive) continue;
                 reserved.add(`${player.row},${player.col}`);
-                // A non-evacuating ally keeps its pending destination reserved.
-                // Movable allies are replanned in priority order below.
                 if (!movableSet.has(player) &&
                     Number.isInteger(player.autoTargetRow) &&
                     Number.isInteger(player.autoTargetCol)) {
@@ -6354,9 +6464,57 @@
             const priority = { WARRIOR: 0, KNIGHT: 1, ARCHER: 2, MAGE: 3 };
             movable.sort((a, b) => (priority[a.className] ?? 4) - (priority[b.className] ?? 4));
             let moved = 0;
+
             for (const unit of movable) {
-                // The legal formation reservation remains row/col even while a
-                // melee sprite is pursuing an enemy beyond the allied grid.
+                const order = orderFor(unit);
+                const preservePursuit = !!order ||
+                    (unit.className === "WARRIOR" && isLocalWarriorEvasion(unit));
+
+                if (preservePursuit) {
+                    const xs = this._layout.playerGridXs || [];
+                    let best = null;
+                    let bestDistance = Infinity;
+
+                    // Evaluate the nearest point that projects into each logical
+                    // cell. This lets Saren change lanes at her current forward X;
+                    // a different column is considered only when no safe lane at
+                    // the current X is available.
+                    for (let col = 0; col < xs.length; col++) {
+                        const lower = col > 0 ? (xs[col - 1] + xs[col]) * 0.5 + 2 : -Infinity;
+                        const upper = col < xs.length - 1
+                            ? (xs[col] + xs[col + 1]) * 0.5 - 2 : Infinity;
+                        const candidateX = Math.max(lower, Math.min(upper, unit.x));
+                        for (let row = 0; row < this._layout.laneYs.length; row++) {
+                            const candidateY = this._layout.laneYs[row];
+                            const cell = cellAt(unit, candidateX, candidateY);
+                            if (isDanger(cell.row, cell.col)) continue;
+
+                            const distance = Math.hypot(candidateX - unit.x, candidateY - unit.y);
+                            if (distance > 0.5 && !this.warriorCanMoveAlongSegment(
+                                unit, unit.x, unit.y, candidateX, candidateY
+                            )) continue;
+
+                            if (distance < bestDistance) {
+                                bestDistance = distance;
+                                best = { x: candidateX, y: candidateY };
+                            }
+                        }
+                    }
+
+                    // If every projected cell is warned, or enemies block every
+                    // legal route, hold the current battlefield position rather
+                    // than abandoning the attack and running back to formation.
+                    // The warning will still resolve normally if no safe dodge
+                    // exists under the current 3x3 target-cell model.
+                    unit._ccAutoEvadeX = best ? best.x : unit.x;
+                    unit._ccAutoEvadeY = best ? best.y : unit.y;
+                    unit.autoEvading = true;
+                    moved++;
+                    continue;
+                }
+
+                // Existing formation-based evacuation remains unchanged for
+                // allies whose battlefield behavior is grid-bound.
                 const origin = { row: unit.row, col: unit.col };
                 const ownCurrentKey = `${unit.row},${unit.col}`;
                 let best = null;
@@ -6392,8 +6550,8 @@
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoEvading = true;
-                    // Keep both the ally's committed cell and the new
-                    // evacuation destination unavailable to later evacuees.
+                    unit._ccAutoEvadeX = null;
+                    unit._ccAutoEvadeY = null;
                     reserved.add(`${best.row},${best.col}`);
                     moved++;
                 }
