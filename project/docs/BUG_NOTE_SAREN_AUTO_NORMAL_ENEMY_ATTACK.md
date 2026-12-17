@@ -142,3 +142,55 @@ When Auto Battle is on and Saren is failing to attack a normal enemy, run this i
 - This note records source-level findings only.
 - No code was changed and no runtime fix is claimed.
 - Actual RPG Maker MZ 1.8.0 runtime diagnostic is pending.
+
+
+## Runtime diagnostic — first normal-enemy failure sample
+
+The user supplied an F8 snapshot during Auto Battle against a Goblin:
+
+| Field | Runtime value |
+|---|---:|
+| Auto Battle | true |
+| Auto target | Goblin |
+| Manual target | none |
+| Goblin active / alive / entering | true / true / false |
+| Saren X / Y | 434.2367 / 279.1933 |
+| Goblin X / Y | 203.9167 / 241.86 |
+| Front-side check | true |
+| Attack distance | 37.4933px |
+| Basic strike range | 42px |
+| Moving | false |
+| Action locked | false |
+| Animation | idle |
+| Attack timer | 0 |
+| Overlapping ally body | **true** |
+
+### Confirmed immediate blocker
+
+The sample satisfies the target validity, front-side and strike-range checks. Saren is stationary, idle, and not action-locked. The basic-attack loop then reaches the explicit `hasOverlappingAllyBody(player)` guard and queues the attack at timer 0 rather than resolving it.
+
+This confirms the immediate reason this sample does not attack: **another living ally's collision rectangle overlaps Saren's collision rectangle**. It is not a missing Auto target or an out-of-range Goblin.
+
+### Collision-solver interaction to investigate
+
+The same core uses `isWarriorPursuitAnchor()` to treat a melee unit with a valid manual / Auto pursuit target as a collision anchor. If both participants in an overlap are considered action-locked / pursuit anchors, `resolveAllyCollisions()` skips separation for that pair. This may leave a persistent overlap that continually trips the basic-attack guard.
+
+The source path is therefore:
+
+1. Auto Battle assigns Saren a valid normal-enemy target.
+2. Saren reaches a valid attack distance and stops.
+3. A living ally still overlaps her expanded collision footprint.
+4. The attack loop refuses the basic attack while that overlap remains.
+5. If the collision solver classifies both participants as anchors, it may not clear the overlap.
+
+The identity and state of the overlapping ally are not present in the first snapshot, so the exact collision pair and why separation was skipped remain unconfirmed.
+
+### Next runtime sample
+
+Run the expanded overlap diagnostic while the issue is occurring. It reports every living ally whose collision rectangle overlaps Saren, the horizontal / vertical separation, required clearances, and each participant's action-lock / pursuit-anchor status. Do not patch the overlap gate until this pair is identified; simply removing the guard could allow stacked animated actors to attack through each other.
+
+### Validation status
+
+- User-provided RPG Maker MZ runtime data confirms the immediate attack-blocking condition for this sample.
+- Root cause of the persistent ally overlap remains under investigation.
+- No gameplay code change or runtime fix is claimed.
