@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.68 Shared obstacle-aware Warrior/Knight pursuit, close-range strikes and evasion (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.70 Shared obstacle-aware Warrior/Knight pursuit, attack-range-aligned strikes and evasion (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.70 - WARRIOR ATTACKABLE FRONT APPROACH
+ * - Calculate Saren / WARRIOR's front standoff from the combat body-gap
+ *   footprint, keeping the resulting position inside her basic strike range.
+ * - Retain a safety floor above the minimum body gap and preserve the
+ *   base-facing side restriction for regular enemies and bosses.
+ * - Keep non-Warrior melee approach spacing and the wider engagement range
+ *   unchanged; manual focus and Auto Battle share the same approach helper.
+ *
  * VERSION 0.9.9.68 - WARRIOR CLOSE-RANGE STRIKES
  * - Separate WARRIOR's body-gap strike range from its broader engagement /
  *   pursuit range; keep the existing 185px range available to AI planning.
@@ -2018,6 +2026,29 @@
         warriorMinimumAttackGapPx() {
             const cellWidth = Number(this._layout && this._layout.cellWidth) || 100;
             return Math.max(18, Math.min(24, cellWidth * 0.18));
+        }
+
+        warriorFrontApproachGapPx(enemy, unit) {
+            const layout = this._layout;
+            const cellWidth = Number(layout && layout.cellWidth) || 100;
+            const enemyWidth = enemy ? this.enemyWidthPx(enemy) : cellWidth;
+            const strikeRange = unit ? this.playerStrikeRangePx(unit) : 42;
+
+            // The movement target uses the enemy's half-width (0.50), while
+            // combat body-gap uses 0.44. Compensate for that 0.06-cell mismatch
+            // so the resulting body gap is inside the actual strike range.
+            const edgeMeasurementDifference = Math.max(0, enemyWidth * 0.06);
+            const preferredGap = Math.max(24, Math.min(28, cellWidth * 0.13));
+            const minimumSafeGap = this.warriorMinimumAttackGapPx() + 2;
+            const maximumAttackableGap = strikeRange - edgeMeasurementDifference - 3;
+
+            // Never trade away the minimum no-contact margin for range. On the
+            // 1280x720 baseline this resolves to a 26px movement standoff and
+            // leaves several pixels of basic-attack range tolerance.
+            return Math.max(
+                minimumSafeGap,
+                Math.min(preferredGap, maximumAttackableGap)
+            );
         }
 
         playerStrikeRangePx(player) {
@@ -4922,7 +4953,9 @@
             // but only as an automatic combat action. The manual placement API
             // remains bounded by cellFromPointer() to the ally-side 3x3 grid.
             const layout = this._layout;
-            const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
+            const gap = unit && unit.className === "WARRIOR"
+                ? this.warriorFrontApproachGapPx(enemy, unit)
+                : Math.max(20, Math.min(34, layout.cellWidth * 0.20));
             const minX = layout.left + layout.cellWidth * 0.55;
             const maxX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
             const bodyClearance = unit && unit.role === "melee" &&
@@ -4940,13 +4973,10 @@
             }
 
             const layout = this._layout;
-            const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
+            const gap = this.warriorFrontApproachGapPx(enemy, unit);
             const minimumX = Math.max(
                 layout.left + layout.cellWidth * 0.55,
-                this.enemyFrontEdge(enemy) + gap +
-                    (unit.className === "WARRIOR" ||
-                     unit.role === "melee" && !enemy.isBoss
-                        ? this.playerCollisionHalfWidth(unit) : 0)
+                this.enemyFrontEdge(enemy) + gap + this.playerCollisionHalfWidth(unit)
             );
             const maximumX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
 
@@ -4958,8 +4988,8 @@
             }
 
             // Collision resolution may persist an X correction for the same
-            // pursuit target. Project that corrected destination back onto the
-            // legal front-side interval so it cannot cross behind the enemy.
+            // pursuit target. Project that corrected position onto the same
+            // attackable front-side interval used by the base target helper.
             const correctedX = targetX + (Number(collisionOffsetX) || 0);
             return Math.max(minimumX, Math.min(maximumX, correctedX));
         }

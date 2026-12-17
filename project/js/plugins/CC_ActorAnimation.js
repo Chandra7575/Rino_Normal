@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.5 Saren animation assigned only to the configured Warrior role (MZ 1.8.0).
+ * @plugindesc v0.9.1.6 Saren animation assigned only to the configured Warrior role (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.5
+ * CC_ActorAnimation.js v0.9.1.6
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -41,7 +41,7 @@
  *     default-facing setting, enabled by default toward the enemy side; the
  *     visible artwork mirrors during backward horizontal movement.
  *
- * v0.9.1.5: successful basic-attack resolver calls trigger the actor's attack
+ * v0.9.1.6: successful basic-attack resolver calls trigger the actor's attack
  * clip directly. The attack-timer transition hook remains as a compatibility
  * fallback for integrations that bypass the core resolver.
  *
@@ -1679,7 +1679,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.2",
+        version: "0.9.1.6",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1766,6 +1766,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.5. Loading data/CC_AnimationProfiles.json; actor animation is resolved by configured battle role and Actor ID.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.6. Loading data/CC_AnimationProfiles.json; actor animation is resolved by configured battle role and Actor ID.");
     loadAnimationManifest();
 })();

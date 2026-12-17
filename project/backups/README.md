@@ -1,3 +1,25 @@
+# Backups for the v0.9.9.70 WARRIOR attack-range alignment and animation-version audit
+
+These are exact source snapshots from parent checkpoint `d87dccab1a6b92a5e51214882302bc4b95e4777f` (v0.9.9.69), captured before the v0.9.9.70 changes.
+
+## CC_Prototype.js v0.9.9.68
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `d87dccab1a6b92a5e51214882302bc4b95e4777f`
+- Source blob SHA: `8c11278dac032e88965a316b2c7b8b9eb47e8e72`
+- Backup file: `CC_Prototype_v0.9.9.68.js`
+- Purpose: exact fallback before the WARRIOR front-approach standoff was reconciled with the 44% combat body-gap footprint and 42px basic strike range.
+
+## CC_ActorAnimation.js v0.9.1.5
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `d87dccab1a6b92a5e51214882302bc4b95e4777f`
+- Source blob SHA: `d451adbfbfa05ba50f6f8edb977e08f537ff227b`
+- Backup file: `CC_ActorAnimation_v0.9.1.5.js`
+- Purpose: exact fallback before correcting the public runtime version export from 0.9.1.2 to match the plugin's 0.9.1.5 metadata and install log.
+
+---
+
 # Backups for the v0.9.9.68 Warrior close-range strike update
 
 These are exact source snapshots from parent checkpoint `7cb579483448009c1b00778b3cce1c22e0ebc819`, captured before separating WARRIOR strike reach from the existing engagement / pursuit range.
