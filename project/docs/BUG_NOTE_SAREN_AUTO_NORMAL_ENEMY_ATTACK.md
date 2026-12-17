@@ -282,3 +282,22 @@ This change should affect only collision priority; it must not change target sel
 - Actual RPG Maker MZ 1.8.0 F8 output confirms Saren and Gale are both pursuing the Goblin and both were marked as pursuit anchors while neither was action-locked.
 - The source path explains exactly why their overlapping collision bodies were not separated.
 - The planned code change and subsequent in-editor retest remain pending at the time of this note.
+
+
+## Fix implemented — v0.9.9.72 source candidate
+
+- Restricted the pursuit collision-anchor role to WARRIOR / Saren. KNIGHT / Gale remains a valid obstacle-aware melee pursuer, but it is no longer treated as an immovable Warrior anchor.
+- When only one member of an overlapping pair is a collision anchor, the collision solver now adds a 0.5px clearance margin. This avoids floating-point rounding leaving the pair microscopically inside the strict overlap threshold.
+- The existing collision solver displaces the KNIGHT and persists the resulting regular / boss pursuit correction, so the KNIGHT can continue following its target.
+- Actual action locks still take priority over movement; the basic-attack overlap guard is unchanged.
+
+### Source-level verification
+
+- JavaScript syntax parse passed.
+- The actual extracted `resolveAllyCollisions()` method was executed using the user's Saren / Gale overlap geometry.
+- With both units not action-locked, the pair separated successfully in both player-array iteration orders.
+- Gale's vertical correction was retained in her regular pursuit offset.
+- With Gale artificially marked action-locked, the solver left her position and offset unchanged, confirming that genuine action-lock protection remains.
+- These tests are isolated source-level checks; the candidate still requires the user's RPG Maker MZ 1.8.0 Playtest.
+
+**Candidate commit:** pending at the time this note is authored.

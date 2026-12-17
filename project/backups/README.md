@@ -1,3 +1,17 @@
+# Backups for the v0.9.9.72 WARRIOR-priority ally collision separation
+
+This is an exact source snapshot from parent checkpoint `532017bac6a6bf633fb9c1a17d227846557381d2` on branch `checkpoint/0.9.9.35`, captured before changing collision-anchor priority.
+
+## CC_Prototype.js v0.9.9.71
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `532017bac6a6bf633fb9c1a17d227846557381d2`
+- Source blob SHA: `544a203a4e678024919807dd116cff94afa06020`
+- Backup file: `CC_Prototype_v0.9.9.71.js`
+- Purpose: exact fallback before restricting the pursuit collision-anchor priority to WARRIOR / Saren and allowing non-action-locked KNIGHT pursuers to be displaced.
+
+---
+
 # Backups for the v0.9.9.71 WARRIOR collision-offset and 2D strike-range correction
 
 These are exact source snapshots from parent checkpoint `b6b9954040953146de366e3592dc83a3858bdca3` (v0.9.9.70), captured before the v0.9.9.71 changes.

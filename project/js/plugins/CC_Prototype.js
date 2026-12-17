@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.71 Shared obstacle-aware Warrior/Knight pursuit, collision-offset-safe strikes and evasion (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.72 Warrior-priority pursuit collision separation and strike gating (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.72 - WARRIOR-PRIORITY ALLY COLLISION SEPARATION
+ * - Keep Saren / WARRIOR as the stable collision anchor during melee pursuit.
+ * - Let non-action-locked KNIGHT pursuers be displaced by the collision solver,
+ *   retaining their regular / boss pursuit offsets instead of freezing overlaps.
+ * - Add a small separation margin to avoid floating-point boundary overlap.
+ * - Preserve the basic-attack overlap guard and both classes' target selection.
+ *
  * VERSION 0.9.9.71 - WARRIOR COLLISION-OFFSET ATTACK RANGE
  * - Clamp Saren / WARRIOR's final front-side destination to the actual
  *   strikeable body-gap interval, including persistent ally-collision offsets.
@@ -4485,8 +4492,12 @@
 
             const halfWidth = unit => this.playerCollisionHalfWidth(unit);
             const halfHeight = unit => this.playerCollisionHalfHeight(unit);
-            const isWarriorPursuitAnchor = unit => this.usesObstacleAwareMeleePursuit(unit) &&
-                !!(this.regularMeleePursuitTargetFor(unit) || this.bossPursuitTargetFor(unit));
+            // WARRIOR / Saren owns the front-edge engagement slot. A pursuing
+            // KNIGHT is still movable: its collision correction is persisted as
+            // a pursuit offset below, so it can separate without losing its target.
+            const isWarriorPursuitAnchor = unit => !!(unit &&
+                unit.role === "melee" && unit.className === "WARRIOR" &&
+                (this.regularMeleePursuitTargetFor(unit) || this.bossPursuitTargetFor(unit)));
 
             for (let pass = 0; pass < 3; pass++) {
                 const snapshot = new Map(units.map(unit => [
@@ -4521,18 +4532,23 @@
                         const absY = Math.abs(dy);
                         if (absX >= minX || absY >= minY) continue;
 
-                        const overlapX = minX - absX;
-                        const overlapY = minY - absY;
                         const ca = corrections.get(a);
                         const cb = corrections.get(b);
-                        const aActionLocked = this.isPlayerActionLocked(a) ||
+                        const aCollisionAnchor = this.isPlayerActionLocked(a) ||
                             isWarriorPursuitAnchor(a);
-                        const bActionLocked = this.isPlayerActionLocked(b) ||
+                        const bCollisionAnchor = this.isPlayerActionLocked(b) ||
                             isWarriorPursuitAnchor(b);
                         const sharedBoss = this.bossPursuitTargetFor(a);
                         const sharesBossPursuit = !!sharedBoss &&
                             sharedBoss === this.bossPursuitTargetFor(b);
-                        if (aActionLocked && bActionLocked) continue;
+                        if (aCollisionAnchor && bCollisionAnchor) continue;
+
+                        // The overlap checks use strict "<" comparisons. A small
+                        // extra clearance avoids leaving a pair microscopically
+                        // inside the threshold due to floating-point rounding.
+                        const separationMargin = aCollisionAnchor !== bCollisionAnchor ? 0.5 : 0;
+                        const overlapX = minX - absX + separationMargin;
+                        const overlapY = minY - absY + separationMargin;
 
                         // Prefer a vertical sidestep when possible. Pushing
                         // two crossing allies horizontally can deadlock them at
@@ -4556,7 +4572,7 @@
                         const roomB = bDirection < 0 ? pb.y - bMinY : bMaxY - pb.y;
 
                         if (roomA + roomB >= overlapY) {
-                            if (aActionLocked) {
+                            if (aCollisionAnchor) {
                                 const pushB = bDirection * Math.min(roomB, overlapY);
                                 cb.y += pushB;
                                 recordRegularPursuitCorrection(b, 0, pushB);
@@ -4564,7 +4580,7 @@
                                     bossOffsetCorrections.set(b,
                                         bossOffsetCorrections.get(b) + pushB);
                                 }
-                            } else if (bActionLocked) {
+                            } else if (bCollisionAnchor) {
                                 const pushA = aDirection * Math.min(roomA, overlapY);
                                 ca.y += pushA;
                                 recordRegularPursuitCorrection(a, 0, pushA);
@@ -4596,11 +4612,11 @@
                             // The battlefield edge leaves too little room for a
                             // vertical sidestep, so use a horizontal separation.
                             const direction = dx === 0 ? (i < j ? -1 : 1) : Math.sign(dx);
-                            if (aActionLocked) {
+                            if (aCollisionAnchor) {
                                 const pushB = -direction * overlapX;
                                 cb.x += pushB;
                                 recordRegularPursuitCorrection(b, pushB, 0);
-                            } else if (bActionLocked) {
+                            } else if (bCollisionAnchor) {
                                 const pushA = direction * overlapX;
                                 ca.x += pushA;
                                 recordRegularPursuitCorrection(a, pushA, 0);
