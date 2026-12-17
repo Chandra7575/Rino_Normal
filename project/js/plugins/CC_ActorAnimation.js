@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.7 Saren target-side attack lunge and frame-12 hit timing (MZ 1.8.0).
+ * @plugindesc v0.9.1.8 Actor-ID-owned animation profiles independent of tactical Class roles (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,13 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.7
+ * CC_ActorAnimation.js v0.9.1.8
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.8 - ACTOR-ID-OWNED ANIMATION PROFILES
+ * - Resolve configured database Actors by Actor ID before tactical role.
+ * - Keep the assigned animation profile when an Actor's RPG Maker Class changes.
+ * - Use tactical-role lookup only for units without a database Actor ID.
+ * - Preserve Rino / Saren assets, pivot, facing, skill sheets and hit timing.
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -32,11 +38,14 @@
  * Keep all atlas PNG filenames unchanged.
  *
  * ATLAS MAPPING (6 columns x 5 rows, 540x640 cells)
- *   Rino / ARCHER (Actor ID 1): idle, run, attack, skill 1-3, damage and
- *     victory use all 30 cells; death uses cells 0-13 and holds cell 13.
- *   Saren / WARRIOR only (Gale; Actor ID selected by WarriorActorId): idle,
+ *   Rino profile (database Actor ID 1): idle, run, attack, skill 1-3,
+ *     damage and victory use all 30 cells; death uses cells 0-13 and holds
+ *     cell 13. The profile remains attached to Actor ID 1 even if its
+ *     RPG Maker Class changes its tactical role.
+ *   Saren profile (database Actor ID selected by WarriorActorId): idle,
  *     run, attack, skill 1-3, damage, death and victory use all 30 cells.
- *     KNIGHT does not use the Saren animation profile.
+ *     The profile remains attached to that Actor ID if its RPG Maker Class
+ *     changes its tactical role.
  *   All supported ally profiles share the same
  *     default-facing setting, enabled by default toward the enemy side; the
  *     visible artwork mirrors during backward horizontal movement.
@@ -110,8 +119,11 @@
  * actor plays its own result atlas.
  *
  * Actor profile assignments are loaded from data/CC_AnimationProfiles.json.
- * The manifest maps database Actor IDs to stable profile IDs; configured IDs
- * from CC_DatabaseBridge override the manifest defaults.
+ * The manifest maps configured database Actor IDs to stable profile IDs.
+ * CC_DatabaseBridge Actor-slot parameters select the database Actor; this
+ * add-on then resolves animation by that Actor ID, independently of its
+ * current RPG Maker Class / tactical role. Tactical-role lookup is retained
+ * only as a compatibility fallback for units without a database Actor ID.
  */
 
 (() => {
@@ -589,15 +601,17 @@
 
     function actorProfileForUnit(unit) {
         if (!unit || PROFILE_MANIFEST_STATE !== "ready") return null;
-        // Animation ownership is role-specific. Gale's WARRIOR slot owns
-        // the Saren profile; a KNIGHT must not inherit it merely because its
-        // database Actor ID happens to match WarriorActorId.
-        const role = String(unit.className || "").trim().toUpperCase();
-        const profile = ACTOR_PROFILES_BY_ROLE.get(role) || null;
-        if (!profile) return null;
+        // A real database Actor owns its animation profile independently of
+        // the tactical role derived from its RPG Maker Class. This lets (for
+        // example) Actor 1 keep Rino's animation after becoming WARRIOR or MAGE.
         const databaseActorId = Number(unit.databaseActorId) || 0;
-        if (databaseActorId > 0 && databaseActorId !== profile.actorId) return null;
-        return profile;
+        if (databaseActorId > 0) {
+            return ACTOR_PROFILES_BY_ID.get(databaseActorId) || null;
+        }
+        // Prototype-only units without a database Actor retain the legacy
+        // tactical-role lookup as a compatibility fallback.
+        const role = String(unit.className || "").trim().toUpperCase();
+        return ACTOR_PROFILES_BY_ROLE.get(role) || null;
     }
 
     function isTargetActor(unit) {
@@ -1734,7 +1748,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.7",
+        version: "0.9.1.8",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1821,6 +1835,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.7. Saren's configured normal-attack hit is frame-synchronized; actor animation is resolved by configured battle role and Actor ID.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.8. Configured database Actor IDs own their animation profiles independently of tactical Class roles; Saren's frame-12 hit timing is preserved.");
     loadAnimationManifest();
 })();
