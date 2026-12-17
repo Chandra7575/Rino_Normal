@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.14 Actor mapping with animated Archer / Warrior graphics for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.15 Actor mapping with animated Archer / Warrior graphics for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -19,7 +19,7 @@
  * @text Knight Actor ID
  * @type actor
  * @default 0
- * @desc Actor database entry used for the KNIGHT role. Keep 0 until a defensive Knight actor is assigned.
+ * @desc Set Rook's Actor ID to show its database character sprite; 0 leaves the prototype anchor without character art.
  *
  * @param ArcherActorId
  * @text Archer Actor ID
@@ -78,6 +78,11 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.8.15 - KNIGHT CHARACTER GRAPHIC DIAGNOSTICS
+ * - Log a specific warning when the KNIGHT Actor ID or Character Image is missing.
+ * - Log a load warning if the configured KNIGHT character PNG is unavailable.
+ * - Keep KNIGHT static database rendering separate from WARRIOR Saren animation.
+ *
  * VERSION 0.8.14 - WARRIOR CLOSE-RANGE ATTACK NOTE
  * - Read <CCBattleAttackRange:42> from the configured WARRIOR Actor Notes.
  * - Keep CCBattleRange / CCBattleRangeCells as the broad engagement and
@@ -274,11 +279,29 @@
         if (aoeRate !== null) enemy.aoeDamageRate = aoeRate;
     }
 
+    function warnKnightGraphicConfiguration(unit, reason) {
+        if (!unit || unit.className !== "KNIGHT") return;
+        const key = String(reason || "unknown");
+        if (unit._ccKnightGraphicWarning === key) return;
+        unit._ccKnightGraphicWarning = key;
+        console.warn(
+            `[${PLUGIN_NAME}] Rook / KNIGHT has no visible database character graphic: ${key}. ` +
+            "Set KnightActorId to Rook's valid RPG Maker Actor ID and assign a Character Image " +
+            "whose PNG exists in img/characters/."
+        );
+    }
+
     function bindActor(scene, unit) {
         if (!unit || !ENABLED) return false;
         const actorId = ACTOR_IDS[unit.className] || 0;
         const data = databaseEntry(window.$dataActors, actorId);
-        if (!data) return false;
+        if (!data) {
+            warnKnightGraphicConfiguration(
+                unit,
+                `KnightActorId=${actorId} does not reference a valid database Actor`
+            );
+            return false;
+        }
 
         unit.databaseActorId = actorId;
         unit.databaseActorName = String(data.name || unit.name || "");
@@ -286,6 +309,12 @@
         unit.databaseCharacterIndex = Math.max(0, Math.min(7, Number(data.characterIndex) || 0));
         unit.databaseFaceName = String(data.faceName || "");
         unit.databaseFaceIndex = Math.max(0, Math.min(7, Math.floor(Number(data.faceIndex) || 0)));
+        if (unit.className === "KNIGHT" && !unit.databaseCharacterName) {
+            warnKnightGraphicConfiguration(
+                unit,
+                `database Actor ${actorId} has an empty Character Image field`
+            );
+        }
         if (unit.databaseActorName) unit.name = unit.databaseActorName;
         applyActorNoteOverrides(unit, data, scene);
         return true;
@@ -356,16 +385,30 @@
     }
 
     function drawActorGraphic(sprite, unit) {
+        if (unit && unit.className === "KNIGHT" && !SHOW_ACTOR_GRAPHICS) {
+            warnKnightGraphicConfiguration(unit, "ShowActorCharacterGraphics is disabled");
+        }
+        if (unit && unit.className === "KNIGHT" && !unit.databaseCharacterName) {
+            warnKnightGraphicConfiguration(unit, "database Character Image is empty");
+        }
         const hasAnimatedReplacement = window.CC_ActorAnimation &&
             typeof window.CC_ActorAnimation.supportsUnit === "function" &&
             window.CC_ActorAnimation.supportsUnit(unit);
         if (!SHOW_ACTOR_GRAPHICS || !unit.databaseCharacterName || hasAnimatedReplacement ||
             typeof ImageManager === "undefined" || typeof ImageManager.loadCharacter !== "function") return;
         const source = ImageManager.loadCharacter(unit.databaseCharacterName);
-        if (!source || typeof source.addLoadListener !== "function") return;
+        if (!source || typeof source.addLoadListener !== "function") {
+            warnKnightGraphicConfiguration(unit, `could not start loading img/characters/${unit.databaseCharacterName}.png`);
+            return;
+        }
         source.addLoadListener(() => {
             const dest = sprite && sprite.bitmap;
-            if (!dest || typeof dest.blt !== "function" || !source.width || !source.height) return;
+            if (!dest || typeof dest.blt !== "function" || !source.width || !source.height) {
+                if ((source.isError && source.isError()) || !source.width || !source.height) {
+                    warnKnightGraphicConfiguration(unit, `Character Image ${unit.databaseCharacterName}.png failed to load from img/characters/`);
+                }
+                return;
+            }
             const isBig = typeof ImageManager.isBigCharacter === "function"
                 ? ImageManager.isBigCharacter(unit.databaseCharacterName)
                 : unit.databaseCharacterName.charAt(0) === "$";
@@ -761,7 +804,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.14",
+        version: "0.8.15",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         enemyIds: ENEMY_IDS,
@@ -769,5 +812,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.14. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.15. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();

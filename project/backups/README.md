@@ -195,3 +195,26 @@ Restore by copying this backup over `project/js/plugins/CC_Prototype.js` in the 
 - Purpose: preserve the full v0.9.9.53 core before the v0.9.9.54 Saren animation-aware collision-width and melee movement-footprint correction.
 
 Restore by copying this backup over `project/js/plugins/CC_Prototype.js` in the same branch. It is a source snapshot, not a full RPG Maker project backup.
+
+
+# Backups for the v0.9.9.69 Saren attack animation and Knight graphic diagnostics
+
+These are exact source snapshots from parent checkpoint `29aab772e61bd52f1f5ee97032596ffd56e470f3` (v0.9.9.68), captured before the v0.9.9.69 changes.
+
+## CC_ActorAnimation.js v0.9.1.4
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `29aab772e61bd52f1f5ee97032596ffd56e470f3`
+- Source blob SHA: `bdd72cb03bf91f10b220899a54d20321cf8770f9`
+- Backup file: `CC_ActorAnimation_v0.9.1.4.js`
+- Purpose: exact fallback before successful basic attacks were connected directly to the Saren / Rino animation action hook.
+
+## CC_DatabaseBridge.js v0.8.14
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `29aab772e61bd52f1f5ee97032596ffd56e470f3`
+- Source blob SHA: `1f19027aab6bc799e597d6c9ba12848f28bfce85`
+- Backup file: `CC_DatabaseBridge_v0.8.14.js`
+- Purpose: exact fallback before adding runtime diagnostics for an unassigned Knight Actor ID, an empty Character Image field, or an unavailable character PNG.
+
+---

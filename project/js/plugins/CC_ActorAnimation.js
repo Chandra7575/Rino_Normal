@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.4 Saren animation assigned only to the configured Warrior role (MZ 1.8.0).
+ * @plugindesc v0.9.1.5 Saren animation assigned only to the configured Warrior role (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.4
+ * CC_ActorAnimation.js v0.9.1.5
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -40,6 +40,10 @@
  *   All supported ally profiles share the same
  *     default-facing setting, enabled by default toward the enemy side; the
  *     visible artwork mirrors during backward horizontal movement.
+ *
+ * v0.9.1.5: successful basic-attack resolver calls trigger the actor's attack
+ * clip directly. The attack-timer transition hook remains as a compatibility
+ * fallback for integrations that bypass the core resolver.
  *
  * The add-on draws the animated figure centered on the actor's battlefield
  * anchor. Ally name, HP, status and skill controls are presented in the bottom
@@ -1550,6 +1554,21 @@
         };
     }
 
+    // Start the animation at the successful basic-attack resolver, rather
+    // than relying only on an inferred cooldown-timer transition. Buffs,
+    // debuffs and timer normalization may alter that transition without
+    // changing whether an attack actually resolved.
+    const originalPerformPlayerBasicAttack = proto.performPlayerBasicAttack;
+    if (typeof originalPerformPlayerBasicAttack === "function") {
+        proto.performPlayerBasicAttack = function(unit, enemy, amount) {
+            const result = originalPerformPlayerBasicAttack.apply(this, arguments);
+            if (result === true && isTargetActor(unit)) {
+                playAction(unit, "attack");
+            }
+            return result;
+        };
+    }
+
     const originalUpdatePlayerAttacks = proto.updatePlayerAttacks;
     if (typeof originalUpdatePlayerAttacks === "function") {
         proto.updatePlayerAttacks = function(dt) {
@@ -1747,6 +1766,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.4. Loading data/CC_AnimationProfiles.json; actor animation is resolved by configured battle role and Actor ID.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.5. Loading data/CC_AnimationProfiles.json; actor animation is resolved by configured battle role and Actor ID.");
     loadAnimationManifest();
 })();
