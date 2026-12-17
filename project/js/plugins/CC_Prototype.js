@@ -1,10 +1,21 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.66 Shared obstacle-aware Warrior/Knight pursuit, moving attacks and evasion (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.68 Shared obstacle-aware Warrior/Knight pursuit, close-range strikes and evasion (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.68 - WARRIOR CLOSE-RANGE STRIKES
+ * - Separate WARRIOR's body-gap strike range from its broader engagement /
+ *   pursuit range; keep the existing 185px range available to AI planning.
+ * - Use the same body-gap distance for WARRIOR basic attacks whether the
+ *   target is manually focused, selected by Auto Battle, or acquired freely.
+ * - Apply the close-range strike limit to Power Slash and all basic-attack
+ *   start gates, including boss approach fallback checks.
+ * - Add the optional <CCBattleAttackRange:42> Actor note override.
+ * - Keep KNIGHT, ARCHER and MAGE action ranges, routing and skill behavior
+ *   unchanged; retain WARRIOR front-side and minimum-gap safety checks.
+ *
  * VERSION 0.9.9.66 - SAREN KNIGHT MELEE AI PARITY
  * - Extend obstacle-aware manual / Auto pursuit, moving basic attacks, and
  *   local AoE route-checked evasion to the KNIGHT melee role as well.
@@ -1497,7 +1508,7 @@
                 },
                 {
                     name: "FINN", className: "WARRIOR", row: 1, col: 1,
-                    hp: 105, damage: 17, range: 185, interval: 0.86,
+                    hp: 105, damage: 17, range: 185, basicAttackRange: 42, interval: 0.86,
                     attackTimer: 0.42, role: "melee",
                     skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
                     damageBoost: 1
@@ -2009,6 +2020,17 @@
             return Math.max(18, Math.min(24, cellWidth * 0.18));
         }
 
+        playerStrikeRangePx(player) {
+            if (!player) return 0;
+            if (player.className === "WARRIOR" && player.role === "melee") {
+                const configured = Number(player.basicAttackRange);
+                return Number.isFinite(configured) && configured > 0
+                    ? Math.min(300, configured) : 42;
+            }
+            const range = Number(player.range);
+            return Number.isFinite(range) ? Math.max(0, range) : 0;
+        }
+
         isWarriorOnFrontSideOfEnemy(player, enemy) {
             return !!(player && enemy &&
                 Number.isFinite(Number(player.x)) && Number.isFinite(Number(enemy.x)) &&
@@ -2032,12 +2054,25 @@
             }
 
             if (!this.warriorCanAttackEnemyFromFront(enemy, player)) return Infinity;
+
+            // WARRIOR always measures the remaining gap between the two visible
+            // body footprints. Do not switch to centre distance when no manual /
+            // Auto pursuit order is active; that made the same strike range vary
+            // with target-selection state.
+            if (player.className === "WARRIOR") {
+                const verticalGap = this.enemyVerticalGapToPlayer(enemy, player);
+                if (verticalGap > this.meleeVerticalReachPx()) return Infinity;
+                return this.meleeEnemyBodyGap(enemy, player);
+            }
+
+            // Preserve the previous KNIGHT / other-melee split: assigned regular
+            // pursuit uses the body-gap metric; non-pursuit melee keeps its
+            // established enemy-centre / footprint-edge distance and vertical cap.
             if (this.isRegularMeleePursuitPair(enemy, player)) {
                 return this.regularMeleeBodyGap(enemy, player);
             }
             const verticalGap = this.enemyVerticalGapToPlayer(enemy, player);
             if (verticalGap > this.meleeVerticalReachPx()) return Infinity;
-            // Non-pursuit melee attacks retain the established distance model.
             return this.enemyDistanceToX(enemy, player.x);
         }
 
@@ -2619,7 +2654,7 @@
                 .filter(enemy => enemy && enemy.active && enemy.alive && !enemy.isEntering &&
                     this.canPlayerTargetEnemyFromLane(unit, enemy, unit.lane))
                 .map(enemy => ({ enemy, distance: this.playerAttackDistanceToEnemy(enemy, unit) }))
-                .filter(entry => entry.distance <= unit.range)
+                .filter(entry => entry.distance <= this.playerStrikeRangePx(unit))
                 .sort((a, b) => a.distance - b.distance)
                 .map(entry => entry.enemy);
         }
@@ -2877,7 +2912,7 @@
                 unit.className === "WARRIOR" && unit.role === "melee" && primaryTarget &&
                 inRangeEnemies.includes(primaryTarget) &&
                 this.canPlayerTargetEnemyFromLane(unit, primaryTarget, unit.lane) &&
-                this.playerAttackDistanceToEnemy(primaryTarget, unit) <= unit.range;
+                this.playerAttackDistanceToEnemy(primaryTarget, unit) <= this.playerStrikeRangePx(unit);
             if (this.isPlayerMoving(unit) && !warriorCanSkillWhileMoving) return false;
             if (!this.spendMana(config.cost)) return false;
 
@@ -4673,9 +4708,11 @@
                     this._rangeBitmap.drawText(
                         unit.rangeCells
                             ? `${unit.className} ${unit.rangeCells} CELLS H / 0.8 LANE V`
-                            : (unit.role === "melee"
-                                ? `MELEE ${Math.round(unit.range)} PX | VERTICAL ALIGNMENT`
-                                : `2D RANGE ${Math.round(unit.range)} PX`),
+                            : (unit.className === "WARRIOR"
+                                ? `HIT GAP ${Math.round(this.playerStrikeRangePx(unit))} PX | ENGAGE ${Math.round(unit.range)} PX`
+                                : (unit.role === "melee"
+                                    ? `MELEE ${Math.round(unit.range)} PX | VERTICAL ALIGNMENT`
+                                    : `2D RANGE ${Math.round(unit.range)} PX`)),
                         layout.left + 6, Math.max(layout.top + 2, originY - 20),
                         Math.max(80, rangeLabelWidth), 20, "left"
                     );
@@ -5791,7 +5828,7 @@
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoPursuitSide = null;
-                    if (this.playerAttackDistanceToEnemy(boss, unit) <= unit.range) {
+                    if (this.playerAttackDistanceToEnemy(boss, unit) <= this.playerStrikeRangePx(unit)) {
                         assigned.add(unit);
                     }
                     continue;
@@ -6189,7 +6226,7 @@
                 const warriorCanAttackWhileMoving = !!(warriorTarget &&
                     warriorTarget.active && warriorTarget.alive && !warriorTarget.isEntering &&
                     this.canPlayerTargetEnemyFromLane(player, warriorTarget, player.lane) &&
-                    this.playerAttackDistanceToEnemy(warriorTarget, player) <= player.range);
+                    this.playerAttackDistanceToEnemy(warriorTarget, player) <= this.playerStrikeRangePx(player));
                 if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
                     (this.isPlayerMoving(player) && !warriorCanAttackWhileMoving) ||
                     this.isPlayerHitStunned(player) ||
@@ -6261,7 +6298,7 @@
                     if (focused && focused.active && focused.alive && !focused.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, focused, player.lane)) {
                         const distance = this.playerAttackDistanceToEnemy(focused, player);
-                        if (distance <= player.range) target = { enemy: focused, distance };
+                        if (distance <= this.playerStrikeRangePx(player)) target = { enemy: focused, distance };
                     }
                 } else {
                     // Ranged allies retain their assigned enemy identity while it remains
@@ -6271,7 +6308,7 @@
                     if (rangedFocus && rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, rangedFocus, player.lane)) {
                         const distance = this.playerAttackDistanceToEnemy(rangedFocus, player);
-                        if (distance <= player.range) {
+                        if (distance <= this.playerStrikeRangePx(player)) {
                             target = { enemy: rangedFocus, distance };
                         }
                     }
@@ -6280,7 +6317,7 @@
                             .filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
                                 this.canPlayerTargetEnemyFromLane(player, enemy, player.lane))
                             .map(enemy => ({ enemy, distance: this.playerAttackDistanceToEnemy(enemy, player) }))
-                            .filter(entry => entry.distance <= player.range)
+                            .filter(entry => entry.distance <= this.playerStrikeRangePx(player))
                             .sort((a, b) => a.distance - b.distance)[0];
                     }
                 }

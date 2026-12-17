@@ -1,3 +1,25 @@
+# Backups for the v0.9.9.68 Warrior close-range strike update
+
+These are exact source snapshots from parent checkpoint `7cb579483448009c1b00778b3cce1c22e0ebc819`, captured before separating WARRIOR strike reach from the existing engagement / pursuit range.
+
+## CC_Prototype.js v0.9.9.66
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `7cb579483448009c1b00778b3cce1c22e0ebc819`
+- Source blob SHA: `1bdaac854ab07b9e9a1621e22702fed82cca718c`
+- Backup file: `CC_Prototype_v0.9.9.66.js`
+- Purpose: exact fallback before v0.9.9.68 unified WARRIOR body-gap attack checks and introduced the separate 42px default strike range.
+
+## CC_DatabaseBridge.js v0.8.13
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `7cb579483448009c1b00778b3cce1c22e0ebc819`
+- Source blob SHA: `c8939a1db5b403732d24c015b1bb3303a9370ba6`
+- Backup file: `CC_DatabaseBridge_v0.8.13.js`
+- Purpose: exact fallback before v0.8.14 added the optional `CCBattleAttackRange` Actor note override.
+
+---
+
 # Backups for the v0.9.9.67 Saren animation ownership update
 
 These are exact snapshots from parent checkpoint `42c37a6bd59ebf5f11d3e81d30f1da5bbe851b98`, saved before making Gale / WARRIOR the sole owner of the Saren animation profile.

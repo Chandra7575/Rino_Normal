@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.13 Actor mapping with animated Archer / Warrior graphics for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.14 Actor mapping with animated Archer / Warrior graphics for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -78,6 +78,11 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.8.14 - WARRIOR CLOSE-RANGE ATTACK NOTE
+ * - Read <CCBattleAttackRange:42> from the configured WARRIOR Actor Notes.
+ * - Keep CCBattleRange / CCBattleRangeCells as the broad engagement and
+ *   pursuit range; the new note controls the body-gap strike reach only.
+ *
  * VERSION 0.8.13 - ANIMATED ARCHER RINO + WARRIOR SAREN MAPPING
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
@@ -132,6 +137,7 @@
  *   <CCBattleInterval:0.95>
  *   <CCBattleRange:360>
  *   <CCBattleRangeCells:5>
+ *   <CCBattleAttackRange:42>
  *
  * Enemy tags:
  *   <CCBattleHP:80>
@@ -140,6 +146,11 @@
  *   <CCBattleAttackInterval:1.1>
  *   <CCBattleAttackRange:120>
  *   <CCBattleAoeDamageRate:0.6>
+ *
+ * For WARRIOR only, CCBattleRange / CCBattleRangeCells remain the broad
+ * engagement and pursuit range. Basic attacks and Power Slash use a separate
+ * body-to-body gap limit: 42px by default, adjustable with CCBattleAttackRange.
+ * The new tag is ignored by other battle roles.
  *
  * Tags are optional overrides for this custom battle mode. Standard MZ
  * database parameters, level curves, equipment, classes, and normal MZ battle
@@ -226,6 +237,7 @@
         const interval = positiveOverride(note, "CCBattleInterval", 0.1, 60);
         const range = positiveOverride(note, "CCBattleRange", 1, 9999);
         const rangeCells = positiveOverride(note, "CCBattleRangeCells", 1, 20);
+        const attackRange = positiveOverride(note, "CCBattleAttackRange", 1, 300);
         if (hp !== null) {
             unit.hp = hp;
             unit.maxHp = hp;
@@ -233,6 +245,9 @@
         if (damage !== null) unit.damage = damage;
         if (interval !== null) unit.interval = interval;
         if (range !== null) unit.range = range;
+        if (attackRange !== null && unit.className === "WARRIOR") {
+            unit.basicAttackRange = attackRange;
+        }
         if (rangeCells !== null) {
             unit.rangeCells = rangeCells;
             unit.range = scene._layout && scene._layout.cellWidth
@@ -746,7 +761,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.13",
+        version: "0.8.14",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         enemyIds: ENEMY_IDS,
@@ -754,5 +769,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.13. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.14. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();
