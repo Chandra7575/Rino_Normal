@@ -270,7 +270,7 @@
 
     function classRoleFromNote(classData) {
         const note = classData && typeof classData.note === "string" ? classData.note : "";
-        const match = note.match(/<CCBattleRole\\s*:\\s*([A-Z0-9_]+)\\s*>/i);
+        const match = note.match(/<CCBattleRole\s*:\s*([A-Z0-9_]+)\s*>/i);
         if (!match) return { role: "", reason: "missing <CCBattleRole:...> tag" };
         const role = String(match[1] || "").trim().toUpperCase();
         if (!Object.prototype.hasOwnProperty.call(CLASS_ROLE_TYPES, role)) {
