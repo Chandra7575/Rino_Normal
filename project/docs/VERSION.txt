@@ -11,7 +11,7 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - See docs/CHANGELOG_0.9.9.72.md and docs/BUG_NOTE_SAREN_AUTO_NORMAL_ENEMY_ATTACK.md for the confirmed fix and investigation.
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
-- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The last user-confirmed animation add-on is v0.9.1.6. The new v0.9.1.7 source candidate adds Saren's 18px target-side attack-art advance and frame-12 normal-hit timing; RPG Maker MZ 1.8.0 Playtest is pending. The earlier v0.9.1.1 cache-stutter hotfix was tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
+- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The latest user-confirmed animation add-on is CC_ActorAnimation.js v0.9.1.7. The user confirmed in the actual RPG Maker MZ 1.8.0 Playtest on 2026-12-18 that Saren's target-side sword-art advance and frame-12 damage / popup timing both work. The earlier v0.9.1.1 cache-stutter hotfix was tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
 - Current Saren profile: fixed ground pivot (0.5, 0.59375) = (270, 380) within each 540×640 cell; art offset X = -20px / bottom = 30px; perFrame grounding for all seven states; no attack-specific reference frames.
 - Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - Rino's animation profile and placement are unchanged.
@@ -33,14 +33,14 @@ Stable eight-plugin order:
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
-9. CC_ActorAnimation.js v0.9.1.7 (candidate; Saren frame-12 hit / 18px visual advance pending MZ Playtest)
+9. CC_ActorAnimation.js v0.9.1.7 (user-confirmed 2026-12-18; Saren frame-12 hit / 18px visual advance)
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
    - WARRIOR / Saren uses Database Actor ID 2 and actor_02/ assets.
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
    - Idle, run, and attack / skill artwork declare their source-facing directions separately.
    - Rino visual offsets: X = 0px, bottom = 35px.
-   - Saren visual calibration: X = -20px, bottom = 30px, fixed ground pivot (270, 380) / normalized (0.5, 0.59375); perFrame grounding for idle, walk, attack, skill, damage, death and result. v0.9.1.7 candidate: 18px art-only lunge toward the focused enemy during normal attack; HP damage and its popup resolve when the 12th attack frame becomes active.
-   - v0.9.0 introduced schema-v2 grounding and guides; v0.9.1 added idle-first calibration, batched alpha bounds and manifest validation; v0.9.1.1 disables cache eviction to prevent repeated atlas reload stutter; v0.9.1.7 adds Saren's configured frame-12 normal-hit timing and 18px target-side art advance (Playtest pending).
+   - Saren visual calibration: X = -20px, bottom = 30px, fixed ground pivot (270, 380) / normalized (0.5, 0.59375); perFrame grounding for idle, walk, attack, skill, damage, death and result. v0.9.1.7 confirmed: 18px art-only lunge toward the focused enemy during normal attack; HP damage and its popup resolve when the 12th attack frame becomes active.
+   - v0.9.0 introduced schema-v2 grounding and guides; v0.9.1 added idle-first calibration, batched alpha bounds and manifest validation; v0.9.1.1 disables cache eviction to prevent repeated atlas reload stutter; v0.9.1.7 adds Saren's configured frame-12 normal-hit timing and 18px target-side art advance (user-confirmed in MZ 1.8.0 on 2026-12-18).
    - Each character's idle atlas establishes its display-scale and idle-reference baseline before action atlases are compacted.
    - Idle, run, attack, three skill slots, damage, death and victory states are supported.
    - Animation Quality is Low / Medium / High; Low is the default.
@@ -204,3 +204,15 @@ CONTINUOUS MELEE PURSUIT AND FIVE-HIT STUN RESISTANCE (0.9.9.49 CANDIDATE — 20
 - Saren's first enemy interception is now a committed pursuit target. It is kept through periodic Auto Battle replans and moving enemy positions; a new target is selected after the intercepted enemy dies / breaches. Manual focus and AoE evacuation retain priority.
 - All melee-role allies ignore movement hit-stun and the optional animated damage-flinch for their first five successful damaging hits. The sixth successful hit triggers the normal 0.42-second hit-stun and damage animation, then starts another five-hit immunity cycle. Damage and HP loss still apply on all hits. Ranged allies retain the old per-hit stun behavior. Lethal hits always play death.
 - Core and Actor Animation add-on JavaScript syntax checks passed. Ten targeted headless tests passed, including continuous Y across lane boundaries, target commitment during moving blockers, unlock after target defeat, manual/AoE priority, first-five/sixth-hit stun timing, repeated stun cycle, ranged regression, and lethal-hit death behavior. Actual RPG Maker MZ 1.8.0 runtime playtesting remains required.
+
+
+SAREN NORMAL-ATTACK REACH AND FRAME-12 DAMAGE — v0.9.1.7 (PLAYTEST CONFIRMED 2026-12-18)
+- User confirmed in the actual RPG Maker MZ 1.8.0 project that Saren's sword visually reaches the enemy and the normal-attack damage popup appears when attack frame 12 begins.
+- Saren's CC_AnimationProfiles.json configuration: attackAdvanceX = 18px (artwork only), attackHitFrame = 12 (one-based).
+- The animation add-on queues the successful basic hit and resolves it on the frame-step transition that displays source atlas frame index 11 (the 12th visible frame). The real core basic-attack / damageEnemy pipeline is called at that point, so CC_Critical and CC_DamagePopup continue to determine final HP damage and popup style / value.
+- The visual advance affects Saren's rendered artwork and matching Ground Pivot Guide only. Logical battlefield root, collision footprint, enemy placement, front-side rule, 42px strike range, attack cadence and damage formula remain unchanged.
+- Rino / ARCHER and the independent frame-20 arrow release are unchanged.
+- Exact v0.9.1.6 and pre-v0.9.1.7 profile backups are retained in project/backups/.
+- Full start-to-finish investigation, implementation reasoning, validation, and a reusable animation-debug workflow: docs/BUG_NOTE_SAREN_ATTACK_REACH_AND_FRAME12_DAMAGE.md.
+- Playtest record: docs/PLAYTEST_CONFIRMATION_ACTOR_ANIMATION_0.9.1.7.md.
+- Implementation changelog: docs/CHANGELOG_ACTOR_ANIMATION_0.9.1.7.md.

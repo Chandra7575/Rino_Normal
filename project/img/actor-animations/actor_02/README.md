@@ -20,7 +20,7 @@ Saren's source artwork is mirrored according to the profile-facing rules. Her cu
 
 Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. Saren's WARRIOR slot-1 ability is POWER SLASH, so it uses `actor_02_skill0.png`. Her normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 
-For the v0.9.1.7 candidate, Saren's attack artwork advances 18px toward the focused enemy for the normal-attack clip. The visual advance is applied to the artwork and Ground Pivot Guide only; the logical unit root, body collision, formation position, and 42px strike range are unchanged. The normal-attack hit is deferred until the 12th one-based attack frame becomes active, so the actual HP change and CC_DamagePopup number occur on the sword-contact beat. An interrupted attack or invalid target cancels the queued hit. Rino's separate frame-20 arrow release is unchanged. RPG Maker MZ 1.8.0 Playtest of this candidate is pending.
+For v0.9.1.7, Saren's attack artwork advances 18px toward the focused enemy for the normal-attack clip. The visual advance is applied to the artwork and Ground Pivot Guide only; the logical unit root, body collision, formation position, and 42px strike range are unchanged. The normal-attack hit is deferred until the 12th one-based attack frame becomes active, so the actual HP change and CC_DamagePopup number occur on the sword-contact beat. An interrupted attack or invalid target cancels the queued hit. Rino's separate frame-20 arrow release is unchanged. User-confirmed in the actual RPG Maker MZ 1.8.0 Playtest on 2026-12-18: the sword now visually reaches the enemy and the damage popup appears at attack frame 12.
 
 The v0.9.0 add-on and schema-v2 manifest grounding baseline were confirmed in the user's RPG Maker MZ 1.8.0 Playtest. The v0.9.1.1 cache-stutter hotfix has since been tested and the user reports that the lag is gone. The later v0.9.9.43 WARRIOR reclassification has also been confirmed working in the user's RPG Maker MZ 1.8.0 project. The replacement-atlas pivot and updated Saren perFrame grounding configuration are now also visually confirmed in the actual RPG Maker MZ 1.8.0 Playtest (2026-12-14), covering idle, run, normal attack, all three skills, damage, death and victory.
 
@@ -35,4 +35,13 @@ The animation plug-in establishes Saren's display scale from the idle atlas befo
 5. Keep `Enabled = true`. Saren's profile now uses `grounding.defaultMode = perFrame` with no state overrides; no attack-specific reference is needed.
 6. For a fresh installation or regression check, playtest idle, run, sword attack, all three skills, damage, death, and victory states in RPG Maker MZ 1.8.0.
 
-The plug-in does not alter Saren's melee damage formula, strike range, attack interval, targeting, collision rules, formation movement, or skill effects. The v0.9.1.7 candidate only adds a target-side visual lunge and synchronizes the existing basic hit / damage popup to attack frame 12. Options > Ground Pivot Guides displays cyan logical roots and amber profile pivots during calibration.
+The plug-in does not alter Saren's melee damage formula, strike range, attack interval, targeting, collision rules, formation movement, or skill effects. v0.9.1.7 adds a target-side visual lunge and synchronizes the existing basic hit / damage popup to attack frame 12; both behaviors are user-confirmed in MZ 1.8.0. Options > Ground Pivot Guides displays cyan logical roots and amber profile pivots during calibration.
+
+
+## v0.9.1.7 normal-attack alignment — Playtest confirmed
+
+- Confirmed in the user's RPG Maker MZ 1.8.0 Playtest on 2026-12-18.
+- The 18px artwork-only advance makes Saren's normal sword attack visually reach toward the focused enemy.
+- The normal basic hit and existing damage popup are synchronized to the start of attack frame 12.
+- The visual advance does not alter the logical battlefield root, collision, target position, or 42px strike range. Rino's frame-20 arrow behavior is unchanged.
+- See `project/docs/BUG_NOTE_SAREN_ATTACK_REACH_AND_FRAME12_DAMAGE.md` for the complete resolution process and repeatable workflow.

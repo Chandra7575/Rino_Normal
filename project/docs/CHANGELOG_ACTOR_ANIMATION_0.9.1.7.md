@@ -4,7 +4,7 @@
 **Parent checkpoint:** `166c49c12f50bc6b517d975d37b8bd5fb05dc2ee`  
 **Engine target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
-**Status:** Source validation passed; actual MZ Playtest pending.
+**Status:** User-confirmed in RPG Maker MZ 1.8.0 on 2026-12-18.
 
 ## User-reported issue
 
@@ -45,9 +45,16 @@ Saren's sword did not visually reach the enemy during her normal sword-attack an
 - Targeted timing simulation confirmed the hit callback fires exactly as one-based frame 12 becomes active (after frames 1–11 finish), not at attack start or after frame 12 ends.
 - Target-side offset sign check passed for Saren attacking an enemy to her left (`-18px`).
 - Interruption / invalid-target guards were checked in the deferred-hit path.
-- RPG Maker MZ 1.8.0 runtime Playtest is still required before this add-on version can be marked user-confirmed.
+- User installed v0.9.1.7 in the actual RPG Maker MZ 1.8.0 project and confirmed on 2026-12-18: “yes that works!” The confirmation covers both the 18px target-side sword-art advance and the normal-hit / damage-popup timing on attack frame 12.
 
 ## Restore points
 
 - `project/backups/CC_ActorAnimation_v0.9.1.6.js`: exact v0.9.1.6 `CC_ActorAnimation.js`.
 - `project/backups/CC_AnimationProfiles_pre_v0.9.1.7.json`: exact pre-v0.9.1.7 `CC_AnimationProfiles.json`.
+
+## Runtime confirmation scope
+
+- The user verified that Saren's sword now visually reaches the enemy and that the damage popup appears at the configured 12th attack frame in the actual MZ 1.8.0 project.
+- This confirms the two requested behaviors. It is not a claim that every actor, animation state, device, skill, enemy type, or long-duration encounter has undergone a complete regression pass.
+- The full investigation and repeatable troubleshooting method are recorded in `docs/BUG_NOTE_SAREN_ATTACK_REACH_AND_FRAME12_DAMAGE.md`.
+- The direct Playtest record is `docs/PLAYTEST_CONFIRMATION_ACTOR_ANIMATION_0.9.1.7.md`.
