@@ -1,3 +1,17 @@
+# Backups for the v0.9.9.71 WARRIOR collision-offset and 2D strike-range correction
+
+These are exact source snapshots from parent checkpoint `b6b9954040953146de366e3592dc83a3858bdca3` (v0.9.9.70), captured before the v0.9.9.71 changes.
+
+## CC_Prototype.js v0.9.9.70
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `b6b9954040953146de366e3592dc83a3858bdca3`
+- Source blob SHA: `91c200876d59c68323d2705c6c82f4db236f5685`
+- Backup file: `CC_Prototype_v0.9.9.70.js`
+- Purpose: exact fallback before clamping WARRIOR collision-correction offsets to the complete two-dimensional basic-attack range.
+
+---
+
 # Backups for the v0.9.9.70 WARRIOR attack-range alignment and animation-version audit
 
 These are exact source snapshots from parent checkpoint `d87dccab1a6b92a5e51214882302bc4b95e4777f` (v0.9.9.69), captured before the v0.9.9.70 changes.

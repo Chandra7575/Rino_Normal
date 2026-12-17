@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.70 Shared obstacle-aware Warrior/Knight pursuit, attack-range-aligned strikes and evasion (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.71 Shared obstacle-aware Warrior/Knight pursuit, collision-offset-safe strikes and evasion (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.71 - WARRIOR COLLISION-OFFSET ATTACK RANGE
+ * - Clamp Saren / WARRIOR's final front-side destination to the actual
+ *   strikeable body-gap interval, including persistent ally-collision offsets.
+ * - Include vertical body separation in the 2D strike-range budget so a
+ *   geometrically valid X position cannot still end outside basic-attack range.
+ * - Preserve a minimum no-contact gap and retain the base-facing approach.
+ *
  * VERSION 0.9.9.70 - WARRIOR ATTACKABLE FRONT APPROACH
  * - Calculate Saren / WARRIOR's front standoff from the combat body-gap
  *   footprint, keeping the resulting position inside her basic strike range.
@@ -2028,26 +2035,70 @@
             return Math.max(18, Math.min(24, cellWidth * 0.18));
         }
 
+        warriorFrontAttackableXBounds(enemy, unit) {
+            if (!enemy || !unit) return { minimumX: 0, maximumX: -1 };
+
+            const enemyWidth = this.enemyWidthPx(enemy);
+            const enemyHalfWidth = enemyWidth * 0.44;
+            const enemyHalfHeight = this.enemyHeightPx(enemy) * 0.40;
+            const playerHalfWidth = this.playerCollisionHalfWidth(unit);
+            const playerHalfHeight = this.playerCollisionHalfHeight(unit);
+            const targetY = enemy.isBoss
+                ? this.bossPursuitTargetY(
+                    unit, enemy, this.nearestEnemyFootprintRow(enemy, unit.y)
+                )
+                : this.meleePursuitTargetYForUnit(
+                    enemy, unit, this.regularMeleePursuitOffsets(unit, enemy).y
+                );
+
+            const centerVerticalDistance = Math.abs(Number(enemy.y) - Number(targetY));
+            const attackVerticalGap = Math.max(0, centerVerticalDistance - enemyHalfHeight);
+            const bodyVerticalGap = Math.max(
+                0, centerVerticalDistance - enemyHalfHeight - playerHalfHeight
+            );
+            const strikeRange = Math.max(0, this.playerStrikeRangePx(unit) - 3);
+            const verticalReachAllowed = attackVerticalGap <= this.meleeVerticalReachPx();
+            const horizontalReach = verticalReachAllowed
+                ? Math.sqrt(Math.max(0, strikeRange * strikeRange -
+                    bodyVerticalGap * bodyVerticalGap))
+                : 0;
+
+            // Combat uses 44% of the enemy footprint and the real ally collision
+            // half-width. Keep a two-pixel margin beyond the minimum body gap.
+            const bodyBaseX = Number(enemy.x) + enemyHalfWidth + playerHalfWidth;
+            const minimumX = bodyBaseX + this.warriorMinimumAttackGapPx() + 2;
+            const maximumX = bodyBaseX + horizontalReach;
+            return {
+                minimumX,
+                maximumX,
+                targetY,
+                attackVerticalGap,
+                bodyVerticalGap,
+                strikeRange
+            };
+        }
+
         warriorFrontApproachGapPx(enemy, unit) {
             const layout = this._layout;
             const cellWidth = Number(layout && layout.cellWidth) || 100;
             const enemyWidth = enemy ? this.enemyWidthPx(enemy) : cellWidth;
-            const strikeRange = unit ? this.playerStrikeRangePx(unit) : 42;
-
-            // The movement target uses the enemy's half-width (0.50), while
-            // combat body-gap uses 0.44. Compensate for that 0.06-cell mismatch
-            // so the resulting body gap is inside the actual strike range.
-            const edgeMeasurementDifference = Math.max(0, enemyWidth * 0.06);
+            const playerHalfWidth = unit ? this.playerCollisionHalfWidth(unit) : 0;
+            const bounds = this.warriorFrontAttackableXBounds(enemy, unit);
+            const movementBaseX = Number(enemy && enemy.x) +
+                enemyWidth * 0.50 + playerHalfWidth;
             const preferredGap = Math.max(24, Math.min(28, cellWidth * 0.13));
-            const minimumSafeGap = this.warriorMinimumAttackGapPx() + 2;
-            const maximumAttackableGap = strikeRange - edgeMeasurementDifference - 3;
 
-            // Never trade away the minimum no-contact margin for range. On the
-            // 1280x720 baseline this resolves to a 26px movement standoff and
-            // leaves several pixels of basic-attack range tolerance.
+            // This is the maximum movement standoff after accounting for the
+            // complete 2D body-gap range, not only the horizontal component.
+            const minimumMovementGap = bounds.minimumX - movementBaseX;
+            const maximumMovementGap = bounds.maximumX - movementBaseX;
+
+            // When vertical alignment is still being corrected, the attackable
+            // interval may temporarily be narrower than the safe interval. Hold
+            // the minimum safe horizontal separation while moving toward targetY.
             return Math.max(
-                minimumSafeGap,
-                Math.min(preferredGap, maximumAttackableGap)
+                minimumMovementGap,
+                Math.min(preferredGap, maximumMovementGap)
             );
         }
 
@@ -4973,23 +5024,24 @@
             }
 
             const layout = this._layout;
-            const gap = this.warriorFrontApproachGapPx(enemy, unit);
-            const minimumX = Math.max(
-                layout.left + layout.cellWidth * 0.55,
-                this.enemyFrontEdge(enemy) + gap + this.playerCollisionHalfWidth(unit)
-            );
-            const maximumX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
+            const attackBounds = this.warriorFrontAttackableXBounds(enemy, unit);
+            const arenaMinimumX = layout.left + layout.cellWidth * 0.55;
+            const arenaMaximumX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
+            const minimumX = Math.max(arenaMinimumX, attackBounds.minimumX);
 
-            // The legal front-side approach point is no longer inside the
-            // battlefield. Do not follow the clamped X: it would now be behind
-            // the enemy and pull Saren through its visible body.
-            if (minimumX > maximumX) {
+            // No safe front-side point remains inside the battlefield. Do not
+            // clamp to a point behind the enemy or move through its footprint.
+            if (minimumX > arenaMaximumX) {
                 return Number.isFinite(Number(unit.x)) ? Number(unit.x) : targetX;
             }
 
-            // Collision resolution may persist an X correction for the same
-            // pursuit target. Project that corrected position onto the same
-            // attackable front-side interval used by the base target helper.
+            // Collision separation may persist a positive X correction after
+            // the ally has already cleared another unit. Cap that correction at
+            // the farthest point whose complete 2D body gap remains attackable.
+            // If vertical alignment is still out of range, keep the minimum safe
+            // horizontal gap while the shared pursuit point corrects Y.
+            const attackMaximumX = Math.max(minimumX, attackBounds.maximumX);
+            const maximumX = Math.min(arenaMaximumX, attackMaximumX);
             const correctedX = targetX + (Number(collisionOffsetX) || 0);
             return Math.max(minimumX, Math.min(maximumX, correctedX));
         }
