@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.59 shared Warrior pursuit and stable enemy separation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.60 render-aware enemy ground alignment (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.60 - DATABASE BATTLER GROUND ALIGNMENT
+ * - Align Saren's pursuit and enemy approach Y coordinates to the actual
+ *   rendered bottom of DatabaseBridge's separate RPG Maker battler sprite.
+ * - Account for the visible sprite's Y position, bitmap height, scale and
+ *   anchor instead of measuring the transparent enemy hit-anchor.
+ * - Preserve the previous enemy.sprite-based calculation as a fallback.
+ *
  * VERSION 0.9.9.59 - SHARED WARRIOR PURSUIT + ENEMY COLLISION STABILITY
  * - Make Auto Battle WARRIOR pursuit use the same target-point, waypoint,
  *   movement-step and collision-guard helper as manual focus targeting.
@@ -3480,13 +3487,48 @@
             return artBottom + frameBottom + frameArtOffset;
         }
 
-        warriorEnemyVisualHalfHeight(enemy) {
-            const sprite = enemy && enemy.sprite;
+        warriorEnemyVisualBottomOffset(enemy) {
+            if (!enemy) return 0;
+            const rootY = Number(enemy.y);
+            if (!Number.isFinite(rootY)) return this.enemyHeightPx(enemy) * 0.39;
+
+            // DatabaseBridge keeps enemy.sprite as a transparent 112x74 hit
+            // anchor and renders the real RPG Maker battler separately. Use
+            // that visible sprite first; its own Y, bitmap height, scale and
+            // anchor describe the rendered bottom relative to the enemy root.
+            const battlerArt = enemy._ccDatabaseBattlerSprite;
+            const artBitmapHeight = Number(
+                battlerArt && battlerArt.bitmap && battlerArt.bitmap.height
+            );
+            const artScaleY = battlerArt && battlerArt.scale &&
+                Number.isFinite(Number(battlerArt.scale.y))
+                ? Math.abs(Number(battlerArt.scale.y)) : 1;
+            const artAnchorY = battlerArt && battlerArt.anchor &&
+                Number.isFinite(Number(battlerArt.anchor.y))
+                ? Number(battlerArt.anchor.y) : 0.5;
+            const artY = Number(battlerArt && battlerArt.y);
+            if (Number.isFinite(artBitmapHeight) && artBitmapHeight > 0 &&
+                Number.isFinite(artY)) {
+                const renderedHeight = artBitmapHeight * artScaleY;
+                const renderedBottom = artY + renderedHeight * (1 - artAnchorY);
+                return renderedBottom - rootY;
+            }
+
+            // Fallback for battles without DatabaseBridge artwork, or while
+            // the external battler bitmap is still loading.
+            const sprite = enemy.sprite;
             const bitmapHeight = Number(sprite && sprite.bitmap && sprite.bitmap.height);
-            const scaleY = sprite && sprite.scale
-                ? Math.abs(Number(sprite.scale.y) || 1) : 1;
+            const scaleY = sprite && sprite.scale &&
+                Number.isFinite(Number(sprite.scale.y))
+                ? Math.abs(Number(sprite.scale.y)) : 1;
+            const anchorY = sprite && sprite.anchor &&
+                Number.isFinite(Number(sprite.anchor.y))
+                ? Number(sprite.anchor.y) : 0.5;
+            const spriteY = sprite && Number.isFinite(Number(sprite.y))
+                ? Number(sprite.y) : rootY;
             if (Number.isFinite(bitmapHeight) && bitmapHeight > 0) {
-                return bitmapHeight * scaleY * 0.5;
+                const renderedHeight = bitmapHeight * scaleY;
+                return spriteY + renderedHeight * (1 - anchorY) - rootY;
             }
             return this.enemyHeightPx(enemy) * 0.39;
         }
@@ -3664,7 +3706,7 @@
                 animation && animation.profile && animation.profile.pivot &&
                 animation.profile.pivot.type === "ground";
             const desiredY = isGroundWarrior
-                ? Number(enemy.y) + this.warriorEnemyVisualHalfHeight(enemy) -
+                ? Number(enemy.y) + this.warriorEnemyVisualBottomOffset(enemy) -
                     this.warriorVisualGroundOffset(unit) + (Number(offsetY) || 0)
                 : Number(enemy.y) + (Number(offsetY) || 0);
             return Math.max(minY, Math.min(maxY, desiredY));
@@ -6666,7 +6708,7 @@
                     targetPlayer._ccActorAnimation.profile.pivot.type === "ground";
                 const normalTargetY = warriorGroundTarget
                     ? targetPlayer.y + this.warriorVisualGroundOffset(targetPlayer) -
-                        this.warriorEnemyVisualHalfHeight(enemy)
+                        this.warriorEnemyVisualBottomOffset(enemy)
                     : (targetPlayer ? targetPlayer.y : enemy.y);
                 let nextY = moveTowardY(enemy.y, normalTargetY);
                 let nextX = enemy.x + moveX;
