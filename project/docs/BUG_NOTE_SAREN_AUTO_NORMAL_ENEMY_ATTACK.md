@@ -301,3 +301,17 @@ This change should affect only collision priority; it must not change target sel
 - These tests are isolated source-level checks; the candidate still requires the user's RPG Maker MZ 1.8.0 Playtest.
 
 **Candidate commit:** pending at the time this note is authored.
+
+
+## Final runtime confirmation — v0.9.9.72 (2026-12-18)
+
+The user installed `CC_Prototype.js` v0.9.9.72 and confirmed: **“hey that fixed it!”**
+
+This confirms the reported issue is fixed in the user's actual RPG Maker MZ 1.8.0 playtest:
+
+- Saren / WARRIOR now attacks normal enemies under Auto Battle.
+- The confirmed cause was the Saren / Gale pursuit-anchor overlap deadlock.
+- The fix lets non-action-locked KNIGHT / Gale be displaced by the collision solver while preserving her pursuit offset.
+- The attack-overlap safety guard remains enabled; it was not bypassed.
+
+**Investigation status:** Resolved for the user's reported case. v0.9.9.72 is the latest user-confirmed core checkpoint. This confirmation does not claim a complete regression pass for every class / encounter / edge case.

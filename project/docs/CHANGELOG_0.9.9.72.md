@@ -4,7 +4,7 @@
 **Parent checkpoint:** `532017bac6a6bf633fb9c1a17d227846557381d2`  
 **Engine target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
-**Status:** Source candidate; RPG Maker MZ Playtest required.
+**Status:** User-confirmed fix in RPG Maker MZ 1.8.0 (2026-12-18).
 
 ## User-reported behavior
 
@@ -41,16 +41,13 @@ See `docs/BUG_NOTE_SAREN_AUTO_NORMAL_ENEMY_ATTACK.md` for the full runtime measu
 - Both player-array iteration orders were tested; the pair separated beyond the strict horizontal / vertical overlap condition.
 - Gale's collision correction was stored in her regular-pursuit Y offset.
 - A separate action-lock test confirmed that a genuinely action-locked Gale is not displaced.
-- These source-level tests do not replace RPG Maker MZ 1.8.0 runtime playtesting.
+- User installed v0.9.9.72 in the actual RPG Maker MZ 1.8.0 project and confirmed: “that fixed it!” The reported Saren Auto Battle failure against normal enemies is resolved in the user's playtest.
 
-## RPG Maker MZ Playtest
+## RPG Maker MZ Playtest — user confirmed
 
-1. Replace only `CC_Prototype.js` with v0.9.9.72. Keep plugin order and the optional Actor Animation add-on unchanged.
-2. Test Saren and Gale pursuing the same normal enemy under Auto Battle. Confirm Gale is displaced rather than remaining stacked on Saren.
-3. Confirm Saren resumes basic attacks after overlap clears, and Gale continues pursuing the Goblin without oscillating or losing her target.
-4. Repeat with a boss encounter and manual Saren targeting.
-5. Confirm genuinely action-locked actors remain stationary during their one-shot action and the overlap guard still prevents stacked attacks.
-6. Regression-test Knight-only pursuit, Rino / ARCHER, Mage, enemy collision, and the single-enemy-per-cell rule.
+- On 2026-12-18, the user reported that v0.9.9.72 fixed the normal-enemy Auto Battle attack problem in their actual MZ project.
+- The confirmation covers the reported Saren / WARRIOR Auto Battle normal-enemy failure.
+- A complete regression pass for every listed class / encounter condition is not implied by this confirmation.
 
 ## Restore point
 

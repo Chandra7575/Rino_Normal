@@ -1,19 +1,17 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 CURRENT USER-CONFIRMED CHECKPOINT
-- Latest user-confirmed working checkpoint: CC_Prototype.js v0.9.9.43; Saren / Actor 2 is reclassified as WARRIOR and the user confirms this build works in RPG Maker MZ 1.8.0.
-- Previous behavior baseline: CC_Prototype.js v0.9.9.42; the user reports normal-enemy pushing is now very rare, though not fully eliminated.
-- v0.9.9.43 role / database / animation mapping is playtest-confirmed.
-- Current unconfirmed source candidate: CC_Prototype.js v0.9.9.50 keeps Saren aligned with her assigned pursuit target, makes her basic attacks follow that same target, and preserves the five-hit melee stun resistance introduced in v0.9.9.49; user runtime playtesting is pending.
-- v0.9.9.45 still missed the reported case because its route check considered only the assigned enemy and one horizontal crossing direction. v0.9.9.44 destination clamping alone was also insufficient.
-- Superseded candidate: CC_Prototype.js v0.9.9.38 assigned KNIGHT / Saren to the enemy rear edge due to a misunderstood front/rear requirement.
-- Superseded candidate: CC_Prototype.js v0.9.9.39 assigns KNIGHT / Saren to the enemy's front edge for regular enemies and bosses.
-- Superseded candidate: CC_Prototype.js v0.9.9.40 adds Saren's nearest-enemy follow-up after manual focus target defeat.
-- Superseded candidate: CC_Prototype.js v0.9.9.41 retains ally-collision corrections for normal-enemy melee pursuit.
-- v0.9.9.42 contact-distance behavior was playtested: enemy pushing is now very rare. v0.9.9.43 preserves this behavior and changes Saren's tactical role to WARRIOR; the user has now confirmed the reclassification works in MZ 1.8.0.
+- Latest user-confirmed working core: CC_Prototype.js v0.9.9.72.
+- User-confirmed in the actual RPG Maker MZ 1.8.0 project on 2026-12-18: the Saren / WARRIOR Auto Battle failure against normal enemies is fixed.
+- Confirmed root cause: Saren / WARRIOR and Gale / KNIGHT were both marked as pursuit collision anchors while pursuing the same Goblin. Neither was action-locked. The collision solver skipped their overlap, and the basic-attack overlap guard kept Saren's attack queued.
+- v0.9.9.72 restricts the pursuit collision-anchor priority to WARRIOR / Saren, allowing a non-action-locked KNIGHT / Gale to be displaced with a persistent pursuit offset. The attack-overlap guard and true action locks remain intact.
+- Code checkpoint commit: 83831f436899a47f0b8699e35be6978da71cf023 (v0.9.9.72).
+- Active development branch: checkpoint/0.9.9.35
+- Previous core checkpoint: v0.9.9.71 (collision-offset-safe 2D strike-range clamp).
+- See docs/CHANGELOG_0.9.9.72.md and docs/BUG_NOTE_SAREN_AUTO_NORMAL_ENEMY_ATTACK.md for the confirmed fix and investigation.
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
-- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 cache-stutter hotfix has now also been tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
+- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The current animation add-on source is CC_ActorAnimation.js v0.9.1.6. Its earlier v0.9.1.1 cache-stutter hotfix was tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
 - Current Saren profile: fixed ground pivot (0.5, 0.59375) = (270, 380) within each 540×640 cell; art offset X = -20px / bottom = 30px; perFrame grounding for all seven states; no attack-specific reference frames.
 - Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - Rino's animation profile and placement are unchanged.
@@ -25,17 +23,17 @@ CURRENT ANIMATION ADD-ON CHECKPOINT
 
 PLUGIN MANIFEST
 Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.49 (candidate: continuous melee pursuit, committed Saren interception, and five-hit melee stun resistance; last confirmed baseline remains v0.9.9.43)
+1. CC_Prototype.js v0.9.9.72 (user-confirmed Saren / WARRIOR Auto normal-enemy attack and WARRIOR-priority collision separation)
 2. CC_CharacterInfo.js v0.4.26
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
 5. CC_Critical.js v0.6.0
 6. CC_StatusEffects.js v0.7.1
-7. CC_DatabaseBridge.js v0.8.13
+7. CC_DatabaseBridge.js v0.8.15
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
-9. CC_ActorAnimation.js v0.9.1.2
+9. CC_ActorAnimation.js v0.9.1.6
    - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
    - WARRIOR / Saren uses Database Actor ID 2 and actor_02/ assets.
    - Actor profiles are loaded from data/CC_AnimationProfiles.json.
