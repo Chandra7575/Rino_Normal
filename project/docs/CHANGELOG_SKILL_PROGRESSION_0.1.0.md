@@ -2,7 +2,7 @@
 
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Engine target:** RPG Maker MZ 1.8.0  
-**Status:** Source-level validation passed; actual MZ playtest pending.
+**Status:** User-confirmed working in the actual RPG Maker MZ 1.8.0 project on 2026-12-18.
 
 ## Agreed progression rule
 
@@ -48,3 +48,8 @@ Isolated tests passed for:
 9. A level-up at the configured maximum level awards nothing.
 
 These isolated tests do not replace the in-editor RPG Maker MZ 1.8.0 playtest. See [PLAYTEST_SKILL_PROGRESSION_0.1.0.md](PLAYTEST_SKILL_PROGRESSION_0.1.0.md).
+
+
+## Actual RPG Maker MZ playtest confirmation — 2026-12-18
+
+The user installed v0.1.0 in the actual RPG Maker MZ 1.8.0 project, ran the provided progression verification steps, and confirmed that it **worked correctly**. The in-editor progression foundation is therefore user-confirmed. A full F8 diagnostic object and individual numeric snapshots were not pasted into the conversation; see [the playtest confirmation record](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md).
