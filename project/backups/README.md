@@ -1,3 +1,11 @@
+## CC_Prototype.js v0.9.9.60
+
+- Original branch: `checkpoint/0.9.9.35`
+- Source blob SHA: `50aef1a2b4eb8bfa6ec4c24e110215b8394226d9`
+- Backup file: `CC_Prototype_v0.9.9.60.js`
+- Backup commit: `c72a3208c868328250283ba9267ca7a93bf9cc45`
+- Purpose: exact fallback before v0.9.9.61 removed animation-atlas crop-bottom compensation from Saren's tactical ground-pivot calculation.
+
 # Prototype source backups
 
 Backups in this folder are immutable snapshots of the core plugin before a targeted change.
