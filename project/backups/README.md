@@ -2,6 +2,14 @@
 
 Backups in this folder are immutable snapshots of the core plugin before a targeted change.
 
+## CC_Prototype.js v0.9.9.59
+
+- Original branch: `checkpoint/0.9.9.35`
+- Source blob SHA: `3033680d9dc0ab0784fe1fd1f13cef9652530652`
+- Backup file: `CC_Prototype_v0.9.9.59.js`
+- Backup commit: `2d10ca9fc9fa7e299c23deaddffb33812f427dda`
+- Purpose: exact fallback before v0.9.9.60 corrected Saren's ground alignment to use the separate rendered RPG Maker enemy battler artwork.
+
 ## CC_Prototype.js v0.9.9.58
 
 - Original branch: `checkpoint/0.9.9.35`
