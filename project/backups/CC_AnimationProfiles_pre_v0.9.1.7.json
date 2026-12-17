@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 2,
+  "defaults": {
+    "artOffset": {
+      "x": 0,
+      "bottom": 0
+    },
+    "displayBounds": {
+      "width": 172,
+      "height": 150
+    },
+    "grounding": {
+      "defaultMode": "idleReference",
+      "states": {
+        "idle": "perFrame"
+      }
+    }
+  },
+  "actorMappings": [
+    {
+      "role": "ARCHER",
+      "defaultDatabaseId": 1,
+      "profileId": "rino"
+    },
+    {
+      "role": "WARRIOR",
+      "defaultDatabaseId": 2,
+      "profileId": "saren"
+    }
+  ],
+  "profiles": {
+    "rino": {
+      "archetype": "humanoid_ranged",
+      "assetRoot": "img/actor-animations/actor_01/",
+      "sourceFacing": "left",
+      "defaultFacing": "right",
+      "allowMovementFlip": true,
+      "anchor": {
+        "type": "shadow",
+        "x": 0.5,
+        "y": 0.59375
+      },
+      "artOffset": {
+        "x": 0,
+        "bottom": 35
+      },
+      "displayBounds": {
+        "width": 172,
+        "height": 150
+      },
+      "frameArtOffsetYByState": {},
+      "clips": {
+        "idle": {
+          "sheet": "actor_01_idle",
+          "frames": "all",
+          "fps": 10,
+          "loop": true
+        },
+        "walk": {
+          "sheet": "actor_01_run",
+          "frames": "all",
+          "fps": 20,
+          "loop": true
+        },
+        "attack": {
+          "sheet": "actor_01_attack",
+          "frames": "all",
+          "fps": 30,
+          "loop": false
+        },
+        "skill": {
+          "sheets": [
+            "actor_01_skill0",
+            "actor_01_skill1",
+            "actor_01_skill2"
+          ],
+          "frames": "all",
+          "fps": 20,
+          "loop": false
+        },
+        "damage": {
+          "sheet": "actor_01_damage",
+          "frames": "all",
+          "fps": 20,
+          "loop": false
+        },
+        "death": {
+          "sheet": "actor_01_die",
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 15,
+          "loop": false
+        },
+        "result": {
+          "sheet": "actor_01_result",
+          "frames": "all",
+          "fps": 20,
+          "loop": false
+        }
+      },
+      "idleSourceFacing": "right",
+      "idleFacing": "left",
+      "walkSourceFacing": "right",
+      "grounding": {
+        "defaultMode": "perFrame",
+        "states": {}
+      }
+    },
+    "saren": {
+      "archetype": "humanoid_melee",
+      "assetRoot": "img/actor-animations/actor_02/",
+      "sourceFacing": "left",
+      "defaultFacing": "right",
+      "allowMovementFlip": true,
+      "anchor": {
+        "type": "ground",
+        "x": 0.5,
+        "y": 0.59375
+      },
+      "artOffset": {
+        "x": -20,
+        "bottom": 30
+      },
+      "displayBounds": {
+        "width": 172,
+        "height": 150
+      },
+      "frameArtOffsetYByState": {},
+      "clips": {
+        "idle": {
+          "sheet": "actor_02_idle",
+          "frames": "all",
+          "fps": 10,
+          "loop": true
+        },
+        "walk": {
+          "sheet": "actor_02_run",
+          "frames": "all",
+          "fps": 20,
+          "loop": true
+        },
+        "attack": {
+          "sheet": "actor_02_attack",
+          "frames": "all",
+          "fps": 30,
+          "loop": false
+        },
+        "skill": {
+          "sheets": [
+            "actor_02_skill0",
+            "actor_02_skill1",
+            "actor_02_skill2"
+          ],
+          "frames": "all",
+          "fps": 20,
+          "loop": false
+        },
+        "damage": {
+          "sheet": "actor_02_damage",
+          "frames": "all",
+          "fps": 20,
+          "loop": false
+        },
+        "death": {
+          "sheet": "actor_02_die",
+          "frames": "all",
+          "fps": 15,
+          "loop": false
+        },
+        "result": {
+          "sheet": "actor_02_result",
+          "frames": "all",
+          "fps": 20,
+          "loop": false
+        }
+      },
+      "idleSourceFacing": "right",
+      "idleFacing": "left",
+      "walkSourceFacing": "right",
+      "grounding": {
+        "defaultMode": "perFrame",
+        "states": {}
+      }
+    }
+  }
+}

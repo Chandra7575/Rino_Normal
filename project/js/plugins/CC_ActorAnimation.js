@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.6 Saren animation assigned only to the configured Warrior role (MZ 1.8.0).
+ * @plugindesc v0.9.1.7 Saren target-side attack lunge and frame-12 hit timing (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.6
+ * CC_ActorAnimation.js v0.9.1.7
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -494,6 +494,13 @@
         const death = createClipDefinition(clips.death, profileId + " death");
         const result = createClipDefinition(clips.result, profileId + " result");
         const offsets = createFrameArtOffsetConfig(data.frameArtOffsetYByState, profileId);
+        const attackHitFrame = data.attackHitFrame == null ? 0 : Number(data.attackHitFrame);
+        const attackAdvanceX = data.attackAdvanceX == null ? 0 : Number(data.attackAdvanceX);
+        if (!Number.isInteger(attackHitFrame) || attackHitFrame < 0 ||
+            attackHitFrame > FRAME_COUNT || !Number.isFinite(attackAdvanceX) ||
+            attackAdvanceX < 0 || attackAdvanceX > 80) {
+            throw new Error("Invalid attack timing / visual advance for " + profileId);
+        }
         return Object.freeze({
             profileId, actorClass: role, actorId, archetype: String(data.archetype || "custom"),
             sourceFacing, walkSourceFacing, idleSourceFacing, idleFacing, defaultFacing, assetFolder,
@@ -505,6 +512,7 @@
             artOffsetX,
             artBottomOffset: artOffsetBottom,
             grounding,
+            attackHitFrame, attackAdvanceX,
             frameArtOffsetYByState: offsets, skillSheets,
             animations: Object.freeze({ idle, walk, attack, skill, damage, death, result })
         });
@@ -1139,6 +1147,8 @@
             sheetName: profile.animations.idle.base,
             frames: profile.animations.idle.frames,
             skillSlot: 0,
+            pendingBasicAttack: null,
+            attackAdvanceDirection: 0,
             pendingSheetName: "",
             pendingAtlasKey: "",
             frame: 0,
@@ -1156,6 +1166,7 @@
             currentAtlasKey: "",
             lastSyncedFrameAnchor: null,
             lastSyncedFacingFlip: null,
+            lastSyncedAttackAdvanceX: null,
             facingFlip: profile.idleFacingFlip,
             lastSyncedGroundingMode: null,
             lastSyncedFrameArtOffsetY: null,
@@ -1258,22 +1269,31 @@
             ? Number(profile.artOffsetX) : FALLBACK_ART_OFFSET_X;
         const artBottomOffset = profile && Number.isFinite(Number(profile.artBottomOffset))
             ? Number(profile.artBottomOffset) : FALLBACK_ART_BOTTOM_OFFSET;
+        const flipHorizontally = !!animation.facingFlip;
+        const attackAdvanceMagnitude = animation.state === "attack" && profile
+            ? Math.max(0, Number(profile.attackAdvanceX) || 0) : 0;
+        const attackAdvanceDirection = animation.attackAdvanceDirection === -1 ||
+            animation.attackAdvanceDirection === 1
+            ? animation.attackAdvanceDirection
+            : (flipHorizontally ? -1 : 1);
+        const attackAdvanceX = attackAdvanceMagnitude * attackAdvanceDirection;
         const rootX = cardX + ART_OFFSET_X;
         const rootY = cardY;
 
-        syncGroundGuides(animation, rootX, rootY, artOffsetX, artBottomOffset,
+        syncGroundGuides(animation, rootX, rootY, artOffsetX + attackAdvanceX, artBottomOffset,
             frameArtOffsetY, opacity, alive);
 
         const positionChanged = !animation.hasSyncedPosition || cardX !== animation.lastX || cardY !== animation.lastY;
         const frameChanged = frameAnchor !== animation.lastSyncedFrameAnchor;
         const groundingModeChanged = groundingMode !== animation.lastSyncedGroundingMode;
         const frameArtOffsetChanged = frameArtOffsetY !== animation.lastSyncedFrameArtOffsetY;
-        const flipHorizontally = !!animation.facingFlip;
         const facingChanged = flipHorizontally !== animation.lastSyncedFacingFlip;
+        const attackAdvanceChanged = attackAdvanceX !== animation.lastSyncedAttackAdvanceX;
         const opacityChanged = opacity !== animation.lastCardOpacity;
         const lifeStateChanged = alive !== animation.lastAliveState;
         if (!positionChanged && !frameChanged && !groundingModeChanged &&
-            !frameArtOffsetChanged && !facingChanged && !opacityChanged && !lifeStateChanged) return;
+            !frameArtOffsetChanged && !facingChanged && !attackAdvanceChanged &&
+            !opacityChanged && !lifeStateChanged) return;
 
         animation.lastX = cardX;
         animation.lastY = cardY;
@@ -1281,6 +1301,7 @@
         animation.lastAliveState = alive;
         animation.lastSyncedFrameAnchor = frameAnchor;
         animation.lastSyncedFacingFlip = flipHorizontally;
+        animation.lastSyncedAttackAdvanceX = attackAdvanceX;
         animation.lastSyncedGroundingMode = groundingMode;
         animation.lastSyncedFrameArtOffsetY = frameArtOffsetY;
         animation.hasSyncedPosition = true;
@@ -1294,7 +1315,8 @@
         animation.backdrop.x = rootX;
         animation.backdrop.y = rootY;
         animation.backdrop.opacity = alive ? opacity : 0;
-        animation.art.x = rootX + artOffsetX + (flipHorizontally ? -anchorX : anchorX);
+        animation.art.x = rootX + artOffsetX + attackAdvanceX +
+            (flipHorizontally ? -anchorX : anchorX);
         animation.art.y = rootY + artBottomOffset + anchorY + frameArtOffsetY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
         animation.art.scale.x = (flipHorizontally ? -1 : 1) / qualityMultiplier;
@@ -1353,6 +1375,10 @@
             animation.facingFlip = profile.idleFacingFlip;
         } else if (state === "attack" || state === "skill") {
             animation.facingFlip = profile.defaultFacingFlip;
+        }
+        if (animation.state === "attack" && state !== "attack") {
+            animation.pendingBasicAttack = null;
+            animation.attackAdvanceDirection = 0;
         }
         if (animation.state === "attack" && state !== "attack" &&
             animation.ownerScene &&
@@ -1465,6 +1491,19 @@
             scene.onActorAnimationFrameComplete(unit, "attack", 20);
         }
         animation.frame += 1;
+        const attackHitFrame = Number(animation.profile && animation.profile.attackHitFrame) || 0;
+        if (animation.state === "attack" && attackHitFrame > 0 &&
+            animation.frame === attackHitFrame - 1) {
+            const pending = animation.pendingBasicAttack;
+            animation.pendingBasicAttack = null;
+            if (pending && unit.alive && pending.target &&
+                pending.target.active && pending.target.alive && !pending.target.isEntering) {
+                // Applying the real HP change here also creates CC_DamagePopup's
+                // number in the same update that makes the configured hit frame visible.
+                originalPerformPlayerBasicAttack.call(scene, unit,
+                    pending.target, pending.amount);
+            }
+        }
         const frameCount = Array.isArray(animation.frames) ? animation.frames.length : 0;
         if (animation.frame >= frameCount) {
             if (animation.loop) {
@@ -1561,6 +1600,22 @@
     const originalPerformPlayerBasicAttack = proto.performPlayerBasicAttack;
     if (typeof originalPerformPlayerBasicAttack === "function") {
         proto.performPlayerBasicAttack = function(unit, enemy, amount) {
+            const profile = ENABLED ? actorProfileForUnit(unit) : null;
+            const validTarget = !!(enemy && enemy.active && enemy.alive && !enemy.isEntering);
+            if (profile && profile.attackHitFrame > 0 && validTarget) {
+                const animation = unit._ccActorAnimation || createAnimation(this, unit);
+                if (animation) {
+                    animation.pendingBasicAttack = { target: enemy, amount };
+                    animation.attackAdvanceDirection =
+                        Number.isFinite(Number(enemy.x)) && Number.isFinite(Number(unit.x))
+                            ? (Number(enemy.x) < Number(unit.x) ? -1 : 1)
+                            : (animation.facingFlip ? -1 : 1);
+                    playAction(unit, "attack");
+                    if (animation.state === "attack") return true;
+                    animation.pendingBasicAttack = null;
+                    animation.attackAdvanceDirection = 0;
+                }
+            }
             const result = originalPerformPlayerBasicAttack.apply(this, arguments);
             if (result === true && isTargetActor(unit)) {
                 playAction(unit, "attack");
@@ -1679,7 +1734,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.6",
+        version: "0.9.1.7",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1764,8 +1819,8 @@
                 py >= top - 6 && py <= top + height + 6;
         },
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
-        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
+        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.6. Loading data/CC_AnimationProfiles.json; actor animation is resolved by configured battle role and Actor ID.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.7. Saren's configured normal-attack hit is frame-synchronized; actor animation is resolved by configured battle role and Actor ID.");
     loadAnimationManifest();
 })();

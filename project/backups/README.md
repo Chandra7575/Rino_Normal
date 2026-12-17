@@ -1,3 +1,27 @@
+# Backups for Saren's frame-12 attack timing and target-side art lunge (CC_ActorAnimation.js v0.9.1.7)
+
+These are exact source snapshots from branch `checkpoint/0.9.9.35` at parent HEAD `166c49c12f50bc6b517d975d37b8bd5fb05dc2ee`, captured before the v0.9.1.7 animation changes.
+
+## CC_ActorAnimation.js v0.9.1.6
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `166c49c12f50bc6b517d975d37b8bd5fb05dc2ee`
+- Source blob SHA: `c8d02a33a32ea0dbe0ce9100efbab60dcef93f6f`
+- Backup file: `CC_ActorAnimation_v0.9.1.6.js`
+- Purpose: exact fallback before deferring Saren's basic-hit damage / popup until attack frame 12 and adding her target-side 18px visual advance.
+
+## CC_AnimationProfiles.json (pre-v0.9.1.7)
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `166c49c12f50bc6b517d975d37b8bd5fb05dc2ee`
+- Source blob SHA: `eea290663f4dd13fc0d23e2efe34d8463c867f8e`
+- Backup file: `CC_AnimationProfiles_pre_v0.9.1.7.json`
+- Purpose: exact Saren / WARRIOR profile before adding `attackHitFrame = 12` and `attackAdvanceX = 18`.
+
+Restore by copying the selected file over its corresponding source file. These are source snapshots, not full RPG Maker project backups.
+
+---
+
 # Backups for the v0.9.9.72 WARRIOR-priority ally collision separation
 
 This is an exact source snapshot from parent checkpoint `532017bac6a6bf633fb9c1a17d227846557381d2` on branch `checkpoint/0.9.9.35`, captured before changing collision-anchor priority.

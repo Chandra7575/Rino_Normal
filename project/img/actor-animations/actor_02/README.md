@@ -8,7 +8,7 @@ All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each ce
 |---|---|---|
 | Idle | `actor_02_idle.png` | All 30 cells, loop at 10 FPS |
 | Run | `actor_02_run.png` | All 30 cells, loop at 20 FPS |
-| Normal sword attack | `actor_02_attack.png` | All 30 cells, one-shot at 30 FPS |
+| Normal sword attack | `actor_02_attack.png` | All 30 cells, one-shot at 30 FPS; damage / popup trigger when frame 12 begins |
 | Skill slot 1 | `actor_02_skill0.png` | All 30 cells, one-shot at 20 FPS |
 | Skill slot 2 | `actor_02_skill1.png` | All 30 cells, one-shot at 20 FPS |
 | Skill slot 3 | `actor_02_skill2.png` | All 30 cells, one-shot at 20 FPS |
@@ -20,7 +20,7 @@ Saren's source artwork is mirrored according to the profile-facing rules. Her cu
 
 Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. Saren's WARRIOR slot-1 ability is POWER SLASH, so it uses `actor_02_skill0.png`. Her normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 
-The v0.9.0 add-on and schema-v2 manifest grounding baseline were confirmed in the user's RPG Maker MZ 1.8.0 Playtest. The v0.9.1.1 cache-stutter hotfix has since been tested and the user reports that the lag is gone. The later v0.9.9.43 WARRIOR reclassification has also been confirmed working in the user's RPG Maker MZ 1.8.0 project. The replacement-atlas pivot and updated Saren perFrame grounding configuration are now also visually confirmed in the actual RPG Maker MZ 1.8.0 Playtest (2026-12-14), covering idle, run, normal attack, all three skills, damage, death and victory.
+For the v0.9.1.7 candidate, Saren's attack artwork advances 18px toward the focused enemy for the normal-attack clip. The visual advance is applied to the artwork and Ground Pivot Guide only; the logical unit root, body collision, formation position, and 42px strike range are unchanged. The normal-attack hit is deferred until the 12th one-based attack frame becomes active, so the actual HP change and CC_DamagePopup number occur on the sword-contact beat. An interrupted attack or invalid target cancels the queued hit. Rino's separate frame-20 arrow release is unchanged. RPG Maker MZ 1.8.0 Playtest of this candidate is pending.\n\nThe v0.9.0 add-on and schema-v2 manifest grounding baseline were confirmed in the user's RPG Maker MZ 1.8.0 Playtest. The v0.9.1.1 cache-stutter hotfix has since been tested and the user reports that the lag is gone. The later v0.9.9.43 WARRIOR reclassification has also been confirmed working in the user's RPG Maker MZ 1.8.0 project. The replacement-atlas pivot and updated Saren perFrame grounding configuration are now also visually confirmed in the actual RPG Maker MZ 1.8.0 Playtest (2026-12-14), covering idle, run, normal attack, all three skills, damage, death and victory.
 
 The animation plug-in establishes Saren's display scale from the idle atlas before other sheets are compacted and reuses that scale for his other action sheets. Rino has a separate scale baseline, so the two character sets may use different native proportions. Source sheets are loaded on demand, decoded one at a time, compacted to the selected Low / Medium / High texture quality, and released after conversion.
 
@@ -33,4 +33,4 @@ The animation plug-in establishes Saren's display scale from the idle atlas befo
 5. Keep `Enabled = true`. Saren's profile now uses `grounding.defaultMode = perFrame` with no state overrides; no attack-specific reference is needed.
 6. For a fresh installation or regression check, playtest idle, run, sword attack, all three skills, damage, death, and victory states in RPG Maker MZ 1.8.0.
 
-The plug-in does not alter Saren's melee damage, range, attack interval, targeting, collision, formation movement, or skill effects. Only the visual animation layer is added. Options > Ground Pivot Guides displays cyan logical roots and amber profile pivots during calibration.
+The plug-in does not alter Saren's melee damage formula, strike range, attack interval, targeting, collision rules, formation movement, or skill effects. The v0.9.1.7 candidate only adds a target-side visual lunge and synchronizes the existing basic hit / damage popup to attack frame 12. Options > Ground Pivot Guides displays cyan logical roots and amber profile pivots during calibration.

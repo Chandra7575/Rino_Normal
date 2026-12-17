@@ -139,6 +139,8 @@
         "width": 172,
         "height": 150
       },
+      "attackHitFrame": 12,
+      "attackAdvanceX": 18,
       "frameArtOffsetYByState": {},
       "clips": {
         "idle": {
