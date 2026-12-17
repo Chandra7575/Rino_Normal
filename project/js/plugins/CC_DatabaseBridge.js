@@ -356,6 +356,10 @@
             unit.databaseActorSlotRole = String(unit.className || "").trim().toUpperCase();
         }
         const slotRole = String(unit.databaseActorSlotRole || "").toUpperCase();
+        // Reset to the original role before reading the Class so a repeated
+        // bind or an invalid Class tag cannot leave a stale resolved role.
+        unit.className = slotRole;
+        if (CLASS_ROLE_TYPES[slotRole]) unit.role = CLASS_ROLE_TYPES[slotRole];
         const actorId = ACTOR_IDS[slotRole] || 0;
         const data = databaseEntry(window.$dataActors, actorId);
         if (!data) {
