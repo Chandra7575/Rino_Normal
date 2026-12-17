@@ -1,10 +1,20 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.63 local Saren telegraph evasion (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.64 Auto front-side pursuit and ally attack spacing (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.64 - SAREN FRONT-ONLY AUTO PURSUIT + ATTACK COLLISION
+ * - Keep WARRIOR / Saren on the enemy's base-facing front side for normal
+ *   enemies and bosses; never turn the boss order into a rear-side approach.
+ * - Do not route around the assigned target or continue pursuing it after it
+ *   passes behind Saren; Auto reselects only a target still ahead of her.
+ * - Include already-pursuing fixed melee allies when assigning Auto approach
+ *   sides, preventing a second ally from taking Saren's front attack slot.
+ * - Block basic/attack-skill starts while ally collision footprints overlap,
+ *   so two action-locked actors cannot begin an attack while stacked.
+ *
  * VERSION 0.9.9.63 - LOCAL SAREN THREAT EVASION
  * - Evaluate Saren's actual battlefield cell and pursuit point, not her
  *   reserved ally formation cell, when checking telegraph danger.
@@ -1980,15 +1990,18 @@
             return Math.max(18, Math.min(24, cellWidth * 0.18));
         }
 
+        isWarriorOnFrontSideOfEnemy(player, enemy) {
+            return !!(player && enemy &&
+                Number.isFinite(Number(player.x)) && Number.isFinite(Number(enemy.x)) &&
+                Number(player.x) > Number(enemy.x) + 0.5);
+        }
+
         warriorCanAttackEnemyFromFront(enemy, player) {
-            if (!enemy || !player || player.className !== "WARRIOR" || enemy.isBoss) {
-                return true;
-            }
-            // A normal enemy must remain behind Saren's logical root, and the
-            // rendered body footprints must have a real gap before her attack
-            // can connect. A long attack range cannot override either rule.
-            if (!Number.isFinite(Number(player.x)) || !Number.isFinite(Number(enemy.x)) ||
-                Number(player.x) <= Number(enemy.x)) return false;
+            if (!enemy || !player || player.className !== "WARRIOR") return true;
+            // This applies to bosses as well as regular enemies. Saren's root
+            // must stay on the base-facing side and her visible body must keep
+            // a minimum gap; attack range cannot authorize a rear-side hit.
+            if (!this.isWarriorOnFrontSideOfEnemy(player, enemy)) return false;
             return this.meleeEnemyBodyGap(enemy, player) >=
                 this.warriorMinimumAttackGapPx();
         }
@@ -2810,6 +2823,10 @@
             if (this.isPlayerMoving(unit) || this.isPlayerActionLocked(unit)) return false;
             const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config || this.isPassiveSkillConfig(config)) return false;
+            // Offensive skills also start one-shot clips and lock movement.
+            // Do not begin one while this actor's body is already overlapping
+            // another ally; defensive Knight Guard remains available.
+            if (unit.className !== "KNIGHT" && this.hasOverlappingAllyBody(unit)) return false;
 
             const cooldown = this.skillCooldownRemaining(unit, skillSlot);
             if (cooldown > 0) {
@@ -3634,8 +3651,10 @@
                 unit._ccWarriorPathSide = 0;
                 unit._ccWarriorPathBypassY = null;
             }
+            // The assigned enemy is the destination, not an obstacle to
+            // circle around. The swept movement guard still protects its body.
             const obstacles = (this._enemies || []).filter(other =>
-                other && other.active && other.alive && !other.isEntering
+                other !== enemy && other && other.active && other.alive && !other.isEntering
             );
             const minY = this._layout.top + this.playerCollisionHalfHeight(unit) + 2;
             const maxY = this._layout.bottom - this.playerCollisionHalfHeight(unit) - 2;
@@ -4094,12 +4113,20 @@
             if (!unit || !unit.alive || unit.className !== "WARRIOR" ||
                 !enemy || !enemy.active || !enemy.alive) return false;
 
+            // If the enemy has already crossed to Saren's rear, do not run
+            // around its back or detour above/below it to manufacture a front.
+            // Auto Battle will release and reacquire a valid forward target.
+            if (!this.isWarriorOnFrontSideOfEnemy(unit, enemy)) return true;
+
             const order = this.getWarriorPursuitOrder(unit);
             const targetPoint = this.warriorPursuitTargetPoint(unit, enemy, order);
             if (!targetPoint) return false;
             const targetX = targetPoint.x;
             const targetY = targetPoint.y;
-            const waypoint = enemy.isBoss
+            // Manual focus keeps its existing obstacle bypass. Auto Battle
+            // uses a direct front-side route and waits if another enemy blocks
+            // it; it must not circle above/below a target to reach a new side.
+            const waypoint = enemy.isBoss || order.source === "auto"
                 ? { x: targetX, y: targetY }
                 : this.warriorPursuitWaypoint(unit, enemy, targetX, targetY);
             const dx = waypoint.x - unit.x;
@@ -4251,6 +4278,19 @@
             const scale = unit && unit.sprite && unit.sprite.scale
                 ? Math.abs(Number(unit.sprite.scale.y) || 1) : 1;
             return animated ? 54 : Math.max(24, 74 * scale * 0.36);
+        }
+
+        hasOverlappingAllyBody(unit) {
+            if (!unit || !Array.isArray(this._players)) return false;
+            const halfWidth = this.playerCollisionHalfWidth(unit);
+            const halfHeight = this.playerCollisionHalfHeight(unit);
+            return this._players.some(other => {
+                if (!other || other === unit || !other.alive) return false;
+                const requiredX = halfWidth + this.playerCollisionHalfWidth(other) + 2;
+                const requiredY = halfHeight + this.playerCollisionHalfHeight(other) + 2;
+                return Math.abs(unit.x - other.x) < requiredX &&
+                    Math.abs(unit.y - other.y) < requiredY;
+            });
         }
 
         resolveAllyCollisions() {
@@ -4787,7 +4827,8 @@
             const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
             const minX = layout.left + layout.cellWidth * 0.55;
             const maxX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
-            const bodyClearance = unit && unit.role === "melee" && !enemy.isBoss
+            const bodyClearance = unit && unit.role === "melee" &&
+                (!enemy.isBoss || unit.className === "WARRIOR")
                 ? this.playerCollisionHalfWidth(unit) : 0;
             const desired = this.enemyFrontEdge(enemy) + gap + bodyClearance +
                 Math.max(0, offset || 0);
@@ -4805,7 +4846,8 @@
             const minimumX = Math.max(
                 layout.left + layout.cellWidth * 0.55,
                 this.enemyFrontEdge(enemy) + gap +
-                    (unit.role === "melee" && !enemy.isBoss
+                    (unit.className === "WARRIOR" ||
+                     unit.role === "melee" && !enemy.isBoss
                         ? this.playerCollisionHalfWidth(unit) : 0)
             );
             const maximumX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
@@ -4828,21 +4870,9 @@
             if (!unit || !enemy || unit.className !== "WARRIOR") {
                 return preferredSide === "rear" ? "rear" : "front";
             }
-            // Normal enemies are always engaged from their base-facing side.
-            // Bosses keep the established side hysteresis because their wider
-            // multi-attacker positioning uses a separate collision planner.
-            if (!enemy.isBoss) return "front";
-            const deltaX = Number(unit.x) - Number(enemy.x);
-            const currentSide = deltaX >= 0 ? "front" : "rear";
-            // Do not reverse the approach side while the bodies are touching
-            // or overlapping. A stale side may be retained only inside this
-            // clearance band; once the enemy fully clears Saren, the side can
-            // change without sending either sprite through the other.
-            const clearance = this.playerCollisionHalfWidth(unit) +
-                this.enemyWidthPx(enemy) * 0.44 + 12;
-            if (preferredSide === "front" && deltaX >= -clearance) return "front";
-            if (preferredSide === "rear" && deltaX <= clearance) return "rear";
-            return currentSide;
+            // Saren always attacks from the base-facing side. Boss size and
+            // multi-attacker spacing do not authorize a rear-side order.
+            return "front";
         }
 
         meleePursuitRearTargetX(enemy, offset = 0, unit = null) {
@@ -4897,14 +4927,15 @@
                     : "AUTO CONTROL RESUMED");
             }
 
-            // Keep each automatic pursuit target locked. Auto Battle does not
-            // retarget an obstacle; the shared Warrior route steers around it
-            // while continuing toward the exact assigned enemy.
+            // Keep a valid forward target locked. If an enemy crosses behind
+            // Saren, release it instead of sending her around its rear edge.
             let pursuitTargetLost = false;
             for (const unit of this._players) {
                 const target = unit.autoPursuitEnemy;
                 if (!target) continue;
-                if (!target.active || !target.alive) {
+                const targetPassedSaren = unit.className === "WARRIOR" &&
+                    !this.isWarriorOnFrontSideOfEnemy(unit, target);
+                if (!target.active || !target.alive || targetPassedSaren) {
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitX = null;
                     unit.autoPursuitRow = null;
@@ -4914,6 +4945,10 @@
                     unit._ccRegularPursuitOffsetTarget = null;
                     unit._ccRegularPursuitOffsetX = 0;
                     unit._ccRegularPursuitOffsetY = 0;
+                    unit._ccWarriorPathTarget = null;
+                    unit._ccWarriorPathBlocker = null;
+                    unit._ccWarriorPathSide = 0;
+                    unit._ccWarriorPathBypassY = null;
                     pursuitTargetLost = true;
                 } else {
                     if (unit.className === "WARRIOR") unit.autoPursuitSide =
@@ -5524,7 +5559,8 @@
                     ? "front" : "rear";
             };
             const eligible = living.filter(unit => unit && unit.alive &&
-                unit.role === "melee" && !fixed.includes(unit))
+                unit.role === "melee" && !fixed.includes(unit) &&
+                (unit.className !== "WARRIOR" || this.isWarriorOnFrontSideOfEnemy(unit, boss)))
                 .sort((a, b) => {
                     const sideA = approachSideFor(a);
                     const sideB = approachSideFor(b);
@@ -5810,6 +5846,40 @@
                 activeBoss, livingPlayers, fixedPlayers
             );
 
+            // Seed side usage with fixed/manual/current pursuit orders. Without
+            // this, an already-pursuing Saren is omitted from aiPlayers and the
+            // next melee ally incorrectly sees her front slot as vacant.
+            const fixedPursuitSlots = new Map();
+            for (const unit of fixedPlayers) {
+                if (!unit || !unit.alive || unit.role !== "melee") continue;
+                const manualTarget = unit.manualTargetEnemy &&
+                    unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive
+                    ? unit.manualTargetEnemy : null;
+                const autoTarget = unit.autoPursuitEnemy &&
+                    unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive
+                    ? unit.autoPursuitEnemy : null;
+                const target = manualTarget || autoTarget;
+                if (!target || target.isBoss) continue;
+                const side = unit.className === "WARRIOR" ? "front" :
+                    ((manualTarget ? unit.manualTargetSide : unit.autoPursuitSide) === "rear"
+                        ? "rear" : "front");
+                const offset = Math.max(0, Number(
+                    manualTarget ? unit.manualTargetOffset : unit.autoPursuitOffset
+                ) || 0);
+                if (!fixedPursuitSlots.has(target)) {
+                    fixedPursuitSlots.set(target, { front: [], rear: [] });
+                }
+                fixedPursuitSlots.get(target)[side].push(offset);
+            }
+            for (const [target, slots] of fixedPursuitSlots) {
+                const used = { front: 0, rear: 0 };
+                for (const side of ["front", "rear"]) {
+                    used[side] = Math.max(slots[side].length, 0,
+                        ...slots[side].map(offset => Math.floor(offset / 118) + 1));
+                }
+                pursuitCounts.set(target, used);
+            }
+
             const rowPressure = [0, 1, 2].map(row => {
                 const rowEnemies = activeEnemies.filter(enemy => enemy.lane === row);
                 if (rowEnemies.length === 0) return -18;
@@ -5917,7 +5987,9 @@
                         const candidateX = this._layout.playerGridXs[best.col];
                         const candidateY = this._layout.laneYs[best.row];
                         const rowTargets = activeEnemies.filter(enemy => enemy.active && enemy.alive &&
-                            !enemy.isEntering);
+                            !enemy.isEntering &&
+                            (unit.className !== "WARRIOR" ||
+                                this.isWarriorOnFrontSideOfEnemy(unit, enemy)));
                         const target = rowTargets.slice().sort((a, b) =>
                             this.autoMeleeTargetScore(b, unit, candidateX, candidateY) -
                             this.autoMeleeTargetScore(a, unit, candidateX, candidateY)
@@ -6098,6 +6170,14 @@
                 if (actorAnimation &&
                     ["attack", "skill", "damage"].includes(actorAnimation.state) &&
                     !actorAnimation.loop && !actorAnimation.finished) {
+                    player.attackTimer = 0;
+                    continue;
+                }
+
+                // The resolver intentionally leaves two action-locked actors
+                // untouched. Keep a ready basic attack queued until the bodies
+                // separate, preventing a new pair of overlapping attack clips.
+                if (this.hasOverlappingAllyBody(player)) {
                     player.attackTimer = 0;
                     continue;
                 }

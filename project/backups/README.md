@@ -1,3 +1,11 @@
+## CC_Prototype.js v0.9.9.63
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `c686b28b94515a15965077c1fe20c47f3fa647c1`
+- Source blob SHA: `9c488e7e984b85ba8b54e024e6531786f6210340`
+- Backup file: `CC_Prototype_v0.9.9.63.js`
+- Purpose: exact fallback before v0.9.9.64 changed Saren's Auto pursuit to front-only/direct movement, reserved existing melee approach slots, and added attack-time ally-overlap gating.
+
 ## CC_Prototype.js v0.9.9.62
 
 - Original branch: `checkpoint/0.9.9.35`
