@@ -1,10 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.60 render-aware enemy ground alignment (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.61 stable Saren animation ground pivot (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.61 - STABLE ANIMATED GROUND PIVOT
+ * - Calculate Saren's tactical ground offset from the authored profile pivot
+ *   and intentional per-state frame offsets only.
+ * - Do not feed trimmed-atlas crop-bottom compensation back into battlefield
+ *   movement: CC_ActorAnimation already applies that compensation when it
+ *   positions the visible artwork around the fixed pivot.
+ * - Prevent animation-frame crop changes from nudging Saren's logical root
+ *   and repeatedly blocking her stationary-only basic-attack check.
+ *
  * VERSION 0.9.9.60 - DATABASE BATTLER GROUND ALIGNMENT
  * - Align Saren's pursuit and enemy approach Y coordinates to the actual
  *   rendered bottom of DatabaseBridge's separate RPG Maker battler sprite.
@@ -3470,13 +3479,14 @@
         warriorVisualGroundOffset(unit) {
             const animation = unit && unit._ccActorAnimation;
             const profile = animation && animation.profile;
-            // The animation plugin normalizes manifest anchor / artOffset
-            // to runtime fields pivot / artBottomOffset.
+            // Use the authored tactical pivot, not the current trimmed crop's
+            // bottom edge. CC_ActorAnimation shifts the bottom-anchored artwork
+            // by currentFrameAnchor.bottomY so the authored pivot remains at
+            // rootY + artBottomOffset + frameArtOffsetY. Reusing that crop
+            // compensation here would make this target change with every pose
+            // and move the battlefield root even though the pivot is stable.
             if (!profile || !profile.pivot || profile.pivot.type !== "ground") return 0;
             const artBottom = Number(profile.artBottomOffset) || 0;
-            const frameAnchor = animation.currentFrameAnchor || animation.lastSyncedFrameAnchor;
-            const frameBottom = frameAnchor && Number.isFinite(Number(frameAnchor.bottomY))
-                ? Number(frameAnchor.bottomY) : 0;
             const frames = Array.isArray(animation.frames) ? animation.frames : [];
             const frameIndex = Number.isInteger(frames[animation.frame])
                 ? frames[animation.frame] : Number(animation.frame) || 0;
@@ -3484,7 +3494,7 @@
                 profile.frameArtOffsetYByState[animation.state];
             const frameArtOffset = stateOffsets && Number.isFinite(Number(stateOffsets[frameIndex]))
                 ? Number(stateOffsets[frameIndex]) : 0;
-            return artBottom + frameBottom + frameArtOffset;
+            return artBottom + frameArtOffset;
         }
 
         warriorEnemyVisualBottomOffset(enemy) {
