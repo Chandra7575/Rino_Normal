@@ -51,6 +51,11 @@ Optional add-ons:
    - Releases the arrow after attack frame 20 has remained visible for its full duration.
    - Applies damage on impact; invalid targets remove the projectile without damage.
    - WARRIOR / Saren continues to use the core's direct melee damage path.
+11. CC_SkillProgression.js v0.1.0 (source-level checks passed; MZ playtest pending)
+   - Awards 1 skill point for each new level reached; multi-level EXP gains award per level crossed.
+   - Stores unspent points, lifetime-earned total and highest awarded level on the RPG Maker Actor.
+   - Copies Actor level and point totals onto its battle unit after Database Bridge binding.
+   - No retroactive points on existing saves; no duplicate points for losing and regaining a level.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
@@ -59,6 +64,17 @@ RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Actor Animation v0.9.1.8 resolves custom profiles by database Actor ID. User-confirmed test: Reid / Actor 1 temporarily changed to WARRIOR retained the Rino profile; Priscilla / Actor 2 retained Saren; Michelle and Rook had no custom profile.
 - Character Info v0.4.27 now displays the RPG Maker Class name and tactical role separately; the user confirmed the panel works in MZ 1.8.0 at 1280×720.
 - Stages 1–3 Playtest record: docs/PLAYTEST_CONFIRMATION_RPGMAKER_CLASS_ROLE_INTEGRATION.md.
+
+SKILL POINT PROGRESSION — v0.1.0 CANDIDATE
+- The user approved 1 skill point for each level gained.
+- A Level 1 Actor starts with 0 points; each newly reached level awards 1 point. Multi-level EXP gains award one point for every level crossed.
+- Existing saves start at 0 unspent points when first initialized; future level-ups award points. No retroactive grants are made.
+- The highest level that has already generated points is retained, so lowering and regaining a level does not duplicate awards.
+- Skill points and lifetime-earned totals are stored on Game_Actor and persist in normal MZ save data.
+- Skill upgrade UI, passive-stat purchases, allocation rules and effect calculations are future stages. Existing combat formulas and skill effects are unchanged.
+- Source-level tests passed; actual RPG Maker MZ 1.8.0 Playtest is pending.
+- Details: docs/CHANGELOG_SKILL_PROGRESSION_0.1.0.md
+- Playtest checklist: docs/PLAYTEST_SKILL_PROGRESSION_0.1.0.md
 
 DATABASE BRIDGE DEFAULTS
 - WarriorActorId = 2 (Saren / Actor 2)
