@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.15 Actor mapping with animated Archer / Warrior graphics for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.16 RPG Maker Class-driven tactical roles for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -13,25 +13,25 @@
  * @text Warrior Actor ID
  * @type actor
  * @default 2
- * @desc Actor database entry used for the WARRIOR battle role (Saren). 0 keeps the prototype unit.
+ * @desc Actor assigned to the original WARRIOR prototype slot. Its RPG Maker Class selects the actual tactical role.
  *
  * @param KnightActorId
  * @text Knight Actor ID
  * @type actor
  * @default 0
- * @desc Set Rook's Actor ID to show its database character sprite; 0 leaves the prototype anchor without character art.
+ * @desc Actor assigned to the original KNIGHT prototype slot. Its RPG Maker Class selects the actual tactical role.
  *
  * @param ArcherActorId
  * @text Archer Actor ID
  * @type actor
  * @default 1
- * @desc Actor database entry used for the ARCHER battle role. 0 keeps the prototype unit.
+ * @desc Actor assigned to the original ARCHER prototype slot. Its RPG Maker Class selects the actual tactical role.
  *
  * @param MageActorId
  * @text Mage Actor ID
  * @type actor
  * @default 4
- * @desc Actor database entry used for the MAGE battle role. 0 keeps the prototype unit.
+ * @desc Actor assigned to the original MAGE prototype slot. Its RPG Maker Class selects the actual tactical role.
  *
  * @param RegularEnemyId
  * @text Regular Enemy ID
@@ -78,6 +78,13 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.8.16 - RPG MAKER CLASS-DRIVEN TACTICAL ROLES
+ * - Resolve the selected Actor's classId through $dataClasses.
+ * - Read <CCBattleRole:...> from Class Notes and assign the tactical role.
+ * - Keep the original prototype slot as the Actor-ID lookup key.
+ * - Preserve the original role safely when Class data or its role tag is invalid.
+ * - Expose the resolved Actor Class through CC_DatabaseBridge diagnostics.
+ *
  * VERSION 0.8.15 - KNIGHT CHARACTER GRAPHIC DIAGNOSTICS
  * - Log a specific warning when the KNIGHT Actor ID or Character Image is missing.
  * - Log a load warning if the configured KNIGHT character PNG is unavailable.
@@ -95,16 +102,22 @@
  * PURPOSE
  * - Reuse existing RPG Maker Actors and Enemies as the names and visual assets
  *   for the custom real-time battle scene.
- * - Keep the battle engine's existing four tactical roles and balance intact.
+ * - Use each selected Actor's RPG Maker Class Note to choose one of the
+ *   battle engine's existing four tactical roles.
+ * - Keep existing prototype tuning values and combat systems intact.
  * - Do NOT require a new Class list, Troop list, Map per battle, or full database
  *   conversion. Existing maps and event commands continue to start battles.
  * - No new Actors, Classes, Enemies, Troops, or Maps are created by this plugin.
  *
- * DEFAULT MAPPING
- * - Actor 2 -> WARRIOR (Saren)
- * - Actor 1 -> ARCHER (Rino)
- * - KNIGHT -> no database actor assigned yet (reserved for a defensive character)
- * - Actor 4 -> MAGE
+ * DEFAULT ACTOR-SLOT MAPPING
+ * - Original WARRIOR slot -> Actor 2 (Saren)
+ * - Original ARCHER slot -> Actor 1 (Rino)
+ * - Original KNIGHT slot -> no Actor assigned (0)
+ * - Original MAGE slot -> Actor 4
+ * These Actor IDs select database identities for the existing prototype slots.
+ * The selected Actor's RPG Maker Class Note now determines its final tactical
+ * role. Add <CCBattleRole:WARRIOR>, <CCBattleRole:KNIGHT>,
+ * <CCBattleRole:ARCHER>, or <CCBattleRole:MAGE> to the corresponding Class.
  * - Enemy 1 -> regular enemy
  * - Enemy 2 -> Scout
  * - Enemy 3 -> Brute
@@ -114,7 +127,8 @@
  * leaves the prototype sample unit in place.
  *
  * WHAT IS READ FROM THE DATABASE
- * - Actor: name, characterName, characterIndex, faceName, faceIndex.
+ * - Actor: name, classId, characterName, characterIndex, faceName, faceIndex.
+ * - Class: name and <CCBattleRole:...> from its Notes field.
  * - Enemy: name, battlerName, battlerHue.
  * - Database enemy battler art is displayed as its own battlefield Sprite,
  *   synchronized to full-size pixel-spaced shared-cell visual anchors.
@@ -129,8 +143,19 @@
  * - Actor Face Image / Face Index are used by the existing right-side character
  *   inspection panel when available. A missing face image falls back to the
  *   existing custom portrait/placeholder behavior.
- * - The actor's RPG Maker class does not replace the prototype's tactical role.
- *   The custom roles still control formation, range, AI, skills and skill buttons.
+ * - The RPG Maker Class Note controls the unit's tactical role. The current
+ *   supported tags are WARRIOR, KNIGHT, ARCHER and MAGE. The existing role
+ *   systems still control movement, range, AI, skills and skill buttons.
+ * - Missing Class data, a missing tag or an unsupported tag logs a warning and
+ *   keeps that unit's original prototype role; battle startup is not blocked.
+ *
+ * CLASS ROLE NOTETAG
+ * Add exactly one supported tag to each RPG Maker Class Notes field:
+ *   <CCBattleRole:WARRIOR>
+ *   <CCBattleRole:KNIGHT>
+ *   <CCBattleRole:ARCHER>
+ *   <CCBattleRole:MAGE>
+ * The tag is case-insensitive. Class names do not determine roles automatically.
  *
  * OPTIONAL CUSTOM BATTLE NOTETAGS
  * Add only the tags you want in an Actor or Enemy Notes field. Untagged values
@@ -235,6 +260,25 @@
         return entry && entry.id === id ? entry : null;
     }
 
+    const CLASS_ROLE_TYPES = Object.freeze({
+        WARRIOR: "melee",
+        KNIGHT: "melee",
+        ARCHER: "ranged",
+        MAGE: "ranged"
+    });
+    const SUPPORTED_CLASS_ROLES = Object.freeze(Object.keys(CLASS_ROLE_TYPES));
+
+    function classRoleFromNote(classData) {
+        const note = classData && typeof classData.note === "string" ? classData.note : "";
+        const match = note.match(/<CCBattleRole\\s*:\\s*([A-Z0-9_]+)\\s*>/i);
+        if (!match) return { role: "", reason: "missing <CCBattleRole:...> tag" };
+        const role = String(match[1] || "").trim().toUpperCase();
+        if (!Object.prototype.hasOwnProperty.call(CLASS_ROLE_TYPES, role)) {
+            return { role: "", reason: `unsupported CCBattleRole value: ${role || "(empty)"}` };
+        }
+        return { role, reason: "" };
+    }
+
     function applyActorNoteOverrides(unit, actorData, scene) {
         const note = actorData && actorData.note || "";
         const hp = positiveOverride(note, "CCBattleHP", 1, 999999);
@@ -291,14 +335,33 @@
         );
     }
 
+    function warnClassRoleConfiguration(unit, classId, reason) {
+        if (!unit) return;
+        const key = `${classId}:${reason}`;
+        if (unit._ccClassRoleWarning === key) return;
+        unit._ccClassRoleWarning = key;
+        console.warn(
+            `[${PLUGIN_NAME}] Actor ${unit.databaseActorId || 0} (${unit.databaseActorName || unit.name}) ` +
+            `has no valid tactical role in RPG Maker Class ${classId || 0}: ${reason}. ` +
+            `Keeping original prototype role ${unit.databaseActorSlotRole || unit.className}. ` +
+            `Add one supported <CCBattleRole:...> tag to that Class's Notes: ${SUPPORTED_CLASS_ROLES.join(", ")}.`
+        );
+    }
+
     function bindActor(scene, unit) {
         if (!unit || !ENABLED) return false;
-        const actorId = ACTOR_IDS[unit.className] || 0;
+        // Keep the initial prototype role as the Actor-ID slot. Once the
+        // RPG Maker Class is resolved, className becomes the effective role.
+        if (!unit.databaseActorSlotRole) {
+            unit.databaseActorSlotRole = String(unit.className || "").trim().toUpperCase();
+        }
+        const slotRole = String(unit.databaseActorSlotRole || "").toUpperCase();
+        const actorId = ACTOR_IDS[slotRole] || 0;
         const data = databaseEntry(window.$dataActors, actorId);
         if (!data) {
             warnKnightGraphicConfiguration(
                 unit,
-                `KnightActorId=${actorId} does not reference a valid database Actor`
+                `Actor ID ${actorId} for prototype slot ${slotRole || "UNKNOWN"} is not a valid database Actor`
             );
             return false;
         }
@@ -309,6 +372,25 @@
         unit.databaseCharacterIndex = Math.max(0, Math.min(7, Number(data.characterIndex) || 0));
         unit.databaseFaceName = String(data.faceName || "");
         unit.databaseFaceIndex = Math.max(0, Math.min(7, Math.floor(Number(data.faceIndex) || 0)));
+
+        const classId = Math.floor(Number(data.classId) || 0);
+        const classData = databaseEntry(window.$dataClasses, classId);
+        unit.databaseClassId = classData ? classId : 0;
+        unit.databaseClassName = classData ? String(classData.name || "") : "";
+        unit.databaseClassRole = "";
+        if (!classData) {
+            warnClassRoleConfiguration(unit, classId, "Actor classId does not reference a valid RPG Maker Class");
+        } else {
+            const roleResult = classRoleFromNote(classData);
+            if (roleResult.role) {
+                unit.databaseClassRole = roleResult.role;
+                unit.className = roleResult.role;
+                unit.role = CLASS_ROLE_TYPES[roleResult.role];
+            } else {
+                warnClassRoleConfiguration(unit, classId, roleResult.reason);
+            }
+        }
+
         if (unit.className === "KNIGHT" && !unit.databaseCharacterName) {
             warnKnightGraphicConfiguration(
                 unit,
@@ -804,13 +886,16 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.15",
+        version: "0.8.16",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
+        actorSlotIds: ACTOR_IDS,
         enemyIds: ENEMY_IDS,
+        supportedClassRoles: SUPPORTED_CLASS_ROLES,
         getActorData(id) { return databaseEntry(window.$dataActors, Number(id)); },
+        getClassData(id) { return databaseEntry(window.$dataClasses, Number(id)); },
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.15. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.16. Actor slot IDs=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();
