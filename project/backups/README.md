@@ -1,3 +1,12 @@
+## CC_Prototype.js v0.9.9.61
+
+- Original branch: `checkpoint/0.9.9.35`
+- Original branch HEAD: `1b9ac50a85134d4bbb4bb64a3edfd6e8f4a2f089`
+- Source blob SHA: `52b2d9e0f35937660a16a1ded6b86157a6bfa5f3`
+- Backup file: `CC_Prototype_v0.9.9.61.js`
+- Backup commit: `1b03940d91f39124db617e3b58e54f7c6bb5784c`
+- Purpose: exact fallback before v0.9.9.62 unified Saren's manual-focus and Auto Battle pursuit execution.
+
 ## CC_Prototype.js v0.9.9.60
 
 - Original branch: `checkpoint/0.9.9.35`

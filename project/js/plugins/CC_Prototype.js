@@ -1,10 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.61 stable Saren animation ground pivot (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.62 shared manual/Auto Saren pursuit order (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.62 - SHARED SAREN MANUAL / AUTO PURSUIT ORDER
+ * - Let Auto Battle choose Saren's enemy, then use the same canonical
+ *   front-side pursuit order, movement, waypoint, collision and attack lock
+ *   as manual focus targeting.
+ * - Keep an active normal-enemy pursuit target locked across Auto replans.
+ * - Match manual movement speed for normal-enemy Auto pursuit; keep the
+ *   existing Auto speed for bosses and leave boss spacing assignment intact.
+ * - Leave non-Warrior planner behavior unchanged.
+ *
  * VERSION 0.9.9.61 - STABLE ANIMATED GROUND PIVOT
  * - Calculate Saren's tactical ground offset from the authored profile pivot
  *   and intentional per-state frame offsets only.
@@ -4001,24 +4010,79 @@
             }
         }
 
-        moveWarriorPursuitStep(unit, enemy, dt, speed, orderKind = "auto") {
-            if (!unit || !unit.alive || unit.className !== "WARRIOR" ||
-                !enemy || !enemy.active || !enemy.alive) return false;
-            const isManualOrder = orderKind === "manual";
-            const sideKey = isManualOrder ? "manualTargetSide" : "autoPursuitSide";
-            const offsetKey = isManualOrder ? "manualTargetOffset" : "autoPursuitOffset";
-            const side = this.warriorPursuitSideFor(unit, enemy, unit[sideKey]);
-            unit[sideKey] = side;
-            const approachOffset = Math.max(0, Number(unit[offsetKey]) || 0);
-            const pursuitOffsets = this.regularMeleePursuitOffsets(unit, enemy);
-            const targetX = side === "rear"
-                ? this.meleePursuitRearTargetX(enemy, approachOffset, unit) + pursuitOffsets.x
-                : this.meleePursuitTargetXForUnit(enemy, approachOffset, unit, pursuitOffsets.x);
+        getWarriorPursuitOrder(unit) {
+            if (!unit || unit.role !== "melee" || unit.className !== "WARRIOR") return null;
+
+            // Manual focus has priority. Auto Battle may acquire a target, but
+            // both sources resolve into this one runtime order before movement
+            // or basic-attack selection.
+            const manualTarget = unit.manualTargetEnemy &&
+                unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive
+                ? unit.manualTargetEnemy : null;
+            const autoTarget = this._autoBattle && unit.autoPursuitEnemy &&
+                unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive
+                ? unit.autoPursuitEnemy : null;
+            const enemy = manualTarget || autoTarget;
+            if (!enemy) {
+                unit._ccWarriorPursuitOrder = null;
+                return null;
+            }
+
+            const source = manualTarget ? "manual" : "auto";
+            const sideKey = source === "manual" ? "manualTargetSide" : "autoPursuitSide";
+            const offsetKey = source === "manual" ? "manualTargetOffset" : "autoPursuitOffset";
+            const requestedSide = unit[sideKey];
+            const requestedOffset = Math.max(0, Number(unit[offsetKey]) || 0);
+            let order = unit._ccWarriorPursuitOrder;
+
+            if (!order || order.enemy !== enemy || order.source !== source ||
+                order.side !== requestedSide ||
+                Math.abs((Number(order.offset) || 0) - requestedOffset) > 0.01) {
+                order = {
+                    enemy,
+                    source,
+                    side: this.warriorPursuitSideFor(unit, enemy, requestedSide),
+                    offset: requestedOffset
+                };
+                unit._ccWarriorPursuitOrder = order;
+            } else {
+                order.side = this.warriorPursuitSideFor(unit, enemy, order.side);
+            }
+
+            // Keep legacy fields synchronized for UI markers and existing
+            // boss-spacing helpers. They are mirrors, not separate orders.
+            unit[sideKey] = order.side;
+            unit[offsetKey] = order.offset;
+            return order;
+        }
+
+        warriorPursuitTargetPoint(unit, enemy, order = null) {
+            const activeOrder = order && order.enemy === enemy
+                ? order : this.getWarriorPursuitOrder(unit);
+            if (!unit || !enemy || !activeOrder || activeOrder.enemy !== enemy) return null;
+
+            const offsets = this.regularMeleePursuitOffsets(unit, enemy);
+            const targetX = activeOrder.side === "rear"
+                ? this.meleePursuitRearTargetX(enemy, activeOrder.offset, unit) + offsets.x
+                : this.meleePursuitTargetXForUnit(enemy, activeOrder.offset, unit, offsets.x);
             const targetRow = this.nearestEnemyFootprintRow(enemy, unit.y);
-            if (!isManualOrder) unit.autoPursuitRow = targetRow;
+            if (activeOrder.source === "auto") unit.autoPursuitRow = targetRow;
             const targetY = enemy.isBoss
                 ? this.bossPursuitTargetY(unit, enemy, targetRow)
-                : this.meleePursuitTargetYForUnit(enemy, unit, pursuitOffsets.y);
+                : this.meleePursuitTargetYForUnit(enemy, unit, offsets.y);
+
+            return { x: targetX, y: targetY, row: targetRow, side: activeOrder.side };
+        }
+
+        moveWarriorPursuitStep(unit, enemy, dt, speed) {
+            if (!unit || !unit.alive || unit.className !== "WARRIOR" ||
+                !enemy || !enemy.active || !enemy.alive) return false;
+
+            const order = this.getWarriorPursuitOrder(unit);
+            const targetPoint = this.warriorPursuitTargetPoint(unit, enemy, order);
+            if (!targetPoint) return false;
+            const targetX = targetPoint.x;
+            const targetY = targetPoint.y;
             const waypoint = enemy.isBoss
                 ? { x: targetX, y: targetY }
                 : this.warriorPursuitWaypoint(unit, enemy, targetX, targetY);
@@ -4077,7 +4141,7 @@
                     const enemy = unit.manualTargetEnemy;
                     if (!enemy.active || !enemy.alive) continue;
                     if (unit.className === "WARRIOR") {
-                        this.moveWarriorPursuitStep(unit, enemy, dt, this._manualPursuitSpeed, "manual");
+                        this.moveWarriorPursuitStep(unit, enemy, dt, this._manualPursuitSpeed);
                         continue;
                     }
                     const targetRow = this.nearestEnemyFootprintRow(enemy, unit.y);
@@ -4862,6 +4926,15 @@
 
             this._autoPlanTimer = Math.max(0, this._autoPlanTimer - dt);
             const targetXFor = unit => {
+                const warriorOrder = unit.className === "WARRIOR"
+                    ? this.getWarriorPursuitOrder(unit) : null;
+                if (warriorOrder && warriorOrder.source === "auto" &&
+                    !warriorOrder.enemy.isBoss) {
+                    const point = this.warriorPursuitTargetPoint(
+                        unit, warriorOrder.enemy, warriorOrder
+                    );
+                    if (point) return point.x;
+                }
                 if (!Number.isFinite(unit.autoPursuitX)) {
                     return this._layout.playerGridXs[unit.autoTargetCol];
                 }
@@ -4871,6 +4944,15 @@
                     : unit.autoPursuitX;
             };
             const targetYFor = unit => {
+                const warriorOrder = unit.className === "WARRIOR"
+                    ? this.getWarriorPursuitOrder(unit) : null;
+                if (warriorOrder && warriorOrder.source === "auto" &&
+                    !warriorOrder.enemy.isBoss) {
+                    const point = this.warriorPursuitTargetPoint(
+                        unit, warriorOrder.enemy, warriorOrder
+                    );
+                    if (point) return point.y;
+                }
                 const pursuing = Number.isFinite(unit.autoPursuitX) &&
                     Number.isInteger(unit.autoPursuitRow) && unit.autoPursuitEnemy;
                 if (pursuing && unit.autoPursuitEnemy.isBoss) {
@@ -4921,13 +5003,17 @@
                 const pursuing = Number.isFinite(unit.autoPursuitX) &&
                     Number.isInteger(unit.autoPursuitRow);
                 const targetRow = pursuing ? unit.autoPursuitRow : unit.autoTargetRow;
-                if (targetRow == null || targetCol == null) continue;
-                if (pursuing && unit.className === "WARRIOR" && unit.autoPursuitEnemy) {
+                const warriorOrder = unit.className === "WARRIOR"
+                    ? this.getWarriorPursuitOrder(unit) : null;
+                if (warriorOrder && warriorOrder.source === "auto") {
+                    const pursuitSpeed = warriorOrder.enemy.isBoss
+                        ? this._autoMoveSpeed : this._manualPursuitSpeed;
                     this.moveWarriorPursuitStep(
-                        unit, unit.autoPursuitEnemy, dt, this._autoMoveSpeed, "auto"
+                        unit, warriorOrder.enemy, dt, pursuitSpeed
                     );
                     continue;
                 }
+                if (targetRow == null || targetCol == null) continue;
                 const targetX = targetXFor(unit);
                 const targetY = pursuing && unit.autoPursuitEnemy
                     ? (unit.autoPursuitEnemy.isBoss
@@ -5616,7 +5702,10 @@
                 this.isPlayerActionLocked(unit) ||
                 (unit === this._selectedPlayer && this._isDraggingPlayer) ||
                 unit.autoOverrideTimer > 0 ||
-                (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive)
+                (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive) ||
+                (unit.className === "WARRIOR" && unit.autoPursuitEnemy &&
+                    unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive &&
+                    !unit.autoPursuitEnemy.isBoss)
             );
             const rowAssigned = [0, 0, 0];
             const cellKey = (row, col) => `${row},${col}`;
@@ -5982,48 +6071,33 @@
                 }
 
                 let target = null;
-                if (player.manualTargetEnemy) {
-                    const focused = player.manualTargetEnemy;
-                    // Entrance is a protected deployment phase: allies must not
-                    // select, animate an attack against, or consume an attack
-                    // cycle on an enemy until its full entrance movement ends.
-                    if (focused.active && focused.alive && !focused.isEntering &&
+                const warriorOrder = player.role === "melee" &&
+                    player.className === "WARRIOR"
+                    ? this.getWarriorPursuitOrder(player) : null;
+                if (warriorOrder || player.manualTargetEnemy) {
+                    const focused = warriorOrder
+                        ? warriorOrder.enemy : player.manualTargetEnemy;
+                    // Both manual focus and Auto Warrior pursuit attack only the
+                    // enemy stored in the shared order. Neither may silently
+                    // switch to a nearer enemy while Saren is approaching.
+                    if (focused && focused.active && focused.alive && !focused.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, focused, player.lane)) {
                         const distance = this.playerAttackDistanceToEnemy(focused, player);
                         if (distance <= player.range) target = { enemy: focused, distance };
                     }
-                    // A focus order never silently switches to a different enemy.
                 } else {
-                    // Saren's movement and attack must share one enemy identity.
-                    // Without this lock, she can pursue one enemy but strike a
-                    // different, nearer enemy in the centre of the formation.
-                    const warriorPursuit = player.role === "melee" &&
-                        player.className === "WARRIOR" &&
-                        player.autoPursuitEnemy &&
-                        player.autoPursuitEnemy.active && player.autoPursuitEnemy.alive
-                        ? player.autoPursuitEnemy : null;
-                    const hasWarriorPursuitLock = !!warriorPursuit;
-                    if (warriorPursuit && !warriorPursuit.isEntering &&
-                        this.canPlayerTargetEnemyFromLane(player, warriorPursuit, player.lane)) {
-                        const distance = this.playerAttackDistanceToEnemy(warriorPursuit, player);
-                        if (distance <= player.range) {
-                            target = { enemy: warriorPursuit, distance };
-                        }
-                    }
-
                     // Ranged allies retain their assigned enemy identity while it remains
                     // inside horizontal reach and the limited vertical band.
                     const rangedFocus = player.role === "ranged"
                         ? player.autoRangedTargetEnemy : null;
-                    if (!target && !hasWarriorPursuitLock && rangedFocus &&
-                        rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
+                    if (rangedFocus && rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, rangedFocus, player.lane)) {
                         const distance = this.playerAttackDistanceToEnemy(rangedFocus, player);
                         if (distance <= player.range) {
                             target = { enemy: rangedFocus, distance };
                         }
                     }
-                    if (!target && !hasWarriorPursuitLock) {
+                    if (!target) {
                         target = this._enemies
                             .filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
                                 this.canPlayerTargetEnemyFromLane(player, enemy, player.lane))
