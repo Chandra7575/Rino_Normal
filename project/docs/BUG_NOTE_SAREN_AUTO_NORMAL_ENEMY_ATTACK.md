@@ -194,3 +194,37 @@ Run the expanded overlap diagnostic while the issue is occurring. It reports eve
 - User-provided RPG Maker MZ runtime data confirms the immediate attack-blocking condition for this sample.
 - Root cause of the persistent ally overlap remains under investigation.
 - No gameplay code change or runtime fix is claimed.
+
+
+## Runtime diagnostic — overlapping ally identified
+
+The user ran the expanded collision diagnostic during the same normal-enemy Auto Battle failure. It returned exactly one overlapping ally: **ROOK / KNIGHT**.
+
+Reported positions:
+
+| Field | Saren / WARRIOR | Rook / KNIGHT |
+|---|---:|---:|
+| X | 402.1200 | 314.1143 |
+| Y | 376.8333 | 339.4956 |
+
+- Horizontal center separation: approximately 88.006px.
+- Vertical center separation: approximately 37.338px.
+- Saren is not action-locked.
+- Saren is a pursuit anchor.
+- The expanded console output collapsed Rook's remaining properties, so Rook's `actionLocked` and `pursuitAnchor` booleans are not visible yet.
+
+### Source-level collision finding
+
+In `resolveAllyCollisions()`, `isWarriorPursuitAnchor` currently calls `usesObstacleAwareMeleePursuit()`. That predicate returns true for both WARRIOR and KNIGHT. If both overlapping units are either action-locked or pursuit anchors, the solver reaches:
+
+`if (aActionLocked && bActionLocked) continue;`
+
+and skips collision separation for that pair.
+
+The basic attack loop separately refuses to attack while `hasOverlappingAllyBody()` returns true. This creates a potential deadlock: two active melee pursuits can remain overlapped, while Saren's attack stays queued at zero.
+
+This is a strong source-level explanation for the observed behavior, but it is not yet confirmed that Rook is the second anchor in this runtime sample because the user's console collapsed that field.
+
+### Exact follow-up needed
+
+Request only Rook's two booleans (and target identity if available), using the JSON-stringified console snippet. If Rook is a pursuit anchor and is not actually action-locked, a focused source change can preserve Saren / WARRIOR as the higher-priority anchor while allowing the KNIGHT to be collision-separated. Do not remove the general attack-overlap safety gate.
