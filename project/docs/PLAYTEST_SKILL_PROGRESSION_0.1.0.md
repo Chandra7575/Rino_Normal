@@ -3,7 +3,7 @@
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Plugin:** `CC_SkillProgression.js` v0.1.0  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
-**Current result:** Pending user playtest.
+**Current result:** User-confirmed working in the actual RPG Maker MZ 1.8.0 project on 2026-12-18.
 
 ## Installation
 
@@ -45,4 +45,4 @@ When this plugin is first enabled on an existing save, each Actor starts with 0 
 
 ## Report
 
-Record the actual MZ result here after the user Playtest. Source-level checks have already passed, but they are not evidence of successful in-editor runtime behavior.
+The user installed the plugin, ran the progression verification steps, and confirmed that it worked correctly in the actual RPG Maker MZ 1.8.0 project. See [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md) for the confirmation record. A detailed console snapshot was not supplied.
