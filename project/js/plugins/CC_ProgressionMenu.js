@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.0 Scrollable rank tree with live node upgrade details (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.0 Role-gated passive tree with DEF and critical specializations (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param CommandName
@@ -48,7 +48,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionMenu";
-    const VERSION = "0.6.0";
+    const VERSION = "0.7.0";
     const params = window.PluginManager ? window.PluginManager.parameters(PLUGIN_NAME) || {} : {};
     const COMMAND_NAME = String(params.CommandName || "Progression").trim() || "Progression";
     const PROGRESSION = window.CC_SkillProgression;
@@ -77,11 +77,11 @@
         return true;
     }
 
-    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.2.3") ||
+    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.3.0") ||
         typeof PROGRESSION.getActorData !== "function" ||
         typeof PROGRESSION.upgradeSkill !== "function" ||
         typeof PROGRESSION.upgradePassive !== "function") {
-        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.2.3 or later must load first.");
+        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.3.0 or later must load first.");
         return;
     }
     if (!window.Window_SkillType || !window.Scene_Skill || !window.Scene_MenuBase ||
@@ -163,8 +163,11 @@
     const passiveDescriptions = {
         hp: "Increases maximum HP by 1% per rank.",
         atk: "Increases basic attack damage and direct skill damage by 1% per rank.",
-        def: "Reduces direct incoming damage by 1 percentage point per rank. Poison and Burn ticks are excluded.",
-        spd: "Improves basic attack cadence by 1% per rank. Battlefield movement speed is unchanged."
+        def: "Increases RPG Maker database DEF rating by 1% per rank. DEF reduces direct damage through a diminishing-return formula.",
+        dmgRes: "Reduces direct incoming damage by 1% per rank after DEF. Poison and Burn ticks are excluded.",
+        spd: "Improves basic attack cadence by 1% per rank. Battlefield movement speed is unchanged.",
+        critRate: "Adds 1 percentage point of critical chance per rank on top of the Critical Chance Plugin Manager setting.",
+        critDamage: "Adds 0.02x to the critical damage multiplier per rank on top of the Critical Multiplier Plugin Manager setting."
     };
 
     function Window_CCProgressionActorList() { this.initialize(...arguments); }
@@ -282,18 +285,22 @@
         const half = Math.floor(width / 2);
         const third = Math.floor(width / 3);
 
-        const passiveLabels = {
-            hp: "Max HP",
-            atk: "basic / skill damage",
-            def: "direct damage taken",
-            spd: "attack cadence"
+        const passiveEffectAtRank = rank => {
+            const amount = Math.max(0, rank * Number(e.perRankValue || e.perRankPercent || 0));
+            const format = e.effectFormat || "percent";
+            const sign = e.effectSign || "+";
+            const label = e.effectLabel || "battle statistics";
+            if (format === "multiplier") {
+                return (amount > 0 ? sign + amount.toFixed(2) + "x" : "0.00x") + " " + label;
+            }
+            if (format === "points") {
+                return (amount > 0 ? sign + Math.round(amount) + " pp" : "0 pp") + " " + label;
+            }
+            return (amount > 0 ? sign + Math.round(amount) + "%" : "0%") + " " + label;
         };
         const effectAtRank = (rank) => {
             if (!isSkill) {
-                const percent = Math.max(0, rank * Number(e.perRankPercent || 0));
-                const sign = e.key === "def" ? "-" : "+";
-                return "Rank " + rank + ": " + (percent > 0 ? sign + percent + "%" : "0%") +
-                    " " + (passiveLabels[e.key] || "battle statistics");
+                return "Rank " + rank + ": " + passiveEffectAtRank(rank);
             }
             if (e.kind === "guard") {
                 const guard = Number(e.guardBaseReductionPercent || 50) +
@@ -308,10 +315,7 @@
         const rankGain = () => {
             if (!isSkill) {
                 if (selectedRank <= 0) return "BASE RANK · NO BONUS";
-                const amount = Number(e.perRankPercent) || 0;
-                return e.key === "def"
-                    ? "-" + amount + " percentage point damage taken"
-                    : "+" + amount + "% " + (passiveLabels[e.key] || "stat effect");
+                return passiveEffectAtRank(1);
             }
             if (e.kind === "guard") {
                 return selectedRank <= 1
@@ -972,7 +976,7 @@
 
         const success = source.type === "skill"
             ? PROGRESSION.upgradeSkill(info.actorId, source.key, info.role)
-            : PROGRESSION.upgradePassive(info.actorId, source.key);
+            : PROGRESSION.upgradePassive(info.actorId, source.key, info.role);
         if (!success) {
             window.SoundManager.playBuzzer();
             this.refreshSelectedActor(treeIndex);
@@ -1061,5 +1065,5 @@
     }
 
     console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION +
-        ". Node selection refreshes owned / selected effects, rank gain, next rank and purchase status.");
+        ". Role-gated passives include DEF rating, DMG RES and critical specializations.");
 })();
