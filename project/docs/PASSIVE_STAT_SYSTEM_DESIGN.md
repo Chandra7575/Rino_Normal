@@ -3,7 +3,7 @@
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Engine target:** RPG Maker MZ 1.8.0 / 1280×720  
 **Decision status:** Approved design direction (2026-12-18)  
-**Implementation status:** Not implemented. Existing plugin files and saved-game behavior remain unchanged.
+**Implementation status:** Implemented in source candidate `CC_SkillProgression.js` v0.3.2, `CC_Critical.js` v0.7.1, `CC_ArrowProjectile.js` v0.1.4, `CC_ProgressionUI.js` v0.2.0 and `CC_ProgressionMenu.js` v0.7.0. JavaScript syntax and focused MZ-shaped harness checks passed; actual RPG Maker MZ 1.8.0 Playtest is pending.
 
 ## 1. Design goals
 
@@ -145,7 +145,7 @@ These can add depth later, but each needs a distinct calculation and balance tes
 
 These are a backlog, not approved live nodes. Do not add all of them at once; add one mechanic at a time with an observable purpose and capped effect.
 
-## 9. Implementation sequence
+## 9. Implementation sequence and source implementation record
 
 1. Audit the actual v0.9.9.72 battle damage path and identify where the live DEF rating is stored and read. Do not infer a runtime field from the old design formula.
 2. Add a versioned save migration that transfers legacy `def` ranks to `dmgRes` and initializes the new `def` rank to zero.
@@ -172,12 +172,15 @@ These are a backlog, not approved live nodes. Do not add all of them at once; ad
 - Confirm every rank still costs 1 Skill Point, all rank caps remain 5, and the existing Skill Point wallet / skill branches continue to work.
 - Confirm 1280×720 tree scrolling, pointer / touch selection, keyboard selection and effect descriptions remain correct.
 
-## 11. Current implementation baseline
+## 11. Current source implementation baseline
 
-This document changes the approved design only. It does not change runtime code or installed plugin versions.
+The approved design is now implemented in source on `feature/rpgmaker-class-role-integration`. The RPG Maker MZ 1.8.0 runtime Playtest remains pending.
 
-- `CC_SkillProgression.js` v0.2.3 remains the current implementation: HP, ATK, legacy DEF (direct-damage reduction) and SPD passives at 1 percentage point per rank.
-- `CC_ProgressionUI.js` v0.1.2 and `CC_ProgressionMenu.js` v0.6.0 remain the current UI versions.
-- `CC_Critical.js` v0.6.0 remains configured through its existing Plugin Manager parameters (default 10% chance and x1.50 multiplier).
-- No DEF/DMG RES migration, critical passive, Medic role or healing passive has been implemented by this design document.
-- The current MZ 1.8.0 validation state remains recorded in the version manifest and the relevant Playtest files.
+- `CC_SkillProgression.js` v0.3.2 implements universal HP / ATK / DEF / DMG RES / SPD passives, role-specific critical passives, key normalization, and the one-time v2 legacy DEF→DMG RES migration.
+- `CC_Critical.js` v0.7.1 reads the attacking Actor's critical passive ranks at hit time and respects the Actor's current tactical role.
+- `CC_ArrowProjectile.js` v0.1.4 carries the originating Archer through projectile impact.
+- `CC_ProgressionUI.js` v0.2.0 and `CC_ProgressionMenu.js` v0.7.0 display only role-eligible branches and correctly format percentages, percentage points and critical multiplier increments.
+- DEF reads the mapped Actor's final RPG Maker `param(3)` value and applies the diminishing-return factor `1 / (1 + DEF / 300)`; DMG RES applies separately to direct damage. Poison / Burn bypass both passives. Guard remains separate.
+- Critical specializations are active only for WARRIOR / ARCHER / MAGE. Their ranks remain saved, but their effects are inactive while an Actor is KNIGHT / another ineligible role.
+- No MEDIC or HEAL POWER node is implemented because a working healing action does not yet exist.
+- Source syntax and focused harness checks are recorded in [CHANGELOG_SKILL_PROGRESSION_0.3.2.md](CHANGELOG_SKILL_PROGRESSION_0.3.2.md). Actual in-editor validation is listed in [PLAYTEST_SKILL_PROGRESSION_0.3.2.md](PLAYTEST_SKILL_PROGRESSION_0.3.2.md) and [PLAYTEST_PROGRESSION_MENU_0.7.0.md](PLAYTEST_PROGRESSION_MENU_0.7.0.md).
