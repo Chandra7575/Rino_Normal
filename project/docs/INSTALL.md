@@ -322,3 +322,12 @@ Examples: HP Rank 3 shows +3% Max HP and +1% gain over Rank 2; DEF Rank 3 shows 
 The detail panel now uses five rows for title, description, owned / selected effects, and gain / next / cost / status. The connected tree remains scrollable, and purchase confirmation still revalidates the Actor's rank and point balance before spending exactly 1 Skill Point.
 
 **Playtest status:** v0.5.0 is confirmed working in the actual RPG Maker MZ 1.8.0 project for scrolling and complete node rendering. v0.6.0's new live-detail behavior and the v0.2.3 passive scale are source-checked but still require actual MZ validation. Use [the v0.6.0 menu checklist](PLAYTEST_PROGRESSION_MENU_0.6.0.md), [the menu changelog](CHANGELOG_PROGRESSION_MENU_0.6.0.md), and [the passive-balance checklist](PLAYTEST_SKILL_PROGRESSION_0.2.3.md).
+
+
+## Approved next-stage passive-stat design (documentation only)
+
+The next progression expansion has an approved design, but it is **not implemented** and does not change the current plugin versions. The design separates the existing direct-damage reduction passive (to be renamed **DMG RES**) from a new true **DEF** rating passive, adds role-specific **CRIT RATE / CRIT DAMAGE** branches for WARRIOR / ARCHER / MAGE, and reserves **HEAL POWER** for a future MEDIC role after a working healing action exists.
+
+A one-time save migration must move each existing legacy `def` passive rank to `dmgRes`, initialize the new `def` rank at zero, and preserve all Skill Points, skills and other passive ranks. Universal core passives remain available to all supported roles; role-specialization branches are selected through the Actor's current `CCBattleRole` class note.
+
+**Do not install or expect these new nodes yet.** The current v0.2.3 / v0.1.2 / v0.6.0 progression plugins remain unchanged until implementation and MZ 1.8.0 validation are completed. See [PASSIVE_STAT_SYSTEM_DESIGN.md](PASSIVE_STAT_SYSTEM_DESIGN.md) for the full formulas, migration rules, role matrix, implementation sequence and regression checklist.
