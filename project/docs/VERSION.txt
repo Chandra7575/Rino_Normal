@@ -58,10 +58,10 @@ Optional add-ons:
    - Uses the battle unit's effective prototype role as a fallback when the Actor's Class has no supported role tag.
    - Stores skill levels and passive ranks per RPG Maker Actor; applies their bonuses to custom battle units.
 12. CC_ProgressionUI.js v0.1.1 (role fallback, skill preview cache, and DEF display fixes source-tested; MZ playtest pending)
-13. CC_ProgressionMenu.js v0.2.0 (connected visual skill / passive rank tree; source-tested, MZ visual-tree playtest pending)
-   - Adds UPGRADE / PROFILE navigation to Character Info.
-   - Displays current class skills and passive stat ranks; purchases spend the Actor's skill points.
-   - Invalidates the selected party-card skill cache after purchases so long-press previews receive updated skill values.
+13. CC_ProgressionMenu.js v0.3.0 (expanded visual tree, bottom details and purchase confirmation; syntax + 16 isolated interaction checks passed, actual MZ Playtest pending)
+   - v0.1.0 added the out-of-battle Progression category to Menu > Skills; v0.2.0 replaced the flat list with connected skill and passive rank paths.
+   - v0.3.0 expands the tree to the full area right of the Actor selector, moves selected-node descriptions / effects below the tree, adds a modal Yes / No confirmation, and revalidates rank / points before spending.
+   - A tree-before-detail initialization defect found during source testing was corrected. Actual RPG Maker MZ 1.8.0 visual / input Playtest is still pending.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
