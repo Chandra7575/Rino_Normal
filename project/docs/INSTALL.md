@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration is user-confirmed. The progression expansion is now a source-checked candidate (SkillProgression v0.3.2, Critical v0.7.1, ArrowProjectile v0.1.4, ProgressionUI v0.2.0 and ProgressionMenu v0.7.0); its new DEF / DMG RES and role-specific critical effects still require an actual RPG Maker MZ 1.8.0 Playtest. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
+This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration is user-confirmed. The progression expansion is now a source-checked candidate (SkillProgression v0.3.2, Critical v0.7.1, ArrowProjectile v0.1.4, ProgressionUI v0.2.0 and ProgressionMenu v0.7.1); its new DEF / DMG RES and role-specific critical effects still require an actual RPG Maker MZ 1.8.0 Playtest. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
@@ -261,7 +261,7 @@ Keep the existing Plugin Manager order. Replace these files from this branch:
 | Optional #10 | `CC_ArrowProjectile.js` (when using Rino's projectile) | v0.1.4 |
 | Optional #11 | `CC_SkillProgression.js` | v0.3.2 |
 | Optional #12 | `CC_ProgressionUI.js` | v0.2.0 |
-| Optional #13 | `CC_ProgressionMenu.js` | v0.7.0 |
+| Optional #13 | `CC_ProgressionMenu.js` | v0.7.1 |
 
 Do not change the stable eight-plugin order or optional positions 9–13. `CC_Critical` remains plugin #5 and resolves the progression API dynamically after plugin #11 has initialized. When Rino's arrow add-on is enabled, use v0.1.4 so the Actor's CRIT ranks are read when the projectile impacts.
 
@@ -313,8 +313,8 @@ The custom battle skills remain WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley
 - [Critical passive changelog v0.7.1](CHANGELOG_CRITICAL_0.7.1.md)
 - [Archer projectile changelog v0.1.4](CHANGELOG_ARROW_PROJECTILE_0.1.4.md)
 - [Character Info progression changelog v0.2.0](CHANGELOG_PROGRESSION_UI_0.2.0.md)
-- [Progression menu changelog v0.7.0](CHANGELOG_PROGRESSION_MENU_0.7.0.md)
-- [Progression menu MZ Playtest checklist v0.7.0](PLAYTEST_PROGRESSION_MENU_0.7.0.md)
+- [Progression menu changelog v0.7.1](CHANGELOG_PROGRESSION_MENU_0.7.0.md)
+- [Progression menu MZ Playtest checklist v0.7.0](PLAYTEST_PROGRESSION_MENU_0.7.1.md)
 
 All new effects and UI behavior remain unconfirmed in the actual MZ project until the checklists are completed. The earlier party EXP confirmation remains in [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md).
 
@@ -325,9 +325,9 @@ The KNIGHT / Rook prototype slot is intentionally unassigned while `KnightActorI
 
 ## Out-of-battle progression in Menu > Skills (optional plugin 13)
 
-The current `CC_ProgressionMenu.js` v0.7.0 retains the scrollable six-column tree and live detail panel. It now displays the five universal passive branches for KNIGHT and adds CRIT RATE / CRIT DAMAGE for WARRIOR / ARCHER / MAGE. DEF, DMG RES and critical values are read from progression API metadata.
+The current `CC_ProgressionMenu.js` v0.7.1 retains the scrollable six-column tree and live detail panel. The ACTIVE SKILLS title and four-colour node legend now use a fixed header strip; the first branch row, hit-testing and maximum-scroll bounds reserve that space. It displays the five universal passive branches for KNIGHT and adds CRIT RATE / CRIT DAMAGE for WARRIOR / ARCHER / MAGE. DEF, DMG RES and critical values are read from progression API metadata.
 
-1. Replace optional plugin #13 with `CC_ProgressionMenu.js` v0.7.0.
+1. Replace optional plugin #13 with `CC_ProgressionMenu.js` v0.7.1.
 2. Keep optional plugin #11 at `CC_SkillProgression.js` v0.3.2.
 3. Keep optional plugin #12 at `CC_ProgressionUI.js` v0.2.0.
 4. Keep plugin positions 1–12 unchanged and save Plugin Manager settings.
@@ -341,4 +341,4 @@ The detail panel displays:
 - CRIT RATE as percentage points.
 - CRIT DAMAGE as multiplier increments.
 
-**Playtest status:** the v0.5.0 tree rendering / scrolling behavior was previously confirmed in MZ. The current v0.7.0 role filtering, new branch display and passive details are source-checked but still need the actual MZ Playtest. Use [PLAYTEST_PROGRESSION_MENU_0.7.0.md](PLAYTEST_PROGRESSION_MENU_0.7.0.md) and [PLAYTEST_SKILL_PROGRESSION_0.3.2.md](PLAYTEST_SKILL_PROGRESSION_0.3.2.md).
+**Playtest status:** the v0.5.0 tree rendering / scrolling behavior was previously confirmed in MZ. The current v0.7.1 role filtering and fixed-header / scroll layout, new branch display and passive details are source-checked but still need the actual MZ Playtest. Use [PLAYTEST_PROGRESSION_MENU_0.7.1.md](PLAYTEST_PROGRESSION_MENU_0.7.1.md) and [PLAYTEST_SKILL_PROGRESSION_0.3.2.md](PLAYTEST_SKILL_PROGRESSION_0.3.2.md).
