@@ -58,10 +58,10 @@ Optional add-ons:
    - Uses the battle unit's effective prototype role as a fallback when the Actor's Class has no supported role tag.
    - Stores skill levels and passive ranks per RPG Maker Actor; applies their bonuses to custom battle units.
 12. CC_ProgressionUI.js v0.1.1 (role fallback, skill preview cache, and DEF display fixes source-tested; MZ playtest pending)
-13. CC_ProgressionMenu.js v0.5.0 (scrollable six-column branch grid; complete node rendering; syntax + 22 focused MZ-shaped source checks passed, actual MZ Playtest pending)
+13. CC_ProgressionMenu.js v0.5.0 (user-confirmed working in actual RPG Maker MZ 1.8.0 on 2026-12-18; scroll + complete rank-node rendering confirmed)
    - v0.5.0 restores normal MZ wheel / touch scrolling and models each branch as one six-column selectable row, preventing Window_Selectable from omitting circles / numbers outside its visible item range.
    - Connectors and visible nodes repaint together using the scroll base / origin. Archer has 39 logical rank nodes and a real scroll range; Mage / Warrior retain 29 ranks and scroll only if their current viewport needs it.
-   - Purchase confirmation and point / rank revalidation remain intact. See PLAYTEST_PROGRESSION_MENU_0.5.0.md. Actual RPG Maker MZ 1.8.0 Playtest pending.
+   - Purchase confirmation and point / rank revalidation remain intact. The user confirmed that the menu works and the reported scroll / missing-node defects are fixed in MZ 1.8.0. See PLAYTEST_CONFIRMATION_PROGRESSION_MENU_0.5.0.md and PLAYTEST_PROGRESSION_MENU_0.5.0.md.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
@@ -71,11 +71,11 @@ RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Character Info v0.4.27 now displays the RPG Maker Class name and tactical role separately; the user confirmed the panel works in MZ 1.8.0 at 1280×720.
 - Stages 1–3 Playtest record: docs/PLAYTEST_CONFIRMATION_RPGMAKER_CLASS_ROLE_INTEGRATION.md.
 
-SKILL POINT PROGRESSION — v0.1.0 WALLET + v0.2.2 PARTY EXP PLAYTEST CONFIRMED
+SKILL POINT PROGRESSION — v0.1.0 WALLET + v0.2.2 PARTY EXP + v0.5.0 MENU PLAYTEST CONFIRMED
 - CC_ProgressionMenu.js v0.1.0 first added an out-of-battle Progression category inside Menu > Skills. v0.2.0 replaces the flat upgrade list with connected skill and passive rank branches, node states, selected-node details, and spatial keyboard navigation.
 - It uses the existing Actor-owned progression data and leaves normal RPG Maker skill categories unchanged.
-- Optional plugin order remains: #11 CC_SkillProgression v0.2.2, #12 CC_ProgressionUI v0.1.1, #13 CC_ProgressionMenu v0.2.0.
-- Visual-tree source syntax and isolated node / purchase tests passed; actual RPG Maker MZ 1.8.0 visual layout, touch and save-load testing remains pending.
+- Optional plugin order remains: #11 CC_SkillProgression v0.2.2, #12 CC_ProgressionUI v0.1.1, #13 CC_ProgressionMenu v0.5.0.
+- Visual-tree source syntax and isolated node / purchase tests passed. The user confirmed in the actual RPG Maker MZ 1.8.0 project on 2026-12-18 that v0.5.0 works and resolves the reported scrolling and missing-node-rendering defects. The full checklist remains the reference for optional touch, save-load and extended regression coverage; see docs/PLAYTEST_CONFIRMATION_PROGRESSION_MENU_0.5.0.md.
 - Earlier menu foundation: docs/CHANGELOG_PROGRESSION_MENU_0.1.0.md
 - Visual-tree details: docs/CHANGELOG_PROGRESSION_MENU_0.2.0.md
 - Visual-tree playtest checklist: docs/PLAYTEST_PROGRESSION_MENU_0.2.0.md
