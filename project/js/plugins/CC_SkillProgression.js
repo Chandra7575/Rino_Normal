@@ -426,7 +426,10 @@
                 (config.effect === "warriorPowerSlash" ? 52 :
                     (config.effect === "mageNova" ? 38 : null));
             if (baseDamage !== null) {
-                scaled.damage = Math.round(baseDamage * (1 + (level - 1) * SKILL_DAMAGE_PER_LEVEL));
+                const atkRank = passiveRankForActor(actor, "atk");
+                const skillMultiplier = 1 + (level - 1) * SKILL_DAMAGE_PER_LEVEL;
+                const passiveAtkMultiplier = 1 + atkRank * 0.05;
+                scaled.damage = Math.round(baseDamage * skillMultiplier * passiveAtkMultiplier);
             }
             return scaled;
         };
