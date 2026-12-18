@@ -1,11 +1,13 @@
-# Installation — Chain Chronicle MZ Prototype 0.9.9.59 candidate
+# Installation — Chain Chronicle MZ Prototype integration branch
 
-**Source branch:** [`checkpoint/0.9.9.35`](https://github.com/Chandra7575/Rino_Normal/tree/checkpoint/0.9.9.35)  
+**Source branch:** [`feature/rpgmaker-class-role-integration`](https://github.com/Chandra7575/Rino_Normal/tree/feature/rpgmaker-class-role-integration)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This guide applies to the current **v0.9.9.59 source candidate**. The last user-confirmed core baseline remains v0.9.9.43. The v0.9.54–0.9.9.58 collision, animation-pivot and stationary-attack foundation remains active. Version 0.9.9.59 makes Auto Battle WARRIOR pursuit use the same target-point, obstacle-route and final swept-step movement helper as manual focus targeting. It removes Auto Battle's separate blocker-retargeting layer so the planner-assigned target remains locked while Saren routes around other enemies. It also keeps enemy-body separation active while normal enemies are in attack range, instead of returning early and allowing overlapping attackers to freeze together. Source syntax and focused synthetic movement / collision tests passed; an actual RPG Maker MZ 1.8.0 Playtest is still required. 
+This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration is user-confirmed. The v0.2.0 progression allocation stage is a separate candidate and needs its own MZ Playtest. Use [VERSION.txt](VERSION.txt) as the authoritative source for the current plugin versions, plugin order and validation status.
+
+The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
