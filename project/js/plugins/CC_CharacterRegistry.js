@@ -564,7 +564,7 @@
             return loaded;
         };
     } else {
-        console.error("[" + PLUGIN_NAME + "] DataManager.isDatabaseLoaded() is unavailable; lazy API initialization will be used.");
+        console.error("[" + PLUGIN_NAME + "] DataManager.isDatabaseLoaded() is unavailable; the registry cannot confirm database readiness and will remain unavailable.");
     }
 
     console.info("[" + PLUGIN_NAME + "] Loaded v" + VERSION +
