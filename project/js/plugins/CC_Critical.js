@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.0 Configurable critical hits with Actor passive bonuses (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.1 Critical passives follow the Actor tactical role at hit time (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableCriticalHits
@@ -30,7 +30,7 @@
  * @help
  * CC_Critical.js
  * ---------------------------------------------------------------------------
- * VERSION 0.7.0 - CRITICAL PASSIVE INTEGRATION
+ * VERSION 0.7.1 - ROLE-AWARE CRITICAL PASSIVE LOOKUP
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Intended resolution: 1280x720 (16:9).
  *
@@ -97,7 +97,7 @@
         const progression = window.CC_SkillProgression;
         if (!actorId || !progression ||
             typeof progression.getPassiveRank !== "function") return 0;
-        const rank = Number(progression.getPassiveRank(actorId, key));
+        const rank = Number(progression.getPassiveRank(actorId, key, String(attacker.className || "").toUpperCase()));
         return Number.isFinite(rank) ? Math.max(0, Math.min(5, Math.floor(rank))) : 0;
     }
 
@@ -191,12 +191,12 @@
     }
 
     window.CC_Critical = Object.freeze({
-        version: "0.7.0",
+        version: "0.7.1",
         enabled: ENABLED,
         chance: CRITICAL_CHANCE,
         multiplier: CRITICAL_MULTIPLIER,
         maxMultiplierWithPassives: MAX_CRITICAL_MULTIPLIER_WITH_PASSIVES
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.7.0. Base chance=${CRITICAL_CHANCE}%, base multiplier=x${CRITICAL_MULTIPLIER.toFixed(2)}; progression adds +1pp chance and +0.02x damage per rank.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.7.1. Base chance=${CRITICAL_CHANCE}%, base multiplier=x${CRITICAL_MULTIPLIER.toFixed(2)}; progression adds +1pp chance and +0.02x damage per rank.`);
 })();
