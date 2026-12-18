@@ -362,6 +362,8 @@
             : {};
         const bridge = window.CC_DatabaseBridge;
         const bridgeIds = bridge && bridge.actorIds ? bridge.actorIds : null;
+        const hasBridgeConfiguration = !!bridgeIds || Object.keys(params).length > 0;
+        if (!hasBridgeConfiguration) return [];
         const enabledValue = params.EnableDatabaseBridge;
         const enabled = enabledValue === undefined
             ? !(bridge && bridge.enabled === false)
