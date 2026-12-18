@@ -247,9 +247,9 @@ Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin lo
 All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.55 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
 
 
-## Skill and passive progression (v0.2.2 candidate)
+## Skill and passive progression (v0.2.2 — party EXP integration confirmed)
 
-The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in RPG Maker MZ 1.8.0. Version v0.2.2 retains the v0.1.0 wallet and v0.2.1 skill / passive upgrades, and adds party-wide Change EXP synchronization for assigned Database Bridge Actors who are not actual RPG Maker party members. This new allocation stage still requires its own MZ Playtest.
+The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in RPG Maker MZ 1.8.0. Version v0.2.2 retains the v0.1.0 wallet and v0.2.1 skill / passive upgrades, and adds party-wide Change EXP synchronization for assigned Database Bridge Actors who are not actual RPG Maker party members. The party-wide EXP integration was confirmed working in the user's actual RPG Maker MZ 1.8.0 Playtest on 2026-12-18. See PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md.
 
 ### Plugin installation
 
@@ -261,7 +261,7 @@ The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in
 
 ### Party-wide EXP integration
 
-When an event uses **Change EXP → Entire Party**, the adapter also applies the same EXP delta to configured Database Bridge Actors who are not already in the actual RPG Maker party. Existing party members are processed only by MZ and are never given the same command twice. Individual-Actor Change EXP, Change Level → Entire Party, and normal battle-reward EXP are unchanged. Test this behavior using [PLAYTEST_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_SKILL_PROGRESSION_0.2.2.md).
+When an event uses **Change EXP → Entire Party**, the adapter also applies the same EXP delta to configured Database Bridge Actors who are not already in the actual RPG Maker party. Existing party members are processed only by MZ and are never given the same command twice. Individual-Actor Change EXP, Change Level → Entire Party, and normal battle-reward EXP are unchanged. The actual MZ confirmation is recorded in [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md); additional regression cases remain in [PLAYTEST_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_SKILL_PROGRESSION_0.2.2.md).
 
 ### Open the progression screen
 

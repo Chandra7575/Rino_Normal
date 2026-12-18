@@ -4,7 +4,7 @@
 **Engine target:** RPG Maker MZ 1.8.0  
 **Plugin:** `CC_SkillProgression.js` v0.2.2  
 **Companion UI:** `CC_ProgressionUI.js` v0.1.1 (unchanged)  
-**Status:** Source-level logic and syntax checks passed; actual MZ Playtest pending.
+**Status:** User-confirmed working in the actual RPG Maker MZ 1.8.0 Playtest on 2026-12-18. The main Change EXP → Entire Party scenario passed.
 
 ## Root cause
 
@@ -54,3 +54,12 @@ Source-level checks cover:
 10. Existing party Actors receiving the original command's EXP exactly once.
 
 The actual RPG Maker MZ 1.8.0 in-editor Playtest remains required. Use `PLAYTEST_SKILL_PROGRESSION_0.2.2.md` and record the result separately after testing.
+
+
+## Actual RPG Maker MZ 1.8.0 Playtest confirmation — 2026-12-18
+
+The user installed `CC_SkillProgression.js` v0.2.2 and confirmed that **Change EXP → Entire Party** now works with the custom battle roster. Priscilla / Actor 2 receives party-wide EXP even though she is not included in the normal RPG Maker party.
+
+This confirms the problem addressed by v0.2.2: the off-party Database Bridge Actor now receives the same party-wide event EXP path, and its normal level-up hook can award skill points when a level is crossed.
+
+The user's confirmation covers the main party-wide EXP use case. The additional regression cases in the playtest checklist (variable-based target, EXP decrease, duplicate mapping, and save/load) remain optional follow-up checks and are not claimed as individually user-tested.

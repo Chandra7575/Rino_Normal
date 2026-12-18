@@ -3,7 +3,15 @@
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
 **Plugins:** `CC_SkillProgression.js` v0.2.2 and `CC_ProgressionUI.js` v0.1.1  
-**Current result:** Source-level checks passed; actual MZ Playtest pending.
+**Current result:** Main party-wide EXP scenario user-confirmed working in actual RPG Maker MZ 1.8.0 on 2026-12-18. Additional regression checks remain available below.
+
+## User-confirmed result — 2026-12-18
+
+<badge>PASS — actual RPG Maker MZ 1.8.0</badge>
+
+The user confirmed that **Change EXP → Fixed → Entire Party → Increase** now works after installing v0.2.2. The custom battle Actor Priscilla / Actor 2 receives EXP through the party-wide event command even though she is not a member of `$gameParty`.
+
+The main issue is confirmed fixed. This confirmation does not claim that every optional regression case below (variable target, EXP decrease, duplicate mapping, and save/load) has also been separately tested.
 
 ## Installation
 
