@@ -21,6 +21,8 @@
  * - Rino's normal ARCHER attack queues an arrow until attack frame 20 has
  *   remained visible for its full duration, then launches it at the target.
  * - Damage is applied only when that arrow reaches its target.
+ * - The projectile preserves its originating Actor context through impact so
+ *   the Archer's CRIT RATE / CRIT DAMAGE passive ranks apply at hit time.
  * - The arrow follows its chosen target while it moves.
  * - If the target dies, breaches, or otherwise becomes invalid before impact,
  *   the arrow is removed without dealing damage.
