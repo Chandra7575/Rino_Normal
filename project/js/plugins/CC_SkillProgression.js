@@ -1,12 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.0 Role-specialized passives, DEF rating and safe passive migration (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.1 Role-specialized passives, DEF rating, save migration and passive-key normalization (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.3.0 - DEF RATING, DMG RES, CRITICAL SPECIALIZATIONS
+ * VERSION 0.3.1 - PASSIVE-KEY NORMALIZATION HOTFIX
+ * - Normalizes case and separators for all passive API reads / purchases.
+ * - Keeps camel-case CRIT RATE / CRIT DAMAGE keys addressable by CC_Critical.
+ * - Includes all v0.3.0 DEF rating, DMG RES and save-migration behavior.
  * - Existing v0.2.3 passive key "def" is migrated once to "dmgRes".
  * - New DEF rank starts at 0 and increases RPG Maker Actor param(3) by 1% per rank.
  * - DEF reduces direct damage through 1 / (1 + DEF / 300).
@@ -73,7 +76,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.3.0";
+    const VERSION = "0.3.1";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -312,10 +315,25 @@
         return clamp(nonnegativeInteger(data.skillLevels[skillKey]), 1, MAX_SKILL_LEVEL);
     }
 
+    function normalizePassiveKey(value) {
+        const normalized = String(value || "").toLowerCase().replace(/[^a-z]/g, "");
+        const aliases = {
+            hp: "hp",
+            atk: "atk",
+            def: "def",
+            dmgres: "dmgRes",
+            spd: "spd",
+            critrate: "critRate",
+            critdamage: "critDamage"
+        };
+        return aliases[normalized] || normalized;
+    }
+
     function passiveRankForActor(actor, statKey) {
+        const key = normalizePassiveKey(statKey);
         const data = ensureProgressionData(actor);
-        if (!data || !Object.prototype.hasOwnProperty.call(data.passiveRanks, statKey)) return 0;
-        return clamp(nonnegativeInteger(data.passiveRanks[statKey]), 0, MAX_PASSIVE_RANK);
+        if (!data || !Object.prototype.hasOwnProperty.call(data.passiveRanks, key)) return 0;
+        return clamp(nonnegativeInteger(data.passiveRanks[key]), 0, MAX_PASSIVE_RANK);
     }
 
     function skillsForActor(actor, fallbackRole = "") {
@@ -405,12 +423,13 @@
 
     function upgradePassive(actor, statKey, fallbackRole = "") {
         if (!actor || typeof statKey !== "string") return false;
+        const key = normalizePassiveKey(statKey);
         const definition = passiveDefinitionsForActor(actor, fallbackRole)
-            .find(passive => passive.key === statKey);
+            .find(passive => passive.key === key);
         if (!definition) return false;
-        const current = passiveRankForActor(actor, statKey);
+        const current = passiveRankForActor(actor, key);
         if (current >= MAX_PASSIVE_RANK || !spendPoints(actor, PASSIVE_UPGRADE_COST)) return false;
-        actor._ccSkillProgressionPassiveRanks[statKey] = current + 1;
+        actor._ccSkillProgressionPassiveRanks[key] = current + 1;
         return true;
     }
 
@@ -744,7 +763,7 @@
             return skillLevelForActor(findActor(actorId), String(skillKey || ""));
         },
         getPassiveRank(actorId, statKey) {
-            return passiveRankForActor(findActor(actorId), String(statKey || "").toLowerCase());
+            return passiveRankForActor(findActor(actorId), normalizePassiveKey(statKey));
         },
         spend(actorId, amount) {
             return spendPoints(findActor(actorId), amount);
@@ -753,7 +772,7 @@
             return upgradeSkill(findActor(actorId), skillKey, fallbackRole);
         },
         upgradePassive(actorId, statKey, fallbackRole = "") {
-            return upgradePassive(findActor(actorId), String(statKey || "").toLowerCase(), fallbackRole);
+            return upgradePassive(findActor(actorId), normalizePassiveKey(statKey), fallbackRole);
         },
         syncUnit(scene, unit) {
             const actor = unit && findActor(unit.databaseActorId);
