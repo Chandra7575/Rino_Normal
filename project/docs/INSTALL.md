@@ -253,9 +253,9 @@ The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in
 
 ### Plugin installation
 
-1. Replace `js/plugins/CC_SkillProgression.js` with `project/js/plugins/CC_SkillProgression.js` v0.2.1.
-2. Copy `project/js/plugins/CC_ProgressionUI.js` into your game's `js/plugins/` folder.
-3. Keep the stable eight-plugin order and optional plugins 9–11 unchanged.
+1. Replace optional plugin **11** `js/plugins/CC_SkillProgression.js` with `project/js/plugins/CC_SkillProgression.js` v0.2.1.
+2. Copy `project/js/plugins/CC_ProgressionUI.js` v0.1.1 into your game's `js/plugins/` folder.
+3. Keep the stable eight-plugin order and optional plugins 9–10 unchanged.
 4. Enable `CC_ProgressionUI` as optional plugin **12**, immediately below `CC_SkillProgression`.
 5. Save Plugin Manager settings and launch Playtest.
 
