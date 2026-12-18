@@ -33,10 +33,26 @@
     const PROGRESSION = window.CC_SkillProgression;
     const SceneClass = window.Scene_CCPrototype;
 
-    if (!PROGRESSION || typeof PROGRESSION.getActorData !== "function" ||
+    function versionAtLeast(actual, minimum) {
+        const parse = value => String(value || "").split(".").map(part => {
+            const number = Number(part);
+            return Number.isInteger(number) && number >= 0 ? number : 0;
+        });
+        const a = parse(actual);
+        const b = parse(minimum);
+        for (let i = 0; i < Math.max(a.length, b.length); i++) {
+            const av = a[i] || 0;
+            const bv = b[i] || 0;
+            if (av !== bv) return av > bv;
+        }
+        return true;
+    }
+
+    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.2.1") ||
+        typeof PROGRESSION.getActorData !== "function" ||
         typeof PROGRESSION.upgradeSkill !== "function" ||
         typeof PROGRESSION.upgradePassive !== "function") {
-        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.2.0 or later must load before this plugin.");
+        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.2.1 or later must load before this plugin.");
         return;
     }
     if (!SceneClass || !SceneClass.prototype) {
