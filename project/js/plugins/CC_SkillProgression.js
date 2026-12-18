@@ -66,10 +66,12 @@
  *   select UPGRADE. All skill and passive purchases cost 1 point.
  * - There is no respec/refund in this version.
  *
- * SAVE MIGRATION
+ * EARLY SAVE INITIALIZATION
  * - Existing v0.1.0 skill-point balances are preserved.
- * - Existing saves receive Skill Lv 1 for all currently defined class skills
- *   and Passive Rank 0. No retroactive level points are granted.
+ * - Saves that predate the skill / passive rank fields initialize missing
+ *   current skills at Lv 1 and missing passive ranks at 0.
+ * - No retroactive level points are granted. Existing v0.2.3 ranks use the
+ *   schema-v2 DEF-to-DMG-RES migration described above.
  *
  * Target engine: RPG Maker MZ 1.8.0.
  * No third-party libraries or newer engine APIs are used.
