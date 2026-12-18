@@ -183,9 +183,11 @@
             bitmap.textColor = "#a8bfcd";
             bitmap.drawText("RANK " + stat.rank + "/" + stat.maxRank,
                 rowX + 67, y + 3, 74, 16, "left");
-            const statChange = stat.key === "def"
-                ? "-" + stat.totalPercent + "%"
-                : "+" + stat.totalPercent + "%";
+            const statChange = stat.totalPercent === 0
+                ? "0%"
+                : (stat.key === "def"
+                    ? "-" + stat.totalPercent + "%"
+                    : "+" + stat.totalPercent + "%");
             bitmap.drawText(statChange,
                 rowX + 143, y + 3, 66, 16, "center");
             bitmap.fontSize = 10;
