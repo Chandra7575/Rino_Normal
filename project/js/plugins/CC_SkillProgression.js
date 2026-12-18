@@ -38,13 +38,22 @@
  *   level above 1, to a maximum of 70% total Guard reduction at Skill Lv 5.
  *
  * PASSIVE STAT EFFECTS PER RANK
- * - Every rank adds exactly 1 percentage point, for 1–5% total at ranks 1–5.
  * - HP: +1% maximum HP per rank.
  * - ATK: +1% basic attack damage and outgoing direct skill damage per rank.
- * - DEF: -1% direct incoming damage per rank (up to 5% at rank 5). Guard stacks.
+ * - DEF: +1% RPG Maker Actor param(3) DEF rating per rank. Its damage factor is
+ *   1 / (1 + DEF / 300), so each additional point has diminishing returns.
+ * - DMG RES: -1% direct incoming damage per rank, applied after DEF. Poison /
+ *   Burn ticks bypass DEF and DMG RES; Guard remains a separate mitigation layer.
  * - SPD: +1% basic-attack cadence per rank (shorter basic-attack interval).
- * - Existing saved ranks and Skill Point balances are preserved; only their
- *   effective passive bonuses are recalculated on the new scale.
+ * - WARRIOR / ARCHER / MAGE only: CRIT RATE +1 percentage point and CRIT
+ *   DAMAGE +0.02x multiplier per rank. KNIGHT does not receive these branches.
+ *
+ * SAVE MIGRATION v2
+ * - The old v0.2.3 passive key "def" represented direct damage reduction.
+ * - Its saved rank is moved once to "dmgRes"; the new "def" rating rank starts
+ *   at 0. Existing DMG RES values are not overwritten.
+ * - Skill Points, skill levels and other passive ranks are preserved. The
+ *   migration is versioned and is not repeated after the save reaches schema 2.
  *
  * ALLOCATION UI
  * - Load CC_ProgressionUI.js after this plugin as optional plugin 12.
