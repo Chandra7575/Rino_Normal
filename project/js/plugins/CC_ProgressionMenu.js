@@ -341,7 +341,7 @@
             statusColor = window.ColorManager.powerUpColor();
         } else if (selectedRank > ownedRank + 1) {
             status = "LOCKED · NEED RANK " + (ownedRank + 1);
-            costText = "COST: 1 SP AFTER PREVIOUS RANK";
+            costText = "COST: 1 SP";
         } else if (data.unspentSkillPoints < e.cost) {
             status = "NEED " + e.cost + " SP";
             costText = "COST: " + e.cost + " SP";
