@@ -18,7 +18,9 @@
  * IDs configured in CC_DatabaseBridge, with the same Class Note role priority
  * and slot-role fallback used by the custom battle integration.
  *
- * The screen displays active skills and role-eligible passive ranks as connected branches. All roles receive HP, ATK, DEF, DMG RES and SPD; WARRIOR / ARCHER / MAGE also receive CRIT RATE and CRIT DAMAGE. The
+ * The screen displays active skills and role-eligible passive ranks as connected branches.
+ * All roles receive HP, ATK, DEF, DMG RES and SPD; WARRIOR / ARCHER / MAGE also
+ * receive CRIT RATE and CRIT DAMAGE. The
  * tree uses the upper-right area; selecting a node by click, touch or keyboard
  * refreshes the bottom panel with owned effect, selected-rank effect, rank
  * improvement, next-rank effect, cost and availability. Completed ranks are green,
@@ -38,7 +40,7 @@
  * - Cancel from Actor selection returns to Menu > Skills.
  *
  * Installation:
- * - Load after CC_SkillProgression.js v0.3.0 and CC_ProgressionUI.js v0.2.0.
+ * - Load after CC_SkillProgression.js v0.3.2 and CC_ProgressionUI.js v0.2.0.
  * - Optional plugin position 13. Keep plugin positions 1-12 unchanged.
  * - Existing in-battle Character Info > UPGRADE remains available.
  *
@@ -77,11 +79,11 @@
         return true;
     }
 
-    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.3.0") ||
+    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.3.2") ||
         typeof PROGRESSION.getActorData !== "function" ||
         typeof PROGRESSION.upgradeSkill !== "function" ||
         typeof PROGRESSION.upgradePassive !== "function") {
-        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.3.0 or later must load first.");
+        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.3.2 or later must load first.");
         return;
     }
     if (!window.Window_SkillType || !window.Scene_Skill || !window.Scene_MenuBase ||
