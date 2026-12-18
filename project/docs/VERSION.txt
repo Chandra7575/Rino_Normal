@@ -59,8 +59,15 @@ Optional add-ons:
    - Keeps the six-column scrollable skill / passive tree, effect preview, node selection, keyboard navigation and purchase flow.
    - Displays five universal passives for KNIGHT and seven total passives for WARRIOR / ARCHER / MAGE.
    - DEF, DMG RES, CRIT RATE and CRIT DAMAGE details use their correct effect units and labels.
+14. CC_SkillDatabaseAdapter.js v0.1.0 (source-checked; actual MZ Note-tag / visual Playtest pending)
+   - Maps native RPG Maker Skill records to warriorPowerSlash, knightGuard, archerVolley, archerPiercingShot, archerArrowStorm and mageNova via <CCBattleSkill:...> Note tags.
+   - Reads only native Skill ID, name, iconIndex and description. The custom battle config remains authoritative for Mana, cooldown, damage, target, effect, progression and AI.
+   - Draws the native icon in compact skill buttons / long-press preview and displays native full name / description in the preview.
+   - Duplicate keys are rejected; untagged or ambiguous keys fall back to the original custom metadata.
+   - Native MZ MP / TP, damage formula, scope, effects, occasion and learned-skill state are not imported.
+   - Syntax and focused MZ-shaped harness checks passed; actual RPG Maker MZ 1.8.0 testing is pending.
 
-The stable positions remain #1–#8. Optional positions remain #9–#13. Do not change Plugin Manager order for this work.
+The stable positions remain #1–#8. Optional positions remain #9–#14. Do not change Plugin Manager order for this work.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
@@ -72,7 +79,7 @@ RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 
 SKILL POINT PROGRESSION — CURRENT SOURCE CANDIDATE v0.3.2
 
-- Current optional plugin order: #11 CC_SkillProgression v0.3.2, #12 CC_ProgressionUI v0.2.0, #13 CC_ProgressionMenu v0.7.1.
+- Current optional plugin order: #11 CC_SkillProgression v0.3.2, #12 CC_ProgressionUI v0.2.0, #13 CC_ProgressionMenu v0.7.1, #14 CC_SkillDatabaseAdapter v0.1.0.
 - Plugin #5 CC_Critical v0.7.1 integrates the CRIT RATE / CRIT DAMAGE passives without changing load order.
 - Optional #10 CC_ArrowProjectile v0.1.4 carries Archer Actor context through delayed arrow impact.
 - Existing MZ-confirmed foundations remain: 1 Skill Point per new character level, Actor-owned skill and passive values, party-wide Change EXP mirror to off-party Database Bridge Actors, and v0.5.0 progression-tree rendering / scrolling.
@@ -117,8 +124,9 @@ DOCUMENTATION
 - Archer projectile: docs/CHANGELOG_ARROW_PROJECTILE_0.1.4.md
 - In-battle progression UI: docs/CHANGELOG_PROGRESSION_UI_0.2.0.md
 - Menu progression: docs/CHANGELOG_PROGRESSION_MENU_0.7.1.md and docs/PLAYTEST_PROGRESSION_MENU_0.7.1.md
+- Skill database metadata: docs/CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md and docs/PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md
 - Earlier point wallet / Change EXP confirmations remain in docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md and docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md.
-- Arbitrary RPG Maker $dataSkills IDs, icons and database Learnings are still a separate future adapter task.
+- Native MZ skill-learning / learned-state integration remains a separate future step; read-only Skill ID / name / icon / description mapping is implemented by plugin #14.
 
 DATABASE BRIDGE DEFAULTS
 - WarriorActorId = 2 (Saren / Actor 2)
