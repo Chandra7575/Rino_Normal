@@ -292,18 +292,20 @@ The KNIGHT / Rook prototype slot is intentionally unassigned while `KnightActorI
 
 ## Out-of-battle progression in Menu > Skills (optional plugin 13)
 
-The optional `CC_ProgressionMenu.js` v0.4.0 adds a **Progression** category to the normal RPG Maker **Menu → Skills** screen. It uses the same Actor-owned skill levels, passive ranks and skill-point balances as the custom battle system.
+The optional `CC_ProgressionMenu.js` v0.5.0 adds a **Progression** category to the normal RPG Maker **Menu → Skills** screen. It uses the same Actor-owned skill levels, passive ranks and skill-point balances as the custom battle system.
 
-1. Replace `js/plugins/CC_ProgressionMenu.js` with `project/js/plugins/CC_ProgressionMenu.js` v0.4.0.
+1. Replace `js/plugins/CC_ProgressionMenu.js` with `project/js/plugins/CC_ProgressionMenu.js` v0.5.0.
 2. Enable `CC_ProgressionMenu` as optional plugin **13**, immediately after `CC_ProgressionUI`.
 3. Keep plugin #11 `CC_SkillProgression.js` at v0.2.2 and plugin #12 `CC_ProgressionUI.js` at v0.1.1.
 4. Keep plugin positions 1–12 unchanged.
 5. Save Plugin Manager settings and open Menu → Skills → Progression during Playtest.
 
-The Actor selector remains on the left. The connected **Active Skills** and **Passive Stats** tree uses the wide area to its right; selected-node descriptions and effects remain in the bottom panel. Every rank path now has left-to-right arrow connectors. Connector colors distinguish completed, next affordable, next unaffordable and locked ranks. Rank / level numbers are centered inside the circular nodes. Both skill and passive paths use the same full-width boundaries.
+The Actor selector remains on the left. The connected **Active Skills** and **Passive Stats** tree uses the wide area to its right; selected-node descriptions and effects remain in the bottom panel. Directional rank arrows, state colors and centered rank numerals are retained.
 
-The tree is fitted to the available window height and is intentionally non-scrollable. Wheel scrolling, touch-drag panning, and Page Up / Page Down paging are disabled for this diagram so it cannot move away from its connector artwork. Normal tapping / clicking still selects nodes. The full tree background and nodes are rebuilt together during repaint so connector lines do not disappear.
+The tree is now a scrollable six-column grid. Each skill / passive branch occupies one selectable row, and the six rank columns represent Skill Lv 1–5 (with an unused padded cell) or Passive Rank 0–5. This matches RPG Maker MZ's visible-item drawing model so every visible circle and numeral is drawn. Wheel scrolling and touch-drag scrolling use the normal MZ scrollable-window behavior. Connectors and nodes are repainted together using the active scroll position. The tree scrolls only when the number of branches exceeds the available window height; shorter trees remain stationary when they already fit.
 
-Press OK on the immediate next rank to open a purchase confirmation. Choose **Yes** to spend 1 Skill Point, or **No** / Cancel / Escape to return to the tree without spending. The plugin re-reads the Actor's progression data and rechecks rank / point balance when Yes is selected. Completed, locked and unaffordable nodes cannot be purchased. Purchases continue to use the existing `CC_SkillProgression` API.
+Click / tap selection and arrow-key navigation remain available. Up / Down selects the nearest node on the adjacent branch; Left / Right moves along the same branch. When focus moves to a branch outside the viewport, the normal selectable-window ensure-visible behavior scrolls it into view.
 
-The candidate passed JavaScript syntax compilation and 12 focused isolated UI checks for rank arrows, full-width paths, centered numbers, selection redraw, scrolling suppression and keyboard navigation. The RPG Maker MZ 1.8.0 visual / input Playtest is still required; use [the v0.4.0 Playtest checklist](PLAYTEST_PROGRESSION_MENU_0.4.0.md). See [the v0.4.0 changelog](CHANGELOG_PROGRESSION_MENU_0.4.0.md). The existing in-battle Character Info → UPGRADE screen remains unchanged.
+Press OK on an eligible next rank to open a purchase confirmation. Choose **Yes** to spend 1 Skill Point, or **No** / Cancel / Escape to return to the tree without spending. On Yes, the plugin rereads the Actor progression data and rechecks rank and point balance before purchasing. Completed, locked and unaffordable nodes cannot be purchased. The existing `CC_SkillProgression` API and in-battle Character Info → UPGRADE screen remain unchanged.
+
+The candidate passed JavaScript syntax compilation and 22 focused MZ-shaped source checks covering complete role-node rendering, scrolling / repaint behavior, scrolled-node hit testing, navigation and confirmation handling. This is not an actual RPG Maker MZ Playtest. Use [the v0.5.0 Playtest checklist](PLAYTEST_PROGRESSION_MENU_0.5.0.md) and see [the v0.5.0 changelog](CHANGELOG_PROGRESSION_MENU_0.5.0.md).
