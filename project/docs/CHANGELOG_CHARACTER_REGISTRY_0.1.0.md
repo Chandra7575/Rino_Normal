@@ -37,6 +37,7 @@ Canonical Class archetype wins when both valid tags disagree. If the canonical t
 - Different Actors may share a Skill ID.
 - Invalid metadata is reported through diagnostics and must not prevent boot or battle startup.
 - Duplicate configured Actor IDs across prototype slots are reported.
+- If Database Bridge is absent and has no registered parameters, configured prototype slots remain empty rather than inventing default Actor assignments; generic Actor lookup still works.
 
 ## Public API
 
@@ -60,7 +61,7 @@ Normalized Actor records are frozen and expose Actor ID/name, Class ID/name, Att
 
 ## Source checks
 
-The plugin passed JavaScript syntax compilation and 32 focused harness assertions across two test groups. Coverage includes:
+The plugin passed JavaScript syntax compilation and 33 focused harness assertions across two test groups. Coverage includes:
 
 - No registry build before MZ confirms database loading, including when database arrays already exist.
 - Legacy Class tag resolution and canonical-over-legacy precedence.
