@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.0 Skill and passive progression menu in Character Info (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.1.1 Skill and passive progression menu bug fixes in Character Info (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ProgressionUI.js
  * ---------------------------------------------------------------------------
- * VERSION 0.1.0 - CHARACTER PROGRESSION PANEL
+ * VERSION 0.1.1 - ROLE FALLBACK + SKILL BUTTON REFRESH
  * - Adds an UPGRADE button to the Character Info showcase.
  * - Lists every skill for the Actor's current RPG Maker Class tactical role.
  * - Lists HP, ATK, DEF and SPD passive stat ranks.
@@ -29,6 +29,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionUI";
+    const VERSION = "0.1.1";
     const PROGRESSION = window.CC_SkillProgression;
     const SceneClass = window.Scene_CCPrototype;
 
@@ -65,7 +66,8 @@
 
     function progressionDataForUnit(unit) {
         const id = actorIdForUnit(unit);
-        return id > 0 ? PROGRESSION.getActorData(id) : null;
+        const fallbackRole = String(unit && unit.className || "").toUpperCase();
+        return id > 0 ? PROGRESSION.getActorData(id, fallbackRole) : null;
     }
 
     function drawHeaderButton(scene, bitmap) {
@@ -181,7 +183,10 @@
             bitmap.textColor = "#a8bfcd";
             bitmap.drawText("RANK " + stat.rank + "/" + stat.maxRank,
                 rowX + 67, y + 3, 74, 16, "left");
-            bitmap.drawText("+" + stat.totalPercent + "%",
+            const statChange = stat.key === "def"
+                ? "-" + stat.totalPercent + "%"
+                : "+" + stat.totalPercent + "%";
+            bitmap.drawText(statChange,
                 rowX + 143, y + 3, 66, 16, "center");
             bitmap.fontSize = 10;
             bitmap.textColor = canBuy ? "#ffffff" : (stat.rank >= stat.maxRank ? "#85c49b" : "#8295a3");
@@ -322,11 +327,21 @@
                     this.showStatusMessage("NO SKILL POINTS AVAILABLE");
                 } else {
                     const success = row.type === "skill"
-                        ? PROGRESSION.upgradeSkill(actorId, row.key)
+                        ? PROGRESSION.upgradeSkill(actorId, row.key, unit && unit.className)
                         : PROGRESSION.upgradePassive(actorId, row.key);
                     if (success) {
                         PROGRESSION.syncUnit(this, unit);
                         this._ccInfoSignature = "";
+                        if (Array.isArray(this._allyCards)) {
+                            // Core skill-button signatures do not include skill
+                            // damage/level. Invalidate this Actor's card so the
+                            // cached skill config used by long-press previews is
+                            // rebuilt immediately after a skill purchase.
+                            for (const card of this._allyCards) {
+                                if (card && card.unit === unit) card.signature = "";
+                            }
+                        }
+                        this._skillUiSignature = "";
                         if (typeof this.refreshSkillButtons === "function") this.refreshSkillButtons();
                         if (typeof this.refreshRangeDisplay === "function") this.refreshRangeDisplay();
                         this.showStatusMessage(row.type === "skill"
@@ -347,5 +362,5 @@
         return originalPointerInput.call(this);
     };
 
-    console.info("[" + PLUGIN_NAME + "] Installed v0.1.0. Use Character Info > UPGRADE to spend skill points.");
+    console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION + ". Use Character Info > UPGRADE to spend skill points.");
 })();
