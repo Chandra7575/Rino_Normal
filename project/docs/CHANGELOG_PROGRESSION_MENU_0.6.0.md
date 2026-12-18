@@ -20,7 +20,7 @@ The bottom panel now shows:
 
 Examples:
 - HP Passive Rank 3: owned Rank 2 = +2% Max HP; selected Rank 3 = +3%; gain = +1% Max HP; next = Rank 4 / +4%.
-- ATK Passive Rank 3: +3% basic and direct-skill damage; gain = +1%.
+- ATK Passive Rank 3: +3% basic / skill damage; gain = +1%.
 - DEF Passive Rank 3: -3% direct damage taken; gain = -1 percentage point. Poison / Burn ticks remain excluded.
 - SPD Passive Rank 3: +3% basic-attack cadence; gain = +1%.
 - Damage Skill Lv 3: +20% configured base skill damage; gain = +10% over Lv 2.
@@ -36,10 +36,10 @@ The scrollable six-column tree, connector painting, node hit testing, purchase c
 
 ## Source validation
 
-- JavaScript syntax compilation passed.
-- Source checks confirm the tree's select path explicitly refreshes help / detail.
-- Detail output reads passive percentages from progression API data.
-- Five-row detail layout is enabled.
-- Actual MZ click / touch / keyboard verification remains pending.
+- JavaScript syntax compilation passed for all three updated plugins.
+- A runtime-shaped harness verified every passive API value at ranks 0–5 and Rank 5 HP / ATK / DEF / SPD battle modifiers, including direct-skill ATK scaling and status-effect DEF exclusion.
+- The exact detail renderer was exercised with example HP Rank 3, DEF Rank 3, damage Skill Lv 3 and Guard Lv 3 entries; expected owned / selected effect, gain, next rank, cost and status text was produced.
+- Source inspection confirms the tree selection hook explicitly refreshes help / detail after selection.
+- Actual MZ click / touch / keyboard layout verification remains pending.
 
 See [PLAYTEST_PROGRESSION_MENU_0.6.0.md](PLAYTEST_PROGRESSION_MENU_0.6.0.md).
