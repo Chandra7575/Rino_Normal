@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.0 Expanded visual skill tree with bottom details and purchase confirmation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.0 Directional rank arrows, centered node labels and fixed tree redraw (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param CommandName
@@ -12,7 +12,7 @@
  * @help
  * CC_ProgressionMenu.js
  * ---------------------------------------------------------------------------
- * VERSION 0.3.0 - EXPANDED TREE, BOTTOM DETAILS AND CONFIRMATION
+ * VERSION 0.4.0 - DIRECTIONAL PATHS, CENTERED RANKS AND SCROLL FIX
  *
  * Adds a Progression category to Menu > Skills. It lists the distinct Actor
  * IDs configured in CC_DatabaseBridge, with the same Class Note role priority
@@ -45,7 +45,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionMenu";
-    const VERSION = "0.3.0";
+    const VERSION = "0.4.0";
     const params = window.PluginManager ? window.PluginManager.parameters(PLUGIN_NAME) || {} : {};
     const COMMAND_NAME = String(params.CommandName || "Progression").trim() || "Progression";
     const PROGRESSION = window.CC_SkillProgression;
@@ -327,11 +327,22 @@
     Window_CCProgressionTree.prototype.maxCols = function() { return 1; };
     Window_CCProgressionTree.prototype.maxItems = function() { return this._nodes.length; };
     Window_CCProgressionTree.prototype.maxPageRows = function() { return Math.max(1, this.maxItems()); };
+    Window_CCProgressionTree.prototype.isScrollEnabled = function() { return false; };
+    Window_CCProgressionTree.prototype.isWheelScrollEnabled = function() { return false; };
+    Window_CCProgressionTree.prototype.isTouchScrollEnabled = function() { return false; };
+    Window_CCProgressionTree.prototype.maxScrollX = function() { return 0; };
+    Window_CCProgressionTree.prototype.maxScrollY = function() { return 0; };
+    Window_CCProgressionTree.prototype.cursorPageup = function() {};
+    Window_CCProgressionTree.prototype.cursorPagedown = function() {};
+    Window_CCProgressionTree.prototype.nodeMaxStep = function(node) {
+        if (!node) return 1;
+        return Math.max(1, node.type === "skill" ? node.maxLevel - 1 : node.maxRank);
+    };
     Window_CCProgressionTree.prototype.itemRect = function(index) {
         const node = this._nodes[index];
         if (!node) return new window.Rectangle(0, 0, 0, 0);
-        const centerX = this.nodeCenterX(this.nodeStep(node));
-        return new window.Rectangle(centerX - 17, node.rowY - 17, 34, 34);
+        const centerX = this.nodeCenterX(this.nodeStep(node), this.nodeMaxStep(node));
+        return new window.Rectangle(centerX - 18, node.rowY - 18, 36, 36);
     };
 
         Window_CCProgressionTree.prototype.setActorData = function(info, data, selectedIndex) {
@@ -384,10 +395,12 @@
     Window_CCProgressionTree.prototype.nodeStep = function(node) {
         return node ? (node.type === "skill" ? node.targetRank - 1 : node.targetRank) : 0;
     };
-    Window_CCProgressionTree.prototype.nodeCenterX = function(step) {
+    Window_CCProgressionTree.prototype.nodeCenterX = function(step, maxStep) {
         const left = 188;
         const right = Math.max(left + 250, this.contentsWidth() - 30);
-        return Math.round(left + (right - left) * (Math.max(0, Math.min(5, step)) / 5));
+        const limit = Math.max(1, Number(maxStep) || 1);
+        const progress = Math.max(0, Math.min(limit, Number(step) || 0)) / limit;
+        return Math.round(left + (right - left) * progress);
     };
     Window_CCProgressionTree.prototype.moveHorizontal = function(delta) {
         const current = this.currentEntry();
@@ -410,13 +423,14 @@
         const rowIndex = rows.indexOf(this.rowKey(current));
         const targetRow = rows[rowIndex + delta];
         if (!targetRow) return;
-        const step = this.nodeStep(current);
+        const currentX = this.nodeCenterX(this.nodeStep(current), this.nodeMaxStep(current));
         let bestIndex = -1;
         let bestDistance = Infinity;
         for (let i = 0; i < this._nodes.length; i++) {
             const node = this._nodes[i];
             if (this.rowKey(node) !== targetRow) continue;
-            const distance = Math.abs(this.nodeStep(node) - step);
+            const nodeX = this.nodeCenterX(this.nodeStep(node), this.nodeMaxStep(node));
+            const distance = Math.abs(nodeX - currentX);
             if (distance < bestDistance) {
                 bestDistance = distance;
                 bestIndex = i;
@@ -424,7 +438,8 @@
         }
         if (bestIndex >= 0) this.select(bestIndex);
     };
-    Window_CCProgressionTree.prototype.cursorLeft = function() { this.moveHorizontal(-1); };
+
+        Window_CCProgressionTree.prototype.cursorLeft = function() { this.moveHorizontal(-1); };
     Window_CCProgressionTree.prototype.cursorRight = function() { this.moveHorizontal(1); };
     Window_CCProgressionTree.prototype.cursorUp = function() { this.moveVertical(-1); };
     Window_CCProgressionTree.prototype.cursorDown = function() { this.moveVertical(1); };
@@ -442,33 +457,61 @@
         this.drawText(node.name, 8, node.rowY - 11, 128, 22, "left");
         this.resetTextColor();
     };
+    Window_CCProgressionTree.prototype.drawArrowLine = function(x1, tipX, y, color) {
+        const bitmap = this.contents;
+        const shaftEnd = Math.max(x1, tipX - 8);
+        if (shaftEnd > x1) {
+            bitmap.fillRect(x1, y - 3, shaftEnd - x1, 6, "#09151e");
+            bitmap.fillRect(x1, y - 1, shaftEnd - x1, 2, color);
+        }
+        for (let dy = -6; dy <= 6; dy += 2) {
+            const x = tipX - 8 + (6 - Math.abs(dy));
+            bitmap.fillRect(x - 1, y + dy - 1, 4, 4, "#09151e");
+            bitmap.fillRect(x, y + dy, 2, 2, color);
+        }
+    };
+    Window_CCProgressionTree.prototype.segmentColor = function(row, endStep) {
+        const completedStep = row.type === "skill"
+            ? Math.max(0, row.level - 1) : Math.max(0, row.rank);
+        if (endStep <= completedStep) return "#5b9277";
+        if (endStep === completedStep + 1) {
+            return this._data && this._data.unspentSkillPoints >= row.cost
+                ? "#d0a85d" : "#748b9b";
+        }
+        return "#405968";
+    };
 
         Window_CCProgressionTree.prototype.drawTreeBackground = function() {
-        const bitmap = this.contents, nodes = this._nodes;
-        const rows = [], seen = new Set();
-        for (const node of nodes) {
+        const bitmap = this.contents;
+        const rows = [];
+        const seen = new Set();
+        for (const node of this._nodes) {
             const key = this.rowKey(node);
             if (seen.has(key)) continue;
             seen.add(key);
             rows.push(node);
         }
-        bitmap.fontSize = 14;
+
         const skillRows = rows.filter(node => node.type === "skill");
         const passiveRows = rows.filter(node => node.type === "passive");
         const passiveHeadingY = skillRows.length && passiveRows.length
-            ? Math.round((skillRows[skillRows.length - 1].rowY + passiveRows[0].rowY) / 2) - 10
+            ? Math.round((skillRows[skillRows.length - 1].rowY +
+                passiveRows[0].rowY) / 2) - 10
             : 3;
+
+        bitmap.fontSize = 14;
         this.changeTextColor("#d8c28d");
         this.drawText("ACTIVE SKILLS", 8, 3, 150, 20, "left");
         this.drawText("PASSIVE STATS", 8, passiveHeadingY, 150, 20, "left");
         this.resetTextColor();
 
         const legendY = 5;
-        const legendX = Math.max(210, this.contentsWidth() - 365);
+        const legendX = Math.max(210, this.contentsWidth() - 390);
         const legend = [
-            { x: legendX, color: "#477d68", text: "UNLOCKED", width: 76 },
-            { x: legendX + 116, color: "#b78f4c", text: "NEXT", width: 42 },
-            { x: legendX + 194, color: "#263744", text: "LOCKED", width: 58 }
+            { x: legendX, color: "#477d68", text: "UNLOCKED", width: 70 },
+            { x: legendX + 101, color: "#b78f4c", text: "NEXT", width: 35 },
+            { x: legendX + 174, color: "#748b9b", text: "NEED POINTS", width: 86 },
+            { x: legendX + 278, color: "#263744", text: "LOCKED", width: 54 }
         ];
         bitmap.fontSize = 10;
         for (const item of legend) {
@@ -478,27 +521,29 @@
         }
         this.resetTextColor();
 
-        if (!rows.length) return;
         const trunkX = 146;
-        bitmap.fillRect(trunkX - 1, rows[0].rowY, 2,
-            Math.max(1, rows[rows.length - 1].rowY - rows[0].rowY), "#405968");
+        for (const group of [skillRows, passiveRows]) {
+            if (!group.length) continue;
+            bitmap.fillRect(trunkX - 1, group[0].rowY, 3,
+                Math.max(2, group[group.length - 1].rowY - group[0].rowY + 1),
+                "#536d7d");
 
-        for (const row of rows) {
-            const maxStep = row.type === "skill"
-                ? Math.max(0, row.maxLevel - 1) : Math.max(0, row.maxRank);
-            const startX = this.nodeCenterX(0);
-            const endX = this.nodeCenterX(maxStep);
-            const y = row.rowY;
-            bitmap.fillRect(136, y - 16, this.contentsWidth() - 144, 32, "#101d27");
-            bitmap.fillRect(trunkX, y - 1, Math.max(2, endX - trunkX), 2, "#405968");
-            const completedStep = row.type === "skill"
-                ? Math.max(0, row.level - 1) : Math.max(0, row.rank);
-            const progressX = this.nodeCenterX(Math.min(maxStep, completedStep));
-            if (completedStep > 0) {
-                bitmap.fillRect(startX, y - 1, Math.max(1, progressX - startX), 2, "#5b9277");
+            for (const row of group) {
+                const y = row.rowY;
+                const maxStep = this.nodeMaxStep(row);
+                const firstX = this.nodeCenterX(0, maxStep);
+                bitmap.fillRect(136, y - 19, this.contentsWidth() - 144, 38, "#101d27");
+                this.drawArrowLine(trunkX + 5, firstX - 19, y, "#8a9eaa");
+
+                for (let step = 0; step < maxStep; step++) {
+                    const leftX = this.nodeCenterX(step, maxStep);
+                    const rightX = this.nodeCenterX(step + 1, maxStep);
+                    this.drawArrowLine(leftX + 19, rightX - 19, y,
+                        this.segmentColor(row, step + 1));
+                }
+                this.drawCircle(trunkX, y, 5, "#b89a60");
+                this.drawTreeRowLabel(row);
             }
-            this.drawCircle(trunkX, y, 4, "#b89a60");
-            this.drawTreeRowLabel(row);
         }
     };
 
@@ -519,17 +564,31 @@
         this.drawCircle(cx, cy, 17, "#09151e");
         this.drawCircle(cx, cy, 14, ring);
         this.drawCircle(cx, cy, 10, fill);
-        this.contents.fontSize = 12;
+        this.contents.fontSize = 15;
         this.changeTextColor("#ffffff");
-        this.drawText(String(node.targetRank), rect.x, rect.y + 6, rect.width, 20, "center");
+        this.drawText(String(node.targetRank), rect.x, rect.y - 1, rect.width, "center");
         this.resetTextColor();
     };
 
-        Window_CCProgressionTree.prototype.refresh = function() {
+        Window_CCProgressionTree.prototype.redrawTree = function() {
         if (!this.contents) return;
         this.contents.clear();
         this.drawTreeBackground();
         this.drawAllItems();
+    };
+    Window_CCProgressionTree.prototype.refresh = function() {
+        this.redrawTree();
+    };
+    Window_CCProgressionTree.prototype.paint = function() {
+        this.redrawTree();
+    };
+    const progressionTreeBaseSelect = window.Window_Selectable.prototype.select;
+    Window_CCProgressionTree.prototype.select = function(index) {
+        const previousIndex = this.index();
+        progressionTreeBaseSelect.call(this, index);
+        if (previousIndex !== this.index() && this._nodes && this._nodes.length) {
+            this.redrawTree();
+        }
     };
     Window_CCProgressionTree.prototype.updateHelp = function() {
         if (this._scene && typeof this._scene.updateProgressionDetail === "function") {
@@ -862,5 +921,5 @@
     }
 
     console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION +
-        ". Added expanded visual skill branches, bottom rank details and a purchase confirmation.");
+        ". Added directional rank paths, centered rank labels and scroll-safe tree rendering.");
 })();
