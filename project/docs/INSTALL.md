@@ -366,3 +366,45 @@ Each key must appear on only one Skill record. The adapter reads the mapped Skil
 **Important:** this is read-only metadata integration. Existing custom battle settings remain authoritative for Mana, cooldown, damage, targeting, effect, skill progression and AI. MZ MP / TP costs, damage formulas, scopes, effects, occasions, weapon requirements and learned-skill state are ignored. Native Actor / Class learning integration is a separate later step.
 
 See [CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md](CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md) and [PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md](PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md). The repository snapshot does not contain the project's `Skills.json`; add tags in the actual MZ project's database.
+
+
+## Optional: read-only Character Data Registry (plugin 15)
+
+Install `CC_CharacterRegistry.js` v0.1.0 after `CC_SkillDatabaseAdapter.js` as optional plugin #15. Keep stable plugins #1–#8 and optional plugins #9–#14 unchanged.
+
+The registry reads RPG Maker Actor, Class, and Skill records after `DataManager.isDatabaseLoaded()` returns true. It caches normalized metadata for the game session. It does not modify database records, Actor save data, battle units, skill execution, damage, targeting, movement, progression, or animations. The current `CC_DatabaseBridge.js` remains the live tactical-role resolver.
+
+No new Actor, Class, or Skill Note tags are required for the initial Playtest. Existing Actors without the new Attribute / Strategic Role tags safely resolve to NEUTRAL / UNASSIGNED. Existing Class tags `<CCBattleRole:...>` remain supported. The registry can also read the future canonical `<CCBattleArchetype:...>` tag, but the live Database Bridge has not yet been migrated to consume that canonical tag; do not replace existing Class tags in this step.
+
+The registry parses these Actor Note tags when supplied:
+- `<CCBattleAttribute:FIRE>` (also WATER, WIND, LIGHT, DARK, NEUTRAL)
+- `<CCBattleStrategicRole:ATTACKER>` (also BREAKER, BUFFER, DEBUFFER, BOOSTER, HEALER, TANK, JAMMER)
+- `<CCBattleSkillSlot1:17>`, `<CCBattleSkillSlot2:18>`, `<CCBattleSkillSlot3:19>` (positive IDs from Database → Skills)
+- `<CCBattleBattlePassive:42>` (reserved passive Skill ID; no passive execution is implemented)
+
+The numeric IDs above are examples only. Do not enter these tags until the corresponding Actor identities and actual Skill ID assignments are deliberately chosen. The three slot positions are fixed; an empty slot remains null.
+
+### F8 diagnostics
+
+After the game has loaded its databases, run:
+
+```js
+CC_CharacterRegistry.isReady()
+CC_CharacterRegistry.diagnostics()
+CC_CharacterRegistry.getConfiguredActors()
+CC_CharacterRegistry.getActor(1)
+CC_CharacterRegistry.getActor(2)
+CC_CharacterRegistry.getActor(4)
+```
+
+Expected with the current configured Actor mapping:
+- Registry readiness is true.
+- WARRIOR resolves to Actor 2, ARCHER to Actor 1, and MAGE to Actor 4.
+- KNIGHT remains unassigned while `KnightActorId = 0`.
+- Existing Class tags resolve the current ARCHER / WARRIOR / MAGE archetypes.
+- Until Attribute / Strategic Role tags are assigned, records report NEUTRAL / UNASSIGNED.
+- Until Actor skill-slot tags are adopted in a later milestone, active Skill IDs remain `[null, null, null]`.
+
+Missing Attribute / Strategic Role warnings are expected until those fields are assigned. Invalid database references and duplicate slot assignments are reported in `diagnostics().issues`; they must not prevent boot or battle startup.
+
+See [CHANGELOG_CHARACTER_REGISTRY_0.1.0.md](CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [PLAYTEST_CHARACTER_REGISTRY_0.1.0.md](PLAYTEST_CHARACTER_REGISTRY_0.1.0.md). Source-level checks passed; actual RPG Maker MZ 1.8.0 Playtest is pending.
