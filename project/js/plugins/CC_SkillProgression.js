@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.2 Skill progression and custom-battle party EXP integration (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.3 Skill progression, 1% passive ranks and party EXP integration (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.2.2 - PARTY-WIDE EXP INTEGRATION
+ * VERSION 0.2.3 - LINEAR PASSIVE BALANCE
  * - Change EXP -> Entire Party also grants the same EXP delta to assigned
  *   Database Bridge Actors that are not already members of the RPG Maker party.
  * - Actors already in $gameParty.allMembers() are excluded to prevent double EXP.
@@ -31,10 +31,13 @@
  *   level above 1, to a maximum of 70% total Guard reduction at Skill Lv 5.
  *
  * PASSIVE STAT EFFECTS PER RANK
- * - HP: +5% maximum HP.
- * - ATK: +5% basic attack damage and outgoing direct skill damage.
- * - DEF: -3% direct incoming damage (up to 15% at rank 5). Guard still stacks.
- * - SPD: +5% basic attack cadence (shorter basic-attack interval).
+ * - Every rank adds exactly 1 percentage point, for 1–5% total at ranks 1–5.
+ * - HP: +1% maximum HP per rank.
+ * - ATK: +1% basic attack damage and outgoing direct skill damage per rank.
+ * - DEF: -1% direct incoming damage per rank (up to 5% at rank 5). Guard stacks.
+ * - SPD: +1% basic-attack cadence per rank (shorter basic-attack interval).
+ * - Existing saved ranks and Skill Point balances are preserved; only their
+ *   effective passive bonuses are recalculated on the new scale.
  *
  * ALLOCATION UI
  * - Load CC_ProgressionUI.js after this plugin as optional plugin 12.
@@ -54,13 +57,16 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.2.2";
+    const VERSION = "0.2.3";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
     const SKILL_UPGRADE_COST = 1;
     const PASSIVE_UPGRADE_COST = 1;
     const SKILL_DAMAGE_PER_LEVEL = 0.10;
+    const PASSIVE_STAT_PER_RANK_RATE = 0.01;
+    const GUARD_BASE_REDUCTION_PERCENT = 50;
+    const GUARD_REDUCTION_PER_LEVEL_PERCENT = 5;
     const GameActor = window.Game_Actor;
 
     const SKILLS_BY_ROLE = Object.freeze({
@@ -81,10 +87,10 @@
     });
 
     const PASSIVE_DEFINITIONS = Object.freeze([
-        Object.freeze({ key: "hp", name: "HP", perRank: 5, suffix: "% MAX HP" }),
-        Object.freeze({ key: "atk", name: "ATK", perRank: 5, suffix: "% DAMAGE" }),
-        Object.freeze({ key: "def", name: "DEF", perRank: 3, suffix: "% LESS DAMAGE" }),
-        Object.freeze({ key: "spd", name: "SPD", perRank: 5, suffix: "% ATTACK CADENCE" })
+        Object.freeze({ key: "hp", name: "HP", perRank: 1, suffix: "% MAX HP" }),
+        Object.freeze({ key: "atk", name: "ATK", perRank: 1, suffix: "% DAMAGE" }),
+        Object.freeze({ key: "def", name: "DEF", perRank: 1, suffix: "% LESS DAMAGE" }),
+        Object.freeze({ key: "spd", name: "SPD", perRank: 1, suffix: "% ATTACK CADENCE" })
     ]);
 
     if (!GameActor || !GameActor.prototype) {
@@ -285,7 +291,10 @@
                 cost: SKILL_UPGRADE_COST,
                 bonusPercent: skill.kind === "damage"
                     ? Math.round((level - 1) * SKILL_DAMAGE_PER_LEVEL * 100)
-                    : Math.round((level - 1) * 5),
+                    : Math.round((level - 1) * GUARD_REDUCTION_PER_LEVEL_PERCENT),
+                bonusPerLevelPercent: Math.round(SKILL_DAMAGE_PER_LEVEL * 100),
+                guardBaseReductionPercent: GUARD_BASE_REDUCTION_PERCENT,
+                guardReductionPerLevelPercent: GUARD_REDUCTION_PER_LEVEL_PERCENT,
                 bonusLabel: skill.kind === "guard" ? "EXTRA GUARD" : "DAMAGE"
             };
         });
@@ -392,12 +401,12 @@
         const atkRank = passiveRankForActor(actor, "atk");
         const spdRank = passiveRankForActor(actor, "spd");
 
-        const newMaxHp = Math.max(1, Math.round(base.maxHp * (1 + hpRank * 0.05)));
+        const newMaxHp = Math.max(1, Math.round(base.maxHp * (1 + hpRank * PASSIVE_STAT_PER_RANK_RATE)));
         unit.maxHp = newMaxHp;
         unit.hp = clamp(Math.round(newMaxHp * hpRatio), 0, newMaxHp);
 
-        const newBaseDamage = Math.max(1, Math.round(base.damage * (1 + atkRank * 0.05)));
-        const newBaseInterval = Math.max(0.1, base.interval / (1 + spdRank * 0.05));
+        const newBaseDamage = Math.max(1, Math.round(base.damage * (1 + atkRank * PASSIVE_STAT_PER_RANK_RATE)));
+        const newBaseInterval = Math.max(0.1, base.interval / (1 + spdRank * PASSIVE_STAT_PER_RANK_RATE));
         if (unit._ccBuffDebuffBaseStats) {
             unit._ccBuffDebuffBaseStats.damage = newBaseDamage;
             unit._ccBuffDebuffBaseStats.interval = newBaseInterval;
@@ -548,7 +557,7 @@
             if (baseDamage !== null) {
                 const atkRank = passiveRankForActor(actor, "atk");
                 const skillMultiplier = 1 + (level - 1) * SKILL_DAMAGE_PER_LEVEL;
-                const passiveAtkMultiplier = 1 + atkRank * 0.05;
+                const passiveAtkMultiplier = 1 + atkRank * PASSIVE_STAT_PER_RANK_RATE;
                 scaled.damage = Math.round(baseDamage * skillMultiplier * passiveAtkMultiplier);
             }
             return scaled;
@@ -573,7 +582,8 @@
                     ? "ESTIMATED DAMAGE: " + config.damage + " · " + target.name
                     : "NO VALID ENEMY IN RANGE";
             } else if (config.effect === "knightGuard") {
-                const guardPercent = 50 + (Math.max(1, Number(config._ccSkillLevel) || 1) - 1) * 5;
+                const guardPercent = GUARD_BASE_REDUCTION_PERCENT +
+                    (Math.max(1, Number(config._ccSkillLevel) || 1) - 1) * GUARD_REDUCTION_PER_LEVEL_PERCENT;
                 summary.result = guardPercent + "% LESS DAMAGE · ROW ALLIES · 5s";
             } else if (config.effect === "mageNova" && Number.isFinite(Number(config.damage))) {
                 const primary = this.currentSkillTarget(unit, config);
@@ -633,12 +643,14 @@
             const actor = findActor(player.databaseActorId);
             if (popupType !== "status" && actor) {
                 const rank = passiveRankForActor(actor, "def");
-                adjusted *= 1 - rank * 0.03;
+                adjusted *= 1 - rank * PASSIVE_STAT_PER_RANK_RATE;
             }
 
             if (Number(player.guardTimer) > 0) {
                 const guardLevel = clamp(nonnegativeInteger(player._ccProgressionGuardSkillLevel) || 1, 1, MAX_SKILL_LEVEL);
-                const desiredDamageRate = Math.max(0.30, 0.50 - (guardLevel - 1) * 0.05);
+                const guardReductionPercent = GUARD_BASE_REDUCTION_PERCENT +
+                    (guardLevel - 1) * GUARD_REDUCTION_PER_LEVEL_PERCENT;
+                const desiredDamageRate = Math.max(0.30, 1 - guardReductionPercent / 100);
                 // The existing core applies 50% Guard reduction. Compensate
                 // before it so upgraded Guard resolves to the configured rate.
                 adjusted *= desiredDamageRate / 0.50;
@@ -689,5 +701,5 @@
     });
 
     console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION +
-        ". Awards 1 point per new level, mirrors party-wide event EXP to unrepresented Database Bridge Actors, and keeps skill/passive upgrades at 1 point each.");
+        ". Awards 1 point per new level, mirrors party-wide event EXP to unrepresented Database Bridge Actors, and applies +1 percentage point per passive rank.");
 })();
