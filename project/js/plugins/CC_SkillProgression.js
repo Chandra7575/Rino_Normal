@@ -1,12 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.3 Skill progression, 1% passive ranks and party EXP integration (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.0 Role-specialized passives, DEF rating and safe passive migration (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.2.3 - LINEAR PASSIVE BALANCE
+ * VERSION 0.3.0 - DEF RATING, DMG RES, CRITICAL SPECIALIZATIONS
+ * - Existing v0.2.3 passive key "def" is migrated once to "dmgRes".
+ * - New DEF rank starts at 0 and increases RPG Maker Actor param(3) by 1% per rank.
+ * - DEF reduces direct damage through 1 / (1 + DEF / 300).
+ * - DMG RES reduces direct damage by 1% per rank; Poison / Burn still bypass it.
+ * - WARRIOR / ARCHER / MAGE gain CRIT RATE (+1 percentage point/rank) and
+ *   CRIT DAMAGE (+0.02x/rank). KNIGHT does not receive those branches.
+ * - HP, ATK and SPD retain their existing 1% per-rank effects.
  * - Change EXP -> Entire Party also grants the same EXP delta to assigned
  *   Database Bridge Actors that are not already members of the RPG Maker party.
  * - Actors already in $gameParty.allMembers() are excluded to prevent double EXP.
@@ -57,10 +64,11 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.2.3";
+    const VERSION = "0.3.0";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
+    const PASSIVE_SCHEMA_VERSION = 2;
     const SKILL_UPGRADE_COST = 1;
     const PASSIVE_UPGRADE_COST = 1;
     const SKILL_DAMAGE_PER_LEVEL = 0.10;
@@ -87,11 +95,21 @@
     });
 
     const PASSIVE_DEFINITIONS = Object.freeze([
-        Object.freeze({ key: "hp", name: "HP", perRank: 1, suffix: "% MAX HP" }),
-        Object.freeze({ key: "atk", name: "ATK", perRank: 1, suffix: "% DAMAGE" }),
-        Object.freeze({ key: "def", name: "DEF", perRank: 1, suffix: "% LESS DAMAGE" }),
-        Object.freeze({ key: "spd", name: "SPD", perRank: 1, suffix: "% ATTACK CADENCE" })
+        Object.freeze({ key: "hp", name: "HP", perRankPercent: 1, perRankValue: 1, effectFormat: "percent", effectSign: "+", effectLabel: "Max HP", suffix: "% MAX HP" }),
+        Object.freeze({ key: "atk", name: "ATK", perRankPercent: 1, perRankValue: 1, effectFormat: "percent", effectSign: "+", effectLabel: "basic / skill damage", suffix: "% DAMAGE" }),
+        Object.freeze({ key: "def", name: "DEF", perRankPercent: 1, perRankValue: 1, effectFormat: "percent", effectSign: "+", effectLabel: "DEF rating", suffix: "% DEF RATING" }),
+        Object.freeze({ key: "dmgRes", name: "DMG RES", perRankPercent: 1, perRankValue: 1, effectFormat: "percent", effectSign: "-", effectLabel: "direct damage taken", suffix: "% DIRECT DAMAGE REDUCTION" }),
+        Object.freeze({ key: "spd", name: "SPD", perRankPercent: 1, perRankValue: 1, effectFormat: "percent", effectSign: "+", effectLabel: "attack cadence", suffix: "% ATTACK CADENCE" }),
+        Object.freeze({ key: "critRate", name: "CRIT RATE", perRankPercent: 1, perRankValue: 1, effectFormat: "points", effectSign: "+", effectLabel: "critical chance", suffix: " PP CRIT CHANCE", roles: Object.freeze(["WARRIOR", "ARCHER", "MAGE"]) }),
+        Object.freeze({ key: "critDamage", name: "CRIT DAMAGE", perRankPercent: 2, perRankValue: 0.02, effectFormat: "multiplier", effectSign: "+", effectLabel: "critical damage multiplier", suffix: "x CRIT MULTIPLIER", roles: Object.freeze(["WARRIOR", "ARCHER", "MAGE"]) })
     ]);
+
+    function passiveDefinitionsForActor(actor, fallbackRole = "") {
+        const role = actorRole(actor, fallbackRole);
+        return PASSIVE_DEFINITIONS.filter(passive =>
+            !passive.roles || passive.roles.includes(role)
+        );
+    }
 
     if (!GameActor || !GameActor.prototype) {
         console.error("[" + PLUGIN_NAME + "] Game_Actor is unavailable. Load this plugin through RPG Maker MZ Plugin Manager.");
@@ -168,6 +186,20 @@
             typeof actor._ccSkillProgressionPassiveRanks !== "object") {
             actor._ccSkillProgressionPassiveRanks = {};
         }
+
+        // v0.2.3 used the saved key "def" for direct-damage reduction.
+        // Move that purchased rank to dmgRes once; the new DEF rating starts
+        // at Rank 0. Existing dmgRes values (if present) are never overwritten.
+        const passiveSchema = nonnegativeInteger(actor._ccSkillProgressionPassiveSchemaVersion);
+        if (passiveSchema < PASSIVE_SCHEMA_VERSION) {
+            const ranks = actor._ccSkillProgressionPassiveRanks;
+            if (ranks.dmgRes === undefined && ranks.def !== undefined) {
+                ranks.dmgRes = ranks.def;
+            }
+            ranks.def = 0;
+            actor._ccSkillProgressionPassiveSchemaVersion = PASSIVE_SCHEMA_VERSION;
+        }
+
         for (const passive of PASSIVE_DEFINITIONS) {
             actor._ccSkillProgressionPassiveRanks[passive.key] =
                 clamp(nonnegativeInteger(actor._ccSkillProgressionPassiveRanks[passive.key]), 0, MAX_PASSIVE_RANK);
@@ -300,8 +332,8 @@
         });
     }
 
-    function passivesForActor(actor) {
-        return PASSIVE_DEFINITIONS.map(passive => {
+    function passivesForActor(actor, fallbackRole = "") {
+        return passiveDefinitionsForActor(actor, fallbackRole).map(passive => {
             const rank = passiveRankForActor(actor, passive.key);
             return {
                 key: passive.key,
@@ -309,8 +341,13 @@
                 rank,
                 maxRank: MAX_PASSIVE_RANK,
                 cost: PASSIVE_UPGRADE_COST,
-                perRankPercent: passive.perRank,
-                totalPercent: rank * passive.perRank,
+                perRankPercent: passive.perRankPercent,
+                perRankValue: passive.perRankValue,
+                totalPercent: rank * passive.perRankPercent,
+                totalValue: rank * passive.perRankValue,
+                effectFormat: passive.effectFormat,
+                effectSign: passive.effectSign,
+                effectLabel: passive.effectLabel,
                 suffix: passive.suffix
             };
         });
@@ -333,7 +370,7 @@
             skillUpgradeCost: SKILL_UPGRADE_COST,
             passiveUpgradeCost: PASSIVE_UPGRADE_COST,
             skills: skillsForActor(actor, fallbackRole),
-            passives: passivesForActor(actor)
+            passives: passivesForActor(actor, fallbackRole)
         };
     }
 
@@ -357,9 +394,10 @@
         return true;
     }
 
-    function upgradePassive(actor, statKey) {
+    function upgradePassive(actor, statKey, fallbackRole = "") {
         if (!actor || typeof statKey !== "string") return false;
-        const definition = PASSIVE_DEFINITIONS.find(passive => passive.key === statKey);
+        const definition = passiveDefinitionsForActor(actor, fallbackRole)
+            .find(passive => passive.key === statKey);
         if (!definition) return false;
         const current = passiveRankForActor(actor, statKey);
         if (current >= MAX_PASSIVE_RANK || !spendPoints(actor, PASSIVE_UPGRADE_COST)) return false;
@@ -385,20 +423,29 @@
 
         if (!unit._ccSkillProgressionBaseStats) {
             const buffBase = unit._ccBuffDebuffBaseStats || {};
+            const actorDefense = typeof actor.param === "function"
+                ? Number(actor.param(3)) : Number(unit.def);
             unit._ccSkillProgressionBaseStats = {
                 maxHp: Math.max(1, Number(unit.maxHp || unit.hp) || 1),
                 damage: Math.max(1, Number.isFinite(Number(buffBase.damage))
                     ? Number(buffBase.damage) : (Number(unit.damage) || 1)),
                 interval: Math.max(0.1, Number.isFinite(Number(buffBase.interval))
-                    ? Number(buffBase.interval) : (Number(unit.interval) || 1))
+                    ? Number(buffBase.interval) : (Number(unit.interval) || 1)),
+                defense: Math.max(0, Number.isFinite(actorDefense) ? actorDefense : 0)
             };
         }
 
         const base = unit._ccSkillProgressionBaseStats;
+        if (!Number.isFinite(Number(base.defense))) {
+            const actorDefense = typeof actor.param === "function"
+                ? Number(actor.param(3)) : Number(unit.def);
+            base.defense = Math.max(0, Number.isFinite(actorDefense) ? actorDefense : 0);
+        }
         const oldMaxHp = Math.max(1, Number(unit.maxHp) || base.maxHp);
         const hpRatio = clamp((Number(unit.hp) || 0) / oldMaxHp, 0, 1);
         const hpRank = passiveRankForActor(actor, "hp");
         const atkRank = passiveRankForActor(actor, "atk");
+        const defRank = passiveRankForActor(actor, "def");
         const spdRank = passiveRankForActor(actor, "spd");
 
         const newMaxHp = Math.max(1, Math.round(base.maxHp * (1 + hpRank * PASSIVE_STAT_PER_RANK_RATE)));
@@ -406,7 +453,11 @@
         unit.hp = clamp(Math.round(newMaxHp * hpRatio), 0, newMaxHp);
 
         const newBaseDamage = Math.max(1, Math.round(base.damage * (1 + atkRank * PASSIVE_STAT_PER_RANK_RATE)));
+        const newBaseDefense = Math.max(0, Math.round(base.defense * (1 + defRank * PASSIVE_STAT_PER_RANK_RATE)));
         const newBaseInterval = Math.max(0.1, base.interval / (1 + spdRank * PASSIVE_STAT_PER_RANK_RATE));
+        // RPG Maker MZ param(3) is the Actor's database DEF value, including
+        // the current Class / level / equipment calculations.
+        unit.def = newBaseDefense;
         if (unit._ccBuffDebuffBaseStats) {
             unit._ccBuffDebuffBaseStats.damage = newBaseDamage;
             unit._ccBuffDebuffBaseStats.interval = newBaseInterval;
@@ -445,8 +496,8 @@
         return upgradeSkill(this, skillKey);
     };
 
-    actorProto.ccUpgradePassive = function(statKey) {
-        return upgradePassive(this, statKey);
+    actorProto.ccUpgradePassive = function(statKey, fallbackRole = "") {
+        return upgradePassive(this, statKey, fallbackRole);
     };
 
     const originalSetup = actorProto.setup;
@@ -641,9 +692,13 @@
 
             const popupType = this._ccDamagePopupContext && this._ccDamagePopupContext.type;
             const actor = findActor(player.databaseActorId);
-            if (popupType !== "status" && actor) {
-                const rank = passiveRankForActor(actor, "def");
-                adjusted *= 1 - rank * PASSIVE_STAT_PER_RANK_RATE;
+            if (popupType !== "status") {
+                // Actual DEF is sourced from RPG Maker's database Actor
+                // parameter 3 and follows a diminishing-return curve.
+                const defenseRating = Math.max(0, Number(player.def) || 0);
+                const defenseFactor = 1 / (1 + defenseRating / 300);
+                const dmgResRank = actor ? passiveRankForActor(actor, "dmgRes") : 0;
+                adjusted *= defenseFactor * (1 - dmgResRank * PASSIVE_STAT_PER_RANK_RATE);
             }
 
             if (Number(player.guardTimer) > 0) {
@@ -667,6 +722,7 @@
 
     window.CC_SkillProgression = Object.freeze({
         version: VERSION,
+        passiveSchemaVersion: PASSIVE_SCHEMA_VERSION,
         pointsPerLevel: POINTS_PER_LEVEL,
         maxSkillLevel: MAX_SKILL_LEVEL,
         maxPassiveRank: MAX_PASSIVE_RANK,
@@ -687,8 +743,8 @@
         upgradeSkill(actorId, skillKey, fallbackRole = "") {
             return upgradeSkill(findActor(actorId), skillKey, fallbackRole);
         },
-        upgradePassive(actorId, statKey) {
-            return upgradePassive(findActor(actorId), String(statKey || "").toLowerCase());
+        upgradePassive(actorId, statKey, fallbackRole = "") {
+            return upgradePassive(findActor(actorId), String(statKey || "").toLowerCase(), fallbackRole);
         },
         syncUnit(scene, unit) {
             const actor = unit && findActor(unit.databaseActorId);
@@ -701,5 +757,5 @@
     });
 
     console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION +
-        ". Awards 1 point per new level, mirrors party-wide event EXP to unrepresented Database Bridge Actors, and applies +1 percentage point per passive rank.");
+        ". Includes one-time legacy DEF→DMG RES migration, database DEF rating, and role-gated critical passives.");
 })();
