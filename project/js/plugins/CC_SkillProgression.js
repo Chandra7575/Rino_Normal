@@ -1,41 +1,46 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.0 Persistent Actor skill points; earn 1 point per new level reached (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.0 Skill levels and passive stat progression for the custom battle system (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.1.0 - PER-LEVEL SKILL POINT WALLET
- * - Awards exactly 1 unspent skill point for every new level reached.
- * - Multi-level EXP gains award one point for each level crossed.
- * - Points and lifetime-earned totals are stored on Game_Actor and therefore
- *   travel with normal RPG Maker save data.
- * - Dropping a level does not revoke points. Regaining a previously reached
- *   level does not award the same point twice.
- * - Existing actors start with 0 points and earn points from future level-ups;
- *   no points are retroactively generated when this plugin is first enabled.
- * - Copies level and point totals to the prototype battle unit after the
- *   Database Bridge has linked that unit to its RPG Maker Actor.
+ * VERSION 0.2.0 - SKILL AND PASSIVE ALLOCATION
+ * - Earn 1 skill point for every new character level reached.
+ * - All current class skills are available from character Level 1 at Skill Lv 1.
+ * - Skill levels run from 1 to 5; each upgrade costs 1 skill point.
+ * - Passive stat ranks run from 0 to 5; each rank costs 1 skill point.
+ * - All progression data is stored on Game_Actor and persists in normal MZ saves.
+ * - Skill ranks and passive ranks are saved independently for each Actor.
  *
- * This plugin does not yet add skill-upgrade menus, passive-stat purchases,
- * class-skill definitions, or changes to combat formulas. Those are later
- * progression stages. Existing battle skills remain available under their
- * current role configuration; character level is not used as an unlock gate.
+ * CURRENT CUSTOM BATTLE SKILLS
+ * - WARRIOR: Power Slash.
+ * - KNIGHT: Guard.
+ * - ARCHER: Volley, Piercing Shot, Arrow Storm.
+ * - MAGE: Arcane Nova.
  *
- * INSTALLATION
- * - Keep the existing stable eight-plugin order unchanged.
- * - Keep CC_ActorAnimation and CC_ArrowProjectile in their current order.
- * - Enable this plugin after CC_ArrowProjectile as optional plugin 11.
+ * SKILL UPGRADE EFFECT
+ * - Direct-damage skills gain +10% of their base damage per skill level above 1.
+ * - Guard reduces incoming damage by a further 5 percentage points per skill
+ *   level above 1, to a maximum of 70% total Guard reduction at Skill Lv 5.
  *
- * SCRIPT ACCESS
- *   $gameActors.actor(1).ccSkillPoints()
- *   $gameActors.actor(1).ccSkillPointsEarned()
- *   $gameActors.actor(1).ccSpendSkillPoints(1)
- *   CC_SkillProgression.getActorData(1)
+ * PASSIVE STAT EFFECTS PER RANK
+ * - HP: +5% maximum HP.
+ * - ATK: +5% basic attack damage and outgoing direct skill damage.
+ * - DEF: -3% direct incoming damage (up to 15% at rank 5). Guard still stacks.
+ * - SPD: +5% basic attack cadence (shorter basic-attack interval).
  *
- * Spending points is exposed for the future allocation UI, but no current
- * battle screen spends points automatically.
+ * ALLOCATION UI
+ * - Load CC_ProgressionUI.js after this plugin as optional plugin 12.
+ * - Open a character's profile from the bottom party-card portrait, then
+ *   select UPGRADE. All skill and passive purchases cost 1 point.
+ * - There is no respec/refund in this version.
+ *
+ * SAVE MIGRATION
+ * - Existing v0.1.0 skill-point balances are preserved.
+ * - Existing saves receive Skill Lv 1 for all currently defined class skills
+ *   and Passive Rank 0. No retroactive level points are granted.
  *
  * Target engine: RPG Maker MZ 1.8.0.
  * No third-party libraries or newer engine APIs are used.
@@ -44,20 +49,55 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.1.0";
+    const VERSION = "0.2.0";
     const POINTS_PER_LEVEL = 1;
+    const MAX_SKILL_LEVEL = 5;
+    const MAX_PASSIVE_RANK = 5;
+    const SKILL_UPGRADE_COST = 1;
+    const PASSIVE_UPGRADE_COST = 1;
+    const SKILL_DAMAGE_PER_LEVEL = 0.10;
     const GameActor = window.Game_Actor;
 
+    const SKILLS_BY_ROLE = Object.freeze({
+        WARRIOR: Object.freeze([
+            Object.freeze({ key: "warriorPowerSlash", name: "POWER SLASH", kind: "damage" })
+        ]),
+        KNIGHT: Object.freeze([
+            Object.freeze({ key: "knightGuard", name: "GUARD", kind: "guard" })
+        ]),
+        ARCHER: Object.freeze([
+            Object.freeze({ key: "archerVolley", name: "VOLLEY", kind: "damage" }),
+            Object.freeze({ key: "archerPiercingShot", name: "PIERCING SHOT", kind: "damage" }),
+            Object.freeze({ key: "archerArrowStorm", name: "ARROW STORM", kind: "damage" })
+        ]),
+        MAGE: Object.freeze([
+            Object.freeze({ key: "mageNova", name: "ARCANE NOVA", kind: "damage" })
+        ])
+    });
+
+    const PASSIVE_DEFINITIONS = Object.freeze([
+        Object.freeze({ key: "hp", name: "HP", perRank: 5, suffix: "% MAX HP" }),
+        Object.freeze({ key: "atk", name: "ATK", perRank: 5, suffix: "% DAMAGE" }),
+        Object.freeze({ key: "def", name: "DEF", perRank: 3, suffix: "% LESS DAMAGE" }),
+        Object.freeze({ key: "spd", name: "SPD", perRank: 5, suffix: "% ATTACK CADENCE" })
+    ]);
+
     if (!GameActor || !GameActor.prototype) {
-        console.error(`[${PLUGIN_NAME}] Game_Actor is unavailable. Load this plugin through RPG Maker MZ Plugin Manager.`);
+        console.error("[" + PLUGIN_NAME + "] Game_Actor is unavailable. Load this plugin through RPG Maker MZ Plugin Manager.");
         return;
     }
 
     const actorProto = GameActor.prototype;
     if (actorProto._ccSkillProgressionInstalled) {
-        console.warn(`[${PLUGIN_NAME}] Duplicate installation detected; the existing hooks were kept.`);
+        console.warn("[" + PLUGIN_NAME + "] Duplicate installation detected; the existing hooks were kept.");
         return;
     }
+
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const nonnegativeInteger = value => {
+        const number = Number(value);
+        return Number.isSafeInteger(number) && number >= 0 ? number : 0;
+    };
 
     function actorLevel(actor) {
         if (!actor) return 1;
@@ -68,31 +108,111 @@
         return Number.isFinite(level) && level >= 1 ? level : 1;
     }
 
-    function nonnegativeInteger(value) {
-        const number = Number(value);
-        return Number.isSafeInteger(number) && number >= 0 ? number : 0;
+    function actorRole(actor) {
+        if (!actor) return "";
+        const classId = Math.floor(Number(actor._classId || actor._classId === 0 ? actor._classId : actor.classId) || 0);
+        const classData = Array.isArray(window.$dataClasses) ? window.$dataClasses[classId] : null;
+        const note = classData && typeof classData.note === "string" ? classData.note : "";
+        const match = note.match(/<CCBattleRole\s*:\s*([A-Z0-9_]+)\s*>/i);
+        const role = match ? String(match[1] || "").trim().toUpperCase() : "";
+        return Object.prototype.hasOwnProperty.call(SKILLS_BY_ROLE, role) ? role : "";
     }
 
     function ensureProgressionData(actor) {
         if (!actor) return null;
 
-        actor._ccSkillProgressionPoints =
-            nonnegativeInteger(actor._ccSkillProgressionPoints);
-        actor._ccSkillProgressionLifetimeEarned =
-            nonnegativeInteger(actor._ccSkillProgressionLifetimeEarned);
+        actor._ccSkillProgressionPoints = nonnegativeInteger(actor._ccSkillProgressionPoints);
+        actor._ccSkillProgressionLifetimeEarned = nonnegativeInteger(actor._ccSkillProgressionLifetimeEarned);
 
         const storedHighest = Number(actor._ccSkillProgressionHighestLevel);
         if (!Number.isSafeInteger(storedHighest) || storedHighest < 1) {
-            // Existing saves are initialized at their current level. This
-            // deliberately avoids granting retroactive points on migration.
+            // Existing saves begin at their current level; migration is not retroactive.
             actor._ccSkillProgressionHighestLevel = actorLevel(actor);
+        }
+
+        if (!actor._ccSkillProgressionSkillLevels ||
+            typeof actor._ccSkillProgressionSkillLevels !== "object") {
+            actor._ccSkillProgressionSkillLevels = {};
+        }
+        for (const role of Object.keys(SKILLS_BY_ROLE)) {
+            for (const skill of SKILLS_BY_ROLE[role]) {
+                const current = Number(actor._ccSkillProgressionSkillLevels[skill.key]);
+                actor._ccSkillProgressionSkillLevels[skill.key] =
+                    Number.isInteger(current) && current >= 1
+                        ? Math.min(MAX_SKILL_LEVEL, current) : 1;
+            }
+        }
+
+        if (!actor._ccSkillProgressionPassiveRanks ||
+            typeof actor._ccSkillProgressionPassiveRanks !== "object") {
+            actor._ccSkillProgressionPassiveRanks = {};
+        }
+        for (const passive of PASSIVE_DEFINITIONS) {
+            actor._ccSkillProgressionPassiveRanks[passive.key] =
+                clamp(nonnegativeInteger(actor._ccSkillProgressionPassiveRanks[passive.key]), 0, MAX_PASSIVE_RANK);
         }
 
         return {
             unspent: actor._ccSkillProgressionPoints,
             lifetimeEarned: actor._ccSkillProgressionLifetimeEarned,
-            highestLevel: actor._ccSkillProgressionHighestLevel
+            highestLevel: actor._ccSkillProgressionHighestLevel,
+            skillLevels: actor._ccSkillProgressionSkillLevels,
+            passiveRanks: actor._ccSkillProgressionPassiveRanks
         };
+    }
+
+    function findActor(actorId) {
+        const id = Math.floor(Number(actorId) || 0);
+        if (id <= 0 || !window.$gameActors || typeof window.$gameActors.actor !== "function") return null;
+        return window.$gameActors.actor(id) || null;
+    }
+
+    function skillLevelForActor(actor, skillKey) {
+        const data = ensureProgressionData(actor);
+        if (!data || !Object.prototype.hasOwnProperty.call(data.skillLevels, skillKey)) return 1;
+        return clamp(nonnegativeInteger(data.skillLevels[skillKey]), 1, MAX_SKILL_LEVEL);
+    }
+
+    function passiveRankForActor(actor, statKey) {
+        const data = ensureProgressionData(actor);
+        if (!data || !Object.prototype.hasOwnProperty.call(data.passiveRanks, statKey)) return 0;
+        return clamp(nonnegativeInteger(data.passiveRanks[statKey]), 0, MAX_PASSIVE_RANK);
+    }
+
+    function skillsForActor(actor) {
+        const role = actorRole(actor);
+        const entries = SKILLS_BY_ROLE[role] || [];
+        return entries.map(skill => {
+            const level = skillLevelForActor(actor, skill.key);
+            return {
+                key: skill.key,
+                name: skill.name,
+                kind: skill.kind,
+                level,
+                maxLevel: MAX_SKILL_LEVEL,
+                cost: SKILL_UPGRADE_COST,
+                bonusPercent: skill.kind === "damage"
+                    ? Math.round((level - 1) * SKILL_DAMAGE_PER_LEVEL * 100)
+                    : Math.round((level - 1) * 5),
+                bonusLabel: skill.kind === "guard" ? "EXTRA GUARD" : "DAMAGE"
+            };
+        });
+    }
+
+    function passivesForActor(actor) {
+        return PASSIVE_DEFINITIONS.map(passive => {
+            const rank = passiveRankForActor(actor, passive.key);
+            return {
+                key: passive.key,
+                name: passive.name,
+                rank,
+                maxRank: MAX_PASSIVE_RANK,
+                cost: PASSIVE_UPGRADE_COST,
+                perRankPercent: passive.perRank,
+                totalPercent: rank * passive.perRank,
+                suffix: passive.suffix
+            };
+        });
     }
 
     function actorProgressionData(actor) {
@@ -102,11 +222,108 @@
             actorId: Number(actor.actorId && actor.actorId()) || 0,
             name: String(actor.name && actor.name() || ""),
             level: actorLevel(actor),
+            role: actorRole(actor),
             unspentSkillPoints: data.unspent,
             totalSkillPointsEarned: data.lifetimeEarned,
             highestLevelAwarded: data.highestLevel,
-            pointsPerLevel: POINTS_PER_LEVEL
+            pointsPerLevel: POINTS_PER_LEVEL,
+            maxSkillLevel: MAX_SKILL_LEVEL,
+            maxPassiveRank: MAX_PASSIVE_RANK,
+            skillUpgradeCost: SKILL_UPGRADE_COST,
+            passiveUpgradeCost: PASSIVE_UPGRADE_COST,
+            skills: skillsForActor(actor),
+            passives: passivesForActor(actor)
         };
+    }
+
+    function spendPoints(actor, amount) {
+        const cost = Number(amount);
+        if (!Number.isSafeInteger(cost) || cost <= 0) return false;
+        const data = ensureProgressionData(actor);
+        if (!data || data.unspent < cost) return false;
+        actor._ccSkillProgressionPoints = data.unspent - cost;
+        return true;
+    }
+
+    function upgradeSkill(actor, skillKey) {
+        if (!actor || typeof skillKey !== "string") return false;
+        const role = actorRole(actor);
+        const definition = (SKILLS_BY_ROLE[role] || []).find(skill => skill.key === skillKey);
+        if (!definition) return false;
+        const current = skillLevelForActor(actor, skillKey);
+        if (current >= MAX_SKILL_LEVEL || !spendPoints(actor, SKILL_UPGRADE_COST)) return false;
+        actor._ccSkillProgressionSkillLevels[skillKey] = current + 1;
+        return true;
+    }
+
+    function upgradePassive(actor, statKey) {
+        if (!actor || typeof statKey !== "string") return false;
+        const definition = PASSIVE_DEFINITIONS.find(passive => passive.key === statKey);
+        if (!definition) return false;
+        const current = passiveRankForActor(actor, statKey);
+        if (current >= MAX_PASSIVE_RANK || !spendPoints(actor, PASSIVE_UPGRADE_COST)) return false;
+        actor._ccSkillProgressionPassiveRanks[statKey] = current + 1;
+        return true;
+    }
+
+    function buffStatMultiplier(unit, stat) {
+        const effects = unit && unit._ccBuffDebuffs ? unit._ccBuffDebuffs : {};
+        const up = effects[stat + "_up"];
+        const down = effects[stat + "_down"];
+        const upRate = up && up.remaining > 0 ? Number(up.rate) || 0 : 0;
+        const downRate = down && down.remaining > 0 ? Number(down.rate) || 0 : 0;
+        if (stat === "def") return clamp(1 - upRate + downRate, 0.1, 3);
+        if (stat === "spd") return clamp(1 + upRate - downRate, 0.25, 2);
+        return clamp(1 + upRate - downRate, 0.1, 2.5);
+    }
+
+    function applyActorProgressionToUnit(scene, unit, actor) {
+        if (!unit || !actor) return false;
+        const data = ensureProgressionData(actor);
+        if (!data) return false;
+
+        if (!unit._ccSkillProgressionBaseStats) {
+            const buffBase = unit._ccBuffDebuffBaseStats || {};
+            unit._ccSkillProgressionBaseStats = {
+                maxHp: Math.max(1, Number(unit.maxHp || unit.hp) || 1),
+                damage: Math.max(1, Number.isFinite(Number(buffBase.damage))
+                    ? Number(buffBase.damage) : (Number(unit.damage) || 1)),
+                interval: Math.max(0.1, Number.isFinite(Number(buffBase.interval))
+                    ? Number(buffBase.interval) : (Number(unit.interval) || 1))
+            };
+        }
+
+        const base = unit._ccSkillProgressionBaseStats;
+        const oldMaxHp = Math.max(1, Number(unit.maxHp) || base.maxHp);
+        const hpRatio = clamp((Number(unit.hp) || 0) / oldMaxHp, 0, 1);
+        const hpRank = passiveRankForActor(actor, "hp");
+        const atkRank = passiveRankForActor(actor, "atk");
+        const spdRank = passiveRankForActor(actor, "spd");
+
+        const newMaxHp = Math.max(1, Math.round(base.maxHp * (1 + hpRank * 0.05)));
+        unit.maxHp = newMaxHp;
+        unit.hp = clamp(Math.round(newMaxHp * hpRatio), 0, newMaxHp);
+
+        const newBaseDamage = Math.max(1, Math.round(base.damage * (1 + atkRank * 0.05)));
+        const newBaseInterval = Math.max(0.1, base.interval / (1 + spdRank * 0.05));
+        if (unit._ccBuffDebuffBaseStats) {
+            unit._ccBuffDebuffBaseStats.damage = newBaseDamage;
+            unit._ccBuffDebuffBaseStats.interval = newBaseInterval;
+        }
+        unit.damage = Math.max(1, Math.round(newBaseDamage * buffStatMultiplier(unit, "atk")));
+        const oldInterval = Math.max(0.1, Number(unit.interval) || base.interval);
+        const newInterval = Math.max(0.1, newBaseInterval / buffStatMultiplier(unit, "spd"));
+        if (Number(unit.attackTimer) > 0) {
+            const progress = clamp(Number(unit.attackTimer) / oldInterval, 0, 1);
+            unit.attackTimer = progress * newInterval;
+        }
+        unit.interval = newInterval;
+
+        unit.level = actorLevel(actor);
+        unit.skillPoints = data.unspent;
+        unit.skillPointsEarned = data.lifetimeEarned;
+        unit._ccProgressionPassiveRanks = Object.assign({}, data.passiveRanks);
+        return true;
     }
 
     actorProto.ccSkillPoints = function() {
@@ -120,12 +337,15 @@
     };
 
     actorProto.ccSpendSkillPoints = function(amount) {
-        const cost = Number(amount);
-        if (!Number.isSafeInteger(cost) || cost <= 0) return false;
-        const data = ensureProgressionData(this);
-        if (!data || data.unspent < cost) return false;
-        this._ccSkillProgressionPoints = data.unspent - cost;
-        return true;
+        return spendPoints(this, amount);
+    };
+
+    actorProto.ccUpgradeSkill = function(skillKey) {
+        return upgradeSkill(this, skillKey);
+    };
+
+    actorProto.ccUpgradePassive = function(statKey) {
+        return upgradePassive(this, statKey);
     };
 
     const originalSetup = actorProto.setup;
@@ -139,7 +359,7 @@
 
     const originalLevelUp = actorProto.levelUp;
     if (typeof originalLevelUp !== "function") {
-        console.error(`[${PLUGIN_NAME}] Game_Actor.levelUp is unavailable; no skill points can be awarded.`);
+        console.error("[" + PLUGIN_NAME + "] Game_Actor.levelUp is unavailable; no skill points can be awarded.");
         return;
     }
 
@@ -149,7 +369,6 @@
         const newLevel = actorLevel(this);
         const highestLevel = nonnegativeInteger(this._ccSkillProgressionHighestLevel);
         const newlyReachedLevels = Math.max(0, newLevel - highestLevel);
-
         if (newlyReachedLevels > 0) {
             const award = newlyReachedLevels * POINTS_PER_LEVEL;
             this._ccSkillProgressionPoints += award;
@@ -166,59 +385,183 @@
         writable: false
     });
 
-    function findActor(actorId) {
-        const id = Math.floor(Number(actorId) || 0);
-        if (id <= 0 || !window.$gameActors || typeof window.$gameActors.actor !== "function") {
-            return null;
-        }
-        return window.$gameActors.actor(id) || null;
-    }
-
-    function syncBattleUnits(scene) {
-        if (!scene || !Array.isArray(scene._players)) return;
-        for (const unit of scene._players) {
-            const actor = unit && findActor(unit.databaseActorId);
-            if (!actor) continue;
-            const data = ensureProgressionData(actor);
-            unit.level = actorLevel(actor);
-            unit.skillPoints = data.unspent;
-            unit.skillPointsEarned = data.lifetimeEarned;
-        }
-    }
-
     const SceneClass = window.Scene_CCPrototype;
-    if (SceneClass && SceneClass.prototype &&
-        typeof SceneClass.prototype.createPlayers === "function") {
-        const sceneProto = SceneClass.prototype;
-        if (!sceneProto._ccSkillProgressionUnitSyncInstalled) {
-            const originalCreatePlayers = sceneProto.createPlayers;
-            sceneProto.createPlayers = function() {
-                const result = originalCreatePlayers.apply(this, arguments);
-                syncBattleUnits(this);
-                return result;
-            };
-            Object.defineProperty(sceneProto, "_ccSkillProgressionUnitSyncInstalled", {
-                value: true,
-                configurable: false,
-                enumerable: false,
-                writable: false
-            });
-        }
-    } else {
-        console.warn(`[${PLUGIN_NAME}] Scene_CCPrototype was not found; Actor skill points still work, but battle-unit level sync is skipped.`);
+    if (!SceneClass || !SceneClass.prototype) {
+        console.error("[" + PLUGIN_NAME + "] Scene_CCPrototype is unavailable; Actor progression is active, but battle hooks were skipped.");
+        return;
+    }
+
+    const sceneProto = SceneClass.prototype;
+    if (typeof sceneProto.createPlayers === "function" &&
+        !sceneProto._ccSkillProgressionUnitSyncInstalled) {
+        const originalCreatePlayers = sceneProto.createPlayers;
+        sceneProto.createPlayers = function() {
+            const result = originalCreatePlayers.apply(this, arguments);
+            for (const unit of this._players || []) {
+                const actorId = Number(unit && unit.databaseActorId) || 0;
+                const actor = findActor(actorId);
+                if (actor) applyActorProgressionToUnit(this, unit, actor);
+            }
+            return result;
+        };
+        Object.defineProperty(sceneProto, "_ccSkillProgressionUnitSyncInstalled", {
+            value: true,
+            configurable: false,
+            enumerable: false,
+            writable: false
+        });
+    }
+
+    if (typeof sceneProto.getSkillSlotConfig === "function" &&
+        !sceneProto._ccSkillProgressionSkillConfigInstalled) {
+        const originalGetSkillSlotConfig = sceneProto.getSkillSlotConfig;
+        sceneProto.getSkillSlotConfig = function(unit, slotIndex) {
+            const config = originalGetSkillSlotConfig.call(this, unit, slotIndex);
+            if (!config || !unit || !unit.databaseActorId || !config.effect) return config;
+            const actor = findActor(unit.databaseActorId);
+            const level = skillLevelForActor(actor, config.effect);
+            const scaled = Object.assign({}, config);
+            scaled._ccSkillLevel = level;
+            const baseDamage = Number.isFinite(Number(config.damage)) ? Number(config.damage) :
+                (config.effect === "warriorPowerSlash" ? 52 :
+                    (config.effect === "mageNova" ? 38 : null));
+            if (baseDamage !== null) {
+                scaled.damage = Math.round(baseDamage * (1 + (level - 1) * SKILL_DAMAGE_PER_LEVEL));
+            }
+            return scaled;
+        };
+        Object.defineProperty(sceneProto, "_ccSkillProgressionSkillConfigInstalled", {
+            value: true,
+            configurable: false,
+            enumerable: false,
+            writable: false
+        });
+    }
+
+    if (typeof sceneProto.skillPreviewSummary === "function" &&
+        !sceneProto._ccSkillProgressionPreviewInstalled) {
+        const originalPreview = sceneProto.skillPreviewSummary;
+        sceneProto.skillPreviewSummary = function(unit, config, slotIndex) {
+            const summary = originalPreview.call(this, unit, config, slotIndex);
+            if (!summary || !unit || !config) return summary;
+            if (config.effect === "warriorPowerSlash" && Number.isFinite(Number(config.damage))) {
+                const target = this.currentSkillTarget(unit, config);
+                summary.result = target
+                    ? "ESTIMATED DAMAGE: " + config.damage + " · " + target.name
+                    : "NO VALID ENEMY IN RANGE";
+            } else if (config.effect === "mageNova" && Number.isFinite(Number(config.damage))) {
+                const primary = this.currentSkillTarget(unit, config);
+                const targets = primary ? this._enemies.filter(enemy => enemy.active && enemy.alive &&
+                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125) : [];
+                summary.result = targets.length
+                    ? config.damage + " DAMAGE × " + targets.length + " ENEMY(IES)"
+                    : "NO ENEMIES IN AREA";
+            }
+            return summary;
+        };
+        Object.defineProperty(sceneProto, "_ccSkillProgressionPreviewInstalled", {
+            value: true,
+            configurable: false,
+            enumerable: false,
+            writable: false
+        });
+    }
+
+    if (typeof sceneProto.activateSkill === "function" &&
+        !sceneProto._ccSkillProgressionGuardInstalled) {
+        const originalActivateSkill = sceneProto.activateSkill;
+        sceneProto.activateSkill = function(unit, chosenTarget, skillSlot) {
+            const config = unit && typeof this.getSkillSlotConfig === "function"
+                ? this.getSkillSlotConfig(unit, Number.isInteger(skillSlot) ? skillSlot : 0) : null;
+            const result = originalActivateSkill.apply(this, arguments);
+            if (result && unit && config && config.effect === "knightGuard") {
+                const actor = findActor(unit.databaseActorId);
+                const level = skillLevelForActor(actor, "knightGuard");
+                for (const ally of this._players || []) {
+                    if (ally && ally.alive && ally.lane === unit.lane && ally.guardTimer > 0) {
+                        ally._ccProgressionGuardSkillLevel = level;
+                    }
+                }
+            }
+            return result;
+        };
+        Object.defineProperty(sceneProto, "_ccSkillProgressionGuardInstalled", {
+            value: true,
+            configurable: false,
+            enumerable: false,
+            writable: false
+        });
+    }
+
+    if (typeof sceneProto.damagePlayer === "function" &&
+        !sceneProto._ccSkillProgressionDefenseInstalled) {
+        const originalDamagePlayer = sceneProto.damagePlayer;
+        sceneProto.damagePlayer = function(player, amount) {
+            if (!player || !player.alive) return originalDamagePlayer.call(this, player, amount);
+            let adjusted = Number(amount);
+            if (!Number.isFinite(adjusted) || adjusted <= 0) {
+                return originalDamagePlayer.call(this, player, amount);
+            }
+
+            const popupType = this._ccDamagePopupContext && this._ccDamagePopupContext.type;
+            const actor = findActor(player.databaseActorId);
+            if (popupType !== "status" && actor) {
+                const rank = passiveRankForActor(actor, "def");
+                adjusted *= 1 - rank * 0.03;
+            }
+
+            if (Number(player.guardTimer) > 0) {
+                const guardLevel = clamp(nonnegativeInteger(player._ccProgressionGuardSkillLevel) || 1, 1, MAX_SKILL_LEVEL);
+                const desiredDamageRate = Math.max(0.30, 0.50 - (guardLevel - 1) * 0.05);
+                // The existing core applies 50% Guard reduction. Compensate
+                // before it so upgraded Guard resolves to the configured rate.
+                adjusted *= desiredDamageRate / 0.50;
+            }
+            return originalDamagePlayer.call(this, player, adjusted);
+        };
+        Object.defineProperty(sceneProto, "_ccSkillProgressionDefenseInstalled", {
+            value: true,
+            configurable: false,
+            enumerable: false,
+            writable: false
+        });
     }
 
     window.CC_SkillProgression = Object.freeze({
         version: VERSION,
         pointsPerLevel: POINTS_PER_LEVEL,
+        maxSkillLevel: MAX_SKILL_LEVEL,
+        maxPassiveRank: MAX_PASSIVE_RANK,
+        skillUpgradeCost: SKILL_UPGRADE_COST,
+        passiveUpgradeCost: PASSIVE_UPGRADE_COST,
         getActorData(actorId) {
             return actorProgressionData(findActor(actorId));
         },
+        getSkillLevel(actorId, skillKey) {
+            return skillLevelForActor(findActor(actorId), String(skillKey || ""));
+        },
+        getPassiveRank(actorId, statKey) {
+            return passiveRankForActor(findActor(actorId), String(statKey || "").toLowerCase());
+        },
         spend(actorId, amount) {
-            const actor = findActor(actorId);
-            return !!(actor && actor.ccSpendSkillPoints(amount));
+            return spendPoints(findActor(actorId), amount);
+        },
+        upgradeSkill(actorId, skillKey) {
+            return upgradeSkill(findActor(actorId), skillKey);
+        },
+        upgradePassive(actorId, statKey) {
+            return upgradePassive(findActor(actorId), String(statKey || "").toLowerCase());
+        },
+        syncUnit(scene, unit) {
+            const actor = unit && findActor(unit.databaseActorId);
+            const result = applyActorProgressionToUnit(scene, unit, actor);
+            if (result && scene && typeof scene.refreshUnitSprite === "function" && unit.sprite) {
+                scene.refreshUnitSprite(unit, true);
+            }
+            return result;
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v${VERSION}. Awards ${POINTS_PER_LEVEL} skill point per new level reached.`);
+    console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION +
+        ". Awards 1 point per new level; skill and passive upgrades cost 1 point each.");
 })();
