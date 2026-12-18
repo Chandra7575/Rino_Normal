@@ -72,16 +72,16 @@
         if (!bitmap || !scene._ccInfoPanelWidth) return;
         const rect = HEADER_BUTTON;
         const menuOpen = !!scene._ccProgressionMenuOpen;
-        const label = menuOpen ? "PROFILE" : "UPGRADE";
         const data = progressionDataForUnit(scene._ccInfoUnit);
+        const label = !data ? "NO ACTOR" : (menuOpen ? "PROFILE" : "UPGRADE");
         const canSpend = !!(data && data.unspentSkillPoints > 0);
         bitmap.fillRect(rect.x, rect.y, rect.width, rect.height, "#071521");
-        bitmap.fillRect(rect.x, rect.y, rect.width, 2, canSpend ? "#d8b66f" : "#526777");
+        bitmap.fillRect(rect.x, rect.y, rect.width, 2, data ? (canSpend ? "#d8b66f" : "#526777") : "#526777");
         bitmap.fillRect(rect.x, rect.y + rect.height - 2, rect.width, 2, "#314b5e");
         bitmap.fontSize = 11;
         bitmap.textColor = canSpend ? "#f3e5bf" : "#c6d1d9";
         bitmap.drawText(label, rect.x + 3, rect.y + 2, rect.width - 6, 18, "center");
-        if (!menuOpen && data && data.unspentSkillPoints > 0) {
+        if (data && !menuOpen && data.unspentSkillPoints > 0) {
             bitmap.fontSize = 8;
             bitmap.textColor = "#8fd3a9";
             bitmap.drawText(String(data.unspentSkillPoints) + " PT", rect.x + 3, rect.y + 15,
@@ -297,6 +297,10 @@
         const header = HEADER_BUTTON;
         if (localX >= header.x && localX <= header.x + header.width &&
             localY >= header.y && localY <= header.y + header.height) {
+            if (!progressionDataForUnit(this._ccInfoUnit)) {
+                this.showStatusMessage("ASSIGN A DATABASE ACTOR TO ENABLE PROGRESSION");
+                return true;
+            }
             this._ccProgressionMenuOpen = !this._ccProgressionMenuOpen;
             this._ccProgressionMenuHitRects = [];
             this._ccInfoSignature = "";
