@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration is user-confirmed. The progression expansion is now a source-checked candidate (SkillProgression v0.3.2, Critical v0.7.1, ArrowProjectile v0.1.4, ProgressionUI v0.2.0 and ProgressionMenu v0.7.1); its new DEF / DMG RES and role-specific critical effects still require an actual RPG Maker MZ 1.8.0 Playtest. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
+This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration is user-confirmed. The out-of-battle `CC_ProgressionMenu.js` v0.7.1 fixed-header, legend, scroll and node-input layout is now user-confirmed in RPG Maker MZ 1.8.0 (2026-12-18). The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4) and Character Info progression UI v0.2.0 retain their own validation status in [VERSION.txt](VERSION.txt). Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
@@ -316,7 +316,7 @@ The custom battle skills remain WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley
 - [Progression menu changelog v0.7.1](CHANGELOG_PROGRESSION_MENU_0.7.1.md)
 - [Progression menu MZ Playtest checklist v0.7.1](PLAYTEST_PROGRESSION_MENU_0.7.1.md)
 
-All new effects and UI behavior remain unconfirmed in the actual MZ project until the checklists are completed. The earlier party EXP confirmation remains in [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md).
+The `CC_ProgressionMenu.js` v0.7.1 header / legend and scrolling layout was confirmed in MZ 1.8.0 on 2026-12-18. The separate DEF / DMG RES / critical / projectile behavior and Character Info progression UI still require their respective in-editor validation. The earlier party EXP confirmation remains in [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md).
 
 ### Actor availability check
 
@@ -341,4 +341,4 @@ The detail panel displays:
 - CRIT RATE as percentage points.
 - CRIT DAMAGE as multiplier increments.
 
-**Playtest status:** the v0.5.0 tree rendering / scrolling behavior was previously confirmed in MZ. The current v0.7.1 role filtering and fixed-header / scroll layout, new branch display and passive details are source-checked but still need the actual MZ Playtest. Use [PLAYTEST_PROGRESSION_MENU_0.7.1.md](PLAYTEST_PROGRESSION_MENU_0.7.1.md) and [PLAYTEST_SKILL_PROGRESSION_0.3.2.md](PLAYTEST_SKILL_PROGRESSION_0.3.2.md).
+**Playtest status:** the user confirmed in the actual RPG Maker MZ 1.8.0 project on 2026-12-18 that the v0.7.1 fixed header / four-colour legend, first-row spacing, scrolling to the final branch, and mouse / touch / keyboard node selection work as intended. The separate progression combat effects and Character Info progression UI retain their own validation status. See [PLAYTEST_PROGRESSION_MENU_0.7.1.md](PLAYTEST_PROGRESSION_MENU_0.7.1.md) and [PLAYTEST_SKILL_PROGRESSION_0.3.2.md](PLAYTEST_SKILL_PROGRESSION_0.3.2.md).
