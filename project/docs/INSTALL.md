@@ -247,14 +247,14 @@ Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin lo
 All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.55 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
 
 
-## Skill and passive progression (v0.2.2 — party EXP integration confirmed)
+## Skill and passive progression (v0.2.3 — linear passive scale; MZ Playtest pending)
 
-The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in RPG Maker MZ 1.8.0. Version v0.2.2 retains the v0.1.0 wallet and v0.2.1 skill / passive upgrades, and adds party-wide Change EXP synchronization for assigned Database Bridge Actors who are not actual RPG Maker party members. The party-wide EXP integration was confirmed working in the user's actual RPG Maker MZ 1.8.0 Playtest on 2026-12-18. See PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md.
+The progression wallet and party-wide Change EXP integration were previously confirmed working in RPG Maker MZ 1.8.0. Version v0.2.3 retains those systems and changes HP / ATK / DEF / SPD passive scaling to a linear 1 percentage point per rank, up to 5% total at Rank 5. Existing saved skill levels, passive ranks and Skill Point balances are preserved; only passive effects are recalculated. See [CHANGELOG_SKILL_PROGRESSION_0.2.3.md](CHANGELOG_SKILL_PROGRESSION_0.2.3.md) and [PLAYTEST_SKILL_PROGRESSION_0.2.3.md](PLAYTEST_SKILL_PROGRESSION_0.2.3.md).
 
 ### Plugin installation
 
-1. Replace optional plugin **11** `js/plugins/CC_SkillProgression.js` with `project/js/plugins/CC_SkillProgression.js` v0.2.2.
-2. Copy `project/js/plugins/CC_ProgressionUI.js` v0.1.1 into your game's `js/plugins/` folder.
+1. Replace optional plugin **11** `js/plugins/CC_SkillProgression.js` with `project/js/plugins/CC_SkillProgression.js` v0.2.3.
+2. Replace optional plugin **12** `js/plugins/CC_ProgressionUI.js` with `project/js/plugins/CC_ProgressionUI.js` v0.1.2.
 3. Keep the stable eight-plugin order and optional plugins 9–10 unchanged.
 4. Enable `CC_ProgressionUI` as optional plugin **12**, immediately below `CC_SkillProgression`.
 5. Save Plugin Manager settings and launch Playtest.
@@ -262,6 +262,19 @@ The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in
 ### Party-wide EXP integration
 
 When an event uses **Change EXP → Entire Party**, the adapter also applies the same EXP delta to configured Database Bridge Actors who are not already in the actual RPG Maker party. Existing party members are processed only by MZ and are never given the same command twice. Individual-Actor Change EXP, Change Level → Entire Party, and normal battle-reward EXP are unchanged. The actual MZ confirmation is recorded in [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md); additional regression cases remain in [PLAYTEST_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_SKILL_PROGRESSION_0.2.2.md).
+
+### Passive stat balance in v0.2.3
+
+Each passive rank adds exactly 1 percentage point. Rank 0 = 0%, Rank 1 = 1%, Rank 2 = 2%, Rank 3 = 3%, Rank 4 = 4%, and Rank 5 = 5%. The effect is the total at that rank, not a cumulative sum of the rank numbers.
+
+| Passive | Rank 1 | Rank 3 | Rank 5 |
+|---|---:|---:|---:|
+| HP | +1% Max HP | +3% | +5% |
+| ATK | +1% basic / direct-skill damage | +3% | +5% |
+| DEF | -1% direct damage taken | -3% | -5% |
+| SPD | +1% basic-attack cadence | +3% | +5% |
+
+The DEF passive still excludes Poison and Burn ticks. SPD changes basic-attack interval, not battlefield movement or animation speed. Guard retains its separate 50% base reduction plus 5 percentage points per skill level above Lv 1 (70% at Lv 5). Direct-damage skill levels retain +10% configured base damage per level above Lv 1. Each passive rank still costs 1 Skill Point. No refunds or respec are added. Existing saves keep all rank and point values; the new passive scale applies to those saved ranks.
 
 ### Open the progression screen
 
@@ -282,7 +295,7 @@ These are the initial progression tuning values and should be assessed in the MZ
 
 The menu currently lists the prototype's custom battle skills: WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley / Piercing Shot / Arrow Storm; MAGE Arcane Nova. Arbitrary RPG Maker `$dataSkills` IDs, icons and class Learnings are not yet mapped to these custom effects; that remains a later database adapter task.
 
-See [the v0.2.2 changelog](CHANGELOG_SKILL_PROGRESSION_0.2.2.md), [the MZ Playtest checklist](PLAYTEST_SKILL_PROGRESSION_0.2.2.md), and [the party EXP bug note](BUG_NOTE_PARTY_EXP_CUSTOM_BATTLE_ACTORS_0.2.2.md). Earlier role fallback and Actor availability notes remain in [the v0.2.1 docs](CHANGELOG_SKILL_PROGRESSION_0.2.1.md). Do not treat isolated source tests as a substitute for the in-editor Playtest.
+See [the v0.2.3 passive-balance changelog](CHANGELOG_SKILL_PROGRESSION_0.2.3.md) and [the v0.2.3 MZ Playtest checklist](PLAYTEST_SKILL_PROGRESSION_0.2.3.md). The earlier party EXP integration confirmation and diagnostic remain in [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md) and [PLAYTEST_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_SKILL_PROGRESSION_0.2.2.md). Earlier role fallback and Actor availability notes remain in [the v0.2.1 docs](CHANGELOG_SKILL_PROGRESSION_0.2.1.md). Source checks are not a substitute for the in-editor Playtest.
 
 
 ### Actor availability check
@@ -292,20 +305,20 @@ The KNIGHT / Rook prototype slot is intentionally unassigned while `KnightActorI
 
 ## Out-of-battle progression in Menu > Skills (optional plugin 13)
 
-The optional `CC_ProgressionMenu.js` v0.5.0 adds a **Progression** category to the normal RPG Maker **Menu → Skills** screen. It uses the same Actor-owned skill levels, passive ranks and skill-point balances as the custom battle system.
+The optional `CC_ProgressionMenu.js` v0.6.0 adds a **Progression** category to the normal RPG Maker **Menu → Skills** screen. It uses the same Actor-owned skill levels, passive ranks and skill-point balances as the custom battle system.
 
-1. Replace `js/plugins/CC_ProgressionMenu.js` with `project/js/plugins/CC_ProgressionMenu.js` v0.5.0.
-2. Enable `CC_ProgressionMenu` as optional plugin **13**, immediately after `CC_ProgressionUI`.
-3. Keep plugin #11 `CC_SkillProgression.js` at v0.2.2 and plugin #12 `CC_ProgressionUI.js` at v0.1.1.
+1. Replace `js/plugins/CC_ProgressionMenu.js` with `project/js/plugins/CC_ProgressionMenu.js` v0.6.0.
+2. Keep it enabled as optional plugin **13**, immediately after `CC_ProgressionUI`.
+3. Keep plugin #11 `CC_SkillProgression.js` at v0.2.3 and plugin #12 `CC_ProgressionUI.js` at v0.1.2.
 4. Keep plugin positions 1–12 unchanged.
 5. Save Plugin Manager settings and open Menu → Skills → Progression during Playtest.
 
-The Actor selector remains on the left. The connected **Active Skills** and **Passive Stats** tree uses the wide area to its right; selected-node descriptions and effects remain in the bottom panel. Directional rank arrows, state colors and centered rank numerals are retained.
+The Actor selector remains on the left. The connected **Active Skills** and **Passive Stats** tree remains a scrollable six-column grid; connector painting, rank circles, centered numerals, hit testing and keyboard navigation are retained.
 
-The tree is now a scrollable six-column grid. Each skill / passive branch occupies one selectable row, and the six rank columns represent Skill Lv 1–5 (with an unused padded cell) or Passive Rank 0–5. This matches RPG Maker MZ's visible-item drawing model so every visible circle and numeral is drawn. Wheel scrolling and touch-drag scrolling use the normal MZ scrollable-window behavior. Connectors and nodes are repainted together using the active scroll position. The tree scrolls only when the number of branches exceeds the available window height; shorter trees remain stationary when they already fit.
+Clicking or tapping any circle now immediately refreshes the bottom detail panel. The panel shows the Actor's owned effect, the effect at the selected node, the improvement provided by that rank, the next rank's effect, point cost and whether the node is owned, available, unaffordable or locked. Keyboard selection uses the same update path. Passive percentages are read from the progression API, so the detail preview follows the 1% per-rank balance instead of maintaining a separate hardcoded passive scale.
 
-Click / tap selection and arrow-key navigation remain available. Up / Down selects the nearest node on the adjacent branch; Left / Right moves along the same branch. When focus moves to a branch outside the viewport, the normal selectable-window ensure-visible behavior scrolls it into view.
+Examples: HP Rank 3 shows +3% Max HP and +1% gain over Rank 2; DEF Rank 3 shows -3% direct damage taken and -1 percentage point gain; direct-damage Skill Lv 3 shows +20% configured base damage and +10% gain; Guard Lv 3 shows 60% Guard reduction and +5 percentage points gain.
 
-Press OK on an eligible next rank to open a purchase confirmation. Choose **Yes** to spend 1 Skill Point, or **No** / Cancel / Escape to return to the tree without spending. On Yes, the plugin rereads the Actor progression data and rechecks rank and point balance before purchasing. Completed, locked and unaffordable nodes cannot be purchased. The existing `CC_SkillProgression` API and in-battle Character Info → UPGRADE screen remain unchanged.
+The detail panel now uses five rows for title, description, owned / selected effects, and gain / next / cost / status. The connected tree remains scrollable, and purchase confirmation still revalidates the Actor's rank and point balance before spending exactly 1 Skill Point.
 
-Validation: JavaScript syntax compilation and 22 focused MZ-shaped source checks passed, covering complete role-node rendering, scrolling / repaint behavior, scrolled-node hit testing, navigation and confirmation handling. The user then confirmed on 2026-12-18 that v0.5.0 works in the actual RPG Maker MZ 1.8.0 project. The reported v0.4.0 defects—disabled scrolling and missing rank circles / numerals—are resolved. See [the actual MZ confirmation record](PLAYTEST_CONFIRMATION_PROGRESSION_MENU_0.5.0.md), [the v0.5.0 Playtest checklist](PLAYTEST_PROGRESSION_MENU_0.5.0.md), and [the v0.5.0 changelog](CHANGELOG_PROGRESSION_MENU_0.5.0.md). The confirmation record distinguishes the reported fixes from checklist items not individually documented as tested.
+**Playtest status:** v0.5.0 is confirmed working in the actual RPG Maker MZ 1.8.0 project for scrolling and complete node rendering. v0.6.0's new live-detail behavior and the v0.2.3 passive scale are source-checked but still require actual MZ validation. Use [the v0.6.0 menu checklist](PLAYTEST_PROGRESSION_MENU_0.6.0.md), [the menu changelog](CHANGELOG_PROGRESSION_MENU_0.6.0.md), and [the passive-balance checklist](PLAYTEST_SKILL_PROGRESSION_0.2.3.md).
