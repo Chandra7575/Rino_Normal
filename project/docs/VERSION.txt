@@ -50,10 +50,12 @@ Optional add-ons:
    - Critical specialization ranks are inactive while an Actor's current role is KNIGHT / another ineligible role but remain saved for later role changes.
 12. CC_ProgressionUI.js v0.2.0 (source-checked; actual MZ visual Playtest pending)
    - Character Info → UPGRADE displays the universal passives plus role-eligible CRIT branches. Compact passive rows reserve space for up to seven branches.
-13. CC_ProgressionMenu.js v0.7.1 (source-checked; actual MZ Playtest pending)
+13. CC_ProgressionMenu.js v0.7.1 (user-confirmed in RPG Maker MZ 1.8.0 on 2026-12-18)
    - The ACTIVE SKILLS title and four-colour legend are rendered in a fixed header layer; first-row geometry and touch hit-testing reserve the header.
    - maxPageRows() and overallHeight() are adjusted together so the final branch remains reachable at maximum scroll.
-   - Corrected MZ Window_Base.drawText argument usage for branch labels and section heading. Syntax and 48 layout-boundary simulations passed; in-editor Playtest pending.
+   - Corrected MZ Window_Base.drawText argument usage for branch labels and section heading. Syntax and 48 layout-boundary simulations passed.
+   - User confirmed the fixed legend, first-row spacing, final-row scrolling and mouse / touch / keyboard node selection all work as intended.
+   - This confirmation covers the out-of-battle menu's v0.7.1 layout and interaction fixes; it does not certify the separate combat / progression add-on effects.
    - Keeps the six-column scrollable skill / passive tree, effect preview, node selection, keyboard navigation and purchase flow.
    - Displays five universal passives for KNIGHT and seven total passives for WARRIOR / ARCHER / MAGE.
    - DEF, DMG RES, CRIT RATE and CRIT DAMAGE details use their correct effect units and labels.
@@ -74,7 +76,7 @@ SKILL POINT PROGRESSION — CURRENT SOURCE CANDIDATE v0.3.2
 - Plugin #5 CC_Critical v0.7.1 integrates the CRIT RATE / CRIT DAMAGE passives without changing load order.
 - Optional #10 CC_ArrowProjectile v0.1.4 carries Archer Actor context through delayed arrow impact.
 - Existing MZ-confirmed foundations remain: 1 Skill Point per new character level, Actor-owned skill and passive values, party-wide Change EXP mirror to off-party Database Bridge Actors, and v0.5.0 progression-tree rendering / scrolling.
-- The new progression / critical / projectile add-on changes remain source-checked but **not yet confirmed in RPG Maker MZ 1.8.0**; the progression menu layout update is v0.7.1.
+- The separate progression / critical / projectile add-on effects and Character Info progression UI remain source-checked but **not yet confirmed in RPG Maker MZ 1.8.0**. The out-of-battle progression menu v0.7.1 layout / selection fix is confirmed on 2026-12-18.
 
 UNIVERSAL PASSIVES (EACH RANK COSTS 1 SP; MAX RANK 5)
 - HP: +1% Max HP per rank.
