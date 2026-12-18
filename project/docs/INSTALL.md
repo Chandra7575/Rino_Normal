@@ -313,7 +313,7 @@ The custom battle skills remain WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley
 - [Critical passive changelog v0.7.1](CHANGELOG_CRITICAL_0.7.1.md)
 - [Archer projectile changelog v0.1.4](CHANGELOG_ARROW_PROJECTILE_0.1.4.md)
 - [Character Info progression changelog v0.2.0](CHANGELOG_PROGRESSION_UI_0.2.0.md)
-- [Progression menu changelog v0.7.1](CHANGELOG_PROGRESSION_MENU_0.7.0.md)
+- [Progression menu changelog v0.7.1](CHANGELOG_PROGRESSION_MENU_0.7.1.md)
 - [Progression menu MZ Playtest checklist v0.7.0](PLAYTEST_PROGRESSION_MENU_0.7.1.md)
 
 All new effects and UI behavior remain unconfirmed in the actual MZ project until the checklists are completed. The earlier party EXP confirmation remains in [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md).
