@@ -21,6 +21,12 @@ CURRENT ANIMATION ADD-ON CHECKPOINT
 - Platforms in scope: Windows / Android
 - Core ancestry: confirmed 0.9.9.10 baseline
 
+M2 CHARACTER DATA REGISTRY — SOURCE COMPLETE / MZ PLAYTEST PENDING
+- CC_CharacterRegistry.js v0.1.0 is optional plugin #15 after CC_SkillDatabaseAdapter #14.
+- JavaScript syntax compilation and 32 focused harness assertions passed, including database-load timing, metadata parsing, fallbacks, duplicate/missing IDs, cache behavior, duplicate configured Actor IDs and disabled-Bridge behavior.
+- It is read-only; it does not feed new values into battle behavior or change existing Database Bridge resolution.
+- Actual RPG Maker MZ 1.8.0 Playtest is pending. See docs/CHANGELOG_CHARACTER_REGISTRY_0.1.0.md and docs/PLAYTEST_CHARACTER_REGISTRY_0.1.0.md.
+
 PLUGIN MANIFEST
 
 Stable eight-plugin order (keep these positions unchanged):
@@ -66,8 +72,15 @@ Optional add-ons:
    - Duplicate keys are rejected; untagged or ambiguous keys fall back to the original custom metadata.
    - Native MZ MP / TP, damage formula, scope, effects, occasion and learned-skill state are not imported.
    - Syntax and focused MZ-shaped harness checks passed; actual RPG Maker MZ 1.8.0 testing is pending.
+15. CC_CharacterRegistry.js v0.1.0 (M2 read-only registry; source syntax and 32 focused harness assertions passed; actual MZ Playtest pending)
+   - Reads all valid Actor / Class / Skill records after MZ database loading and caches normalized records for the session.
+   - Resolves six Attributes, eight Strategic Roles, four Combat Archetypes, Actor-owned Skill ID slots 1–3, and one optional battle-start passive Skill ID.
+   - Retains legacy Class tag <CCBattleRole:...>; reads canonical <CCBattleArchetype:...> with canonical-over-legacy precedence and prototype-slot fallback.
+   - Defaults missing / invalid Attribute to NEUTRAL and missing / invalid Strategic Role to UNASSIGNED; invalid Skill IDs / duplicate active slots are diagnosed without blocking boot.
+   - Exposes CC_CharacterRegistry.isReady(), getActor(), getConfiguredActors(), and diagnostics().
+   - Read-only only: it does not modify the Database Bridge's live combat-role resolution or any battle behavior. Actor-owned skill execution remains a later milestone.
 
-The stable positions remain #1–#8. Optional positions remain #9–#14. Do not change Plugin Manager order for this work.
+The stable positions remain #1–#8. Optional positions remain #9–#15. Do not change Plugin Manager order for this work.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
