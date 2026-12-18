@@ -2,6 +2,8 @@
 
 ## Long-term character-system direction
 
+The M1 design contract is now documented in [CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md](docs/CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md). It defines Actor Note metadata, Class archetype compatibility, Actor-owned Skill ID slots, custom effect definitions, progression/save migration, validation fallbacks, and performance requirements. **Next: M2 — implement the read-only character data registry.** No live database tags or battle plugins should be changed from the specification alone.
+
 The planned architecture separates each Actor's **Attribute** (Fire, Water, Wind, Light, Dark, Neutral), **Strategic Role** (Attacker, Breaker, Buffer, Debuffer, Booster, Healer, Tank, Jammer), **Combat Archetype** (Warrior, Knight, Archer, Mage), and **individual skill kit**. Strategic Role does not restrict skill choices. The migration is planned before adding another roster Actor. See [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the agreed milestones, data ownership, performance requirements, compatibility rules, and validation gates. This is a roadmap only; the new registries and skill-kit resolver are not implemented yet.
 
 This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
