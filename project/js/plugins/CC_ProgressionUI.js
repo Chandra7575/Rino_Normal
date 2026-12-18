@@ -9,7 +9,9 @@
  * VERSION 0.2.0 - ROLE-SPECIALIZED PASSIVE DISPLAY
  * - Adds an UPGRADE button to the Character Info showcase.
  * - Lists every skill for the Actor's current RPG Maker Class tactical role.
- * - Lists HP, ATK, DEF and SPD passive stat ranks.
+ * - Lists HP, ATK, DEF rating, DMG RES and SPD passive stat ranks.
+ * - WARRIOR / ARCHER / MAGE also receive CRIT RATE and CRIT DAMAGE.
+ * - Passive rows are drawn compactly to keep all role branches above the footer.
  * - Each skill level or passive rank costs 1 skill point.
  * - Refreshes the selected Actor's battle-unit stats immediately after a buy.
  *
