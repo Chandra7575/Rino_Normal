@@ -596,17 +596,17 @@
         const detailH = Math.min(this.calcWindowHeight(4, false), Math.floor(contentH * 0.34));
         const treeH = Math.max(1, contentH - detailH - gap);
 
+        this._detailWindow = new Window_CCProgressionDetail(new window.Rectangle(
+            rightX, contentY + treeH + gap, rightW, detailH
+        ));
+        this.addWindow(this._detailWindow);
+
         this._treeWindow = new Window_CCProgressionTree(new window.Rectangle(
             rightX, contentY, rightW, treeH
         ), this);
         this._treeWindow.setHandler("ok", this.onUpgradeOk.bind(this));
         this._treeWindow.setHandler("cancel", this.onTreeCancel.bind(this));
         this.addWindow(this._treeWindow);
-
-        this._detailWindow = new Window_CCProgressionDetail(new window.Rectangle(
-            rightX, contentY + treeH + gap, rightW, detailH
-        ));
-        this.addWindow(this._detailWindow);
 
         this._actorWindow = new Window_CCProgressionActorList(new window.Rectangle(
             0, contentY, actorW, contentH
