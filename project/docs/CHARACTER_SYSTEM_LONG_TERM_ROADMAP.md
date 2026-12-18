@@ -279,13 +279,12 @@ Every migration stage should include focused source tests and an actual MZ 1.8.0
 
 ## 14. Current implementation boundary
 
-This roadmap is documentation only. At the time of this revision:
+This roadmap records the staged architecture and implementation boundary. At the time of this revision:
 
 - The current Class Note tag still resolves the four Combat Archetypes in the live Database Bridge. The new read-only registry also understands the canonical CCBattleArchetype tag, but the live Bridge has not yet been migrated to consume it.
 - The current Skill Database Adapter is a read-only metadata bridge for six predefined custom battle skills.
 - The current skill effects are still substantially class/configuration-driven.
 - The six-Attribute and eight-Strategic-Role registry is implemented in source by optional plugin #15; actual MZ 1.8.0 validation is pending.
-- The Actor-owned individual skill-kit resolver and general reusable effect registry are not yet implemented.
 - The Actor-owned Skill ID slot resolver and general reusable effect registry are not yet implemented.
 - No new elemental damage/weakness chart is approved.
 - No new Knight Actor or Mage projectile is implemented by this document.
