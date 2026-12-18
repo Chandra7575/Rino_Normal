@@ -1,0 +1,296 @@
+# Character System — Long-Term Roadmap
+
+**Branch:** `feature/rpgmaker-class-role-integration`  
+**Engine target:** RPG Maker MZ 1.8.0  
+**Resolution baseline:** 1280×720 (16:9)  
+**Platforms:** Windows / Android  
+**Status:** Long-term architecture direction agreed; implementation not started by this document  
+**Revision:** 2026-12-19
+
+## 1. Purpose
+
+This roadmap establishes the long-term direction for character identity, individual skill kits, reusable battle effects, elemental presentation, and safe roster expansion.
+
+The objective is to make new character content primarily data-driven. Adding an Actor should normally mean configuring database records, an animation profile, and that Actor's skill kit—not adding another class-specific branch to the battle engine.
+
+This is a design and sequencing document. It does not authorize immediate JavaScript changes, database edits, balance changes, or new Actor assignments. Exact metadata syntax and implementation contracts must be finalized in the specification milestone before they are used in the project database.
+
+## 2. Core architecture: four independent character dimensions
+
+Every playable Actor is intended to have four independent properties:
+
+| Dimension | Values / source | Responsibility |
+|---|---|---|
+| **Attribute** | FIRE, WATER, WIND, LIGHT, DARK, NEUTRAL; Actor data | Elemental identity, elemental interactions, and visual effects |
+| **Strategic Role** | ATTACKER, BREAKER, BUFFER, DEBUFFER, BOOSTER, HEALER, TANK, JAMMER; Actor data | Describes the Actor's primary team contribution |
+| **Combat Archetype** | WARRIOR, KNIGHT, ARCHER, MAGE; RPG Maker Class | Battlefield movement, attack range, positioning, attack behavior, and archetype-specific animation/action rules |
+| **Individual Skill Kit** | Actor-specific assignments to RPG Maker Skill records | Defines that Actor's active skills and passive abilities |
+
+These dimensions must not be inferred from one another. In particular:
+
+- Attribute does not determine Strategic Role or Combat Archetype.
+- Strategic Role describes a specialty; it does not restrict which skills the Actor can use.
+- Combat Archetype controls how the Actor fights on the battlefield; it does not provide a shared character skill kit.
+- Individual skills can perform functions outside their owner's primary Strategic Role.
+
+Two Actors with the same Attribute, Strategic Role, and Combat Archetype may still have completely different skill kits and gameplay.
+
+## 3. Attribute definitions
+
+Each Actor has exactly one Attribute.
+
+| Attribute | Visual identity |
+|---|---|
+| FIRE | Red |
+| WATER | Blue |
+| WIND | Green |
+| LIGHT | Orange |
+| DARK | Purple |
+| NEUTRAL | Silver / white |
+
+**Initial fallback:** an Actor with no valid Attribute tag resolves to NEUTRAL and produces a diagnostic warning when appropriate. An invalid value must never break battle startup.
+
+The colour mapping is a presentation convention, not an elemental balance chart. The damage/weakness relationship between Attributes is intentionally not specified here. Neutral's advantage, resistance, and interaction rules also remain undecided until a separate combat-balance design is approved.
+
+Attribute is intended to drive consistent visual language across compatible attacks and effects. The first planned use is a Mage magic projectile with per-instance tinting. The existing Archer arrow must remain unchanged during that first implementation unless a separate change is approved.
+
+## 4. Strategic Role definitions
+
+Each Actor has exactly one primary Strategic Role. It is descriptive and helps players understand team contribution; it is not a skill restriction or a replacement for Combat Archetype.
+
+| Strategic Role | Intended responsibility | Boundary from related roles |
+|---|---|---|
+| **ATTACKER** | Focuses on direct damage and defeating targets. | May still carry buffs, debuffs, or control skills. |
+| **BREAKER** | Weakens or breaks enemy defenses, break gauges, armor, stability, or other defined break resources. | The specific break resource and its rules require a separate combat design. |
+| **BUFFER** | Improves ally combat capabilities, such as ATK, DEF, critical rate, or resistance. | Primarily improves capability/stat quality. |
+| **DEBUFFER** | Reduces enemy capabilities, such as ATK, DEF, resistance, or damage output. | Primarily weakens enemy stats or defenses. |
+| **BOOSTER** | Improves battle tempo or resource flow, such as Mana generation, cooldown recovery, or action frequency. | Primarily changes timing, tempo, or resources rather than core stats. |
+| **HEALER** | Restores HP and supports ally survival. | Healing, cleansing, and recovery are distinct effect types; exact role scope can be expanded later. |
+| **TANK** | Absorbs, redirects, or prevents incoming damage and protects allies. | Protection and threat-management behavior must be defined as reusable effects/rules. |
+| **JAMMER** | Disrupts or restricts enemy actions through control effects. | Primarily interferes with actions, such as stun, slow, silence, or interruption. |
+
+A skill may combine several functions. For example, an Attacker can apply Burn, a Healer can deal damage, or a Tank can apply a debuff. The Actor's primary role remains unchanged.
+
+## 5. Combat Archetype and backward compatibility
+
+The four existing Combat Archetypes remain:
+
+- **WARRIOR:** close-range physical combat.
+- **KNIGHT:** defensive melee combat.
+- **ARCHER:** ranged physical combat.
+- **MAGE:** ranged magical combat.
+
+The current project resolves archetype through an RPG Maker Class Note tag:
+
+`<CCBattleRole:ARCHER>`
+
+The current tag name is historically ambiguous because it says "Role" while it actually selects the combat archetype. The eventual canonical naming target is:
+
+`<CCBattleArchetype:ARCHER>`
+
+Migration rules:
+
+1. Do not repurpose `CCBattleRole` for the eight Strategic Roles.
+2. Keep the existing `CCBattleRole` tag working during the transition.
+3. Add support for the clearer archetype tag only after a Database Bridge compatibility change is designed and tested.
+4. If both tags are present, define and document deterministic precedence before implementation; do not silently select one.
+5. Do not change existing Actors' Class assignments or tactical behavior as part of a naming-only migration.
+
+Class names alone must not infer an archetype. Validated metadata remains the source of truth.
+
+## 6. Individual Skill Kit architecture
+
+### 6.1 Ownership
+
+Each Actor owns their own skill assignments. The intended initial layout remains three active skill slots, consistent with the current battle UI and progression system.
+
+The internal model should store a slot-ordered collection rather than scattering three class-specific skill definitions through the core. The initial UI still presents three active slots; supporting more slots later would require an intentional UI/game-design change, not a rewrite of skill execution.
+
+An Actor's Strategic Role does not determine the contents of the kit. Skills may be offensive, defensive, supportive, disruptive, or hybrid.
+
+Passive abilities remain separate from active skills. Preserve the current progression rules during the architecture migration, including skill levels 1–5 and the current maximum of one battle-start passive, unless a separate design is approved.
+
+### 6.2 RPG Maker database responsibilities
+
+The intended division of responsibility is:
+
+- **RPG Maker Actor:** character identity, Attribute, Strategic Role, and the Actor's skill-kit assignment.
+- **RPG Maker Class:** Combat Archetype.
+- **RPG Maker Skill:** stable Skill ID, name, icon, description, and skill identity.
+- **Custom battle data/effect registry:** tactical cost, cooldown, targeting, damage/healing/control behavior, and effect execution.
+- **Progression save data:** the individual Actor's skill and passive ranks.
+
+The custom battle engine remains authoritative for tactical execution. Native MZ MP/TP costs, damage formulas, scopes, effects, occasions, weapon requirements, and learned-skill restrictions must not become active accidentally. Any future use of native MZ execution semantics requires a separate explicit design and migration.
+
+### 6.3 Transitional adapter
+
+`CC_SkillDatabaseAdapter.js` v0.1.0 currently maps a native Skill record to one of six predefined custom battle keys using `<CCBattleSkill:...>`. It reads native identity/display metadata only; the existing class-oriented battle configuration still owns the effect.
+
+Treat this adapter as a compatibility bridge, not the final individual-kit architecture. The long-term system must move toward Actor-owned Skill ID assignments and reusable effect definitions without breaking the current six skills during migration.
+
+### 6.4 Skill definition format
+
+The final assignment and effect metadata format is an M1 design decision. Evaluate the following before implementation:
+
+- Keep display identity in `$dataSkills` and reference records by stable Skill ID.
+- Assign a list of Skill IDs to each Actor's active slots.
+- Describe tactical behavior through validated, data-driven effect definitions.
+- Allow one skill to combine ordered effects, such as direct damage followed by Burn.
+- Reuse a Skill record across Actors only when sharing the same skill identity and behavior is intentional.
+- Store progression by the Actor/Skill relationship, not only by the global Skill ID, so two Actors can have independent skill ranks when they share a record.
+
+Do not make the final system depend on hardcoded Skill IDs from this repository. This source snapshot does not contain the user's complete RPG Maker database JSON files.
+
+## 7. Reusable effect system
+
+Skills should be compositions of reusable effect handlers rather than unique class branches in `CC_Prototype.js`.
+
+Initial effect families to design:
+
+| Family | Examples |
+|---|---|
+| Damage | Single target, multi-target, area, multi-hit, damage-over-time application |
+| Healing | Single ally, multiple allies, percentage or fixed recovery |
+| Buff | ATK, DEF, speed, critical rate, resistance |
+| Debuff | ATK reduction, DEF reduction, vulnerability, resistance reduction |
+| Control | Stun, slow, silence, interruption, action restriction |
+| Break | Armor/gauge/stability reduction, stagger, break-state application |
+| Resource | Mana recovery, cooldown reduction, action-tempo changes |
+| Protection | Guard, shields if reintroduced, damage redirection, ally protection |
+
+Each effect handler must have a documented input contract, target validation, result reporting, and clear damage-popup/status integration. A composite skill must resolve effects in a predictable order and must not consume Mana or cooldown when its activation fails before execution.
+
+Do not implement all effect families in one step. The first migration should preserve existing behavior for the currently implemented skills, then add new effect families only when required by real character kits.
+
+## 8. Data ownership and runtime separation
+
+Keep three layers distinct:
+
+### Static content data
+
+Loaded from RPG Maker databases and validated once after database loading. Includes Actor metadata, Class archetype, skill assignments, skill descriptions, effect definitions, and animation-profile references.
+
+### Runtime battle state
+
+Exists for the current battle only. Includes current HP, target, movement state, cooldown timers, temporary buffs/debuffs, projectile instances, and action locks.
+
+### Persistent progression data
+
+Stored on the appropriate RPG Maker Actor/save object. Includes character level, Skill Points, skill ranks, passive ranks, and migration version.
+
+Static definitions should be normalized and treated as immutable after loading. Runtime battle updates must not mutate shared definitions. Persistent progression must not be stored in temporary projectile/effect objects.
+
+For Actor-specific progression, use stable Actor IDs and Skill IDs as keys. Display names are not stable identifiers.
+
+## 9. Performance and maintainability requirements
+
+The target remains RPG Maker MZ 1.8.0 at 1280×720, with Windows and Android in scope.
+
+| Area | Requirement |
+|---|---|
+| Metadata parsing | Parse and validate Note tags once after database load; never parse them in the frame update loop. |
+| Lookup | Cache normalized Actor, Class, and Skill definitions by stable IDs. |
+| Runtime updates | Avoid repeated database scans, regex work, bitmap loading, and unnecessary object allocation in 60 FPS update paths. |
+| Effects | Use shared handlers and explicit effect contracts; avoid duplicating similar calculations. |
+| Projectiles | Reuse loaded textures. Apply tint to each projectile Sprite instance instead of recolouring a shared source bitmap. |
+| Assets | Load visual assets on demand; retain only what current actors/actions require, with memory behavior tested on Android. |
+| UI | Refresh only when the selected Actor, skill, cooldown, progression, or relevant data changes. |
+| Layout | Use the existing responsive 1280×720 layout model; avoid new hardcoded coordinates that break 16:9 positioning. |
+| Plugins | Prefer clear module boundaries and a small number of well-defined adapters over many overlapping prototype patches. |
+| Diagnostics | Report invalid enum values, duplicate assignments, missing database records, unsupported effects, and migration issues once with useful Actor/Skill IDs. |
+
+Do not introduce object pooling, complex caching, or extra abstraction without a measured need. Optimizations must reduce actual work or memory pressure and must not complicate correctness without benefit.
+
+## 10. Attribute-based visual and combat roadmap
+
+### Visual phase
+
+The six Attribute colours should provide consistent visual identification. First implementation target:
+
+- Add Actor Attribute metadata.
+- Give the Mage a reusable magic projectile.
+- Select the projectile tint from the attacker's Attribute.
+- Include NEUTRAL silver/white as the fallback.
+- Preserve target tracking, impact-only damage, critical attacker context, damage popups, enemy defeat handling, and battle cleanup.
+- Do not change the existing Archer arrow's appearance or timing in this first phase.
+
+The tint is a visual property, not a damage multiplier. Each projectile Sprite must own its tint; do not modify a shared bitmap used by other projectiles.
+
+### Combat phase
+
+Elemental damage bonuses, resistances, weakness relationships, status interactions, and any Neutral special case require a separate balance specification. This roadmap does not assume a particular elemental cycle or that Neutral automatically has no advantage.
+
+When elemental mechanics are approved, apply them as a distinct damage-resolution layer. Keep their order relative to DEF, DMG RES, Guard, critical hits, skill chains, and status damage explicit and covered by tests.
+
+## 11. Progression and save compatibility
+
+The current Skill Progression system already stores Actor-owned skill levels and passive ranks. Its migration must be coordinated with the new Skill Kit resolver.
+
+Requirements:
+
+- Preserve existing Skill Point balances, earned-point history, skill levels, passive ranks, and unrelated save fields.
+- Keep existing level 1–5 skill progression unless changed through a separate design.
+- Keep current passive effects and eligibility unchanged during the initial character architecture migration.
+- Do not reinterpret existing passive rank keys when introducing Strategic Roles.
+- If eligibility later changes from Combat Archetype to Strategic Role or Actor metadata, specify an explicit mapping and migration; never silently remove or duplicate an earned benefit.
+- Version every persistent schema change and make migrations idempotent.
+- Test old-save loading, new-save creation, save/load after skill upgrades, and Actors whose Class/archetype changes.
+
+The existing critical/passive specialization rules are documented separately in [PASSIVE_STAT_SYSTEM_DESIGN.md](PASSIVE_STAT_SYSTEM_DESIGN.md). This roadmap does not replace that design.
+
+## 12. Migration and implementation milestones
+
+The order below is intentional. Do not add another roster Actor before the individual skill-kit architecture has passed regression testing.
+
+| Milestone | Scope | Exit criteria |
+|---|---|---|
+| **M1 — Character System Specification** | Finalize enums, tag names, data ownership, skill-kit assignment format, effect schema, diagnostics, fallback behavior, and save rules. | A reviewed specification with no conflicting use of Attribute, Strategic Role, or Combat Archetype. |
+| **M2 — Character Data Registry** | Add read-only resolution for Actor Attribute and Strategic Role; preserve existing Class-to-archetype behavior. | Valid metadata resolves once, missing/invalid values produce deterministic fallback and diagnostics, and battle behavior is unchanged. |
+| **M3 — Actor Skill Kit Resolver** | Resolve each Actor's active Skill IDs and passive assignments into cached, validated data. | Reid/Archer, Priscilla/Warrior, and Michelle/Mage resolve the intended individual kits; no hardcoded database Skill IDs. |
+| **M4 — Reusable Skill Execution** | Introduce effect handlers and route existing six skills through the new execution path. | Existing Mana, cooldown, target selection, damage, Guard, critical, chain, popup, status, and progression behavior remain intact. |
+| **M5 — Existing Actor Migration** | Migrate current Actors one at a time and verify old saves. | All three existing Actors pass actual MZ 1.8.0 regression tests before roster expansion. |
+| **M6 — Character UI and Progression Integration** | Display Attribute/Strategic Role and connect per-Actor skill assignments to the existing three-slot UI and progression. | UI remains valid at 1280×720; skill rank state remains Actor-specific and save-safe. |
+| **M7 — Roster Expansion** | Add the new Knight Actor and finish Michelle's missing animation profile/assets. | The Knight resolves as KNIGHT/Tank or another explicitly assigned Strategic Role; Michelle retains her MAGE archetype and receives her Actor-specific animation. |
+| **M8 — Elemental Projectile Visuals** | Add the shared Mage projectile with six per-instance Attribute tints, including Neutral. | Projectiles track targets, hit once on impact, preserve damage context/popups, and clean up on battle result/scene termination. |
+| **M9 — Elemental Combat Rules** | Design and implement Attribute advantage/resistance separately from visual tint. | Approved matchup design, explicit damage calculation order, and regression tests. |
+| **M10 — Content and Device Validation** | Expand Actors, skill effects, and assets; profile representative battles on Windows and Android. | No material regressions in frame pacing, memory use, UI layout, or save compatibility. |
+
+A milestone is not complete merely because source syntax or a harness passes. Required RPG Maker MZ 1.8.0 Playtests must be recorded separately.
+
+## 13. Regression gates and protected behavior
+
+The migration must preserve these established foundations unless a separate change is approved:
+
+- RPG Maker MZ 1.8.0 compatibility.
+- 1280×720 / 16:9 layout and Windows / Android scope.
+- Stable eight-plugin order and optional plugin positions until a documented integration change is required.
+- Single ally per grid cell and current movement/collision rules.
+- Manual targeting, Auto Battle, target locks, pursuit and attack timing.
+- Existing Mana economy, cooldown behavior, critical hits, skill chains, damage popups, status effects, Guard and buff/debuff behavior.
+- Current three active skill slots and progression model.
+- Actor-ID-owned animation profiles and existing animation timing/grounding.
+- Existing save data and purchased progression.
+
+Every migration stage should include focused source tests and an actual MZ 1.8.0 Playtest checklist. Windows validation does not replace Android performance testing.
+
+## 14. Current implementation boundary
+
+This roadmap is documentation only. At the time of this revision:
+
+- The current Class Note tag still resolves the four Combat Archetypes.
+- The current Skill Database Adapter is a read-only metadata bridge for six predefined custom battle skills.
+- The current skill effects are still substantially class/configuration-driven.
+- The new six-Attribute and eight-Strategic-Role registries are not yet implemented.
+- The Actor-owned individual skill-kit resolver and general reusable effect registry are not yet implemented.
+- No new elemental damage/weakness chart is approved.
+- No new Knight Actor or Mage projectile is implemented by this document.
+
+Do not enter the proposed future tags into the live database until M1 finalizes the exact metadata contract.
+
+## 15. Related design documents
+
+- [Installation and plugin order](INSTALL.md)
+- [Version and validation manifest](VERSION.txt)
+- [Passive-stat system and role-specialization design](PASSIVE_STAT_SYSTEM_DESIGN.md)
+- [Skill Database Adapter v0.1.0 changelog](CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md)
+- [Skill Database Adapter v0.1.0 Playtest checklist](PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md)
