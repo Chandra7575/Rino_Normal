@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.0 Role-gated passive tree with DEF and critical specializations (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.1 Fixed progression-tree header, legend and scroll layout (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param CommandName
@@ -12,7 +12,7 @@
  * @help
  * CC_ProgressionMenu.js
  * ---------------------------------------------------------------------------
- * VERSION 0.7.0 - ROLE-GATED DEFENSE AND CRITICAL PASSIVES
+ * VERSION 0.7.1 - FIXED TREE HEADER AND SCROLL LAYOUT
  *
  * Adds a Progression category to Menu > Skills. It lists the distinct Actor
  * IDs configured in CC_DatabaseBridge, with the same Class Note role priority
@@ -50,7 +50,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionMenu";
-    const VERSION = "0.7.0";
+    const VERSION = "0.7.1";
     const params = window.PluginManager ? window.PluginManager.parameters(PLUGIN_NAME) || {} : {};
     const COMMAND_NAME = String(params.CommandName || "Progression").trim() || "Progression";
     const PROGRESSION = window.CC_SkillProgression;
@@ -64,7 +64,9 @@
     const VALID_ROLES = { ARCHER: true, KNIGHT: true, MAGE: true, WARRIOR: true };
     const TREE_COLUMNS = 6;
     const TREE_ROW_HEIGHT = 60;
-    const TREE_TOP_CENTER = 40;
+    const TREE_HEADER_HEIGHT = 40;
+    // Keep the first node row below the fixed header and its bottom divider.
+    const TREE_TOP_CENTER = 64;
 
     function versionAtLeast(actual, minimum) {
         const parse = value => String(value || "").split(".").map(part => {
@@ -398,7 +400,10 @@
         this._data = null;
         this._nodes = [];
         this._branchRows = [];
+        this._fixedHeaderBitmap = null;
+        this._fixedHeaderSprite = null;
         window.Window_Selectable.prototype.initialize.call(this, rect);
+        this.createFixedHeader();
         this.refresh();
         this.select(-1);
         this.deactivate();
@@ -410,10 +415,83 @@
     Window_CCProgressionTree.prototype.maxItems = function() { return this._nodes.length; };
     Window_CCProgressionTree.prototype.itemHeight = function() { return TREE_ROW_HEIGHT; };
     Window_CCProgressionTree.prototype.maxPageRows = function() {
-        return Math.max(1, Math.floor(this.innerHeight / TREE_ROW_HEIGHT));
+        // The top header consumes vertical space before the first node row.
+        // Count only complete node rows that fit below the header.
+        const firstRowBottom = TREE_TOP_CENTER + 18;
+        return Math.max(1,
+            Math.floor((this.innerHeight - firstRowBottom) / TREE_ROW_HEIGHT) + 1
+        );
     };
     Window_CCProgressionTree.prototype.overallHeight = function() {
-        return this._branchRows.length * TREE_ROW_HEIGHT + 20;
+        // Preserve the old 22px trailing margin after moving the tree down 24px.
+        return this._branchRows.length * TREE_ROW_HEIGHT + TREE_TOP_CENTER - 20;
+    };
+    Window_CCProgressionTree.prototype.createFixedHeader = function() {
+        if (!window.Bitmap || !window.Sprite) return;
+        const bitmap = new window.Bitmap(Math.max(1, this.innerWidth), TREE_HEADER_HEIGHT);
+        const sprite = new window.Sprite(bitmap);
+        sprite.x = this.padding;
+        sprite.y = this.padding;
+        this._fixedHeaderBitmap = bitmap;
+        this._fixedHeaderSprite = sprite;
+
+        // Place the fixed header above scrollable contents but below scroll arrows.
+        const arrowIndex = this.children.indexOf(this._downArrowSprite);
+        if (arrowIndex >= 0 && typeof this.addChildAt === "function") {
+            this.addChildAt(sprite, arrowIndex);
+        } else {
+            this.addChild(sprite);
+        }
+        this.refreshFixedHeader();
+    };
+    Window_CCProgressionTree.prototype.refreshFixedHeader = function() {
+        const bitmap = this._fixedHeaderBitmap;
+        if (!bitmap) return;
+        bitmap.clear();
+        bitmap.fillRect(0, 0, bitmap.width, TREE_HEADER_HEIGHT, "#101d27");
+        bitmap.fillRect(0, TREE_HEADER_HEIGHT - 1, bitmap.width, 1, "#536d7d");
+        bitmap.fontFace = window.$gameSystem &&
+            typeof window.$gameSystem.mainFontFace === "function"
+            ? window.$gameSystem.mainFontFace() : "GameFont";
+        bitmap.outlineColor = "rgba(0, 0, 0, 0.75)";
+        bitmap.outlineWidth = 3;
+
+        bitmap.fontSize = 14;
+        bitmap.textColor = "#d8c28d";
+        bitmap.drawText("ACTIVE SKILLS", 8, 0, 150, TREE_HEADER_HEIGHT, "left");
+
+        const legend = [
+            { offset: 0, color: "#477d68", text: "UNLOCKED", width: 70 },
+            { offset: 101, color: "#b78f4c", text: "NEXT", width: 35 },
+            { offset: 174, color: "#748b9b", text: "NEED POINTS", width: 86 },
+            { offset: 278, color: "#263744", text: "LOCKED", width: 54 }
+        ];
+        const systemColor = window.ColorManager &&
+            typeof window.ColorManager.systemColor === "function"
+            ? window.ColorManager.systemColor() : "#d8c28d";
+        const availableWidth = Math.max(1, bitmap.width - 158);
+        const legendScale = Math.min(1, availableWidth / 346);
+        const legendWidth = 346 * legendScale;
+        const legendX = Math.max(150, bitmap.width - 8 - legendWidth);
+        bitmap.fontSize = Math.max(8, Math.floor(10 * legendScale));
+        bitmap.textColor = systemColor;
+        for (const item of legend) {
+            const x = legendX + item.offset * legendScale;
+            bitmap.drawCircle(
+                x + 5 * legendScale,
+                TREE_HEADER_HEIGHT / 2,
+                Math.max(3, 5 * legendScale),
+                item.color
+            );
+            bitmap.drawText(
+                item.text,
+                x + 14 * legendScale,
+                0,
+                item.width * legendScale,
+                TREE_HEADER_HEIGHT,
+                "left"
+            );
+        }
     };
     Window_CCProgressionTree.prototype.nodeStep = function(node) {
         return node ? (node.type === "skill" ? node.targetRank - 1 : node.targetRank) : 0;
@@ -441,6 +519,12 @@
             36,
             36
         );
+    };
+    const progressionTreeBaseHitTest = window.Window_Selectable.prototype.hitTest;
+    Window_CCProgressionTree.prototype.hitTest = function(x, y) {
+        // The fixed title / legend strip is visual-only and never selects a node.
+        if (y < this.padding + TREE_HEADER_HEIGHT) return -1;
+        return progressionTreeBaseHitTest.call(this, x, y);
     };
     Window_CCProgressionTree.prototype.setActorData = function(info, data, selectedIndex) {
         this._info = info;
@@ -596,7 +680,7 @@
     Window_CCProgressionTree.prototype.drawTreeRowLabel = function(row, y) {
         this.contents.fontSize = row.name.length > 14 ? 11 : 13;
         this.changeTextColor("#d5e0e7");
-        this.drawText(row.name, 8, y - 11, 128, 22, "left");
+        this.drawText(row.name, 8, y - 11, 128, "left");
         this.resetTextColor();
     };
     Window_CCProgressionTree.prototype.drawTreeBackground = function() {
@@ -612,30 +696,12 @@
                 passiveRows[0].rowY) / 2) - 10 - baseY
             : 4 - baseY;
 
-        bitmap.fontSize = 14;
-        this.changeTextColor("#d8c28d");
-        this.drawText("ACTIVE SKILLS", 8, 4 - baseY, 150, 20, "left");
         if (passiveRows.length) {
-            this.drawText("PASSIVE STATS", 8, passiveHeadingY, 150, 20, "left");
+            bitmap.fontSize = 14;
+            this.changeTextColor("#d8c28d");
+            this.drawText("PASSIVE STATS", 8, passiveHeadingY, 150, "left");
+            this.resetTextColor();
         }
-        this.resetTextColor();
-
-        const legendY = 5 - baseY;
-        const legendX = Math.max(210, this.contentsWidth() - 390);
-        const legend = [
-            { x: legendX, color: "#477d68", text: "UNLOCKED", width: 70 },
-            { x: legendX + 101, color: "#b78f4c", text: "NEXT", width: 35 },
-            { x: legendX + 174, color: "#748b9b", text: "NEED POINTS", width: 86 },
-            { x: legendX + 278, color: "#263744", text: "LOCKED", width: 54 }
-        ];
-        bitmap.fontSize = 10;
-        for (const item of legend) {
-            this.drawCircle(item.x + 5, legendY + 8, 5, item.color);
-            this.changeTextColor(window.ColorManager.systemColor());
-            this.drawText(item.text, item.x + 14, legendY,
-                item.width, 18, "left");
-        }
-        this.resetTextColor();
 
         const trunkX = 146;
         for (const group of [skillRows, passiveRows]) {
