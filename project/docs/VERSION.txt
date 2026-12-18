@@ -58,10 +58,10 @@ Optional add-ons:
    - Uses the battle unit's effective prototype role as a fallback when the Actor's Class has no supported role tag.
    - Stores skill levels and passive ranks per RPG Maker Actor; applies their bonuses to custom battle units.
 12. CC_ProgressionUI.js v0.1.1 (role fallback, skill preview cache, and DEF display fixes source-tested; MZ playtest pending)
-13. CC_ProgressionMenu.js v0.4.0 (directional rank arrows, centered node numbers and scroll-safe redraw; syntax + 12 focused UI checks passed, actual MZ Playtest pending)
-   - v0.4.0 adds left-to-right arrow connectors with rank-state colors, centers level / rank numerals inside circles, and makes skill / passive paths share the same full-width boundaries.
-   - Fixed the disappearing-connector issue by disabling tree scrolling / paging and rebuilding connector artwork with the nodes on repaint. Selection halo redraw and screen-position-based vertical navigation were also corrected.
-   - Actual RPG Maker MZ 1.8.0 visual / input Playtest remains pending. See PLAYTEST_PROGRESSION_MENU_0.4.0.md.
+13. CC_ProgressionMenu.js v0.5.0 (scrollable six-column branch grid; complete node rendering; syntax + 22 focused MZ-shaped source checks passed, actual MZ Playtest pending)
+   - v0.5.0 restores normal MZ wheel / touch scrolling and models each branch as one six-column selectable row, preventing Window_Selectable from omitting circles / numbers outside its visible item range.
+   - Connectors and visible nodes repaint together using the scroll base / origin. Archer has 39 logical rank nodes and a real scroll range; Mage / Warrior retain 29 ranks and scroll only if their current viewport needs it.
+   - Purchase confirmation and point / rank revalidation remain intact. See PLAYTEST_PROGRESSION_MENU_0.5.0.md. Actual RPG Maker MZ 1.8.0 Playtest pending.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
