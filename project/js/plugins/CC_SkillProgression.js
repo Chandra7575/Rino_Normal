@@ -1,15 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.1 Role-specialized passives, DEF rating, save migration and passive-key normalization (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.2 Role-gated critical passive effects with DEF rating and safe migration (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.3.1 - PASSIVE-KEY NORMALIZATION HOTFIX
- * - Normalizes case and separators for all passive API reads / purchases.
- * - Keeps camel-case CRIT RATE / CRIT DAMAGE keys addressable by CC_Critical.
- * - Includes all v0.3.0 DEF rating, DMG RES and save-migration behavior.
+ * VERSION 0.3.2 - LIVE ROLE-GATING HOTFIX
+ * - Critical specialization ranks only affect WARRIOR / ARCHER / MAGE.
+ * - Ranks are retained when the Actor changes to KNIGHT / another role and
+ *   reactivate if the Actor changes back to an eligible role.
+ * - getPassiveRank accepts the resolved tactical-role fallback from the unit.
+ * - Retains v0.3.1 passive-key normalization and v0.3.0 DEF / DMG RES migration.
  * - Existing v0.2.3 passive key "def" is migrated once to "dmgRes".
  * - New DEF rank starts at 0 and increases RPG Maker Actor param(3) by 1% per rank.
  * - DEF reduces direct damage through 1 / (1 + DEF / 300).
@@ -76,7 +78,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.3.1";
+    const VERSION = "0.3.2";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -329,8 +331,13 @@
         return aliases[normalized] || normalized;
     }
 
-    function passiveRankForActor(actor, statKey) {
+    function passiveRankForActor(actor, statKey, fallbackRole = "") {
         const key = normalizePassiveKey(statKey);
+        const definition = PASSIVE_DEFINITIONS.find(passive => passive.key === key);
+        const role = actorRole(actor, fallbackRole);
+        // Role-specialization ranks are retained on the Actor's save but only
+        // have a live effect while its current tactical role permits the branch.
+        if (definition && definition.roles && !definition.roles.includes(role)) return 0;
         const data = ensureProgressionData(actor);
         if (!data || !Object.prototype.hasOwnProperty.call(data.passiveRanks, key)) return 0;
         return clamp(nonnegativeInteger(data.passiveRanks[key]), 0, MAX_PASSIVE_RANK);
@@ -361,7 +368,7 @@
 
     function passivesForActor(actor, fallbackRole = "") {
         return passiveDefinitionsForActor(actor, fallbackRole).map(passive => {
-            const rank = passiveRankForActor(actor, passive.key);
+            const rank = passiveRankForActor(actor, passive.key, fallbackRole);
             return {
                 key: passive.key,
                 name: passive.name,
@@ -427,7 +434,7 @@
         const definition = passiveDefinitionsForActor(actor, fallbackRole)
             .find(passive => passive.key === key);
         if (!definition) return false;
-        const current = passiveRankForActor(actor, key);
+        const current = passiveRankForActor(actor, key, fallbackRole);
         if (current >= MAX_PASSIVE_RANK || !spendPoints(actor, PASSIVE_UPGRADE_COST)) return false;
         actor._ccSkillProgressionPassiveRanks[key] = current + 1;
         return true;
@@ -762,8 +769,8 @@
         getSkillLevel(actorId, skillKey) {
             return skillLevelForActor(findActor(actorId), String(skillKey || ""));
         },
-        getPassiveRank(actorId, statKey) {
-            return passiveRankForActor(findActor(actorId), normalizePassiveKey(statKey));
+        getPassiveRank(actorId, statKey, fallbackRole = "") {
+            return passiveRankForActor(findActor(actorId), normalizePassiveKey(statKey), fallbackRole);
         },
         spend(actorId, amount) {
             return spendPoints(findActor(actorId), amount);
