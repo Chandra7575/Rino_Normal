@@ -243,3 +243,37 @@ Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin lo
 ## Melee hit-stun resistance (introduced in v0.9.9.49)
 
 All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.55 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
+
+
+## Skill and passive progression (v0.2.0 candidate)
+
+The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in RPG Maker MZ 1.8.0. Version v0.2.0 retains that wallet and adds skill levels, passive stat ranks and their battle effects. This new allocation stage still requires its own MZ Playtest.
+
+### Plugin installation
+
+1. Replace `js/plugins/CC_SkillProgression.js` with `project/js/plugins/CC_SkillProgression.js` v0.2.0.
+2. Copy `project/js/plugins/CC_ProgressionUI.js` into your game's `js/plugins/` folder.
+3. Keep the stable eight-plugin order and optional plugins 9–11 unchanged.
+4. Enable `CC_ProgressionUI` as optional plugin **12**, immediately below `CC_SkillProgression`.
+5. Save Plugin Manager settings and launch Playtest.
+
+### Open the progression screen
+
+Tap an Actor portrait in the bottom party panel to open its existing Character Info panel, then tap **UPGRADE** in the top header. **PROFILE** or Cancel returns to the Character Info view. The top-right X closes the panel.
+
+All current custom battle skills are available from character Level 1 at Skill Lv 1. Each skill upgrade costs 1 point and can reach Lv 5. Each HP / ATK / DEF / SPD passive rank also costs 1 point and can reach rank 5.
+
+| Upgrade | Effect |
+|---|---|
+| Skill level | +10% configured base damage per level above 1 for direct-damage skills |
+| Guard skill level | +5 percentage points Guard reduction per level above 1; max 70% at Lv 5 |
+| HP rank | +5% maximum HP |
+| ATK rank | +5% basic and direct-skill damage |
+| DEF rank | -3% direct incoming damage |
+| SPD rank | +5% allied basic-attack cadence |
+
+These are the initial progression tuning values and should be assessed in the MZ Playtest. SPD changes basic-attack interval, not battlefield movement speed. Passive DEF does not alter Poison/Burn ticks; it retains the existing direct-damage boundary. No refund/respec button is included.
+
+The menu currently lists the prototype's custom battle skills: WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley / Piercing Shot / Arrow Storm; MAGE Arcane Nova. Arbitrary RPG Maker `$dataSkills` IDs, icons and class Learnings are not yet mapped to these custom effects; that remains a later database adapter task.
+
+See [the v0.2.0 changelog](CHANGELOG_SKILL_PROGRESSION_0.2.0.md) and [the MZ Playtest checklist](PLAYTEST_SKILL_PROGRESSION_0.2.0.md). Do not treat isolated source tests as a substitute for the in-editor Playtest.
