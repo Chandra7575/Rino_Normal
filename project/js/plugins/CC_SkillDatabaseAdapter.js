@@ -77,10 +77,26 @@
     });
     const NOTE_TAG = /<CCBattleSkill\s*:\s*([A-Za-z0-9_]+)\s*>/gi;
 
-    if (!PROGRESSION || !SCENE || !SCENE.prototype ||
+    function versionAtLeast(actual, minimum) {
+        const parse = value => String(value || "").split(".").map(part => {
+            const number = Number(part);
+            return Number.isInteger(number) && number >= 0 ? number : 0;
+        });
+        const a = parse(actual);
+        const b = parse(minimum);
+        for (let index = 0; index < Math.max(a.length, b.length); index++) {
+            if ((a[index] || 0) !== (b[index] || 0)) {
+                return (a[index] || 0) > (b[index] || 0);
+            }
+        }
+        return true;
+    }
+
+    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.3.2") ||
+        !SCENE || !SCENE.prototype ||
         typeof SCENE.prototype.getSkillSlotConfig !== "function") {
         console.error(
-            "[" + PLUGIN_NAME + "] Load CC_Prototype and CC_SkillProgression before this adapter."
+            "[" + PLUGIN_NAME + "] Load CC_Prototype and CC_SkillProgression v0.3.2 or later before this adapter."
         );
         return;
     }
@@ -367,10 +383,11 @@
             const index = buildSkillIndex();
             return Object.freeze({
                 ready: !!index,
-                mappedKeys: index ? Array.from(index.keys()) : [],
-                missingKeys: index ? SKILL_KEYS.filter(key => !index.has(key)) : SKILL_KEYS.slice(),
-                duplicateKeys: duplicateKeys.slice(),
-                invalidSkillIds: invalidSkillIds.slice()
+                mappedKeys: Object.freeze(index ? Array.from(index.keys()) : []),
+                missingKeys: Object.freeze(index
+                    ? SKILL_KEYS.filter(key => !index.has(key)) : SKILL_KEYS.slice()),
+                duplicateKeys: Object.freeze(duplicateKeys.slice()),
+                invalidSkillIds: Object.freeze(invalidSkillIds.slice())
             });
         }
     });
