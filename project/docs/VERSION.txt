@@ -51,14 +51,16 @@ Optional add-ons:
    - Releases the arrow after attack frame 20 has remained visible for its full duration.
    - Applies damage on impact; invalid targets remove the projectile without damage.
    - WARRIOR / Saren continues to use the core's direct melee damage path.
-11. CC_SkillProgression.js v0.2.0 (v0.1.0 point wallet confirmed; v0.2.0 allocation UI source-tested, MZ playtest pending)
-   - Preserves the 1 skill point per new level rule and all existing v0.1.0 point balances.
+11. CC_SkillProgression.js v0.2.1 (v0.1.0 wallet confirmed; v0.2.1 role fallback / skill-cache fixes source-tested, MZ playtest pending)
+   - Preserves the 1 skill point per new level rule and all existing v0.1.0 / v0.2.0 progression data.
    - Current class skills are available from Level 1 at Skill Lv 1; each skill upgrades to Lv 5 for 1 point per level.
    - Passive HP / ATK / DEF / SPD ranks upgrade from 0 to 5 for 1 point per rank.
+   - Uses the battle unit's effective prototype role as a fallback when the Actor's Class has no supported role tag.
    - Stores skill levels and passive ranks per RPG Maker Actor; applies their bonuses to custom battle units.
-12. CC_ProgressionUI.js v0.1.0 (source-level UI integration tests passed; MZ playtest pending)
+12. CC_ProgressionUI.js v0.1.1 (role fallback, skill preview cache, and DEF display fixes source-tested; MZ playtest pending)
    - Adds UPGRADE / PROFILE navigation to Character Info.
    - Displays current class skills and passive stat ranks; purchases spend the Actor's skill points.
+   - Invalidates the selected party-card skill cache after purchases so long-press previews receive updated skill values.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
@@ -68,16 +70,18 @@ RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Character Info v0.4.27 now displays the RPG Maker Class name and tactical role separately; the user confirmed the panel works in MZ 1.8.0 at 1280×720.
 - Stages 1–3 Playtest record: docs/PLAYTEST_CONFIRMATION_RPGMAKER_CLASS_ROLE_INTEGRATION.md.
 
-SKILL POINT PROGRESSION — v0.1.0 WALLET CONFIRMED / v0.2.0 ALLOCATION CANDIDATE
+SKILL POINT PROGRESSION — v0.1.0 WALLET CONFIRMED / v0.2.1 ALLOCATION CANDIDATE
 - The user approved and confirmed 1 skill point for each new level reached in RPG Maker MZ 1.8.0. The point wallet's actual MZ playtest record is docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md.
-- v0.2.0 preserves the v0.1.0 wallet and adds persistent skill levels (1–5) and passive stat ranks (0–5).
+- v0.2.1 preserves the v0.1.0 wallet and adds persistent skill levels (1–5) and passive stat ranks (0–5).
 - All current custom battle skills are available at character Level 1 and begin at Skill Lv 1. Each skill upgrade costs 1 skill point.
 - Passive HP / ATK / DEF / SPD ranks cost 1 point each. Initial tuning: HP +5% max HP/rank; ATK +5% outgoing direct damage/rank; DEF -3% direct incoming damage/rank; SPD +5% basic attack cadence/rank.
 - Direct-damage skills receive +10% base damage per skill level above 1. Guard receives +5 percentage points of damage reduction per skill level above 1, up to 70% at Skill Lv 5.
-- CC_ProgressionUI v0.1.0 adds UPGRADE / PROFILE navigation to Character Info and lets the player spend points on skill/stat rows.
-- 17 isolated source tests passed. Actual RPG Maker MZ 1.8.0 testing of v0.2.0 is pending.
-- Details: docs/CHANGELOG_SKILL_PROGRESSION_0.2.0.md
-- Playtest checklist: docs/PLAYTEST_SKILL_PROGRESSION_0.2.0.md
+- CC_ProgressionUI v0.1.1 adds UPGRADE / PROFILE navigation, matches the effective battle role when Class Note role fallback is used, refreshes the selected skill cache after purchases, and displays DEF as a negative damage-taken modifier.
+- Source tests pass for class-role fallback, progression menu purchase, skill-button cache invalidation, DEF display, and Change Level progression. Actual RPG Maker MZ 1.8.0 testing of v0.2.1 remains pending.
+- Actor-slot mapping: Actor 1 / ARCHER; Actor 4 / MAGE; Actor 2 / WARRIOR; KNIGHT remains unassigned at ID 0. Priscilla / Actor 2 should therefore have progression; Rook / KNIGHT intentionally does not until assigned a distinct Actor.
+- Details: docs/CHANGELOG_SKILL_PROGRESSION_0.2.1.md
+- Playtest checklist and F8 mapping diagnostic: docs/PLAYTEST_SKILL_PROGRESSION_0.2.1.md
+- Actor availability investigation: docs/BUG_NOTE_PROGRESSION_ACTOR_AVAILABILITY_0.2.1.md
 - The current menu uses the prototype's existing custom battle skill effects. Mapping arbitrary RPG Maker $dataSkills IDs, icons and database Learnings remains a later adapter task.
 
 DATABASE BRIDGE DEFAULTS
