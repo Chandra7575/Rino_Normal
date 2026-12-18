@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.0 Scrollable rank tree with complete node rendering (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.6.0 Scrollable rank tree with live node upgrade details (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param CommandName
@@ -12,15 +12,16 @@
  * @help
  * CC_ProgressionMenu.js
  * ---------------------------------------------------------------------------
- * VERSION 0.5.0 - SCROLLABLE GRID AND COMPLETE NODE PAINT
+ * VERSION 0.6.0 - LIVE NODE DETAILS AND LINEAR PASSIVE PREVIEW
  *
  * Adds a Progression category to Menu > Skills. It lists the distinct Actor
  * IDs configured in CC_DatabaseBridge, with the same Class Note role priority
  * and slot-role fallback used by the custom battle integration.
  *
  * The screen displays skills and passive ranks as connected branches. The
- * tree uses the upper-right area; the selected node's description and effect
- * summary sit in a wide panel along the bottom. Completed ranks are green,
+ * tree uses the upper-right area; selecting a node by click, touch or keyboard
+ * refreshes the bottom panel with owned effect, selected-rank effect, rank
+ * improvement, next-rank effect, cost and availability. Completed ranks are green,
  * the next rank is gold when affordable (muted when points are insufficient),
  * and future ranks are locked. Press OK on the immediate next rank to open a
  * confirmation prompt. Points are spent only after choosing Confirm. Purchases
@@ -37,7 +38,7 @@
  * - Cancel from Actor selection returns to Menu > Skills.
  *
  * Installation:
- * - Load after CC_SkillProgression.js v0.2.2 and CC_ProgressionUI.js v0.1.1.
+ * - Load after CC_SkillProgression.js v0.2.3 and CC_ProgressionUI.js v0.1.2.
  * - Optional plugin position 13. Keep plugin positions 1-12 unchanged.
  * - Existing in-battle Character Info > UPGRADE remains available.
  *
@@ -47,7 +48,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionMenu";
-    const VERSION = "0.5.0";
+    const VERSION = "0.6.0";
     const params = window.PluginManager ? window.PluginManager.parameters(PLUGIN_NAME) || {} : {};
     const COMMAND_NAME = String(params.CommandName || "Progression").trim() || "Progression";
     const PROGRESSION = window.CC_SkillProgression;
@@ -76,11 +77,11 @@
         return true;
     }
 
-    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.2.2") ||
+    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.2.3") ||
         typeof PROGRESSION.getActorData !== "function" ||
         typeof PROGRESSION.upgradeSkill !== "function" ||
         typeof PROGRESSION.upgradePassive !== "function") {
-        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.2.2 or later must load first.");
+        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.2.3 or later must load first.");
         return;
     }
     if (!window.Window_SkillType || !window.Scene_Skill || !window.Scene_MenuBase ||
@@ -153,17 +154,17 @@
 
     const skillDescriptions = {
         warriorPowerSlash: "Direct melee attack. Each skill level adds 10% of its configured base damage.",
-        knightGuard: "Reduces incoming damage for nearby allies. Each level adds 5 percentage points of Guard reduction.",
+        knightGuard: "Reduces incoming damage for nearby allies. Each level above Lv 1 adds 5 percentage points of Guard reduction.",
         archerVolley: "Damages every enemy in Archer attack range. Skill levels increase configured base damage.",
         archerPiercingShot: "Focused single-target piercing attack. Skill levels increase configured base damage.",
         archerArrowStorm: "Damages enemies clustered near the primary target. Skill levels increase configured base damage.",
         mageNova: "Magical area attack around the selected target. Skill levels increase configured base damage."
     };
     const passiveDescriptions = {
-        hp: "Increases maximum HP by 5% per rank.",
-        atk: "Increases basic attack damage and direct skill damage by 5% per rank.",
-        def: "Reduces direct incoming damage by 3% per rank. Poison and Burn ticks are excluded.",
-        spd: "Improves basic attack cadence by 5% per rank. Battlefield movement speed is unchanged."
+        hp: "Increases maximum HP by 1% per rank.",
+        atk: "Increases basic attack damage and direct skill damage by 1% per rank.",
+        def: "Reduces direct incoming damage by 1 percentage point per rank. Poison and Burn ticks are excluded.",
+        spd: "Improves basic attack cadence by 1% per rank. Battlefield movement speed is unchanged."
     };
 
     function Window_CCProgressionActorList() { this.initialize(...arguments); }
@@ -268,56 +269,116 @@
             this.changeTextColor(window.ColorManager.systemColor());
             this.drawText("SELECT A RANK", 8, 0, this.contentsWidth() - 16, "left");
             this.resetTextColor();
-            this.drawText("Choose any node in the tree to inspect its description and effect.",
+            this.drawText("Click, tap or focus any node to inspect its upgrade effect.",
                 8, line, this.contentsWidth() - 16, "left");
             return;
         }
 
-        const skill = e.type === "skill";
-        const description = skill
+        const isSkill = e.type === "skill";
+        const ownedRank = isSkill ? e.level : e.rank;
+        const selectedRank = e.targetRank;
+        const maxRank = isSkill ? e.maxLevel : e.maxRank;
+        const width = this.contentsWidth();
+        const half = Math.floor(width / 2);
+        const third = Math.floor(width / 3);
+
+        const passiveLabels = {
+            hp: "maximum HP",
+            atk: "basic and direct skill damage",
+            def: "direct damage taken",
+            spd: "basic-attack cadence"
+        };
+        const effectAtRank = (rank) => {
+            if (!isSkill) {
+                const percent = Math.max(0, rank * Number(e.perRankPercent || 0));
+                const sign = e.key === "def" ? "-" : "+";
+                return "Rank " + rank + ": " + (percent > 0 ? sign + percent + "%" : "0%") +
+                    " " + (passiveLabels[e.key] || "battle statistics");
+            }
+            if (e.kind === "guard") {
+                const guard = Number(e.guardBaseReductionPercent || 50) +
+                    Math.max(0, rank - 1) * Number(e.guardReductionPerLevelPercent || 5);
+                return "Lv " + rank + ": " + guard + "% Guard reduction";
+            }
+            const bonus = Math.max(0, rank - 1) * Number(e.bonusPerLevelPercent || 10);
+            return "Lv " + rank + ": " + (bonus > 0
+                ? "+" + bonus + "% base skill damage"
+                : "base skill damage (no bonus)");
+        };
+        const rankGain = () => {
+            if (!isSkill) {
+                if (selectedRank <= 0) return "BASE RANK · NO BONUS";
+                const amount = Number(e.perRankPercent) || 0;
+                return e.key === "def"
+                    ? "-" + amount + " percentage point damage taken"
+                    : "+" + amount + "% " + (passiveLabels[e.key] || "stat effect");
+            }
+            if (e.kind === "guard") {
+                return selectedRank <= 1
+                    ? "BASE GUARD · 50% REDUCTION"
+                    : "+" + Number(e.guardReductionPerLevelPercent || 5) + " percentage points Guard";
+            }
+            return selectedRank <= 1
+                ? "BASE DAMAGE · NO LEVEL BONUS"
+                : "+" + Number(e.bonusPerLevelPercent || 10) + "% base skill damage";
+        };
+
+        const title = isSkill
+            ? e.name + " · SKILL LV " + selectedRank
+            : e.name + " · PASSIVE RANK " + selectedRank;
+        const description = isSkill
             ? (skillDescriptions[e.key] || "Improves this custom battle skill.")
             : (passiveDescriptions[e.key] || "Improves this Actor's battle statistics.");
-        const currentRank = skill ? e.level : e.rank;
-        const targetRank = e.targetRank;
-
-        const current = skill
-            ? (e.kind === "guard" ? (50 + (currentRank - 1) * 5) + "% Guard reduction"
-                : signedPercent((currentRank - 1) * 10, false) + " skill damage")
-            : signedPercent(e.totalPercent, e.key === "def") + " " + e.suffix;
-        const target = skill
-            ? (e.kind === "guard" ? (50 + (targetRank - 1) * 5) + "% Guard reduction"
-                : signedPercent((targetRank - 1) * 10, false) + " skill damage")
-            : signedPercent(targetRank * e.perRankPercent, e.key === "def") + " " + e.suffix;
-
-        this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText(skill ? e.name : e.name + " PASSIVE", 8, 0,
-            Math.floor(this.contentsWidth() * 0.62), "left");
-        this.resetTextColor();
-        this.drawText(skill ? info.role + " ACTIVE SKILL" : "PASSIVE STAT",
-            Math.floor(this.contentsWidth() * 0.64), 0,
-            Math.floor(this.contentsWidth() * 0.34), "right");
-
-        this.drawWrappedText(description, 8, line,
-            this.contentsWidth() - 16, 2);
 
         let status;
-        if (targetRank <= currentRank) status = "ALREADY UNLOCKED";
-        else if (targetRank > currentRank + 1) status = "LOCKED: UNLOCK RANK " + (currentRank + 1) + " FIRST";
-        else if (data.unspentSkillPoints < e.cost) status = "NEED " + e.cost + " POINT";
-        else status = "READY: CONFIRM TO LEARN";
-        const width = this.contentsWidth();
-        const col = Math.floor(width / 3);
-        const y = line * 3;
+        let statusColor = "#a8bac5";
+        let costText = "COST: —";
+        if (selectedRank < ownedRank) {
+            status = "ALREADY OWNED";
+            statusColor = window.ColorManager.powerUpColor();
+        } else if (selectedRank === ownedRank) {
+            status = "CURRENTLY OWNED";
+            statusColor = window.ColorManager.powerUpColor();
+        } else if (selectedRank > ownedRank + 1) {
+            status = "LOCKED · NEED RANK " + (ownedRank + 1);
+            costText = "COST: 1 SP AFTER PREVIOUS RANK";
+        } else if (data.unspentSkillPoints < e.cost) {
+            status = "NEED " + e.cost + " SP";
+            costText = "COST: " + e.cost + " SP";
+        } else {
+            status = "READY TO LEARN";
+            statusColor = "#d6b66f";
+            costText = "COST: " + e.cost + " SP";
+        }
+
         this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText("CURRENT: " + current, 8, y, col - 8, "left");
-        this.drawText("SELECTED: " + target, col, y, col - 8, "left");
-        if (targetRank <= currentRank) this.changeTextColor(window.ColorManager.powerUpColor());
-        else this.changeTextColor(nextStatusColor(status));
-        this.drawText(status, col * 2, y, width - col * 2 - 8, "left");
+        this.drawText(title, 8, 0, Math.floor(width * 0.66), "left");
         this.resetTextColor();
+        this.drawText(isSkill ? info.role + " ACTIVE SKILL" : "PASSIVE STAT",
+            Math.floor(width * 0.68), 0, Math.floor(width * 0.30), "right");
+
+        this.drawWrappedText(description, 8, line, width - 16, 2);
+
+        this.changeTextColor(window.ColorManager.systemColor());
+        this.drawText("OWNED: " + effectAtRank(ownedRank), 8, line * 3, half - 8, "left");
+        this.drawText("SELECTED: " + effectAtRank(selectedRank), half, line * 3, half - 8, "left");
+        this.resetTextColor();
+
+        this.contents.fontSize = Math.max(16, this.contents.fontSize - 3);
+        this.changeTextColor(window.ColorManager.systemColor());
+        this.drawText("GAIN: " + rankGain(), 8, line * 4, third - 8, "left");
+        const nextText = selectedRank >= maxRank
+            ? "NEXT: MAX RANK"
+            : "NEXT: " + effectAtRank(selectedRank + 1);
+        this.drawText(nextText, third, line * 4, third - 8, "left");
+        this.changeTextColor(statusColor);
+        this.drawText(costText + " · " + status, third * 2, line * 4,
+            width - third * 2 - 8, "left");
+        this.resetTextColor();
+        this.resetFontSettings();
     };
 
-        function nextStatusColor(status) {
+    function nextStatusColor(status) {
         return status.indexOf("READY:") === 0 ? "#d6b66f" : "#a8bac5";
     }
 
@@ -663,6 +724,9 @@
             this.ensureCursorVisible(true);
         }
         this.paint();
+        // Explicitly refresh the detail panel for mouse / touch node selection,
+        // not only keyboard cursor movement.
+        this.updateHelp();
     };
     Window_CCProgressionTree.prototype.updateHelp = function() {
         if (this._scene &&
@@ -742,7 +806,7 @@
         const actorW = Math.floor(totalW * 0.20);
         const rightX = actorW + gap;
         const rightW = totalW - rightX;
-        const detailH = Math.min(this.calcWindowHeight(4, false), Math.floor(contentH * 0.34));
+        const detailH = Math.min(this.calcWindowHeight(5, false), Math.floor(contentH * 0.40));
         const treeH = Math.max(1, contentH - detailH - gap);
 
         this._detailWindow = new Window_CCProgressionDetail(new window.Rectangle(
@@ -996,5 +1060,5 @@
     }
 
     console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION +
-        ". Added a true scrollable six-column branch tree with complete node rendering.");
+        ". Node selection refreshes owned / selected effects, rank gain, next rank and purchase status.");
 })();
