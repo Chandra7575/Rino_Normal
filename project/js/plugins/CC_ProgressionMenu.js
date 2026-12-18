@@ -283,10 +283,10 @@
         const third = Math.floor(width / 3);
 
         const passiveLabels = {
-            hp: "maximum HP",
-            atk: "basic and direct skill damage",
+            hp: "Max HP",
+            atk: "basic / skill damage",
             def: "direct damage taken",
-            spd: "basic-attack cadence"
+            spd: "attack cadence"
         };
         const effectAtRank = (rank) => {
             if (!isSkill) {
