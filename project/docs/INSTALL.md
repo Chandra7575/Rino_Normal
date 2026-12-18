@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration is user-confirmed. The out-of-battle `CC_ProgressionMenu.js` v0.7.1 fixed-header, legend, scroll and node-input layout is now user-confirmed in RPG Maker MZ 1.8.0 (2026-12-18). The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4) and Character Info progression UI v0.2.0 retain their own validation status in [VERSION.txt](VERSION.txt). Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
+This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration is user-confirmed. The out-of-battle `CC_ProgressionMenu.js` v0.7.1 fixed-header, legend, scroll and node-input layout is now user-confirmed in RPG Maker MZ 1.8.0 (2026-12-18). The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
@@ -262,8 +262,9 @@ Keep the existing Plugin Manager order. Replace these files from this branch:
 | Optional #11 | `CC_SkillProgression.js` | v0.3.2 |
 | Optional #12 | `CC_ProgressionUI.js` | v0.2.0 |
 | Optional #13 | `CC_ProgressionMenu.js` | v0.7.1 |
+| Optional #14 | `CC_SkillDatabaseAdapter.js` | v0.1.0 |
 
-Do not change the stable eight-plugin order or optional positions 9–13. `CC_Critical` remains plugin #5 and resolves the progression API dynamically after plugin #11 has initialized. When Rino's arrow add-on is enabled, use v0.1.4 so the Actor's CRIT ranks are read when the projectile impacts.
+Do not change the stable eight-plugin order or optional positions 9–14. `CC_Critical` remains plugin #5 and resolves the progression API dynamically after plugin #11 has initialized. When Rino's arrow add-on is enabled, use v0.1.4 so the Actor's CRIT ranks are read when the projectile impacts.
 
 ### Universal and role-specific passive effects
 
@@ -304,7 +305,7 @@ The old v0.2.3 saved key `def` represented direct damage reduction. The new sche
 - SPD affects basic-attack interval, not movement speed or animation playback.
 - There is still no refund / respec feature.
 
-The custom battle skills remain WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley / Piercing Shot / Arrow Storm; and MAGE Arcane Nova. Arbitrary RPG Maker `$dataSkills` IDs, icons and database Learnings are not yet mapped to these custom battle effects.
+The custom battle skills remain WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley / Piercing Shot / Arrow Storm; and MAGE Arcane Nova. The optional `CC_SkillDatabaseAdapter.js` v0.1.0 maps native Skill IDs, names, icons and descriptions to these custom effects through Note tags. Native MZ skill-learning / learned-state integration remains a separate later step.
 
 ### Test documentation
 
@@ -315,8 +316,10 @@ The custom battle skills remain WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley
 - [Character Info progression changelog v0.2.0](CHANGELOG_PROGRESSION_UI_0.2.0.md)
 - [Progression menu changelog v0.7.1](CHANGELOG_PROGRESSION_MENU_0.7.1.md)
 - [Progression menu MZ Playtest checklist v0.7.1](PLAYTEST_PROGRESSION_MENU_0.7.1.md)
+- [Skill database adapter changelog v0.1.0](CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md)
+- [Skill database adapter MZ Playtest checklist v0.1.0](PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md)
 
-The `CC_ProgressionMenu.js` v0.7.1 header / legend and scrolling layout was confirmed in MZ 1.8.0 on 2026-12-18. The separate DEF / DMG RES / critical / projectile behavior and Character Info progression UI still require their respective in-editor validation. The earlier party EXP confirmation remains in [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md).
+The `CC_ProgressionMenu.js` v0.7.1 header / legend and scrolling layout was confirmed in MZ 1.8.0 on 2026-12-18. The new skill database metadata adapter v0.1.0 is source-checked and needs its actual MZ Note-tag / icon display Playtest. The separate DEF / DMG RES / critical / projectile behavior and Character Info progression UI retain their own validation status. The earlier party EXP confirmation remains in [PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md).
 
 ### Actor availability check
 
@@ -342,3 +345,24 @@ The detail panel displays:
 - CRIT DAMAGE as multiplier increments.
 
 **Playtest status:** the user confirmed in the actual RPG Maker MZ 1.8.0 project on 2026-12-18 that the v0.7.1 fixed header / four-colour legend, first-row spacing, scrolling to the final branch, and mouse / touch / keyboard node selection work as intended. The separate progression combat effects and Character Info progression UI retain their own validation status. See [PLAYTEST_PROGRESSION_MENU_0.7.1.md](PLAYTEST_PROGRESSION_MENU_0.7.1.md) and [PLAYTEST_SKILL_PROGRESSION_0.3.2.md](PLAYTEST_SKILL_PROGRESSION_0.3.2.md).
+
+## Optional: RPG Maker skill database metadata (plugin 14)
+
+Install `CC_SkillDatabaseAdapter.js` v0.1.0 after `CC_ProgressionMenu.js` as optional plugin #14. Keep plugin positions #1–#13 unchanged.
+
+In Database → Skills, add exactly one matching tag to the Note field of each corresponding native Skill record:
+
+| Custom battle skill | Note tag |
+|---|---|
+| WARRIOR — Power Slash | `<CCBattleSkill:warriorPowerSlash>` |
+| KNIGHT — Guard | `<CCBattleSkill:knightGuard>` |
+| ARCHER — Volley | `<CCBattleSkill:archerVolley>` |
+| ARCHER — Piercing Shot | `<CCBattleSkill:archerPiercingShot>` |
+| ARCHER — Arrow Storm | `<CCBattleSkill:archerArrowStorm>` |
+| MAGE — Arcane Nova | `<CCBattleSkill:mageNova>` |
+
+Each key must appear on only one Skill record. The adapter reads the mapped Skill ID, name, icon index and description. Full native names / descriptions appear in the long-press preview; the compact party-card skill buttons use short labels with the native icon to preserve the current layout.
+
+**Important:** this is read-only metadata integration. Existing custom battle settings remain authoritative for Mana, cooldown, damage, targeting, effect, skill progression and AI. MZ MP / TP costs, damage formulas, scopes, effects, occasions, weapon requirements and learned-skill state are ignored. Native Actor / Class learning integration is a separate later step.
+
+See [CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md](CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md) and [PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md](PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md). The repository snapshot does not contain the project's `Skills.json`; add tags in the actual MZ project's database.
