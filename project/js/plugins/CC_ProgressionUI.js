@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.2 Character Info progression panel aligned with 1% passive ranks (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.0 Character Info panel for DEF, DMG RES and role-specific passives (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ProgressionUI.js
  * ---------------------------------------------------------------------------
- * VERSION 0.1.2 - LINEAR PASSIVE SCALE DISPLAY
+ * VERSION 0.2.0 - ROLE-SPECIALIZED PASSIVE DISPLAY
  * - Adds an UPGRADE button to the Character Info showcase.
  * - Lists every skill for the Actor's current RPG Maker Class tactical role.
  * - Lists HP, ATK, DEF and SPD passive stat ranks.
@@ -29,7 +29,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionUI";
-    const VERSION = "0.1.2";
+    const VERSION = "0.2.0";
     const PROGRESSION = window.CC_SkillProgression;
     const SceneClass = window.Scene_CCPrototype;
 
@@ -48,11 +48,11 @@
         return true;
     }
 
-    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.2.3") ||
+    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.3.0") ||
         typeof PROGRESSION.getActorData !== "function" ||
         typeof PROGRESSION.upgradeSkill !== "function" ||
         typeof PROGRESSION.upgradePassive !== "function") {
-        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.2.3 or later must load before this plugin.");
+        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.3.0 or later must load before this plugin.");
         return;
     }
     if (!SceneClass || !SceneClass.prototype) {
@@ -186,33 +186,42 @@
         bitmap.drawText("PASSIVE STATS · RANK 0–5", 18, statsTitleY + 4, w - 36, 16, "left");
 
         const statsStartY = statsTitleY + 23;
+        const passiveRowHeight = 20;
+        const passiveRowPitch = 21;
         for (let i = 0; i < data.passives.length; i++) {
             const stat = data.passives[i];
-            const y = statsStartY + i * rowPitch;
+            const y = statsStartY + i * passiveRowPitch;
             const canBuy = data.unspentSkillPoints >= stat.cost && stat.rank < stat.maxRank;
-            drawRowBackground(bitmap, rowX, y, rowWidth, rowHeight, canBuy);
+            drawRowBackground(bitmap, rowX, y, rowWidth, passiveRowHeight, canBuy);
 
-            bitmap.fontSize = 11;
-            bitmap.textColor = "#edf4f8";
-            bitmap.drawText(stat.name, rowX + 5, y + 2, 70, 18, "left");
             bitmap.fontSize = 9;
+            bitmap.textColor = "#edf4f8";
+            bitmap.drawText(stat.name, rowX + 5, y + 1, 82, 17, "left");
+            bitmap.fontSize = 8;
             bitmap.textColor = "#a8bfcd";
             bitmap.drawText("RANK " + stat.rank + "/" + stat.maxRank,
-                rowX + 67, y + 3, 74, 16, "left");
-            const statChange = stat.totalPercent === 0
-                ? "0%"
-                : (stat.key === "def"
-                    ? "-" + stat.totalPercent + "%"
-                    : "+" + stat.totalPercent + "%");
+                rowX + 86, y + 2, 64, 16, "left");
+
+            let statChange;
+            if (stat.effectFormat === "multiplier") {
+                const value = Number(stat.totalValue) || 0;
+                statChange = value > 0 ? "+" + value.toFixed(2) + "x" : "0.00x";
+            } else if (stat.effectFormat === "points") {
+                const value = Math.round(Number(stat.totalPercent) || 0);
+                statChange = value > 0 ? "+" + value + "pp" : "0pp";
+            } else {
+                const value = Math.round(Number(stat.totalPercent) || 0);
+                statChange = value > 0 ? (stat.effectSign || "+") + value + "%" : "0%";
+            }
             bitmap.drawText(statChange,
-                rowX + 143, y + 3, 66, 16, "center");
-            bitmap.fontSize = 10;
+                rowX + 151, y + 2, 52, 16, "center");
+            bitmap.fontSize = 9;
             bitmap.textColor = canBuy ? "#ffffff" : (stat.rank >= stat.maxRank ? "#85c49b" : "#8295a3");
             bitmap.drawText(stat.rank >= stat.maxRank ? "MAX" : "+",
-                rowX + rowWidth - 47, y + 2, 41, 20, "center");
+                rowX + rowWidth - 47, y + 1, 41, 18, "center");
             hitRects.push({
                 type: "passive", key: stat.key,
-                x: rowX + rowWidth - 47, y: y + 2, width: 41, height: rowHeight - 4,
+                x: rowX + rowWidth - 47, y: y + 1, width: 41, height: passiveRowHeight - 2,
                 maxed: stat.rank >= stat.maxRank
             });
         }
@@ -223,7 +232,7 @@
         bitmap.drawText("1 POINT EACH · SKILL MAX LV 5 · PASSIVE MAX RANK 5",
             18, h - 37, w - 36, 14, "center");
         bitmap.textColor = "#8398a7";
-        bitmap.drawText("HP +1% · ATK +1% · DEF -1% · SPD +1% / RANK",
+        bitmap.drawText("CORE +1% / RANK · CRIT +1pp / +0.02x",
             14, h - 22, w - 28, 12, "center");
 
         scene._ccProgressionMenuHitRects = hitRects;
@@ -346,7 +355,7 @@
                 } else {
                     const success = row.type === "skill"
                         ? PROGRESSION.upgradeSkill(actorId, row.key, unit && unit.className)
-                        : PROGRESSION.upgradePassive(actorId, row.key);
+                        : PROGRESSION.upgradePassive(actorId, row.key, unit && unit.className);
                     if (success) {
                         PROGRESSION.syncUnit(this, unit);
                         this._ccInfoSignature = "";
