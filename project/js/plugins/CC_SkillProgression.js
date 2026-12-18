@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.0 Skill levels and passive stat progression for the custom battle system (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.1 Skill and passive progression compatibility fixes for the custom battle system (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.2.0 - SKILL AND PASSIVE ALLOCATION
+ * VERSION 0.2.1 - ROLE FALLBACK + PROGRESSION CACHE FIXES
  * - Earn 1 skill point for every new character level reached.
  * - All current class skills are available from character Level 1 at Skill Lv 1.
  * - Skill levels run from 1 to 5; each upgrade costs 1 skill point.
@@ -49,7 +49,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.2.0";
+    const VERSION = "0.2.1";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -108,7 +108,7 @@
         return Number.isFinite(level) && level >= 1 ? level : 1;
     }
 
-    function actorRole(actor) {
+    function actorRole(actor, fallbackRole = "") {
         if (!actor) return "";
         let rawClassId = actor._classId;
         if (!Number.isFinite(Number(rawClassId))) {
@@ -119,7 +119,13 @@
         const note = classData && typeof classData.note === "string" ? classData.note : "";
         const match = note.match(/<CCBattleRole\s*:\s*([A-Z0-9_]+)\s*>/i);
         const role = match ? String(match[1] || "").trim().toUpperCase() : "";
-        return Object.prototype.hasOwnProperty.call(SKILLS_BY_ROLE, role) ? role : "";
+        if (Object.prototype.hasOwnProperty.call(SKILLS_BY_ROLE, role)) return role;
+
+        // Database Bridge deliberately keeps the original prototype role if
+        // an Actor's Class has no supported note tag. The progression menu
+        // must use that same effective battle role rather than hiding skills.
+        const fallback = String(fallbackRole || "").trim().toUpperCase();
+        return Object.prototype.hasOwnProperty.call(SKILLS_BY_ROLE, fallback) ? fallback : "";
     }
 
     function ensureProgressionData(actor) {
@@ -183,8 +189,8 @@
         return clamp(nonnegativeInteger(data.passiveRanks[statKey]), 0, MAX_PASSIVE_RANK);
     }
 
-    function skillsForActor(actor) {
-        const role = actorRole(actor);
+    function skillsForActor(actor, fallbackRole = "") {
+        const role = actorRole(actor, fallbackRole);
         const entries = SKILLS_BY_ROLE[role] || [];
         return entries.map(skill => {
             const level = skillLevelForActor(actor, skill.key);
@@ -219,14 +225,14 @@
         });
     }
 
-    function actorProgressionData(actor) {
+    function actorProgressionData(actor, fallbackRole = "") {
         const data = ensureProgressionData(actor);
         if (!data) return null;
         return {
             actorId: Number(actor.actorId && actor.actorId()) || 0,
             name: String(actor.name && actor.name() || ""),
             level: actorLevel(actor),
-            role: actorRole(actor),
+            role: actorRole(actor, fallbackRole),
             unspentSkillPoints: data.unspent,
             totalSkillPointsEarned: data.lifetimeEarned,
             highestLevelAwarded: data.highestLevel,
@@ -235,7 +241,7 @@
             maxPassiveRank: MAX_PASSIVE_RANK,
             skillUpgradeCost: SKILL_UPGRADE_COST,
             passiveUpgradeCost: PASSIVE_UPGRADE_COST,
-            skills: skillsForActor(actor),
+            skills: skillsForActor(actor, fallbackRole),
             passives: passivesForActor(actor)
         };
     }
@@ -249,9 +255,9 @@
         return true;
     }
 
-    function upgradeSkill(actor, skillKey) {
+    function upgradeSkill(actor, skillKey, fallbackRole = "") {
         if (!actor || typeof skillKey !== "string") return false;
-        const role = actorRole(actor);
+        const role = actorRole(actor, fallbackRole);
         const definition = (SKILLS_BY_ROLE[role] || []).find(skill => skill.key === skillKey);
         if (!definition) return false;
         const current = skillLevelForActor(actor, skillKey);
@@ -544,8 +550,8 @@
         maxPassiveRank: MAX_PASSIVE_RANK,
         skillUpgradeCost: SKILL_UPGRADE_COST,
         passiveUpgradeCost: PASSIVE_UPGRADE_COST,
-        getActorData(actorId) {
-            return actorProgressionData(findActor(actorId));
+        getActorData(actorId, fallbackRole = "") {
+            return actorProgressionData(findActor(actorId), fallbackRole);
         },
         getSkillLevel(actorId, skillKey) {
             return skillLevelForActor(findActor(actorId), String(skillKey || ""));
@@ -556,8 +562,8 @@
         spend(actorId, amount) {
             return spendPoints(findActor(actorId), amount);
         },
-        upgradeSkill(actorId, skillKey) {
-            return upgradeSkill(findActor(actorId), skillKey);
+        upgradeSkill(actorId, skillKey, fallbackRole = "") {
+            return upgradeSkill(findActor(actorId), skillKey, fallbackRole);
         },
         upgradePassive(actorId, statKey) {
             return upgradePassive(findActor(actorId), String(statKey || "").toLowerCase());
