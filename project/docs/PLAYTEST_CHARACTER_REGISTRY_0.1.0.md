@@ -3,7 +3,7 @@
 **Plugin:** `CC_CharacterRegistry.js` optional #15  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
 **Dependencies / order:** Keep #1–#14 unchanged; load this plugin immediately after `CC_SkillDatabaseAdapter.js` #14.  
-**Current status:** Source syntax and 32 focused harness assertions passed. Actual in-editor MZ Playtest pending.
+**Current status:** Source syntax and 33 focused harness assertions passed. Actual in-editor MZ Playtest pending.
 
 ## 1. Installation
 
