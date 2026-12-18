@@ -18,7 +18,7 @@
 ## Effect-preview examples
 
 - HP Rank 3: Owned Rank 2 = +2% Max HP; Selected Rank 3 = +3%; Gain = +1%; Next Rank 4 = +4%.
-- ATK Rank 3: +3% basic / direct-skill damage; Gain = +1%.
+- ATK Rank 3: +3% basic / skill damage; Gain = +1%.
 - DEF Rank 3: -3% direct damage taken; Gain = -1 percentage point. Status-effect ticks remain excluded.
 - SPD Rank 3: +3% basic-attack cadence; Gain = +1%. Movement speed is unchanged.
 - Direct-damage Skill Lv 3: +20% configured base skill damage, with +10% gained at that level.
