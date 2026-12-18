@@ -26,7 +26,7 @@ For each passive, confirm the selected rank's total bonus is exactly its rank nu
 | 4 | +4% | +4% | -4% | +4% |
 | 5 | +5% | +5% | -5% | +5% |
 
-Confirm every rank still costs exactly 1 Skill Point and the rank cap remains 5.
+Confirm every rank still costs exactly 1 Skill Point and the rank cap remains 5. The source harness already verified the API returns these totals for each passive at all six ranks, but actual MZ display and runtime behavior still need this Playtest.
 
 ## Battle checks
 
