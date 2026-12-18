@@ -359,12 +359,13 @@
 
         this.drawWrappedText(description, 8, line, width - 16, 2);
 
+        this.contents.fontSize = 18;
         this.changeTextColor(window.ColorManager.systemColor());
         this.drawText("OWNED: " + effectAtRank(ownedRank), 8, line * 3, half - 8, "left");
         this.drawText("SELECTED: " + effectAtRank(selectedRank), half, line * 3, half - 8, "left");
         this.resetTextColor();
 
-        this.contents.fontSize = Math.max(16, this.contents.fontSize - 3);
+        this.contents.fontSize = 16;
         this.changeTextColor(window.ColorManager.systemColor());
         this.drawText("GAIN: " + rankGain(), 8, line * 4, third - 8, "left");
         const nextText = selectedRank >= maxRank
@@ -806,7 +807,7 @@
         const actorW = Math.floor(totalW * 0.20);
         const rightX = actorW + gap;
         const rightW = totalW - rightX;
-        const detailH = Math.min(this.calcWindowHeight(5, false), Math.floor(contentH * 0.40));
+        const detailH = Math.min(this.calcWindowHeight(5, false), Math.floor(contentH * 0.42));
         const treeH = Math.max(1, contentH - detailH - gap);
 
         this._detailWindow = new Window_CCProgressionDetail(new window.Rectangle(
