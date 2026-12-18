@@ -2,7 +2,7 @@
 
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
 **Plugins:** `CC_SkillProgression.js` v0.2.2, `CC_ProgressionUI.js` v0.1.1, `CC_ProgressionMenu.js` v0.5.0  
-**Current result:** Syntax and 22 focused MZ-shaped source checks passed; actual MZ Playtest pending.
+**Current result:** User-confirmed working in the actual RPG Maker MZ 1.8.0 project on 2026-12-18. The reported scroll failure and disappearing rank circles/numerals are resolved. See [the actual MZ confirmation record](PLAYTEST_CONFIRMATION_PROGRESSION_MENU_0.5.0.md).
 
 ## Installation
 
@@ -79,3 +79,10 @@ Expected plugin version: `0.5.0`. With Reid / ARCHER selected, expect seven bran
 ## Result recording
 
 Record actual MZ results in `PLAYTEST_CONFIRMATION_PROGRESSION_MENU_0.5.0.md`. Do not mark confirmed from source checks alone.
+
+
+## User-confirmed actual MZ result
+
+On 2026-12-18, the user confirmed that v0.5.0 works in the actual RPG Maker MZ 1.8.0 project. This resolves the reported v0.4.0 defects: the tree can scroll, and rank circles / centered numerals no longer disappear in the expanded tree.
+
+This confirmation records the user's overall success report and the two defects that prompted v0.5.0. It does not claim that every optional item above was individually tested. See [PLAYTEST_CONFIRMATION_PROGRESSION_MENU_0.5.0.md](PLAYTEST_CONFIRMATION_PROGRESSION_MENU_0.5.0.md).
