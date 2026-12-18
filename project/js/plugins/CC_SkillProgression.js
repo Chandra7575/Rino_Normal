@@ -456,6 +456,9 @@
                 summary.result = target
                     ? "ESTIMATED DAMAGE: " + config.damage + " · " + target.name
                     : "NO VALID ENEMY IN RANGE";
+            } else if (config.effect === "knightGuard") {
+                const guardPercent = 50 + (Math.max(1, Number(config._ccSkillLevel) || 1) - 1) * 5;
+                summary.result = guardPercent + "% LESS DAMAGE · ROW ALLIES · 5s";
             } else if (config.effect === "mageNova" && Number.isFinite(Number(config.damage))) {
                 const primary = this.currentSkillTarget(unit, config);
                 const targets = primary ? this._enemies.filter(enemy => enemy.active && enemy.alive &&
