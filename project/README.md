@@ -1,5 +1,9 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
+## Long-term character-system direction
+
+The planned architecture separates each Actor's **Attribute** (Fire, Water, Wind, Light, Dark, Neutral), **Strategic Role** (Attacker, Breaker, Buffer, Debuffer, Booster, Healer, Tank, Jammer), **Combat Archetype** (Warrior, Knight, Archer, Mage), and **individual skill kit**. Strategic Role does not restrict skill choices. The migration is planned before adding another roster Actor. See [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the agreed milestones, data ownership, performance requirements, compatibility rules, and validation gates. This is a roadmap only; the new registries and skill-kit resolver are not implemented yet.
+
 This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
 
 **Latest user-confirmed checkpoint:** 0.9.9.43 (Saren / Actor 2 reclassified as WARRIOR; confirmed working in RPG Maker MZ 1.8.0)  
