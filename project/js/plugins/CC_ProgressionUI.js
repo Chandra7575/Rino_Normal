@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.1 Skill and passive progression menu bug fixes in Character Info (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.1.2 Character Info progression panel aligned with 1% passive ranks (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ProgressionUI.js
  * ---------------------------------------------------------------------------
- * VERSION 0.1.1 - ROLE FALLBACK + SKILL BUTTON REFRESH
+ * VERSION 0.1.2 - LINEAR PASSIVE SCALE DISPLAY
  * - Adds an UPGRADE button to the Character Info showcase.
  * - Lists every skill for the Actor's current RPG Maker Class tactical role.
  * - Lists HP, ATK, DEF and SPD passive stat ranks.
@@ -29,7 +29,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionUI";
-    const VERSION = "0.1.1";
+    const VERSION = "0.1.2";
     const PROGRESSION = window.CC_SkillProgression;
     const SceneClass = window.Scene_CCPrototype;
 
@@ -48,11 +48,11 @@
         return true;
     }
 
-    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.2.1") ||
+    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.2.3") ||
         typeof PROGRESSION.getActorData !== "function" ||
         typeof PROGRESSION.upgradeSkill !== "function" ||
         typeof PROGRESSION.upgradePassive !== "function") {
-        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.2.1 or later must load before this plugin.");
+        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.2.3 or later must load before this plugin.");
         return;
     }
     if (!SceneClass || !SceneClass.prototype) {
@@ -223,7 +223,7 @@
         bitmap.drawText("1 POINT EACH · SKILL MAX LV 5 · PASSIVE MAX RANK 5",
             18, h - 37, w - 36, 14, "center");
         bitmap.textColor = "#8398a7";
-        bitmap.drawText("HP +5%  ·  ATK +5%  ·  DEF -3% DAMAGE  ·  SPD +5% CADENCE",
+        bitmap.drawText("HP +1%  ·  ATK +1%  ·  DEF -1% DAMAGE  ·  SPD +1% CADENCE / RANK",
             14, h - 22, w - 28, 12, "center");
 
         scene._ccProgressionMenuHitRects = hitRects;
@@ -380,5 +380,5 @@
         return originalPointerInput.call(this);
     };
 
-    console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION + ". Use Character Info > UPGRADE to spend skill points.");
+    console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION + ". Character Info > UPGRADE uses the shared 1% per-rank passive scale.");
 })();
