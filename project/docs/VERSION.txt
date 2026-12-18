@@ -99,6 +99,14 @@ SKILL POINT PROGRESSION — v0.1.0 WALLET + v0.2.2 PARTY EXP + v0.2.3 PASSIVE SC
 - Actor availability investigation: docs/BUG_NOTE_PROGRESSION_ACTOR_AVAILABILITY_0.2.1.md
 - The current menu uses the prototype's existing custom battle skill effects. Mapping arbitrary RPG Maker $dataSkills IDs, icons and database Learnings remains a later adapter task.
 
+APPROVED NEXT-STAGE PASSIVE-STAT DESIGN (NOT IMPLEMENTED)
+- Approved design document: docs/PASSIVE_STAT_SYSTEM_DESIGN.md.
+- Universal core passives: HP, ATK, actual DEF rating, DMG RES (the renamed legacy direct-damage-reduction passive), and SPD.
+- WARRIOR / ARCHER / MAGE specializations: CRIT RATE +1 percentage point per rank and CRIT DAMAGE +2 percentage points to the critical multiplier per rank (Rank 5 adds +5 pp / +0.10x respectively, on top of configured critical parameters).
+- Future MEDIC specialization: HEAL POWER +1% per rank, only after a working healing action exists. HP REGEN and HEAL RECEIVED remain separate future mechanics.
+- Legacy save migration must copy old passive key def to dmgRes once, initialize the new def rank at 0, and preserve Skill Points, skills and all other ranks.
+- This is a documentation-only design decision. No plugin code, plugin versions, current saves or MZ validation statuses were changed.
+
 DATABASE BRIDGE DEFAULTS
 - WarriorActorId = 2 (Saren / Actor 2)
 - KnightActorId = 0 (unassigned; reserved for a future defensive character)
