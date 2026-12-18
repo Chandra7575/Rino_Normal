@@ -300,7 +300,7 @@ The optional `CC_ProgressionMenu.js` v0.3.0 adds a **Progression** category to t
 4. Keep plugin positions 1–12 unchanged.
 5. Save Plugin Manager settings and open Menu → Skills → Progression during Playtest.
 
-The Actor selector remains on the left. The connected **Active Skills** and **Passive Stats** tree uses the wide area to its right; the selected node's description and effect summary appear in a panel along the bottom. Node spacing adapts to the available tree width. Green nodes are unlocked, gold is the next affordable rank, muted blue is the next rank without enough points, and dark nodes are locked future ranks.
+The Actor selector remains on the left. The connected **Active Skills** and **Passive Stats** tree uses the wide area to its right; the selected node's description and effect summary appear in a panel along the bottom. Node spacing adapts to the available tree width, and row positions are fitted to the current tree-window height. Green nodes are unlocked, gold is the next affordable rank, muted blue is the next rank without enough points, and dark nodes are locked future ranks.
 
 Press OK on the immediate next rank to open a purchase confirmation. Choose **Yes** to spend 1 Skill Point, or **No** / Cancel / Escape to return to the tree without spending. The plugin re-reads the Actor's progression data and rechecks the rank and point balance when Yes is selected. Completed, locked and unaffordable nodes cannot be purchased. Purchases continue to use the existing `CC_SkillProgression` API.
 
