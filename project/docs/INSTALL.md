@@ -247,13 +247,13 @@ Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin lo
 All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.55 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
 
 
-## Skill and passive progression (v0.2.0 candidate)
+## Skill and passive progression (v0.2.1 candidate)
 
-The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in RPG Maker MZ 1.8.0. Version v0.2.0 retains that wallet and adds skill levels, passive stat ranks and their battle effects. This new allocation stage still requires its own MZ Playtest.
+The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in RPG Maker MZ 1.8.0. Version v0.2.1 retains that wallet and adds skill levels, passive stat ranks and their battle effects, plus Class Note role fallback and skill-preview cache fixes. This new allocation stage still requires its own MZ Playtest.
 
 ### Plugin installation
 
-1. Replace `js/plugins/CC_SkillProgression.js` with `project/js/plugins/CC_SkillProgression.js` v0.2.0.
+1. Replace `js/plugins/CC_SkillProgression.js` with `project/js/plugins/CC_SkillProgression.js` v0.2.1.
 2. Copy `project/js/plugins/CC_ProgressionUI.js` into your game's `js/plugins/` folder.
 3. Keep the stable eight-plugin order and optional plugins 9–11 unchanged.
 4. Enable `CC_ProgressionUI` as optional plugin **12**, immediately below `CC_SkillProgression`.
@@ -278,4 +278,9 @@ These are the initial progression tuning values and should be assessed in the MZ
 
 The menu currently lists the prototype's custom battle skills: WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley / Piercing Shot / Arrow Storm; MAGE Arcane Nova. Arbitrary RPG Maker `$dataSkills` IDs, icons and class Learnings are not yet mapped to these custom effects; that remains a later database adapter task.
 
-See [the v0.2.0 changelog](CHANGELOG_SKILL_PROGRESSION_0.2.0.md) and [the MZ Playtest checklist](PLAYTEST_SKILL_PROGRESSION_0.2.0.md). Do not treat isolated source tests as a substitute for the in-editor Playtest.
+See [the v0.2.1 changelog](CHANGELOG_SKILL_PROGRESSION_0.2.1.md), [the MZ Playtest checklist](PLAYTEST_SKILL_PROGRESSION_0.2.1.md), and [the Actor availability bug note](BUG_NOTE_PROGRESSION_ACTOR_AVAILABILITY_0.2.1.md). Do not treat isolated source tests as a substitute for the in-editor Playtest.
+
+
+### Actor availability check
+
+The KNIGHT / Rook prototype slot is intentionally unassigned while `KnightActorId = 0`, so that one slot will not show an Actor-owned upgrade screen. The WARRIOR / Priscilla slot must use `WarriorActorId = 2` and should show progression. Existing RPG Maker projects may retain saved Plugin Manager values that override the source defaults. Run the F8 diagnostic in [PLAYTEST_SKILL_PROGRESSION_0.2.1.md](PLAYTEST_SKILL_PROGRESSION_0.2.1.md) if a mapped Actor is missing the UPGRADE screen.
