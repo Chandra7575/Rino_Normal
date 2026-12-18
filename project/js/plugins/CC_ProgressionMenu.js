@@ -337,22 +337,32 @@
         Window_CCProgressionTree.prototype.setActorData = function(info, data, selectedIndex) {
         this._info = info; this._data = data; this._nodes = [];
         const skills = data && data.skills || [];
+        const passives = data && data.passives || [];
+        const totalRows = Math.max(1, skills.length + passives.length);
+        const topY = 36;
+        const bottomMargin = 21;
+        const sectionGap = 22;
+        const availableHeight = Math.max(1, this.contentsHeight());
+        const rowGap = totalRows > 1
+            ? Math.max(0, (availableHeight - topY - bottomMargin - sectionGap) / (totalRows - 1))
+            : 40;
         for (let row = 0; row < skills.length; row++) {
             const skill = skills[row];
+            const rowY = Math.round(topY + row * rowGap);
             for (let rank = 1; rank <= skill.maxLevel; rank++) {
                 this._nodes.push(Object.assign({}, skill, {
                     type: "skill", currentRank: skill.level, targetRank: rank,
-                    rowIndex: row, rowY: 44 + row * 40
+                    rowIndex: row, rowY
                 }));
             }
         }
-        const passives = data && data.passives || [];
         for (let row = 0; row < passives.length; row++) {
             const passive = passives[row];
+            const rowY = Math.round(topY + (skills.length + row) * rowGap + sectionGap);
             for (let rank = 0; rank <= passive.maxRank; rank++) {
                 this._nodes.push(Object.assign({}, passive, {
                     type: "passive", currentRank: passive.rank, targetRank: rank,
-                    rowIndex: row, rowY: 190 + row * 40
+                    rowIndex: row, rowY
                 }));
             }
         }
@@ -443,9 +453,14 @@
             rows.push(node);
         }
         bitmap.fontSize = 14;
+        const skillRows = rows.filter(node => node.type === "skill");
+        const passiveRows = rows.filter(node => node.type === "passive");
+        const passiveHeadingY = skillRows.length && passiveRows.length
+            ? Math.round((skillRows[skillRows.length - 1].rowY + passiveRows[0].rowY) / 2) - 10
+            : 3;
         this.changeTextColor("#d8c28d");
         this.drawText("ACTIVE SKILLS", 8, 3, 150, 20, "left");
-        this.drawText("PASSIVE STATS", 8, 151, 150, 20, "left");
+        this.drawText("PASSIVE STATS", 8, passiveHeadingY, 150, 20, "left");
         this.resetTextColor();
 
         const legendY = 5;
