@@ -1,12 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.1 Skill and passive progression compatibility fixes for the custom battle system (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.2 Skill progression and custom-battle party EXP integration (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.2.1 - ROLE FALLBACK + PROGRESSION CACHE FIXES
+ * VERSION 0.2.2 - PARTY-WIDE EXP INTEGRATION
+ * - Change EXP -> Entire Party also grants the same EXP delta to assigned
+ *   Database Bridge Actors that are not already members of the RPG Maker party.
+ * - Actors already in $gameParty.allMembers() are excluded to prevent double EXP.
+ * - Individual-Actor Change EXP commands and normal battle EXP rewards are unchanged.
+ * - Retains the v0.2.1 role fallback and progression compatibility fixes.
  * - Earn 1 skill point for every new character level reached.
  * - All current class skills are available from character Level 1 at Skill Lv 1.
  * - Skill levels run from 1 to 5; each upgrade costs 1 skill point.
@@ -49,7 +54,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.2.1";
+    const VERSION = "0.2.2";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -175,6 +180,83 @@
         const id = Math.floor(Number(actorId) || 0);
         if (id <= 0 || !window.$gameActors || typeof window.$gameActors.actor !== "function") return null;
         return window.$gameActors.actor(id) || null;
+    }
+
+    function databaseBridgeActorIds() {
+        const manager = window.PluginManager;
+        if (!manager || typeof manager.parameters !== "function") return [];
+        const params = manager.parameters("CC_DatabaseBridge") || {};
+        const enabledValue = params.EnableDatabaseBridge;
+        const enabled = enabledValue === undefined ||
+            !/^(?:false|0|off|no)$/i.test(String(enabledValue).trim());
+        if (!enabled) return [];
+
+        const defaults = {
+            WarriorActorId: 2,
+            KnightActorId: 0,
+            ArcherActorId: 1,
+            MageActorId: 4
+        };
+        const ids = new Set();
+        for (const key of Object.keys(defaults)) {
+            const raw = params[key] === undefined ? defaults[key] : params[key];
+            const id = Number(raw);
+            if (Number.isSafeInteger(id) && id > 0) ids.add(id);
+        }
+        return Array.from(ids);
+    }
+
+    function isPartyWideExpCommand(params) {
+        if (!Array.isArray(params) || params.length < 2) return false;
+
+        const designationType = Number(params[0]) || 0;
+        const selector = Number(params[1]) || 0;
+        let actorId = selector;
+
+        // MZ uses designation type 0 for a fixed Actor ID and 1 for a
+        // variable containing the Actor ID. Actor ID 0 means Entire Party.
+        if (designationType !== 0) {
+            const variables = window.$gameVariables;
+            if (!variables || typeof variables.value !== "function") return false;
+            actorId = Number(variables.value(selector));
+        }
+
+        return Number.isFinite(actorId) && Math.floor(actorId) === 0;
+    }
+
+    function mirrorPartyExpToDatabaseActors(expDelta, showLevelUp) {
+        if (!Number.isFinite(expDelta)) return 0;
+        const party = window.$gameParty;
+        const actors = window.$gameActors;
+        if (!party || !actors || typeof actors.actor !== "function") return 0;
+
+        const partyMembers = typeof party.allMembers === "function"
+            ? party.allMembers()
+            : (typeof party.members === "function" ? party.members() : []);
+        const partyActorIds = new Set();
+        for (const member of partyMembers || []) {
+            if (!member) continue;
+            const id = typeof member.actorId === "function"
+                ? Number(member.actorId())
+                : Number(member._actorId);
+            if (Number.isSafeInteger(id) && id > 0) partyActorIds.add(id);
+        }
+
+        let applied = 0;
+        for (const actorId of databaseBridgeActorIds()) {
+            // MZ already handled these Actors in the original command.
+            if (partyActorIds.has(actorId)) continue;
+
+            const actor = actors.actor(actorId);
+            if (!actor || typeof actor.currentExp !== "function" ||
+                typeof actor.changeExp !== "function") continue;
+
+            const currentExp = Number(actor.currentExp());
+            if (!Number.isFinite(currentExp)) continue;
+            actor.changeExp(currentExp + expDelta, showLevelUp);
+            applied += 1;
+        }
+        return applied;
     }
 
     function skillLevelForActor(actor, skillKey) {
@@ -388,6 +470,34 @@
         return result;
     };
 
+    const GameInterpreter = window.Game_Interpreter;
+    if (GameInterpreter && GameInterpreter.prototype &&
+        typeof GameInterpreter.prototype.command315 === "function" &&
+        !GameInterpreter.prototype._ccSkillProgressionPartyExpInstalled) {
+        const interpreterProto = GameInterpreter.prototype;
+        const originalCommand315 = interpreterProto.command315;
+        interpreterProto.command315 = function(params) {
+            const isPartyWide = isPartyWideExpCommand(params);
+            const expDelta = isPartyWide && typeof this.operateValue === "function"
+                ? Number(this.operateValue(params[2], params[3], params[4]))
+                : NaN;
+
+            // Let MZ process the actual party first. The mirror below handles
+            // only configured battle Actors missing from that party.
+            const result = originalCommand315.apply(this, arguments);
+            if (isPartyWide && Number.isFinite(expDelta)) {
+                mirrorPartyExpToDatabaseActors(expDelta, params[5]);
+            }
+            return result;
+        };
+        Object.defineProperty(interpreterProto, "_ccSkillProgressionPartyExpInstalled", {
+            value: true,
+            configurable: false,
+            enumerable: false,
+            writable: false
+        });
+    }
+
     Object.defineProperty(actorProto, "_ccSkillProgressionInstalled", {
         value: true,
         configurable: false,
@@ -579,5 +689,5 @@
     });
 
     console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION +
-        ". Awards 1 point per new level; skill and passive upgrades cost 1 point each.");
+        ". Awards 1 point per new level, mirrors party-wide event EXP to unrepresented Database Bridge Actors, and keeps skill/passive upgrades at 1 point each.");
 })();

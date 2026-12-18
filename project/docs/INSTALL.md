@@ -247,9 +247,9 @@ Replace only `CC_Prototype.js` with v0.9.9.10. Keep the existing eight-plugin lo
 All melee-role allies can take their first **five successful damaging hits** without movement hit-stun or the animated damage-flinch lock. The **sixth hit** triggers the normal 0.42-second stun and damage reaction. The counter then resets, so hits 7–11 are immune and hit 12 stuns. HP damage still applies on every hit. Ranged allies retain their previous per-hit hit-stun behavior. Install `CC_ActorAnimation.js` v0.9.1.2 together with core v0.9.9.55 so animated actors also skip the movement-locking damage-flinch on immune hits. Plugin order remains unchanged.
 
 
-## Skill and passive progression (v0.2.1 candidate)
+## Skill and passive progression (v0.2.2 candidate)
 
-The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in RPG Maker MZ 1.8.0. Version v0.2.1 retains that wallet and adds skill levels, passive stat ranks and their battle effects, plus Class Note role fallback and skill-preview cache fixes. This new allocation stage still requires its own MZ Playtest.
+The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in RPG Maker MZ 1.8.0. Version v0.2.2 retains the v0.1.0 wallet and v0.2.1 skill / passive upgrades, and adds party-wide Change EXP synchronization for assigned Database Bridge Actors who are not actual RPG Maker party members. This new allocation stage still requires its own MZ Playtest.
 
 ### Plugin installation
 
@@ -258,6 +258,10 @@ The progression wallet from `CC_SkillProgression.js` v0.1.0 is user-confirmed in
 3. Keep the stable eight-plugin order and optional plugins 9–10 unchanged.
 4. Enable `CC_ProgressionUI` as optional plugin **12**, immediately below `CC_SkillProgression`.
 5. Save Plugin Manager settings and launch Playtest.
+
+### Party-wide EXP integration
+
+When an event uses **Change EXP → Entire Party**, the adapter also applies the same EXP delta to configured Database Bridge Actors who are not already in the actual RPG Maker party. Existing party members are processed only by MZ and are never given the same command twice. Individual-Actor Change EXP, Change Level → Entire Party, and normal battle-reward EXP are unchanged. Test this behavior using [PLAYTEST_SKILL_PROGRESSION_0.2.2.md](PLAYTEST_SKILL_PROGRESSION_0.2.2.md).
 
 ### Open the progression screen
 
@@ -278,7 +282,7 @@ These are the initial progression tuning values and should be assessed in the MZ
 
 The menu currently lists the prototype's custom battle skills: WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley / Piercing Shot / Arrow Storm; MAGE Arcane Nova. Arbitrary RPG Maker `$dataSkills` IDs, icons and class Learnings are not yet mapped to these custom effects; that remains a later database adapter task.
 
-See [the v0.2.1 changelog](CHANGELOG_SKILL_PROGRESSION_0.2.1.md), [the MZ Playtest checklist](PLAYTEST_SKILL_PROGRESSION_0.2.1.md), and [the Actor availability bug note](BUG_NOTE_PROGRESSION_ACTOR_AVAILABILITY_0.2.1.md). Do not treat isolated source tests as a substitute for the in-editor Playtest.
+See [the v0.2.2 changelog](CHANGELOG_SKILL_PROGRESSION_0.2.2.md), [the MZ Playtest checklist](PLAYTEST_SKILL_PROGRESSION_0.2.2.md), and [the party EXP bug note](BUG_NOTE_PARTY_EXP_CUSTOM_BATTLE_ACTORS_0.2.2.md). Earlier role fallback and Actor availability notes remain in [the v0.2.1 docs](CHANGELOG_SKILL_PROGRESSION_0.2.1.md). Do not treat isolated source tests as a substitute for the in-editor Playtest.
 
 
 ### Actor availability check

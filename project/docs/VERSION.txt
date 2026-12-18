@@ -51,8 +51,8 @@ Optional add-ons:
    - Releases the arrow after attack frame 20 has remained visible for its full duration.
    - Applies damage on impact; invalid targets remove the projectile without damage.
    - WARRIOR / Saren continues to use the core's direct melee damage path.
-11. CC_SkillProgression.js v0.2.1 (v0.1.0 wallet confirmed; v0.2.1 role fallback / skill-cache fixes source-tested, MZ playtest pending)
-   - Preserves the 1 skill point per new level rule and all existing v0.1.0 / v0.2.0 progression data.
+11. CC_SkillProgression.js v0.2.2 (v0.1.0 wallet confirmed; v0.2.2 party-wide EXP bridge source-tested, MZ playtest pending)
+   - v0.2.2 preserves the 1 skill point per new level rule and all existing v0.1.0 / v0.2.1 progression data.
    - Current class skills are available from Level 1 at Skill Lv 1; each skill upgrades to Lv 5 for 1 point per level.
    - Passive HP / ATK / DEF / SPD ranks upgrade from 0 to 5 for 1 point per rank.
    - Uses the battle unit's effective prototype role as a fallback when the Actor's Class has no supported role tag.
@@ -77,10 +77,12 @@ SKILL POINT PROGRESSION — v0.1.0 WALLET CONFIRMED / v0.2.1 ALLOCATION CANDIDAT
 - Passive HP / ATK / DEF / SPD ranks cost 1 point each. Initial tuning: HP +5% max HP/rank; ATK +5% outgoing direct damage/rank; DEF -3% direct incoming damage/rank; SPD +5% basic attack cadence/rank.
 - Direct-damage skills receive +10% base damage per skill level above 1. Guard receives +5 percentage points of damage reduction per skill level above 1, up to 70% at Skill Lv 5.
 - CC_ProgressionUI v0.1.1 adds UPGRADE / PROFILE navigation, matches the effective battle role when Class Note role fallback is used, refreshes the selected skill cache after purchases, and displays DEF as a negative damage-taken modifier.
-- Source tests pass for class-role fallback, progression menu purchase, skill-button cache invalidation, DEF display, and Change Level progression. Actual RPG Maker MZ 1.8.0 testing of v0.2.1 remains pending.
+- v0.2.2 extends Change EXP → Entire Party to mapped Database Bridge Actors outside the RPG Maker party, skipping Actors already processed by MZ. Individual Actor EXP, Change Level, and normal battle rewards are unchanged.
+- Source tests pass for the EXP mirror, deduplication, party-member exclusion, and level-up point awards. Actual RPG Maker MZ 1.8.0 testing of v0.2.2 remains pending.
 - Actor-slot mapping: Actor 1 / ARCHER; Actor 4 / MAGE; Actor 2 / WARRIOR; KNIGHT remains unassigned at ID 0. Priscilla / Actor 2 should therefore have progression; Rook / KNIGHT intentionally does not until assigned a distinct Actor.
-- Details: docs/CHANGELOG_SKILL_PROGRESSION_0.2.1.md
-- Playtest checklist and F8 mapping diagnostic: docs/PLAYTEST_SKILL_PROGRESSION_0.2.1.md
+- Details: docs/CHANGELOG_SKILL_PROGRESSION_0.2.2.md
+- Playtest checklist and F8 EXP diagnostic: docs/PLAYTEST_SKILL_PROGRESSION_0.2.2.md
+- Earlier role fallback / skill-cache fixes: docs/CHANGELOG_SKILL_PROGRESSION_0.2.1.md
 - Actor availability investigation: docs/BUG_NOTE_PROGRESSION_ACTOR_AVAILABILITY_0.2.1.md
 - The current menu uses the prototype's existing custom battle skill effects. Mapping arbitrary RPG Maker $dataSkills IDs, icons and database Learnings remains a later adapter task.
 
