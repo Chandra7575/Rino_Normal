@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.0 Displays skill progression as a connected rank tree in Menu > Skills (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.0 Expanded visual skill tree with bottom details and purchase confirmation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param CommandName
@@ -12,24 +12,25 @@
  * @help
  * CC_ProgressionMenu.js
  * ---------------------------------------------------------------------------
- * VERSION 0.2.0 - VISUAL SKILL AND PASSIVE RANK TREE
+ * VERSION 0.3.0 - EXPANDED TREE, BOTTOM DETAILS AND CONFIRMATION
  *
  * Adds a Progression category to Menu > Skills. It lists the distinct Actor
  * IDs configured in CC_DatabaseBridge, with the same Class Note role priority
  * and slot-role fallback used by the custom battle integration.
  *
- * The screen displays skills and passive ranks as connected branches. Each
- * circle is one rank. Completed ranks are green, the next rank is gold when
- * affordable (muted when points are insufficient), and future ranks are
- * locked. Select a node to inspect its current and next effect; press OK on
- * the immediate next rank to purchase it. Purchases use CC_SkillProgression
- * and are saved on the selected Game_Actor.
+ * The screen displays skills and passive ranks as connected branches. The
+ * tree uses the upper-right area; the selected node's description and effect
+ * summary sit in a wide panel along the bottom. Completed ranks are green,
+ * the next rank is gold when affordable (muted when points are insufficient),
+ * and future ranks are locked. Press OK on the immediate next rank to open a
+ * confirmation prompt. Points are spent only after choosing Confirm. Purchases
+ * use CC_SkillProgression and are saved on the selected Game_Actor.
  *
  * Controls:
  * - Menu > Skills > Progression.
  * - Choose an Actor on the left and press OK.
  * - Move through the connected skill / passive rank nodes and press OK on
- *   the immediate next rank to purchase it.
+ *   the immediate next rank, then confirm or cancel the purchase.
  * - Cancel from the upgrade list returns to Actor selection.
  * - Cancel from Actor selection returns to Menu > Skills.
  *
@@ -44,7 +45,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionMenu";
-    const VERSION = "0.2.0";
+    const VERSION = "0.3.0";
     const params = window.PluginManager ? window.PluginManager.parameters(PLUGIN_NAME) || {} : {};
     const COMMAND_NAME = String(params.CommandName || "Progression").trim() || "Progression";
     const PROGRESSION = window.CC_SkillProgression;
@@ -209,33 +210,22 @@
         const info = this._info;
         const data = this._data;
         const w = this.contentsWidth();
-        const y2 = this.lineHeight();
-        this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText(info.name, 8, 0, Math.floor(w * 0.24), "left");
+        const segments = [
+            { text: info.name, x: 8, width: Math.floor(w * 0.20), system: true },
+            { text: (info.className || "Class") + " / " + info.role, x: Math.floor(w * 0.22), width: Math.floor(w * 0.27), system: false },
+            { text: "LEVEL " + data.level, x: Math.floor(w * 0.51), width: Math.floor(w * 0.13), system: true },
+            { text: "POINTS " + data.unspentSkillPoints, x: Math.floor(w * 0.66), width: Math.floor(w * 0.16), system: true },
+            { text: "EARNED " + data.totalSkillPointsEarned, x: Math.floor(w * 0.84), width: w - Math.floor(w * 0.84) - 8, system: true }
+        ];
+        for (const segment of segments) {
+            if (segment.system) this.changeTextColor(window.ColorManager.systemColor());
+            else this.resetTextColor();
+            this.drawText(segment.text, segment.x, 0, segment.width, "left");
+        }
         this.resetTextColor();
-        this.drawText((info.className || "Class") + " / " + info.role,
-            Math.floor(w * 0.25), 0, Math.floor(w * 0.28), "left");
-        this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText("LEVEL", Math.floor(w * 0.56), 0, 58, "left");
-        this.resetTextColor();
-        this.drawText(String(data.level), Math.floor(w * 0.56) + 54, 0, 34, "left");
-
-        this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText("AVAILABLE POINTS", 8, y2, 150, "left");
-        this.resetTextColor();
-        this.drawText(String(data.unspentSkillPoints), 156, y2, 42, "left");
-        this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText("LIFETIME EARNED", Math.floor(w * 0.25), y2, 145, "left");
-        this.resetTextColor();
-        this.drawText(String(data.totalSkillPointsEarned), Math.floor(w * 0.25) + 148, y2, 48, "left");
-        this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText("COST", Math.floor(w * 0.56), y2, 48, "left");
-        this.resetTextColor();
-        this.drawText("1 point per upgrade", Math.floor(w * 0.56) + 48, y2,
-            w - Math.floor(w * 0.56) - 56, "left");
     };
 
-    function Window_CCProgressionDetail() { this.initialize(...arguments); }
+        function Window_CCProgressionDetail() { this.initialize(...arguments); }
     Window_CCProgressionDetail.prototype = Object.create(window.Window_Base.prototype);
     Window_CCProgressionDetail.prototype.constructor = Window_CCProgressionDetail;
     Window_CCProgressionDetail.prototype.initialize = function(rect) {
@@ -268,46 +258,63 @@
     Window_CCProgressionDetail.prototype.refresh = function() {
         this.contents.clear();
         const e = this._entry, info = this._info, data = this._data;
+        const line = this.lineHeight();
         if (!e || !info || !data) {
             this.changeTextColor(window.ColorManager.systemColor());
-            this.drawText("UPGRADE DETAILS", 8, 0, this.contentsWidth() - 16, "left");
+            this.drawText("SELECT A RANK", 8, 0, this.contentsWidth() - 16, "left");
             this.resetTextColor();
-            this.drawText("Select a rank node in the tree.", 8, this.lineHeight() * 2,
-                this.contentsWidth() - 16, "left");
+            this.drawText("Choose any node in the tree to inspect its description and effect.",
+                8, line, this.contentsWidth() - 16, "left");
             return;
         }
-        const line = this.lineHeight(), skill = e.type === "skill";
-        const description = skill ? (skillDescriptions[e.key] || "Improves this custom battle skill.")
-            : (passiveDescriptions[e.key] || "Improves this Actor's battle statistics.");
-        this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText(skill ? e.name : e.name + " PASSIVE", 8, 0, this.contentsWidth() - 16, "left");
-        this.resetTextColor();
-        this.drawText(skill ? info.role + " SKILL" : "PASSIVE STAT", 8, line, this.contentsWidth() - 16, "left");
-        this.drawWrappedText(description, 8, line * 3, this.contentsWidth() - 16, 3);
 
+        const skill = e.type === "skill";
+        const description = skill
+            ? (skillDescriptions[e.key] || "Improves this custom battle skill.")
+            : (passiveDescriptions[e.key] || "Improves this Actor's battle statistics.");
         const currentRank = skill ? e.level : e.rank;
         const targetRank = e.targetRank;
+
         const current = skill
-            ? (e.kind === "guard" ? (50 + (currentRank - 1) * 5) + "% Guard damage reduction"
-                : signedPercent((currentRank - 1) * 10, false) + " direct skill damage bonus")
+            ? (e.kind === "guard" ? (50 + (currentRank - 1) * 5) + "% Guard reduction"
+                : signedPercent((currentRank - 1) * 10, false) + " skill damage")
             : signedPercent(e.totalPercent, e.key === "def") + " " + e.suffix;
         const target = skill
-            ? (e.kind === "guard" ? (50 + (targetRank - 1) * 5) + "% Guard damage reduction"
-                : signedPercent((targetRank - 1) * 10, false) + " direct skill damage bonus")
+            ? (e.kind === "guard" ? (50 + (targetRank - 1) * 5) + "% Guard reduction"
+                : signedPercent((targetRank - 1) * 10, false) + " skill damage")
             : signedPercent(targetRank * e.perRankPercent, e.key === "def") + " " + e.suffix;
-        this.drawLabel("CURRENT EFFECT", current, line * 7);
-        this.drawLabel("SELECTED NODE", target, line * 9);
+
+        this.changeTextColor(window.ColorManager.systemColor());
+        this.drawText(skill ? e.name : e.name + " PASSIVE", 8, 0,
+            Math.floor(this.contentsWidth() * 0.62), "left");
+        this.resetTextColor();
+        this.drawText(skill ? info.role + " ACTIVE SKILL" : "PASSIVE STAT",
+            Math.floor(this.contentsWidth() * 0.64), 0,
+            Math.floor(this.contentsWidth() * 0.34), "right");
+
+        this.drawWrappedText(description, 8, line,
+            this.contentsWidth() - 16, 2);
 
         let status;
         if (targetRank <= currentRank) status = "ALREADY UNLOCKED";
-        else if (targetRank > currentRank + 1) status = "LOCKED — UNLOCK RANK " + (currentRank + 1) + " FIRST";
-        else if (data.unspentSkillPoints < e.cost) status = "NEED " + e.cost + " SKILL POINT";
-        else status = "COST: " + e.cost + " SKILL POINT — PRESS OK TO UNLOCK";
-        this.changeTextColor(targetRank <= currentRank
-            ? window.ColorManager.powerUpColor() : window.ColorManager.systemColor());
-        this.drawText(status, 8, line * 11, this.contentsWidth() - 16, "left");
+        else if (targetRank > currentRank + 1) status = "LOCKED: UNLOCK RANK " + (currentRank + 1) + " FIRST";
+        else if (data.unspentSkillPoints < e.cost) status = "NEED " + e.cost + " POINT";
+        else status = "READY: CONFIRM TO LEARN";
+        const width = this.contentsWidth();
+        const col = Math.floor(width / 3);
+        const y = line * 3;
+        this.changeTextColor(window.ColorManager.systemColor());
+        this.drawText("CURRENT: " + current, 8, y, col - 8, "left");
+        this.drawText("SELECTED: " + target, col, y, col - 8, "left");
+        if (targetRank <= currentRank) this.changeTextColor(window.ColorManager.powerUpColor());
+        else this.changeTextColor(nextStatusColor(status));
+        this.drawText(status, col * 2, y, width - col * 2 - 8, "left");
         this.resetTextColor();
     };
+
+        function nextStatusColor(status) {
+        return status.indexOf("READY:") === 0 ? "#d6b66f" : "#a8bac5";
+    }
 
     function Window_CCProgressionTree() { this.initialize(...arguments); }
     Window_CCProgressionTree.prototype = Object.create(window.Window_Selectable.prototype);
@@ -323,10 +330,11 @@
     Window_CCProgressionTree.prototype.itemRect = function(index) {
         const node = this._nodes[index];
         if (!node) return new window.Rectangle(0, 0, 0, 0);
-        const step = node.type === "skill" ? node.targetRank - 1 : node.targetRank;
-        return new window.Rectangle(116 + step * 48, node.rowY - 19, 38, 38);
+        const centerX = this.nodeCenterX(this.nodeStep(node));
+        return new window.Rectangle(centerX - 17, node.rowY - 17, 34, 34);
     };
-    Window_CCProgressionTree.prototype.setActorData = function(info, data, selectedIndex) {
+
+        Window_CCProgressionTree.prototype.setActorData = function(info, data, selectedIndex) {
         this._info = info; this._data = data; this._nodes = [];
         const skills = data && data.skills || [];
         for (let row = 0; row < skills.length; row++) {
@@ -334,7 +342,7 @@
             for (let rank = 1; rank <= skill.maxLevel; rank++) {
                 this._nodes.push(Object.assign({}, skill, {
                     type: "skill", currentRank: skill.level, targetRank: rank,
-                    rowIndex: row, rowY: 44 + row * 48
+                    rowIndex: row, rowY: 44 + row * 40
                 }));
             }
         }
@@ -344,7 +352,7 @@
             for (let rank = 0; rank <= passive.maxRank; rank++) {
                 this._nodes.push(Object.assign({}, passive, {
                     type: "passive", currentRank: passive.rank, targetRank: rank,
-                    rowIndex: row, rowY: 232 + row * 48
+                    rowIndex: row, rowY: 190 + row * 40
                 }));
             }
         }
@@ -365,6 +373,11 @@
     };
     Window_CCProgressionTree.prototype.nodeStep = function(node) {
         return node ? (node.type === "skill" ? node.targetRank - 1 : node.targetRank) : 0;
+    };
+    Window_CCProgressionTree.prototype.nodeCenterX = function(step) {
+        const left = 188;
+        const right = Math.max(left + 250, this.contentsWidth() - 30);
+        return Math.round(left + (right - left) * (Math.max(0, Math.min(5, step)) / 5));
     };
     Window_CCProgressionTree.prototype.moveHorizontal = function(delta) {
         const current = this.currentEntry();
@@ -414,44 +427,67 @@
         }
     };
     Window_CCProgressionTree.prototype.drawTreeRowLabel = function(node) {
-        this.contents.fontSize = node.name.length > 11 ? 10 : 11;
-        this.changeTextColor(window.ColorManager.normalColor());
-        this.drawText(node.name, 8, node.rowY - 10, 94, 20, "left");
+        this.contents.fontSize = node.name.length > 14 ? 11 : 13;
+        this.changeTextColor("#d5e0e7");
+        this.drawText(node.name, 8, node.rowY - 11, 128, 22, "left");
         this.resetTextColor();
     };
-    Window_CCProgressionTree.prototype.drawTreeBackground = function() {
+
+        Window_CCProgressionTree.prototype.drawTreeBackground = function() {
         const bitmap = this.contents, nodes = this._nodes;
-        const skillRows = [], passiveRows = [], seen = new Set();
+        const rows = [], seen = new Set();
         for (const node of nodes) {
-            const key = node.type + ":" + node.rowIndex;
+            const key = this.rowKey(node);
             if (seen.has(key)) continue;
             seen.add(key);
-            (node.type === "skill" ? skillRows : passiveRows).push(node);
+            rows.push(node);
         }
-        bitmap.fontSize = 13;
-        this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText("ACTIVE SKILLS", 8, 4, this.contentsWidth() - 16, 20, "left");
-        this.drawText("PASSIVE STATS", 8, 193, this.contentsWidth() - 16, 20, "left");
+        bitmap.fontSize = 14;
+        this.changeTextColor("#d8c28d");
+        this.drawText("ACTIVE SKILLS", 8, 3, 150, 20, "left");
+        this.drawText("PASSIVE STATS", 8, 151, 150, 20, "left");
         this.resetTextColor();
-        const rows = skillRows.concat(passiveRows);
+
+        const legendY = 5;
+        const legendX = Math.max(210, this.contentsWidth() - 365);
+        const legend = [
+            { x: legendX, color: "#477d68", text: "UNLOCKED", width: 76 },
+            { x: legendX + 116, color: "#b78f4c", text: "NEXT", width: 42 },
+            { x: legendX + 194, color: "#263744", text: "LOCKED", width: 58 }
+        ];
+        bitmap.fontSize = 10;
+        for (const item of legend) {
+            this.drawCircle(item.x + 5, legendY + 8, 5, item.color);
+            this.changeTextColor(window.ColorManager.systemColor());
+            this.drawText(item.text, item.x + 14, legendY, item.width, 18, "left");
+        }
+        this.resetTextColor();
+
         if (!rows.length) return;
-        const trunkX = 99;
-        bitmap.fillRect(trunkX - 1, rows[0].rowY, 2, Math.max(1, rows[rows.length - 1].rowY - rows[0].rowY), "#536c7d");
+        const trunkX = 146;
+        bitmap.fillRect(trunkX - 1, rows[0].rowY, 2,
+            Math.max(1, rows[rows.length - 1].rowY - rows[0].rowY), "#405968");
+
         for (const row of rows) {
-            const count = row.type === "skill" ? row.maxLevel : row.maxRank + 1;
-            bitmap.fillRect(trunkX, row.rowY - 1, 36, 2, "#536c7d");
-            const start = 135, end = 135 + (count - 1) * 48;
-            if (end > start) bitmap.fillRect(start, row.rowY - 1, end - start, 2, "#40596a");
+            const maxStep = row.type === "skill"
+                ? Math.max(0, row.maxLevel - 1) : Math.max(0, row.maxRank);
+            const startX = this.nodeCenterX(0);
+            const endX = this.nodeCenterX(maxStep);
+            const y = row.rowY;
+            bitmap.fillRect(136, y - 16, this.contentsWidth() - 144, 32, "#101d27");
+            bitmap.fillRect(trunkX, y - 1, Math.max(2, endX - trunkX), 2, "#405968");
+            const completedStep = row.type === "skill"
+                ? Math.max(0, row.level - 1) : Math.max(0, row.rank);
+            const progressX = this.nodeCenterX(Math.min(maxStep, completedStep));
+            if (completedStep > 0) {
+                bitmap.fillRect(startX, y - 1, Math.max(1, progressX - startX), 2, "#5b9277");
+            }
+            this.drawCircle(trunkX, y, 4, "#b89a60");
             this.drawTreeRowLabel(row);
         }
-        this.drawCircle(trunkX, Math.round((rows[0].rowY + rows[rows.length - 1].rowY) / 2), 7, "#c9a65e");
-        bitmap.fontSize = 9;
-        this.changeTextColor(window.ColorManager.systemColor());
-        this.drawText("GREEN: UNLOCKED     GOLD: NEXT RANK     GRAY: LOCKED",
-            8, 420, this.contentsWidth() - 16, 16, "center");
-        this.resetTextColor();
     };
-    Window_CCProgressionTree.prototype.drawItem = function(index) {
+
+        Window_CCProgressionTree.prototype.drawItem = function(index) {
         const node = this._nodes[index];
         if (!node) return;
         const rect = this.itemRect(index);
@@ -463,15 +499,18 @@
         if (complete) { fill = "#477d68"; ring = "#9ac9ad"; }
         else if (next && affordable) { fill = "#b78f4c"; ring = "#f2d69c"; }
         else if (next) { fill = "#607484"; ring = "#a4b6c1"; }
-        this.drawCircle(cx, cy, 16, "#08131d");
-        this.drawCircle(cx, cy, 13, ring);
+
+        if (this.index() === index) this.drawCircle(cx, cy, 20, "#e8d4a2");
+        this.drawCircle(cx, cy, 17, "#09151e");
+        this.drawCircle(cx, cy, 14, ring);
         this.drawCircle(cx, cy, 10, fill);
         this.contents.fontSize = 12;
         this.changeTextColor("#ffffff");
-        this.drawText(String(node.targetRank), rect.x, rect.y + 7, rect.width, 20, "center");
+        this.drawText(String(node.targetRank), rect.x, rect.y + 6, rect.width, 20, "center");
         this.resetTextColor();
     };
-    Window_CCProgressionTree.prototype.refresh = function() {
+
+        Window_CCProgressionTree.prototype.refresh = function() {
         if (!this.contents) return;
         this.contents.clear();
         this.drawTreeBackground();
@@ -481,6 +520,44 @@
         if (this._scene && typeof this._scene.updateProgressionDetail === "function") {
             this._scene.updateProgressionDetail(this.currentEntry());
         }
+    };
+
+    function Window_CCProgressionConfirm() { this.initialize(...arguments); }
+    Window_CCProgressionConfirm.prototype = Object.create(window.Window_Command.prototype);
+    Window_CCProgressionConfirm.prototype.constructor = Window_CCProgressionConfirm;
+    Window_CCProgressionConfirm.prototype.initialize = function(rect) {
+        this._entry = null;
+        window.Window_Command.prototype.initialize.call(this, rect);
+        this.deactivate();
+        this.close();
+        this.hide();
+    };
+    Window_CCProgressionConfirm.prototype.makeCommandList = function() {
+        this.addCommand("Yes, spend 1 Skill Point", "confirm");
+        this.addCommand("No, go back", "decline");
+    };
+    Window_CCProgressionConfirm.prototype.itemRect = function(index) {
+        const rect = window.Window_Selectable.prototype.itemRect.call(this, index);
+        rect.y += this.lineHeight() * 2;
+        return rect;
+    };
+    Window_CCProgressionConfirm.prototype.drawAllItems = function() {
+        const e = this._entry;
+        const name = e ? e.name : "selected upgrade";
+        const rank = e ? e.targetRank : 0;
+        const rankText = e && e.type === "skill" ? "Lv. " + rank : "Rank " + rank;
+        const title = "LEARN " + name + " — " + rankText + "?";
+        this.changeTextColor("#d8c28d");
+        this.drawText(title, 8, 0, this.contentsWidth() - 16, "left");
+        this.resetTextColor();
+        this.drawText("This will spend 1 Skill Point.", 8, this.lineHeight(),
+            this.contentsWidth() - 16, "left");
+        window.Window_Selectable.prototype.drawAllItems.call(this);
+    };
+    Window_CCProgressionConfirm.prototype.setEntry = function(entry) {
+        this._entry = entry;
+        this.refresh();
+        this.select(0);
     };
 
     function Scene_CCProgression() { this.initialize(...arguments); }
@@ -503,7 +580,7 @@
 
         const top = this.mainAreaTop();
         const height = this.mainAreaHeight();
-        const statusHeight = Math.min(this.calcWindowHeight(2, false), Math.floor(height * 0.22));
+        const statusHeight = this.calcWindowHeight(1, false);
         this._statusWindow = new Window_CCProgressionStatus(
             new window.Rectangle(0, top, window.Graphics.boxWidth, statusHeight)
         );
@@ -513,21 +590,23 @@
         const contentH = Math.max(1, height - statusHeight);
         const gap = 8;
         const totalW = window.Graphics.boxWidth;
-        const actorW = Math.floor(totalW * 0.19);
-        const detailW = Math.floor(totalW * 0.29);
-        const treeW = totalW - actorW - detailW - gap * 2;
-
-        this._detailWindow = new Window_CCProgressionDetail(new window.Rectangle(
-            actorW + gap + treeW + gap, contentY, detailW, contentH
-        ));
-        this.addWindow(this._detailWindow);
+        const actorW = Math.floor(totalW * 0.20);
+        const rightX = actorW + gap;
+        const rightW = totalW - rightX;
+        const detailH = Math.min(this.calcWindowHeight(4, false), Math.floor(contentH * 0.34));
+        const treeH = Math.max(1, contentH - detailH - gap);
 
         this._treeWindow = new Window_CCProgressionTree(new window.Rectangle(
-            actorW + gap, contentY, treeW, contentH
+            rightX, contentY, rightW, treeH
         ), this);
         this._treeWindow.setHandler("ok", this.onUpgradeOk.bind(this));
         this._treeWindow.setHandler("cancel", this.onTreeCancel.bind(this));
         this.addWindow(this._treeWindow);
+
+        this._detailWindow = new Window_CCProgressionDetail(new window.Rectangle(
+            rightX, contentY + treeH + gap, rightW, detailH
+        ));
+        this.addWindow(this._detailWindow);
 
         this._actorWindow = new Window_CCProgressionActorList(new window.Rectangle(
             0, contentY, actorW, contentH
@@ -535,6 +614,19 @@
         this._actorWindow.setHandler("ok", this.onActorOk.bind(this));
         this._actorWindow.setHandler("cancel", this.popScene.bind(this));
         this.addWindow(this._actorWindow);
+
+        const dialogW = Math.min(460, totalW - 32);
+        const dialogH = this.calcWindowHeight(4, true);
+        this._confirmWindow = new Window_CCProgressionConfirm(new window.Rectangle(
+            Math.floor((totalW - dialogW) / 2),
+            Math.floor((window.Graphics.boxHeight - dialogH) / 2),
+            dialogW, dialogH
+        ));
+        this._confirmWindow.setHandler("confirm", this.onConfirmUpgrade.bind(this));
+        this._confirmWindow.setHandler("decline", this.onCancelUpgrade.bind(this));
+        this._confirmWindow.setHandler("cancel", this.onCancelUpgrade.bind(this));
+        this.addWindow(this._confirmWindow);
+        this._pendingUpgrade = null;
 
         if (!this._infos.length) {
             this._helpWindow.setText("No Database Bridge Actors are assigned. Check CC_DatabaseBridge parameters.");
@@ -548,9 +640,10 @@
         if (index < 0) index = 0;
         this._actorWindow.select(index);
         this._actorWindow.activate();
-        this._helpWindow.setText("Choose an Actor on the left, then select a skill or passive to upgrade.");
+        this._helpWindow.setText("Choose an Actor on the left, then select a rank node to inspect it.");
     };
-    Scene_CCProgression.prototype.onActorOk = function() {
+
+        Scene_CCProgression.prototype.onActorOk = function() {
         const info = this._actorWindow.currentEntry();
         if (!info) return this._actorWindow.activate();
         this._selectedInfo = info;
@@ -598,26 +691,93 @@
             return this._treeWindow.activate();
         }
 
-        const success = entry.type === "skill"
-            ? PROGRESSION.upgradeSkill(info.actorId, entry.key, info.role)
-            : PROGRESSION.upgradePassive(info.actorId, entry.key);
+        this._pendingUpgrade = {
+            actorId: info.actorId,
+            role: info.role,
+            entry: Object.assign({}, entry)
+        };
+        this._confirmWindow.setEntry(entry);
+        this._confirmWindow.show();
+        this._confirmWindow.open();
+        this._treeWindow.deactivate();
+        this._confirmWindow.activate();
+        window.SoundManager.playOk();
+        this._helpWindow.setText("Confirm the purchase or choose No to return to the tree.");
+    };
+
+    Scene_CCProgression.prototype.onCancelUpgrade = function() {
+        if (this._confirmWindow) {
+            this._confirmWindow.deactivate();
+            this._confirmWindow.close();
+            this._confirmWindow.hide();
+        }
+        this._pendingUpgrade = null;
+        window.SoundManager.playCancel();
+        this._treeWindow.activate();
+        this._helpWindow.setText("Purchase cancelled. Select another rank or press Cancel to return.");
+    };
+
+    Scene_CCProgression.prototype.onConfirmUpgrade = function() {
+        const pending = this._pendingUpgrade;
+        const info = this._selectedInfo;
+        const treeIndex = this._treeWindow.index();
+
+        this._confirmWindow.deactivate();
+        this._confirmWindow.close();
+        this._confirmWindow.hide();
+        this._pendingUpgrade = null;
+
+        if (!pending || !info || pending.actorId !== info.actorId) {
+            window.SoundManager.playBuzzer();
+            this._treeWindow.activate();
+            return;
+        }
+
+        const fresh = dataFor(info);
+        const source = pending.entry;
+        const collection = source.type === "skill" ? (fresh && fresh.skills) : (fresh && fresh.passives);
+        const latest = (collection || []).find(item => item.key === source.key);
+        if (!fresh || !latest) {
+            window.SoundManager.playBuzzer();
+            this.refreshSelectedActor(treeIndex);
+            this._helpWindow.setText("Upgrade data is no longer available. Select the rank again.");
+            this._treeWindow.activate();
+            return;
+        }
+
+        const currentRank = source.type === "skill" ? latest.level : latest.rank;
+        const maxRank = source.type === "skill" ? latest.maxLevel : latest.maxRank;
+        if (source.targetRank !== currentRank + 1 || source.targetRank > maxRank ||
+            fresh.unspentSkillPoints < source.cost) {
+            window.SoundManager.playBuzzer();
+            this.refreshSelectedActor(treeIndex);
+            this._helpWindow.setText("The upgrade is no longer available. Review the updated tree and points.");
+            this._treeWindow.activate();
+            return;
+        }
+
+        const success = source.type === "skill"
+            ? PROGRESSION.upgradeSkill(info.actorId, source.key, info.role)
+            : PROGRESSION.upgradePassive(info.actorId, source.key);
         if (!success) {
             window.SoundManager.playBuzzer();
-            this._helpWindow.setText("Upgrade could not be purchased. Check the Actor's progression data.");
-            return this._treeWindow.activate();
+            this.refreshSelectedActor(treeIndex);
+            this._helpWindow.setText("Upgrade could not be purchased. No points were spent.");
+            this._treeWindow.activate();
+            return;
         }
 
         window.SoundManager.playUseItem();
-        const index = this._treeWindow.index();
-        this.refreshSelectedActor(index);
-        this._helpWindow.setText(entry.name + " rank " + entry.targetRank + " unlocked. One skill point spent.");
+        this.refreshSelectedActor(treeIndex);
+        this._helpWindow.setText(source.name + " rank " + source.targetRank + " learned. One skill point spent.");
         this._treeWindow.activate();
     };
 
-    window.Window_CCProgressionActorList = Window_CCProgressionActorList;
+        window.Window_CCProgressionActorList = Window_CCProgressionActorList;
     window.Window_CCProgressionStatus = Window_CCProgressionStatus;
     window.Window_CCProgressionTree = Window_CCProgressionTree;
     window.Window_CCProgressionDetail = Window_CCProgressionDetail;
+    window.Window_CCProgressionConfirm = Window_CCProgressionConfirm;
     window.Scene_CCProgression = Scene_CCProgression;
     window.CC_ProgressionMenu = Object.freeze({ version: VERSION, commandName: COMMAND_NAME });
 
@@ -687,5 +847,5 @@
     }
 
     console.info("[" + PLUGIN_NAME + "] Installed v" + VERSION +
-        ". Added connected skill and passive rank branches to Menu > Skills.");
+        ". Added expanded visual skill branches, bottom rank details and a purchase confirmation.");
 })();
