@@ -223,7 +223,7 @@
         bitmap.drawText("1 POINT EACH · SKILL MAX LV 5 · PASSIVE MAX RANK 5",
             18, h - 37, w - 36, 14, "center");
         bitmap.textColor = "#8398a7";
-        bitmap.drawText("HP +1%  ·  ATK +1%  ·  DEF -1% DAMAGE  ·  SPD +1% CADENCE / RANK",
+        bitmap.drawText("HP +1% · ATK +1% · DEF -1% · SPD +1% / RANK",
             14, h - 22, w - 28, 12, "center");
 
         scene._ccProgressionMenuHitRects = hitRects;
