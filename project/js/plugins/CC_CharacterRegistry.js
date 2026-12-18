@@ -86,7 +86,6 @@
     const SLOT_TAGS = Object.freeze([
         "CCBattleSkillSlot1", "CCBattleSkillSlot2", "CCBattleSkillSlot3"
     ]);
-    const SLOT_NAMES = Object.freeze(["slot1", "slot2", "slot3"]);
     const SLOT_FALLBACKS = Object.freeze({
         WARRIOR: "WARRIOR",
         KNIGHT: "KNIGHT",
@@ -107,13 +106,12 @@
 
     const actorRecords = new Map();
     const issues = [];
+    const issueKeys = new Set();
     const configuredSlots = [];
     let ready = false;
     let buildAttempted = false;
+    let databaseLoadConfirmed = false;
     let buildError = "";
-
-    const own = (object, key) =>
-        Object.prototype.hasOwnProperty.call(object, key);
 
     function databaseEntry(array, id) {
         if (!Array.isArray(array) || !Number.isSafeInteger(id) || id <= 0) {
@@ -137,8 +135,8 @@
             issue.severity, issue.code, issue.actorId, issue.classId,
             issue.skillId, issue.field, issue.message
         ].join("|");
-        if (!issues.some(existing => existing._key === key)) {
-            Object.defineProperty(issue, "_key", { value: key, enumerable: false });
+        if (!issueKeys.has(key)) {
+            issueKeys.add(key);
             issues.push(issue);
         }
         return issue;
@@ -255,7 +253,9 @@
     function parseActorRecord(actorData) {
         const actorId = Number(actorData.id);
         const name = String(actorData.name || "");
-        const classId = Math.floor(Number(actorData.classId) || 0);
+        const classIdValue = Number(actorData.classId);
+        const classId = Number.isSafeInteger(classIdValue) && classIdValue > 0
+            ? classIdValue : 0;
         const classData = databaseEntry(window.$dataClasses, classId);
         const actorNote = String(actorData.note || "");
 
@@ -376,7 +376,9 @@
                 ? bridgeIds[archetype]
                 : (params[parameterKey] === undefined
                     ? DEFAULT_ACTOR_IDS[archetype] : params[parameterKey]);
-            const actorId = Math.floor(Number(raw) || 0);
+            const numericActorId = Number(raw);
+            const actorId = Number.isSafeInteger(numericActorId) && numericActorId > 0
+                ? numericActorId : 0;
             if (actorId > 0) {
                 result.push({
                     slot: archetype,
@@ -393,6 +395,7 @@
         buildAttempted = true;
         actorRecords.clear();
         issues.length = 0;
+        issueKeys.clear();
         configuredSlots.length = 0;
         ready = false;
         buildError = "";
@@ -450,17 +453,14 @@
 
     function ensureRegistry() {
         if (ready) return true;
-        if (Array.isArray(window.$dataActors) &&
-            Array.isArray(window.$dataClasses) &&
-            Array.isArray(window.$dataSkills)) {
-            return buildRegistry();
-        }
-        return false;
+        if (!databaseLoadConfirmed) return false;
+        return buildRegistry();
     }
 
     function getActor(actorId, fallbackArchetype = "") {
         if (!ensureRegistry()) return null;
-        const id = Math.floor(Number(actorId) || 0);
+        const id = Number(actorId);
+        if (!Number.isSafeInteger(id) || id <= 0) return null;
         const record = actorRecords.get(id);
         if (!record) return null;
 
@@ -541,6 +541,7 @@
         dataManager.isDatabaseLoaded = function() {
             const loaded = originalIsDatabaseLoaded.apply(this, arguments);
             if (!loaded) return false;
+            databaseLoadConfirmed = true;
             try {
                 ensureRegistry();
             } catch (error) {
