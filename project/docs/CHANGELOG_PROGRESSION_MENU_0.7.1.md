@@ -3,7 +3,7 @@
 **Plugin:** `CC_ProgressionMenu.js` v0.7.1  
 **Dependencies:** `CC_SkillProgression.js` v0.3.2 or later; `CC_ProgressionUI.js` v0.2.0 or later  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
-**Status:** JavaScript syntax and focused source-level layout checks passed; actual MZ Playtest pending.
+**Status:** User-confirmed in RPG Maker MZ 1.8.0 on 2026-12-18. The fixed legend, row spacing, scrolling and node selection work as intended.
 
 ## Changes
 
@@ -22,11 +22,17 @@
 - Mouse, touch, keyboard selection, scrolling, detail-panel refresh, purchase confirmation and Skill Point spending.
 - Plugin position #13 and dependencies. Plugin Manager order does not change.
 
+## MZ 1.8.0 confirmation — 2026-12-18
+
+- The user reports that v0.7.1 works as intended in the actual RPG Maker MZ 1.8.0 project.
+- Confirmed scope: fixed four-colour legend, header / first-row separation, scrolling to the final passive row, and mouse / touch / keyboard node selection.
+- The confirmation covers this menu layout fix; it does not independently certify unrelated progression combat effects or other optional plugins.
+
 ## Source-level validation
 
 - JavaScript syntax compilation passed.
 - Fixed-header source checks passed: the legend is no longer painted into the scrolling tree bitmap; header text uses the Bitmap text API; header hit-testing is excluded.
 - A geometry simulation covered 48 combinations of tree viewport heights and branch counts. The last row remained inside the viewport at maximum scroll in all tested combinations.
-- These checks do not replace testing in the actual RPG Maker MZ 1.8.0 project.
+- The layout behavior above has since been confirmed in the user's actual RPG Maker MZ 1.8.0 project.
 
 See [PLAYTEST_PROGRESSION_MENU_0.7.1.md](PLAYTEST_PROGRESSION_MENU_0.7.1.md) for the in-editor checklist.
