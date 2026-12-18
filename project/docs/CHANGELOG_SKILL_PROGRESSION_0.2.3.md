@@ -42,8 +42,10 @@ The progression API now returns `perRankPercent = 1` for HP / ATK / DEF / SPD an
 ## Source validation
 
 - All three updated plugin files compile as JavaScript.
-- Static checks confirm four passive definitions use 1% per rank.
-- HP, ATK, direct-skill ATK, DEF and SPD runtime formulas all use the shared 0.01 constant.
+- A runtime-shaped harness checked the progression API's per-rank and total-percent values for all four passives at Rank 0–5.
+- Rank 5 battle checks covered +5% HP, +5% basic ATK, +5% direct-skill ATK, +5% faster attack cadence using interval / 1.05, and -5% direct damage taken.
+- A status-damage check confirmed the DEF passive does not reduce Poison / Burn-style ticks.
 - The in-battle progression panel's passive-scale legend was updated to 1% per rank.
+- These are source-harness checks, not an actual RPG Maker MZ runtime test.
 
 These checks do not substitute for an actual MZ Playtest. See [PLAYTEST_SKILL_PROGRESSION_0.2.3.md](PLAYTEST_SKILL_PROGRESSION_0.2.3.md).
