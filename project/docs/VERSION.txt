@@ -22,46 +22,40 @@ CURRENT ANIMATION ADD-ON CHECKPOINT
 - Core ancestry: confirmed 0.9.9.10 baseline
 
 PLUGIN MANIFEST
-Stable eight-plugin order:
+
+Stable eight-plugin order (keep these positions unchanged):
 1. CC_Prototype.js v0.9.9.72 (user-confirmed Saren / WARRIOR Auto normal-enemy attack and WARRIOR-priority collision separation)
 2. CC_CharacterInfo.js v0.4.27 (RPG Maker Class name + tactical-role display)
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
-5. CC_Critical.js v0.6.0
+5. CC_Critical.js v0.7.1 (source-checked critical passives; actual MZ 1.8.0 Playtest pending)
 6. CC_StatusEffects.js v0.7.1
 7. CC_DatabaseBridge.js v0.8.16 (Class Note-driven tactical roles)
 8. CC_BuffDebuff.js v0.9.1.3
 
 Optional add-ons:
 9. CC_ActorAnimation.js v0.9.1.8 (user-confirmed Actor-ID profile ownership across tactical-role change; preserves Saren frame-12 hit / 18px visual advance)
-   - Rino's profile is owned by Database Actor ID 1 and actor_01/ assets, independent of its current tactical role.
-   - Saren's profile is owned by Database Actor ID 2 and actor_02/ assets, independent of its current tactical role.
-   - Actor profiles are loaded from data/CC_AnimationProfiles.json.
-   - Idle, run, and attack / skill artwork declare their source-facing directions separately.
-   - Rino visual offsets: X = 0px, bottom = 35px.
-   - Saren visual calibration: X = -20px, bottom = 30px, fixed ground pivot (270, 380) / normalized (0.5, 0.59375); perFrame grounding for idle, walk, attack, skill, damage, death and result. v0.9.1.7 confirmed: 18px art-only lunge toward the focused enemy during normal attack; HP damage and its popup resolve when the 12th attack frame becomes active.
-   - v0.9.1.8 resolves profiles by database Actor ID before tactical-role fallback; the user confirmed Actor 1 keeps Rino's profile while temporarily assigned WARRIOR in MZ 1.8.0.
-   - v0.9.0 introduced schema-v2 grounding and guides; v0.9.1 added idle-first calibration, batched alpha bounds and manifest validation; v0.9.1.1 disables cache eviction to prevent repeated atlas reload stutter; v0.9.1.7 adds Saren's configured frame-12 normal-hit timing and 18px target-side art advance (user-confirmed in MZ 1.8.0 on 2026-12-18).
-   - Each character's idle atlas establishes its display-scale and idle-reference baseline before action atlases are compacted.
-   - Idle, run, attack, three skill slots, damage, death and victory states are supported.
-   - Animation Quality is Low / Medium / High; Low is the default.
-   - Ground Pivot Guides are available in MZ Options and default to OFF.
-10. CC_ArrowProjectile.js v0.1.3
-   - Applies only to ARCHER / Rino normal attacks.
-   - Releases the arrow after attack frame 20 has remained visible for its full duration.
-   - Applies damage on impact; invalid targets remove the projectile without damage.
-   - WARRIOR / Saren continues to use the core's direct melee damage path.
-11. CC_SkillProgression.js v0.2.3 (party-wide Change EXP remains confirmed; new passive scale source-checked, MZ balance Playtest pending)
-   - Preserves 1 skill point per new character level, existing Actor-owned ranks, and the v0.2.2 party-wide Change EXP mirror.
-   - All four passive stats now add 1 percentage point per rank: HP +1% Max HP, ATK +1% basic / direct-skill damage, DEF -1% direct damage taken, and SPD +1% basic-attack cadence. Rank 5 gives 5% total for every passive.
-   - HP, ATK (normal and direct-skill paths), DEF and SPD battle calculations use the shared 0.01-per-rank multiplier. Poison / Burn ticks remain outside passive DEF.
-   - Existing saved ranks and point balances are preserved; only their effective passive modifiers change. Skill damage and Guard scaling are unchanged.
-12. CC_ProgressionUI.js v0.1.2 (Character Info → UPGRADE passive legend aligned to 1% per rank; source-checked, MZ visual Playtest pending)
-13. CC_ProgressionMenu.js v0.6.0 (live node-effect detail preview; source-checked, MZ Playtest pending)
-   - The scrollable six-column grid and complete node rendering confirmed in v0.5.0 are retained.
-   - Selecting a circle by mouse / touch or moving the selection by keyboard explicitly refreshes the bottom detail panel.
-   - The detail panel shows owned effect, selected-node effect, rank gain, next-rank effect, point cost and ownership / affordability / lock status. Passive values come from CC_SkillProgression API metadata.
-   - Five-row detail layout; purchase confirmation and point / rank revalidation retained. See PLAYTEST_PROGRESSION_MENU_0.6.0.md and CHANGELOG_PROGRESSION_MENU_0.6.0.md.
+   - Rino profile: Database Actor ID 1 / actor_01 assets.
+   - Saren profile: Database Actor ID 2 / actor_02 assets.
+   - Profiles use data/CC_AnimationProfiles.json schema v2. The existing profile values and animation behavior are unchanged by this progression work.
+10. CC_ArrowProjectile.js v0.1.4 (source-checked; actual MZ Playtest pending)
+   - Optional Archer-only add-on. Rino arrow still releases after attack frame 20 has remained visible for its full duration and applies damage only on impact.
+   - The projectile now preserves the originating Actor context through impact so critical passive ranks are resolved against Rino at hit time.
+11. CC_SkillProgression.js v0.3.2 (source-checked; actual MZ Playtest pending)
+   - Retains the one-point-per-new-character-level wallet, Actor-owned skill levels, 1-point passive / skill costs, and party-wide Change EXP mirror.
+   - Universal passives: HP, ATK, DEF, DMG RES and SPD.
+   - WARRIOR / ARCHER / MAGE additionally receive CRIT RATE and CRIT DAMAGE. KNIGHT does not.
+   - Existing v0.2.3 legacy passive key def migrates once to dmgRes; new def starts at 0. Existing dmgRes values, points, skill levels and other ranks are preserved.
+   - DEF uses the mapped RPG Maker Actor's final param(3) rating and the diminishing-return factor 1 / (1 + DEF / 300). DMG RES separately reduces direct damage by 1% per rank. Poison / Burn ticks bypass both; Guard remains separate.
+   - Critical specialization ranks are inactive while an Actor's current role is KNIGHT / another ineligible role but remain saved for later role changes.
+12. CC_ProgressionUI.js v0.2.0 (source-checked; actual MZ visual Playtest pending)
+   - Character Info → UPGRADE displays the universal passives plus role-eligible CRIT branches. Compact passive rows reserve space for up to seven branches.
+13. CC_ProgressionMenu.js v0.7.0 (source-checked; actual MZ Playtest pending)
+   - Keeps the six-column scrollable skill / passive tree, effect preview, node selection, keyboard navigation and purchase flow.
+   - Displays five universal passives for KNIGHT and seven total passives for WARRIOR / ARCHER / MAGE.
+   - DEF, DMG RES, CRIT RATE and CRIT DAMAGE details use their correct effect units and labels.
+
+The stable positions remain #1–#8. Optional positions remain #9–#13. Do not change Plugin Manager order for this work.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
@@ -71,41 +65,55 @@ RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Character Info v0.4.27 now displays the RPG Maker Class name and tactical role separately; the user confirmed the panel works in MZ 1.8.0 at 1280×720.
 - Stages 1–3 Playtest record: docs/PLAYTEST_CONFIRMATION_RPGMAKER_CLASS_ROLE_INTEGRATION.md.
 
-SKILL POINT PROGRESSION — v0.1.0 WALLET + v0.2.2 PARTY EXP + v0.2.3 PASSIVE SCALE / v0.6.0 MENU CANDIDATE
-- CC_ProgressionMenu.js v0.1.0 first added an out-of-battle Progression category inside Menu > Skills. v0.2.0 replaces the flat upgrade list with connected skill and passive rank branches, node states, selected-node details, and spatial keyboard navigation.
-- It uses the existing Actor-owned progression data and leaves normal RPG Maker skill categories unchanged.
-- Optional plugin order remains: #11 CC_SkillProgression v0.2.3, #12 CC_ProgressionUI v0.1.2, #13 CC_ProgressionMenu v0.6.0.
-- v0.5.0's scrollable tree and complete node rendering were user-confirmed in the actual RPG Maker MZ 1.8.0 project on 2026-12-18. v0.6.0 retains that tree and adds live click / touch / keyboard detail refresh. Source syntax and focused checks passed; actual MZ validation of v0.6.0 and the v0.2.3 passive rebalance remains pending. See docs/PLAYTEST_CONFIRMATION_PROGRESSION_MENU_0.5.0.md, docs/PLAYTEST_PROGRESSION_MENU_0.6.0.md and docs/PLAYTEST_SKILL_PROGRESSION_0.2.3.md.
-- Earlier menu foundation: docs/CHANGELOG_PROGRESSION_MENU_0.1.0.md
-- Visual-tree details: docs/CHANGELOG_PROGRESSION_MENU_0.2.0.md
-- Visual-tree playtest checklist: docs/PLAYTEST_PROGRESSION_MENU_0.2.0.md
-- The user approved and confirmed 1 skill point for each new level reached in RPG Maker MZ 1.8.0. The point wallet's actual MZ playtest record is docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md.
-- v0.2.1 preserves the v0.1.0 wallet and adds persistent skill levels (1–5) and passive stat ranks (0–5).
-- All current custom battle skills are available at character Level 1 and begin at Skill Lv 1. Each skill upgrade costs 1 skill point.
-- Passive HP / ATK / DEF / SPD ranks cost 1 point each. Current v0.2.3 tuning is +1 percentage point per rank for HP / ATK / SPD and -1 percentage point per rank for DEF; each reaches 5% total at Rank 5.
-- Direct-damage skills receive +10% base damage per skill level above 1. Guard receives +5 percentage points of damage reduction per skill level above 1, up to 70% at Skill Lv 5.
-- CC_ProgressionUI v0.1.2 retains UPGRADE / PROFILE navigation and role fallback, refreshes the selected skill cache after purchases, and displays the 1% per-rank passive scale.
-- v0.2.2 extends Change EXP → Entire Party to mapped Database Bridge Actors outside the RPG Maker party, skipping Actors already processed by MZ. Individual Actor EXP, Change Level, and normal battle rewards are unchanged.
-- Source tests pass for the EXP mirror, deduplication, party-member exclusion, and level-up point awards. User-confirmed in the actual RPG Maker MZ 1.8.0 Playtest on 2026-12-18: Change EXP → Entire Party now reaches off-party Priscilla / Actor 2.
-- Actor-slot mapping: Actor 1 / ARCHER; Actor 4 / MAGE; Actor 2 / WARRIOR; KNIGHT remains unassigned at ID 0. Priscilla / Actor 2 should therefore have progression; Rook / KNIGHT intentionally does not until assigned a distinct Actor.
-- Details: docs/CHANGELOG_SKILL_PROGRESSION_0.2.2.md and docs/CHANGELOG_SKILL_PROGRESSION_0.2.3.md
-- Passive-balance Playtest checklist: docs/PLAYTEST_SKILL_PROGRESSION_0.2.3.md
-- Party EXP checklist and F8 diagnostic: docs/PLAYTEST_SKILL_PROGRESSION_0.2.2.md
-- Actual MZ confirmation record for party EXP: docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md
-- Menu v0.5.0 actual MZ confirmation: docs/PLAYTEST_CONFIRMATION_PROGRESSION_MENU_0.5.0.md
-- Menu v0.6.0 details and Playtest: docs/CHANGELOG_PROGRESSION_MENU_0.6.0.md and docs/PLAYTEST_PROGRESSION_MENU_0.6.0.md
-- In-battle progression panel v0.1.2: docs/CHANGELOG_PROGRESSION_UI_0.1.2.md
-- Earlier role fallback / skill-cache fixes: docs/CHANGELOG_SKILL_PROGRESSION_0.2.1.md
-- Actor availability investigation: docs/BUG_NOTE_PROGRESSION_ACTOR_AVAILABILITY_0.2.1.md
-- The current menu uses the prototype's existing custom battle skill effects. Mapping arbitrary RPG Maker $dataSkills IDs, icons and database Learnings remains a later adapter task.
+SKILL POINT PROGRESSION — CURRENT SOURCE CANDIDATE v0.3.2
 
-APPROVED NEXT-STAGE PASSIVE-STAT DESIGN (NOT IMPLEMENTED)
-- Approved design document: docs/PASSIVE_STAT_SYSTEM_DESIGN.md.
-- Universal core passives: HP, ATK, actual DEF rating, DMG RES (the renamed legacy direct-damage-reduction passive), and SPD.
-- WARRIOR / ARCHER / MAGE specializations: CRIT RATE +1 percentage point per rank and CRIT DAMAGE +2 percentage points to the critical multiplier per rank (Rank 5 adds +5 pp / +0.10x respectively, on top of configured critical parameters).
-- Future MEDIC specialization: HEAL POWER +1% per rank, only after a working healing action exists. HP REGEN and HEAL RECEIVED remain separate future mechanics.
-- Legacy save migration must copy old passive key def to dmgRes once, initialize the new def rank at 0, and preserve Skill Points, skills and all other ranks.
-- This is a documentation-only design decision. No plugin code, plugin versions, current saves or MZ validation statuses were changed.
+- Current optional plugin order: #11 CC_SkillProgression v0.3.2, #12 CC_ProgressionUI v0.2.0, #13 CC_ProgressionMenu v0.7.0.
+- Plugin #5 CC_Critical v0.7.1 integrates the CRIT RATE / CRIT DAMAGE passives without changing load order.
+- Optional #10 CC_ArrowProjectile v0.1.4 carries Archer Actor context through delayed arrow impact.
+- Existing MZ-confirmed foundations remain: 1 Skill Point per new character level, Actor-owned skill and passive values, party-wide Change EXP mirror to off-party Database Bridge Actors, and v0.5.0 progression-tree rendering / scrolling.
+- All new v0.3.2 / v0.7.1 / v0.1.4 / v0.2.0 / v0.7.0 effects are source-checked but **not yet confirmed in RPG Maker MZ 1.8.0**.
+
+UNIVERSAL PASSIVES (EACH RANK COSTS 1 SP; MAX RANK 5)
+- HP: +1% Max HP per rank.
+- ATK: +1% basic / direct-skill damage per rank.
+- DEF: +1% RPG Maker Actor param(3) DEF rating per rank. Direct-damage defense factor: 1 / (1 + DEF / 300).
+- DMG RES: -1% direct damage taken per rank after DEF.
+- SPD: +1% basic-attack cadence per rank; does not change movement or animation speed.
+
+ROLE SPECIALIZATION
+- WARRIOR / ARCHER / MAGE also receive CRIT RATE (+1 percentage point per rank) and CRIT DAMAGE (+0.02x critical multiplier per rank).
+- Default Critical parameters remain 10% chance / x1.50 multiplier; Rank 5 gives 15% / x1.60.
+- KNIGHT only receives the five universal branches.
+- Critical ranks are saved on the Actor but have no effect while assigned to an ineligible role; they reactivate if the Actor returns to an eligible tactical role. Role access follows current <CCBattleRole:...> Class Note.
+
+SAVE MIGRATION
+- Schema v2 migrates the old v0.2.3 passive key def (direct-damage reduction) to dmgRes once; the new def rating rank starts at 0.
+- If dmgRes already exists, it is preserved. Skill Points, skill levels, other passive ranks and EXP are preserved. No refunds or point charges occur during migration.
+
+DAMAGE BOUNDARIES
+- DEF and DMG RES apply only to direct incoming damage. Poison / Burn ticks bypass both.
+- Guard remains a separate mitigation layer and continues to mitigate status ticks as before.
+- Direct skill level scaling remains +10% configured base damage per level above Lv 1.
+- Guard remains 50% base reduction plus 5 percentage points per skill level above Lv 1, up to 70% at Lv 5.
+
+SOURCE CHECKS COMPLETED
+- All five updated JavaScript plugins passed syntax parsing.
+- MZ-shaped harness verified one-time migration, preservation of existing dmgRes, idempotence and unchanged points.
+- Harness verified seven passive branches for WARRIOR / ARCHER / MAGE and five for KNIGHT, plus purchase rejection for an ineligible role.
+- Harness verified Actor DEF 300 → 303 at DEF Rank 1; 100 direct damage with DEF 303 and DMG RES Rank 4 resolves to 47.7612 before later mitigation; status damage bypasses these passives.
+- Harness verified a Rank 5 eligible critical attacker applies x1.60 to a 100-point basic / skill hit; KNIGHT does not receive the specialization effect; role change disables the effect without deleting the saved rank.
+- Archer projectile source check confirms both impact paths preserve originating Actor context.
+
+DOCUMENTATION
+- Full design / implementation: docs/PASSIVE_STAT_SYSTEM_DESIGN.md
+- Main passive changelog: docs/CHANGELOG_SKILL_PROGRESSION_0.3.2.md
+- Main MZ checklist: docs/PLAYTEST_SKILL_PROGRESSION_0.3.2.md
+- Critical: docs/CHANGELOG_CRITICAL_0.7.1.md
+- Archer projectile: docs/CHANGELOG_ARROW_PROJECTILE_0.1.4.md
+- In-battle progression UI: docs/CHANGELOG_PROGRESSION_UI_0.2.0.md
+- Menu progression: docs/CHANGELOG_PROGRESSION_MENU_0.7.0.md and docs/PLAYTEST_PROGRESSION_MENU_0.7.0.md
+- Earlier point wallet / Change EXP confirmations remain in docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md and docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md.
+- Arbitrary RPG Maker $dataSkills IDs, icons and database Learnings are still a separate future adapter task.
 
 DATABASE BRIDGE DEFAULTS
 - WarriorActorId = 2 (Saren / Actor 2)
