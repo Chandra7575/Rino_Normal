@@ -14,7 +14,7 @@ The right-side detail column has been removed. The Actor selector remains on the
 
 The top status strip is now one line, leaving more vertical room for the tree. Rank nodes are spaced dynamically across the available tree width, rather than being clustered toward the left. Row tracks, progress fills, branch hubs, section labels, a compact legend, and a selected-node halo make the paths easier to scan.
 
-Vertical row spacing is compacted to keep all four passive branches and up to three active-skill branches visible at 1280×720. Archer's three skill paths and the four passive paths use the same node layout rules.
+Vertical row positions and the passive-section heading are calculated from the tree window's actual content height and the number of branches, so both one-skill and three-skill roles keep all passive and active rows inside the available area. Archer's three skill paths and the four passive paths use the same node layout rules.
 
 ### Purchase confirmation
 
