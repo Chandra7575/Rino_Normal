@@ -4,7 +4,7 @@
 **Engine target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms:** Windows / Android  
-**Status:** Long-term architecture direction agreed; implementation not started by this document  
+**Status:** M1 specification v1.0 documented; M2 read-only registry implementation is next  
 **Revision:** 2026-12-19
 
 ## 1. Purpose
@@ -14,6 +14,8 @@ This roadmap establishes the long-term direction for character identity, individ
 The objective is to make new character content primarily data-driven. Adding an Actor should normally mean configuring database records, an animation profile, and that Actor's skill kit—not adding another class-specific branch to the battle engine.
 
 This is a design and sequencing document. It does not authorize immediate JavaScript changes, database edits, balance changes, or new Actor assignments. Exact metadata syntax and implementation contracts must be finalized in the specification milestone before they are used in the project database.
+
+**M1 completed:** [CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md](CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md) now defines the metadata tags, fallbacks, Actor-owned Skill ID slots, custom skill-definition file, effect-handler contract, progression/save migration, diagnostics, performance constraints, and regression gates. It is a design contract only; do not enter its proposed tags into the live database until M2 ships the registry and test instructions.
 
 ## 2. Core architecture: four independent character dimensions
 
