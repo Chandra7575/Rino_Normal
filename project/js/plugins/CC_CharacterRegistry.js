@@ -111,6 +111,7 @@
     let ready = false;
     let buildAttempted = false;
     let databaseLoadConfirmed = false;
+    let buildFailureReported = false;
     let buildError = "";
 
     function databaseEntry(array, id) {
@@ -454,7 +455,24 @@
     function ensureRegistry() {
         if (ready) return true;
         if (!databaseLoadConfirmed) return false;
-        return buildRegistry();
+        try {
+            const built = buildRegistry();
+            if (built) {
+                buildError = "";
+                buildFailureReported = false;
+            }
+            return built;
+        } catch (error) {
+            buildError = error && error.message
+                ? String(error.message) : String(error);
+            addIssue("error", "registry-build-exception",
+                "Registry build failed: " + buildError, { field: "registry" });
+            if (!buildFailureReported) {
+                buildFailureReported = true;
+                console.error("[" + PLUGIN_NAME + "] Registry build failed; boot will continue without registry data.", error);
+            }
+            return false;
+        }
     }
 
     function getActor(actorId, fallbackArchetype = "") {
@@ -542,15 +560,7 @@
             const loaded = originalIsDatabaseLoaded.apply(this, arguments);
             if (!loaded) return false;
             databaseLoadConfirmed = true;
-            try {
-                ensureRegistry();
-            } catch (error) {
-                buildError = error && error.message
-                    ? String(error.message) : String(error);
-                addIssue("error", "registry-build-exception",
-                    "Registry build failed: " + buildError, { field: "registry" });
-                console.error("[" + PLUGIN_NAME + "] Registry build failed.", error);
-            }
+            ensureRegistry();
             return loaded;
         };
     } else {
