@@ -288,3 +288,18 @@ See [the v0.2.2 changelog](CHANGELOG_SKILL_PROGRESSION_0.2.2.md), [the MZ Playte
 ### Actor availability check
 
 The KNIGHT / Rook prototype slot is intentionally unassigned while `KnightActorId = 0`, so that one slot will not show an Actor-owned upgrade screen. The WARRIOR / Priscilla slot must use `WarriorActorId = 2` and should show progression. Existing RPG Maker projects may retain saved Plugin Manager values that override the source defaults. Run the F8 diagnostic in [PLAYTEST_SKILL_PROGRESSION_0.2.1.md](PLAYTEST_SKILL_PROGRESSION_0.2.1.md) if a mapped Actor is missing the UPGRADE screen.
+
+
+## Out-of-battle progression in Menu > Skills (optional plugin 13)
+
+The optional `CC_ProgressionMenu.js` v0.1.0 adds a **Progression** category to the normal RPG Maker **Menu → Skills** screen. This opens a dedicated out-of-battle interface for the same Actor-owned skill levels, passive ranks and skill-point balances used by the custom battle system.
+
+1. Copy `project/js/plugins/CC_ProgressionMenu.js` into your game's `js/plugins/` folder.
+2. Enable `CC_ProgressionMenu` as optional plugin **13**, immediately after `CC_ProgressionUI`.
+3. Keep plugin #11 `CC_SkillProgression.js` at v0.2.2 and plugin #12 `CC_ProgressionUI.js` at v0.1.1.
+4. Keep plugin positions 1–12 unchanged.
+5. Save Plugin Manager settings and open Menu → Skills → Progression during Playtest.
+
+The menu lists every distinct valid Actor ID in the saved Database Bridge mapping, excluding unassigned ID 0. Choose an Actor, then select a skill or passive to inspect its current effect and next upgrade. Each purchase still costs 1 skill point. The existing in-battle Character Info → UPGRADE screen remains available until the new menu passes the actual MZ Playtest.
+
+See [the menu changelog](CHANGELOG_PROGRESSION_MENU_0.1.0.md) and [the MZ Playtest checklist](PLAYTEST_PROGRESSION_MENU_0.1.0.md).

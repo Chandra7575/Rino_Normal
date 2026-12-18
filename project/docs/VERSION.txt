@@ -58,6 +58,7 @@ Optional add-ons:
    - Uses the battle unit's effective prototype role as a fallback when the Actor's Class has no supported role tag.
    - Stores skill levels and passive ranks per RPG Maker Actor; applies their bonuses to custom battle units.
 12. CC_ProgressionUI.js v0.1.1 (role fallback, skill preview cache, and DEF display fixes source-tested; MZ playtest pending)
+13. CC_ProgressionMenu.js v0.1.0 (Menu > Skills out-of-battle progression category; source-tested, MZ playtest pending)
    - Adds UPGRADE / PROFILE navigation to Character Info.
    - Displays current class skills and passive stat ranks; purchases spend the Actor's skill points.
    - Invalidates the selected party-card skill cache after purchases so long-press previews receive updated skill values.
@@ -71,6 +72,11 @@ RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Stages 1–3 Playtest record: docs/PLAYTEST_CONFIRMATION_RPGMAKER_CLASS_ROLE_INTEGRATION.md.
 
 SKILL POINT PROGRESSION — v0.1.0 WALLET + v0.2.2 PARTY EXP PLAYTEST CONFIRMED
+- CC_ProgressionMenu.js v0.1.0 adds an out-of-battle Progression category inside Menu > Skills. It uses the existing Actor-owned progression data and leaves normal skill categories unchanged.
+- Optional plugin order: #11 CC_SkillProgression v0.2.2, #12 CC_ProgressionUI v0.1.1, #13 CC_ProgressionMenu v0.1.0.
+- Menu integration syntax and isolated purchase tests passed; actual RPG Maker MZ 1.8.0 layout / touch / save-load playtest is pending.
+- Details: docs/CHANGELOG_PROGRESSION_MENU_0.1.0.md
+- Playtest checklist: docs/PLAYTEST_PROGRESSION_MENU_0.1.0.md
 - The user approved and confirmed 1 skill point for each new level reached in RPG Maker MZ 1.8.0. The point wallet's actual MZ playtest record is docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md.
 - v0.2.1 preserves the v0.1.0 wallet and adds persistent skill levels (1–5) and passive stat ranks (0–5).
 - All current custom battle skills are available at character Level 1 and begin at Skill Lv 1. Each skill upgrade costs 1 skill point.
