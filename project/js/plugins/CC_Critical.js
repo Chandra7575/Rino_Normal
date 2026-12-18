@@ -46,6 +46,11 @@
  * - Each enemy hit by an offensive skill also rolls independently. Volley
  *   and Arcane Nova can therefore critically hit some targets but not others.
  * - Default critical chance is 10% and default damage is x1.50.
+ * - WARRIOR / ARCHER / MAGE passive ranks add +1 percentage point of chance
+ *   and +0.02x critical multiplier per rank. At Rank 5 defaults become 15% / x1.60.
+ * - Critical bonuses are read from the attacking Database Actor at each hit.
+ *   Rino's arrow carries its Actor context until the projectile impacts.
+ * - The passive-adjusted multiplier is capped at x3.50.
  * - Critical damage stacks multiplicatively with the active Skill Chain bonus.
  *   For example, a Chain 2 critical applies x1.20 * x1.50 to base skill damage.
  * - Damage is rounded to an integer before being applied. The damage popup
