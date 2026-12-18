@@ -110,7 +110,11 @@
 
     function actorRole(actor) {
         if (!actor) return "";
-        const classId = Math.floor(Number(actor._classId || actor._classId === 0 ? actor._classId : actor.classId) || 0);
+        let rawClassId = actor._classId;
+        if (!Number.isFinite(Number(rawClassId))) {
+            rawClassId = typeof actor.classId === "function" ? actor.classId() : actor.classId;
+        }
+        const classId = Math.floor(Number(rawClassId) || 0);
         const classData = Array.isArray(window.$dataClasses) ? window.$dataClasses[classId] : null;
         const note = classData && typeof classData.note === "string" ? classData.note : "";
         const match = note.match(/<CCBattleRole\s*:\s*([A-Z0-9_]+)\s*>/i);
