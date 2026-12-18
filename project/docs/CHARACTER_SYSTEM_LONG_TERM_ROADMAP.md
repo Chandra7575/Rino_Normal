@@ -17,7 +17,7 @@ This is a design and sequencing document. It does not authorize immediate JavaSc
 
 **M1 completed:** [CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md](CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md) now defines the metadata tags, fallbacks, Actor-owned Skill ID slots, custom skill-definition file, effect-handler contract, progression/save migration, diagnostics, performance constraints, and regression gates. It is a design contract only; do not enter its proposed tags into the live database until M2 ships the registry and test instructions.
 
-**M2 source implementation complete:** [CC_CharacterRegistry.js v0.1.0](../js/plugins/CC_CharacterRegistry.js) is implemented as optional plugin #15. It resolves and caches Actor / Class / Skill metadata with safe fallbacks and diagnostics. JavaScript syntax compilation and 32 focused harness assertions passed. The local RPG Maker MZ 1.8.0 Playtest remains pending; see [the M2 changelog](CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [Playtest checklist](PLAYTEST_CHARACTER_REGISTRY_0.1.0.md).
+**M2 source implementation complete:** [CC_CharacterRegistry.js v0.1.0](../js/plugins/CC_CharacterRegistry.js) is implemented as optional plugin #15. It resolves and caches Actor / Class / Skill metadata with safe fallbacks and diagnostics. JavaScript syntax compilation and 33 focused harness assertions passed. The local RPG Maker MZ 1.8.0 Playtest remains pending; see [the M2 changelog](CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [Playtest checklist](PLAYTEST_CHARACTER_REGISTRY_0.1.0.md).
 
 ## 2. Core architecture: four independent character dimensions
 
@@ -249,7 +249,7 @@ The order below is intentional. Do not add another roster Actor before the indiv
 | Milestone | Scope | Exit criteria |
 |---|---|---|
 | **M1 — Character System Specification** | Finalize enums, tag names, data ownership, skill-kit assignment format, effect schema, diagnostics, fallback behavior, and save rules. | A reviewed specification with no conflicting use of Attribute, Strategic Role, or Combat Archetype. |
-| **M2 — Character Data Registry** | Add read-only resolution for Actor Attribute and Strategic Role; preserve existing Class-to-archetype behavior. | **Source implemented:** plugin #15, syntax + 32 focused harness assertions passed. Actual MZ 1.8.0 Playtest pending. |
+| **M2 — Character Data Registry** | Add read-only resolution for Actor Attribute and Strategic Role; preserve existing Class-to-archetype behavior. | **Source implemented:** plugin #15, syntax + 33 focused harness assertions passed. Actual MZ 1.8.0 Playtest pending. |
 | **M3 — Actor Skill Kit Resolver** | Resolve each Actor's active Skill IDs and passive assignments into cached, validated data. | Reid/Archer, Priscilla/Warrior, and Michelle/Mage resolve the intended individual kits; no hardcoded database Skill IDs. |
 | **M4 — Reusable Skill Execution** | Introduce effect handlers and route existing six skills through the new execution path. | Existing Mana, cooldown, target selection, damage, Guard, critical, chain, popup, status, and progression behavior remain intact. |
 | **M5 — Existing Actor Migration** | Migrate current Actors one at a time and verify old saves. | All three existing Actors pass actual MZ 1.8.0 regression tests before roster expansion. |
