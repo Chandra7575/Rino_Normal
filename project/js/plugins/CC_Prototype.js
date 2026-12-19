@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.86 recoverable FIFO skill queue with compact six-card ribbon and five-position party panel (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.87 panel-docked FIFO skill queue with post-attack priority and five-position party panel (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.87 - PARTY-DOCKED QUEUE + POST-ATTACK EXECUTION PRIORITY
+ * - Move the six-card queue ribbon into the unused title row of the bottom Ally Party panel.
+ * - Keep the five Ally cards / portraits / skill buttons at their existing coordinates; the queue no longer overlays battlefield sprites.
+ * - Retain six-card visuals, queue count, state badges and exact-entry click removal in a compact 21px header ribbon.
+ * - Process the queue after skill timers but before Auto Battle movement, Auto Skill selection and the next basic-attack tick.
+ * - Let a READY queued command claim the Actor immediately on the first update after an attack / skill one-shot animation has completed.
+ * - Preserve existing target, range, movement, collision, cooldown and Mana validation gates, FIFO order and slot contract.
+ *
  * VERSION 0.9.9.86 - SIX-CARD FIFO SKILL QUEUE RIBBON
  * - Replace the 22px single-line strip with a 28px, two-line six-card command ribbon.
  * - Move the opaque queue panel to y=86, between the top HUD and battlefield.
@@ -1147,7 +1155,6 @@
                 this._rangeDisplaySignature = "";
             }
             if (this._selectedEnemy) this.refreshRangeDisplay();
-            this.updateSkillCommandQueue();
             this.refreshSkillQueueDisplay();
             this.updateSprites();
             this.refreshHud();
@@ -2413,8 +2420,9 @@
             this._allyPanelBitmap.fontSize = 11;
             this._allyPanelBitmap.textColor = "#c8d9e4";
             this._allyPanelBitmap.drawText("ALLY PARTY", 12, 3, 110, 16, "left");
-            this._allyPanelBitmap.drawText(`${ALLY_CARD_COUNT} POSITIONS  ·  3 SKILL SLOTS PER ALLY`,
-                128, 3, Math.min(360, Graphics.width - 140), 16, "left");
+            this._allyPanelBitmap.fontSize = 10;
+            this._allyPanelBitmap.drawText(`${ALLY_CARD_COUNT} POSITIONS  ·  3 SKILLS`,
+                128, 3, 145, 16, "left");
             this._allyPanelSprite = new Sprite(this._allyPanelBitmap);
             this._allyPanelSprite.y = this._allyPanelRect.y;
             this.addChild(this._allyPanelSprite);
@@ -2464,13 +2472,18 @@
         }
 
         createSkillQueueDisplay() {
-            const width = Math.max(240, Graphics.width - 96);
-            this._skillQueueBitmap = new Bitmap(width, 28);
+            // Use the reserved title row of the bottom Ally Party panel. This
+            // keeps all queue cards outside the battlefield sprite / head area.
+            const x = 280;
+            const width = Math.max(240, Graphics.width - x - 12);
+            const panelTop = this._allyPanelRect
+                ? this._allyPanelRect.y : Graphics.height - 172;
+            this._skillQueueBitmap = new Bitmap(width, 21);
             this._skillQueueBitmap.paintOpacity = 255;
             this._skillQueueSprite = new Sprite(this._skillQueueBitmap);
             this._skillQueueSprite.opacity = 255;
-            this._skillQueueSprite.x = 48;
-            this._skillQueueSprite.y = 86;
+            this._skillQueueSprite.x = x;
+            this._skillQueueSprite.y = panelTop + 1;
             this._skillQueueSignature = "";
             this.addChild(this._skillQueueSprite);
             this.refreshSkillQueueDisplay(true);
@@ -2497,19 +2510,18 @@
             bitmap.fillRect(0, 0, 1, bitmap.height, "#263b4d");
             bitmap.fillRect(bitmap.width - 1, 0, 1, bitmap.height, "#263b4d");
 
-            const startX = 88;
+            const startX = 76;
             const segmentWidth = (bitmap.width - startX - 2) / 6;
 
-            // A compact two-line counter replaces the old wide text heading.
-            bitmap.fillRect(5, 3, 78, 22, "#0d1926");
-            bitmap.fillRect(5, 3, 78, 1, "#344b5e");
-            bitmap.fillRect(5, 24, 78, 1, "#263b4d");
-            bitmap.fontSize = 9;
+            // Compact counter, aligned to the party-panel title row.
+            bitmap.fillRect(4, 1, 68, 19, "#0d1926");
+            bitmap.fillRect(4, 1, 68, 1, "#344b5e");
+            bitmap.fontSize = 8;
             bitmap.textColor = "#a9bdcb";
-            bitmap.drawText("QUEUE", 10, 0, 66, 16, "left");
-            bitmap.fontSize = 10;
+            bitmap.drawText("QUEUE", 8, 0, 60, 10, "left");
+            bitmap.fontSize = 9;
             bitmap.textColor = "#f0d9a7";
-            bitmap.drawText(String(Math.min(queue.length, 6)) + "/6", 10, 11, 66, 16, "left");
+            bitmap.drawText(String(Math.min(queue.length, 6)) + "/6", 8, 9, 60, 12, "left");
 
             for (let index = 0; index < 6; index++) {
                 const segmentLeft = startX + index * segmentWidth;
@@ -2521,19 +2533,19 @@
 
                 const cardFill = !command ? "#0b1620" : (index === 0 ? "#192637" : "#12202c");
                 const edgeColor = !command ? "#1b2b39" : (index === 0 ? "#8c7143" : "#30495b");
-                bitmap.fillRect(cardX, 3, cardWidth, 22, cardFill);
-                bitmap.fillRect(cardX, 3, cardWidth, 1, edgeColor);
-                bitmap.fillRect(cardX, 24, cardWidth, 1, "#243746");
-                bitmap.fillRect(cardX, 3, command && index === 0 ? 3 : 2, 22,
+                bitmap.fillRect(cardX, 1, cardWidth, 19, cardFill);
+                bitmap.fillRect(cardX, 1, cardWidth, 1, edgeColor);
+                bitmap.fillRect(cardX, 19, cardWidth, 1, "#243746");
+                bitmap.fillRect(cardX, 1, command && index === 0 ? 3 : 2, 19,
                     !command ? "#243746" : (index === 0 ? "#d5aa62" : "#49677b"));
 
                 if (!command) {
+                    bitmap.fontSize = 8;
+                    bitmap.textColor = "#64798a";
+                    bitmap.drawText(String(index + 1).padStart(2, "0"), cardX + 6, 0, 30, 10, "left");
                     bitmap.fontSize = 9;
                     bitmap.textColor = "#64798a";
-                    bitmap.drawText(String(index + 1).padStart(2, "0"), cardX + 7, 0, 38, 16, "left");
-                    bitmap.fontSize = 10;
-                    bitmap.textColor = "#64798a";
-                    bitmap.drawText("EMPTY", cardX + 7, 11, cardWidth - 14, 16, "left");
+                    bitmap.drawText("EMPTY", cardX + 6, 9, cardWidth - 12, 12, "left");
                     continue;
                 }
 
@@ -2542,31 +2554,31 @@
                 const skillName = String(config && (config.shortName || config.name) || "SKILL").toUpperCase();
                 const state = index === 0 ? String(command.state || "QUEUED").toUpperCase() : "NEXT";
 
-                const removeX = cardX + cardWidth - 17;
-                const stateWidth = 48;
-                const stateX = removeX - stateWidth - 3;
-                const actorWidth = Math.max(12, stateX - (cardX + 7) - 3);
+                const removeX = cardX + cardWidth - 15;
+                const stateWidth = 44;
+                const stateX = removeX - stateWidth - 2;
+                const actorWidth = Math.max(14, stateX - (cardX + 6) - 2);
 
-                bitmap.fontSize = 9;
+                bitmap.fontSize = 8;
                 bitmap.textColor = index === 0 ? "#f0d9a7" : "#b9cad5";
-                bitmap.drawText(String(index + 1).padStart(2, "0") + " · " + actorName,
-                    cardX + 7, 0, actorWidth, 16, "left");
+                bitmap.drawText(String(index + 1).padStart(2, "0") + " " + actorName,
+                    cardX + 6, 0, actorWidth, 10, "left");
 
                 const stateFill = index !== 0 ? "#203544" :
                     (state === "READY" ? "#285743" :
                         (/^(CD|MANA)/.test(state) ? "#59482f" : "#3a4b59"));
-                bitmap.fillRect(stateX, 4, stateWidth, 11, stateFill);
-                bitmap.fontSize = 8;
+                bitmap.fillRect(stateX, 2, stateWidth, 8, stateFill);
+                bitmap.fontSize = 7;
                 bitmap.textColor = index === 0 ? "#f5e5c5" : "#b7c8d2";
-                bitmap.drawText(state, stateX + 1, 0, stateWidth - 2, 17, "center");
+                bitmap.drawText(state, stateX + 1, -1, stateWidth - 2, 12, "center");
 
-                bitmap.fontSize = skillName.length > 15 ? 9 : 10;
+                bitmap.fontSize = skillName.length > 18 ? 8 : 9;
                 bitmap.textColor = index === 0 ? "#fff0cf" : "#d0dce4";
-                bitmap.drawText(skillName, cardX + 7, 11, cardWidth - 28, 16, "left");
+                bitmap.drawText(skillName, cardX + 6, 9, cardWidth - 25, 12, "left");
 
-                bitmap.fontSize = 15;
+                bitmap.fontSize = 14;
                 bitmap.textColor = index === 0 ? "#e4b2a6" : "#8297a6";
-                bitmap.drawText("×", removeX, 0, 14, 17, "center");
+                bitmap.drawText("×", removeX, -1, 13, 17, "center");
             }
         }
 
@@ -2693,9 +2705,9 @@
             const bitmap = this._skillQueueBitmap;
             if (localX < 0 || localY < 0 || localX >= bitmap.width || localY >= bitmap.height) return false;
 
-            // The counter occupies the first 88 px. Six equal command hit areas
-            // align with the inset cards; clicking anywhere in an occupied slot removes it.
-            const startX = 88;
+            // The queue counter occupies the first 76 px. Six equal command hit
+            // areas align with the cards; clicking any occupied card removes it.
+            const startX = 76;
             if (localX >= startX) {
                 const segmentWidth = (bitmap.width - startX - 2) / 6;
                 const index = Math.floor((localX - startX) / segmentWidth);
@@ -5632,6 +5644,11 @@
             this.refreshSpawnIndicators();
 
             this.updateSkillTimers(dt);
+            // Manual queued commands take first turn before Auto Battle can
+            // restart movement, Auto Skill can choose a different skill, or
+            // the next basic attack can begin. A completed one-shot animation
+            // is visible as idle at this point on the following scene update.
+            this.updateSkillCommandQueue();
             this.updateAutoBattle(dt);
             this.updateManualTargetOrders(dt);
             this.resolveAllyCollisions();
