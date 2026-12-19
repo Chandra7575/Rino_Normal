@@ -5,11 +5,16 @@
 - **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
 - **Latest user-confirmed core behavior:** `CC_Prototype.js` v0.9.9.73 with `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0. The user confirmed M4C2 / Arrow Rain / Skill ID 163 worked in actual MZ 1.8.0 on 2026-12-19.
-- **Current M4C3 candidate:** `CC_Prototype.js` v0.9.9.74 and `CC_ActorSkillExecution.js` v0.3.0 add generic area flat-damage execution for Break Arrow / Skill ID 161. Source syntax and 16/16 focused assertions pass; actual MZ Playtest pending.
+- **Current core candidate:** `CC_Prototype.js` v0.9.9.75 adds native Event Command → Party → Change Party Member integration to the existing M4C3 source. It deploys only configured Actors present in `$gameParty.battleMembers()`; syntax and 7/7 focused party assertions pass; actual MZ Playtest pending.
+- **M4C3 skill executor candidate:** `CC_ActorSkillExecution.js` v0.3.0 supports generic single-target + area flat damage, including Reid's Break Arrow / Skill ID 161. Source syntax and 16/16 assertions pass; actual MZ Playtest pending.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
 - **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
 
 Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
+
+## Native party event integration
+
+The prototype battle roster now follows RPG Maker's active battle party. Use the built-in **Event Command → Party → Change Party Member** Add / Remove actions before `StartPrototypeBattle`. For a Reid-only test, keep Actor 1 and remove Actors 2 and 4. Only Database Bridge-mapped Actors are deployed; an unsupported-only party is rejected. See [the event-party changelog](docs/CHANGELOG_PARTY_EVENT_INTEGRATION_0.9.9.75.md) and [MZ Playtest checklist](docs/PLAYTEST_PARTY_EVENT_INTEGRATION_0.9.9.75.md). This is source-checked and awaiting actual MZ 1.8.0 validation.
 
 ## Character-system architecture
 
@@ -38,7 +43,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.74 | M4C3 single-target + area execution handoff; source-checked, MZ Playtest pending (v0.9.9.73 M4C2 is confirmed) |
+| #1 | `CC_Prototype.js` | 0.9.9.75 | Native MZ battle-party selection + M4C3 handoff; source syntax and 7/7 party assertions pass, MZ Playtest pending |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
