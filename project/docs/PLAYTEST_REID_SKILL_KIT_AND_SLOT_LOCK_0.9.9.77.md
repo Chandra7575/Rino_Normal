@@ -13,8 +13,8 @@ The repository does not contain the local MZ Actor / Skills database files. Appl
 In Database → Actors → Reid → Note, replace the active slot assignments with:
 
 ```text
-<CCBattleSkillSlot1:162>
-<CCBattleSkillSlot2:161>
+<CCBattleSkillSlot1:161>
+<CCBattleSkillSlot2:162>
 <CCBattleSkillSlot3:163>
 ```
 
@@ -30,7 +30,7 @@ Preserve the Skill IDs and the matching legacy Note tags. Update names and descr
 | 161 | Break Arrow | Inflicts Medium Physical Damage to one Enemy in Front |
 | 163 | Arrow Rain | Inflicts Medium Physical Damage to All Enemies in Front Range |
 
-Set the native MZ Animation field for each skill if a target animation is wanted. That database animation is separate from the custom Actor sheet selection. The Actor sheet remains slot-based: Concentration `skill0`, Break Arrow `skill1`, Arrow Rain `skill2`.
+Set the native MZ Animation field for each skill if a target animation is wanted. That database animation is separate from the custom Actor sheet selection. The Actor sheet remains slot-based: Break Arrow `skill0`, Concentration `skill1`, Arrow Rain `skill2`. The sheet mapping itself is unchanged; the two skills now occupy the opposite slots.
 
 ## 2. Install
 
@@ -38,15 +38,15 @@ Replace the ten changed plugins at their existing positions. Copy the tactical J
 
 | Plugin slot | File | Candidate version |
 |---:|---|---:|
-| #1 | `CC_Prototype.js` | 0.9.9.78 |
+| #1 | `CC_Prototype.js` | 0.9.9.79 |
 | #5 | `CC_Critical.js` | 0.7.2 |
 | #6 | `CC_StatusEffects.js` | 0.7.3 |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 |
 | #11 | `CC_SkillProgression.js` | 0.3.4 |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 |
 | #13 | `CC_ProgressionMenu.js` | 0.7.2 |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.1 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.0 |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.1 |
 | #18 | `CC_ActorSkillExecution.js` | 0.4.1 |
 
 Keep all other plugin positions exactly as they are.
@@ -80,11 +80,11 @@ CC_Critical.version
 CC_StatusEffects.version
 ```
 
-Expected Actor 1 IDs: `162 / 161 / 163`. The three slots must resolve in this exact order with no errors. Existing configured slots for Priscilla and Michelle remain unchanged.
+Expected Actor 1 IDs: `161 / 162 / 163`. The three slots must resolve in this exact order with no errors. Existing configured slots for Priscilla and Michelle remain unchanged.
 
 ## 4. Manual skill checks
 
-### Concentration — Slot 1 / `skill0`
+### Concentration — Slot 2 / `skill1`
 
 - Use Concentration while Reid is stationary and enemies are in front range.
 - Confirm the effect is applied to Reid, not enemies.
@@ -95,15 +95,15 @@ Expected Actor 1 IDs: `162 / 161 / 163`. The three slots must resolve in this ex
 - Confirm critical rolls include the temporary +10 percentage-point contribution; do not rely on a small number of hits to statistically prove chance.
 - Confirm reactivation refreshes the effects without stacking multiple copies.
 - Confirm there is no Poison application.
-- Confirm the custom animation sheet is `skill0`; native MZ target animation, if assigned, targets Reid himself.
+- Confirm the custom animation sheet is `skill1`; native MZ target animation, if assigned, targets Reid himself.
 
-### Break Arrow — Slot 2 / `skill1`
+### Break Arrow — Slot 1 / `skill0`
 
 - Use Break Arrow with exactly one valid enemy in front strike range.
 - Confirm only that enemy is damaged.
 - Confirm the enemy damage follows the Physical direct-damage pipeline (Critical / popup / kill Mana behavior).
 - Confirm one Mana is spent and the slot cooldown is 10 seconds.
-- Confirm the custom animation sheet is `skill1`.
+- Confirm the custom animation sheet is `skill0`.
 - Confirm an invalid/out-of-range target does not spend Mana or start cooldown.
 
 ### Arrow Rain — Slot 3 / `skill2`
@@ -120,8 +120,9 @@ Expected Actor 1 IDs: `162 / 161 / 163`. The three slots must resolve in this ex
 
 - Upgrade Concentration from Level 1 through higher Skill Levels. Confirm both buff magnitudes rise by +10% relative potency per level and the 5-second duration stays unchanged.
 - Confirm Break Arrow and Arrow Rain retain the established direct-damage progression.
-- Enable Auto Skill. Confirm Arrow Rain is reserved for groups / boss opportunities, Break Arrow is used for execution / aggressive boss focus, and Concentration refreshes when either buff expires.
+- Enable Auto Skill. Confirm Arrow Rain is reserved for groups / boss opportunities; Break Arrow uses Slot 1 / index 0 for executions / aggressive boss focus; Concentration uses Slot 2 / index 1 when either buff expires.
 - Confirm Concentration does not waste Mana every Auto Skill tick while both buffs are active.
+- Confirm Auto Skill does not try to cast Break Arrow from Slot 2 or Concentration from Slot 1.
 
 ## 6. Regression
 
