@@ -89,7 +89,7 @@ M4C2 GENERIC SINGLE-TARGET DAMAGE PILOT — HISTORICAL ACCEPTANCE / CURRENT SKIL
 - Source syntax compilation passed for all three changed JavaScript files. Focused extracted-helper harness: 13/13 assertions passed, including progression damage retention, unsupported-definition fallback, target failure, Mana refund, cooldown handling and skill-key status eligibility.
 - User confirmed on 2026-12-19 that the M4C2 pilot worked in the actual RPG Maker MZ 1.8.0 project. No full diagnostics dump or per-test report was supplied; the playtest record preserves that distinction. M4C2 is accepted as the first working generic single-target damage pilot. See docs/CHANGELOG_M4C2_GENERIC_DAMAGE_PILOT.md and docs/PLAYTEST_M4C2_GENERIC_DAMAGE_PILOT.md.
 
-M4C3 GENERIC AREA DAMAGE PILOT — HISTORICAL SOURCE PILOT / SUPERSEDED BY v0.9.9.77
+M4C3 GENERIC AREA DAMAGE PILOT — HISTORICAL SOURCE PILOT / SUPERSEDED BY v0.9.9.78
 - CC_Prototype.js v0.9.9.74 retains the M4C2 activation seam and the legacy-safe fallback contract.
 - CC_ActorSkillExecution.js v0.3.0 extends generic flat direct damage to the validated areaAroundPrimary selector as well as the previously confirmed single-target shape.
 - The pilot is Reid / Actor 1 / Break Arrow / Skill ID 161 / archerArrowStorm: nearest valid in-range primary target, 125 px area limit using existing enemyAreaDistance(), and maxRowDistance=1 using existing enemyRowDistance().
