@@ -4,8 +4,8 @@
 
 - **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
-- **Latest user-confirmed queue baseline:** FIFO queue execution was confirmed in MZ 1.8.0 on 2026-12-20 with `CC_Prototype.js` v0.9.9.80 / `CC_ActorSkillExecution.js` v0.4.2. Current core candidate v0.9.9.82 adds automatic target recovery, strict manual-target retention, repeated entries, queue-entry click removal, and a locked-target validation fix; new behavior needs MZ Playtest.
-- **Current core candidate:** `CC_Prototype.js` v0.9.9.82 retains the six-entry FIFO queue and y=84 fully opaque strip; it adds automatic target recovery, manual target retention, repeatable same-skill entries, click-to-remove per queue entry, and short activation retries. The source passes syntax and focused harness checks; actual MZ validation of these additions is pending.
+- **Latest user-confirmed queue baseline:** FIFO queue execution was confirmed in MZ 1.8.0 on 2026-12-20 with `CC_Prototype.js` v0.9.9.80 / `CC_ActorSkillExecution.js` v0.4.2. Current core candidate v0.9.9.83 adds automatic target recovery, strict manual-target retention even while the manual target is out of range, repeated entries, queue-entry click removal, and a locked-target validation fix; new behavior needs MZ Playtest.
+- **Current core candidate:** `CC_Prototype.js` v0.9.9.83 retains the six-entry FIFO queue and y=84 fully opaque strip; it adds automatic target recovery, manual target retention even out of range, repeatable same-skill entries, click-to-remove per queue entry, and short activation retries. The source passes syntax and focused harness checks; actual MZ validation of these additions is pending.
 - **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.2 adds queued-target locking to the ordered flat-damage / timed-buff executor while preserving skill-level buff scaling, fixed slot metadata and native MZ skill presentation. All twelve changed JS files pass syntax parsing; the generic execution harness passes 12/12 assertions and the queue harness passes 6/6; actual MZ Playtest remains pending.
 - **Current skill architecture:** Slots 1–2 are Normal Skills; Slot 3 is the Ultimate; animation sheets map Slot 1 → `skill0`, Slot 2 → `skill1`, Slot 3 → `skill2`. The architecture is locked except for a documented engine-level emergency.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
@@ -65,7 +65,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.82 | Auto-target recovery, manual-target retention, repeated entries, click removal and activation retry; source / harness checked, new MZ Playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.83 | Auto-target recovery, out-of-range manual-target retention, repeated entries, click removal and activation retry; source / harness checked, new MZ Playtest pending |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
