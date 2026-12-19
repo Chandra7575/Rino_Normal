@@ -4,11 +4,12 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Core:** `CC_Prototype.js` v0.9.9.83  
 **Actor executor:** `CC_ActorSkillExecution.js` v0.4.2  
+**Actor animation:** `CC_ActorAnimation.js` v0.9.1.9 for the skill-hit continuity regression  
 **Status:** Source / harness checked; actual MZ Playtest pending
 
 ## Install
 
-Replace only plugin #1, `CC_Prototype.js`, with v0.9.9.83. Keep plugin #18 at v0.4.2 and all other plugin positions, plugin parameters, database records, and animation assets unchanged.
+Replace only plugin #1, `CC_Prototype.js`, with v0.9.9.83. Keep plugin #18 at v0.4.2 and all other plugin positions, plugin parameters, database records, and animation assets unchanged. For the added active-skill damage-interruption check, also install plugin #9 `CC_ActorAnimation.js` v0.9.1.9 as specified in the [dedicated checklist](PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md); all other plugin positions and settings remain unchanged.
 
 ## Automatic and manual targets
 
