@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.75 MZ event-party roster integration (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.76 Native database skill presentation and party-aware prototype battle (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.76 - NATIVE DATABASE SKILL PRESENTATION
+ * - Use the configured native RPG Maker Skill name in Archer activation text
+ *   rather than the legacy prototype label (VOLLEY / PIERCING SHOT / STORM).
+ * - Native Skill names, descriptions, icons and assigned database animations
+ *   are resolved by Actor Skill Execution v0.3.1.
+ * - Preserve the MZ Change Party Member event integration from v0.9.9.75.
+ *
  * VERSION 0.9.9.75 - RPG MAKER EVENT PARTY ROSTER INTEGRATION
  * - Build the prototype battle roster from $gameParty.battleMembers().
  * - The native Change Party Member event command now controls which mapped
@@ -3132,11 +3139,11 @@
                 for (const target of targets) this.damageEnemy(target, damage);
                 affected = targets.length;
                 if (config.effect === "archerVolley") {
-                    message = `VOLLEY! ${affected} ENEMY(IES) HIT`;
+                    message = `${config.name || "VOLLEY"}! ${affected} ENEMY(IES) HIT`;
                 } else if (config.effect === "archerPiercingShot") {
-                    message = targets[0] ? `PIERCING SHOT! ${targets[0].name} -${damage} HP` : "PIERCING SHOT!";
+                    message = targets[0] ? `${config.name || "PIERCING SHOT"}! ${targets[0].name} -${damage} HP` : `${config.name || "PIERCING SHOT"}!`;
                 } else if (config.effect === "archerArrowStorm") {
-                    message = `ARROW STORM! ${affected} ENEMY(IES) HIT`;
+                    message = `${config.name || "ARROW STORM"}! ${affected} ENEMY(IES) HIT`;
                 }
             } else if (config.effect === "mageNova" || unit.className === "MAGE") {
                 const targets = this.skillEffectTargets(unit, config, primaryTarget);
