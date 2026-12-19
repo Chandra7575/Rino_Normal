@@ -3,7 +3,7 @@
 **Plugin:** `CC_CharacterRegistry.js` optional #15  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
 **Dependencies / order:** Keep #1–#14 unchanged; load this plugin immediately after `CC_SkillDatabaseAdapter.js` #14.  
-**Current status:** Source syntax and 33 focused harness assertions passed. Actual in-editor MZ Playtest pending.
+**Current status:** User-confirmed in the actual RPG Maker MZ 1.8.0 Playtest on 2026-12-19; registry initialization and the reported existing-battle regression passed.
 
 ## 1. Installation
 
@@ -99,3 +99,20 @@ Please provide:
 - Any F8 errors or unexpected behavior.
 
 Actual MZ confirmation will be recorded only after these checks pass in the local project.
+
+
+## 6. User-confirmed RPG Maker MZ 1.8.0 result — 2026-12-19
+
+The user reported the following F8 diagnostic result from the actual project:
+
+- `CC_CharacterRegistry.isReady()` returned `true`.
+- `diagnostics().ready` was `true`.
+- `buildAttempted` was `true`.
+- `buildError` was empty.
+- `actorCount` was 8.
+- Three configured slots were returned: WARRIOR → Actor 2, ARCHER → Actor 1, MAGE → Actor 4.
+- The 19 reported issues were expected metadata fallbacks: eight missing Attributes (NEUTRAL), eight unassigned Strategic Roles (UNASSIGNED), and three missing Class archetype tags for unconfigured Actors 3, 7 and 8.
+- No registry construction error was reported.
+- The user reported that the existing battle regression worked. No Actor, Class, Skill or plugin-order changes were needed for the M2 check.
+
+**M2 acceptance:** The registry initialization, configured Actor mapping and reported battle regression passed in the user's MZ 1.8.0 project. The fallback warnings remain intentionally visible until character metadata is assigned. They are not runtime failures and should not be silenced by inventing metadata.
