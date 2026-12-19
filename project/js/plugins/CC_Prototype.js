@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.74 Actor-owned single-target and area skill execution handoff (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.75 MZ event-party roster integration (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.75 - RPG MAKER EVENT PARTY ROSTER INTEGRATION
+ * - Build the prototype battle roster from $gameParty.battleMembers().
+ * - The native Change Party Member event command now controls which mapped
+ *   Database Bridge Actors enter the custom battle; reserve actors stay out.
+ * - Reject battle start when no configured Database Bridge Actor is active.
+ * - Keep the legacy four-unit prototype roster when the Database Bridge or
+ *   standard MZ party API is unavailable.
+ *
  * VERSION 0.9.9.74 - ACTOR-OWNED SINGLE + AREA DAMAGE HANDOFF
  * - Extend the existing definition callback seam to support the validated
  *   single-target and area flat-damage pilots without replacing activateSkill.
@@ -844,7 +852,61 @@
         "3x3": Object.freeze({ key: "3x3", cols: 3, rows: 3, name: "RAID BOSS", hp: 1050, damage: 24, aoeDamageRate: 0.50, speed: 14, attackRange: 150, attackInterval: 0.26, attackWindup: 0.60, spawnRow: 0 })
     });
 
+    // Resolve the active RPG Maker battle party against the Database Bridge's
+    // stable Actor-ID mapping. Returning null means the optional bridge / MZ
+    // party API is unavailable, so the original prototype roster is retained.
+    function currentConfiguredBattlePartyActorIds() {
+        const bridge = window.CC_DatabaseBridge;
+        const party = window.$gameParty;
+        if (!bridge || bridge.enabled === false || !bridge.actorIds ||
+            !party || typeof party.battleMembers !== "function") {
+            return null;
+        }
+
+        let members;
+        try {
+            members = party.battleMembers();
+        } catch (error) {
+            console.warn("[CC_Prototype] Could not read RPG Maker battle party; using the legacy prototype roster.", error);
+            return null;
+        }
+        if (!Array.isArray(members)) return null;
+
+        const actorIds = new Set();
+        for (const actor of members) {
+            if (!actor) continue;
+            const rawId = typeof actor.actorId === "function"
+                ? actor.actorId() : actor._actorId;
+            const actorId = Number(rawId);
+            if (Number.isSafeInteger(actorId) && actorId > 0) {
+                actorIds.add(actorId);
+            }
+        }
+        return actorIds;
+    }
+
+    function hasConfiguredBattlePartyActor(partyActorIds) {
+        if (!(partyActorIds instanceof Set)) return true;
+        const bridge = window.CC_DatabaseBridge;
+        const configuredIds = bridge && bridge.actorIds
+            ? Object.values(bridge.actorIds) : [];
+        return configuredIds.some(value => {
+            const actorId = Number(value);
+            return Number.isSafeInteger(actorId) && actorId > 0 &&
+                partyActorIds.has(actorId);
+        });
+    }
+
     PluginManager.registerCommand(PLUGIN_NAME, "StartPrototypeBattle", args => {
+        const partyActorIds = currentConfiguredBattlePartyActorIds();
+        if (!hasConfiguredBattlePartyActor(partyActorIds)) {
+            const message = "Prototype Battle needs at least one configured Database Bridge Actor in the active MZ battle party.";
+            console.warn("[CC_Prototype] " + message);
+            if (window.$gameMessage && typeof window.$gameMessage.add === "function") {
+                window.$gameMessage.add(message);
+            }
+            return;
+        }
         const enemyCount = clampInt(args.enemyCount, 3, 18, DEFAULT_ENEMY_COUNT);
         const baseHp = clampInt(args.baseHp, 20, 500, DEFAULT_BASE_HP);
         const battlefieldSize = args.battlefieldSize === "boss" ? "boss" :
@@ -1550,7 +1612,19 @@
                 }
             ];
 
-            for (const data of initial) {
+            const partyActorIds = currentConfiguredBattlePartyActorIds();
+            const bridge = window.CC_DatabaseBridge;
+            const actorIdsBySlot = bridge && bridge.actorIds ? bridge.actorIds : null;
+            const deployment = partyActorIds === null ? initial : initial.filter(data => {
+                const mappedId = Number(actorIdsBySlot && actorIdsBySlot[data.className]);
+                return Number.isSafeInteger(mappedId) && mappedId > 0 &&
+                    partyActorIds.has(mappedId);
+            });
+            if (partyActorIds !== null) {
+                console.info(`[CC_Prototype] Deploying ${deployment.length} mapped Actor(s) from the active MZ battle party.`);
+            }
+
+            for (const data of deployment) {
                 // Ally deployment remains the original fixed 3x3 formation
                 // in every encounter mode; enemy-grid expansion does not move
                 // allies into additional columns.
