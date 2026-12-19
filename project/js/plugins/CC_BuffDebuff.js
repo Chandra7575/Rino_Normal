@@ -393,7 +393,10 @@
             this.refreshUnitSprite(target, isPlayer);
         }
         if (typeof this.showStatusMessage === "function") {
-            this.showStatusMessage(`${target.name || "UNIT"} · ${definition.label} ${Math.round(rate * 100)}% · ${duration.toFixed(1)}s`);
+            const rateLabel = definition.stat === "critRate"
+                ? Math.round(rate * 100) + "pp"
+                : Math.round(rate * 100) + "%";
+            this.showStatusMessage(`${target.name || "UNIT"} · ${definition.label} ${rateLabel} · ${duration.toFixed(1)}s`);
         }
         if (this._ccInfoPanelOpen && this._ccInfoUnit === target && typeof this.refreshCharacterInfoPanel === "function") {
             this._ccInfoSignature = "";
