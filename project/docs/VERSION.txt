@@ -36,12 +36,14 @@ M2.1 DATABASE BRIDGE REGISTRY INTEGRATION — USER-CONFIRMED IN MZ 1.8.0
 - Full plugin syntax compilation and nine focused resolver cases passed. User-confirmed actual MZ 1.8.0 check on 2026-12-19: Actors 1/2/4 resolved through Registry (`registryUsed: true`), while the unassigned Knight safely retained prototype fallback.
 - See docs/CHANGELOG_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md and docs/PLAYTEST_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md.
 
-M3 ACTOR SKILL KIT RESOLVER — SOURCE COMPLETE / MZ PLAYTEST PENDING
+M3 ACTOR SKILL KIT RESOLVER — COMPLETE / USER-CONFIRMED IN MZ 1.8.0 (2026-12-19)
 - CC_ActorSkillKit.js v0.1.0 is optional plugin #16, loaded immediately after Character Registry #15.
 - It resolves the Registry's Actor-owned Skill IDs into immutable native Skill identity records, preserves slot positions, and exposes the existing legacy battle-key mappings by actual local Skill ID.
 - It preserves configured prototype-slot fallback and keeps the optional battle-start passive separate from the three active slots.
-- Full plugin syntax compilation and 17 focused resolver assertions passed. User supplied the six actual local legacy mappings on 2026-12-19 (IDs 164, 168, 162, 163, 161, 167); exact Actor Note tags are documented in the M3 Playtest checklist. Applying tags and actual MZ 1.8.0 resolver playtest remain pending.
-- It does not connect the resolved kits to live battle execution; the existing class-based skill setup remains authoritative until M4.
+- Full plugin syntax compilation and 17 focused resolver assertions passed. Actual MZ 1.8.0 output: ready=true, actorCount=8, actorsWithAssignments=3, assignedSlotCount=5, passiveAssignmentCount=0, legacyMappedSlotCount=5, legacyUnmappedSlotCount=0, issues=[].
+- User-confirmed local kits: Reid / Actor 1 (ARCHER) = Concentration 162 / Arrow Rain 163 / Break Arrow 161; Priscilla / Actor 2 (WARRIOR) = Fire Slash 164; Michelle / Actor 4 (MAGE) = Arcane Nova 167. All five slots map uniquely to their legacy battle keys; all unassigned positions remain null. Guard / Skill ID 168 remains intentionally unassigned while the KNIGHT prototype has no configured database Actor.
+- User confirmed the existing battle regression passes: the prior class-based skill kits and current Mana, cooldown, targeting, Auto Battle, damage, critical, chain, popup, status, animation and progression behavior continue working.
+- The resolver remains read-only and does not connect the resolved kits to live battle execution; M4 owns that runtime migration.
 - See docs/CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md and docs/PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md.
 
 PLUGIN MANIFEST
@@ -96,11 +98,11 @@ Optional add-ons #9–#16:
    - Defaults missing / invalid Attribute to NEUTRAL and missing / invalid Strategic Role to UNASSIGNED; invalid Skill IDs / duplicate active slots are diagnosed without blocking boot.
    - Exposes CC_CharacterRegistry.isReady(), getActor(), getConfiguredActors(), and diagnostics().
    - Read-only metadata source; consumed by Database Bridge v0.8.17 when ready. It does not execute Actor-owned skills or change battle behavior by itself. Actor-owned skill execution remains a later milestone.
-16. CC_ActorSkillKit.js v0.1.0 (M3 read-only Actor-owned Skill Kit resolver; source syntax and 17 focused harness assertions passed; actual MZ 1.8.0 Playtest pending)
+16. CC_ActorSkillKit.js v0.1.0 (M3 read-only Actor-owned Skill Kit resolver; source syntax + 17 focused harness assertions; user-confirmed actual MZ 1.8.0 Playtest passed 2026-12-19)
    - Resolves the Registry's three Actor-owned Skill IDs to immutable native Skill identity records (ID, name, icon, description).
    - Preserves fixed slot positions and configured prototype-slot fallback; resolves optional battle-passive identity separately.
    - Cross-references unique legacy <CCBattleSkill:...> mappings for the later progression migration without hardcoding local Skill IDs.
-   - Read-only only: no skill-button / battle execution / Mana / cooldown / damage / progression / save behavior changes. Current class-based skill execution remains active until M4.
+   - Read-only only: no skill-button / battle execution / Mana / cooldown / damage / progression / save behavior changes. Existing class-based skill execution remains authoritative until M4; user-confirmed regression passed with no reported battle regressions.
 
 The stable positions remain #1–#8. Optional positions remain #9–#16. Load #16 immediately after #15; do not reorder existing plugins.
 
