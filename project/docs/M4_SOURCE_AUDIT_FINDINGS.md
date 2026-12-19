@@ -8,7 +8,7 @@
 
 | Priority | Finding | Source behavior | Required migration |
 |---|---|---|---|
-| High | Class-dependent skill identity | CC_Prototype.getSkillSlotConfig() falls back to a skill config based on unit.className when no explicit slot array exists. | Attach explicit Actor-owned slots to each configured unit. A null slot must stay empty; it must never silently inherit a Class skill. Preserve prototype fallback only for unconfigured units during the transition. |
+| High | Class-dependent skill identity | Core CC_Prototype.getSkillSlotConfig() retains its legacy Class fallback. M4C1 now wraps this resolver for configured Database Bridge Actors and resolves their slot data by unit.databaseActorId. | M4C1 source implementation now returns the Actor's own definition-backed slot; a null slot returns null and cannot inherit a Class skill. Preserve prototype fallback only for Actors outside configured Database Bridge slots. Actual MZ Playtest is pending. |
 | High | Class-dependent effect dispatch | activateSkill(), skillEffectTargets() and currentSkillTarget() contain WARRIOR / KNIGHT / ARCHER / MAGE branches. | Dispatch by the validated definition's effect types and target selectors. Keep Combat Archetype for movement, range and positioning only. |
 | High | Class-dependent Auto Skill AI | updateAutoSkills() searches for one unit of each Class and applies hardcoded role-specific activation thresholds. | Evaluate each living Actor's assigned active slots, cooldown and Mana against its definition's typed Auto Skill condition expression. Preserve current priorities and thresholds. |
 | High | Class-dependent secondary effects | CC_StatusEffects and CC_BuffDebuff wrap activateSkill() and select Poison, Burn, ATK UP and SPD DOWN from unit.className. | Move these effects to ordered per-skill definitions. Preserve the existing Plugin Manager toggles, chances, durations, values and target geometry. |
@@ -31,8 +31,10 @@ Every offensive definition must continue through the established damageEnemy() p
 
 Status ticks must retain their typed status popup context, remain excluded from critical / chain / direct ATK and DEF scaling, and continue to respect existing Guard mitigation on allies. Buff/debuff handlers must use the existing effect APIs. Guard must preserve its 50% mitigation and duration behavior.
 
-## Findings deliberately not changed in M4A/M4B
+## M4C1 source implementation boundary
 
-The M4A/M4B changes add definitions and a read-only loader only. None of the class-dependent runtime hooks above has been replaced yet. They remain active so the current confirmed battle build is not partially migrated. Correct them together in M4C/M4D, then run a full MZ regression before treating M4 as complete.
+`CC_ActorSkillExecution.js` v0.1.0 (optional plugin #18) resolves a configured deployed Actor's `databaseActorId` through `CC_ActorSkillKit`, then supplies the corresponding validated `CC_BattleSkillDefinitions` record to the existing slot consumer. Occupied slots bind the native Skill ID and definition-backed Mana / cooldown / target metadata. Empty configured slots return null. Actors outside configured Database Bridge slots retain the existing prototype Class fallback. This is source- and harness-checked; actual MZ Playtest is pending.
+
+M4C1 does not replace the effect executor, target geometry, Auto Skill selection, status/buff wrappers or Guard chain classification. Those Class-dependent runtime hooks remain active to avoid a partial behavior migration. Keep the current Actor / skill combinations unchanged until the generic dispatcher and integrations are implemented and pass the full MZ regression.
 
 M5 remains the only milestone authorized to mutate saved skill-level ownership. No save migration is included here.
