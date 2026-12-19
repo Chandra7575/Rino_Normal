@@ -1,11 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.73 Actor-owned skill execution handoff with legacy-safe fallback (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.74 Actor-owned single-target and area skill execution handoff (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.73 - ACTOR-OWNED SKILL EXECUTION HANDOFF
+ * VERSION 0.9.9.74 - ACTOR-OWNED SINGLE + AREA DAMAGE HANDOFF
+ * - Extend the existing definition callback seam to support the validated
+ *   single-target and area flat-damage pilots without replacing activateSkill.
+ * - Unsupported effect shapes continue through the legacy executor.
+ *
  * - Add an opt-in callback for validated Actor-owned skill definitions after
  *   the existing target, action-lock, movement, Mana and cooldown checks.
  * - A callback result of null / undefined keeps the established class-based
