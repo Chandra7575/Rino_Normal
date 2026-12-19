@@ -73,7 +73,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #6 | `CC_StatusEffects.js` | 0.7.3 | Removes legacy Concentration Poison; Mage Burn remains; syntax checked |
 | #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 | Adds timed Physical Crit Rate UP |
-| #9 | `CC_ActorAnimation.js` | 0.9.1.8 | Current Actor animation integration confirmed in MZ 1.8.0 |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.9 | Active skill-animation priority added; syntax checked, MZ Playtest pending (previous profile / slot behavior retained) |
 | #10 | `CC_ArrowProjectile.js` | 0.1.4 | Source-checked; MZ validation pending |
 | #11 | `CC_SkillProgression.js` | 0.3.4 | Concentration buff levels scale correctly; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 | Distinguishes buff potency from damage upgrades; MZ validation pending |
@@ -83,6 +83,8 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.1 | Schema v1 loader with fail-closed Actor mapping / slot cross-validation; source regression passed, MZ recheck pending |
 | #18 | `CC_ActorSkillExecution.js` | 0.4.2 | Ordered damage / timed buff execution plus locked queued-target validation; generic executor 12/12 and queue harness 6/6, MZ Playtest pending |
+
+The v0.9.1.9 Actor Animation candidate prevents a nonlethal incoming hit from replacing an active skill clip. Damage, popup creation and hit-stun timing remain in the existing core pipeline; lethal hits still take priority. The damage-popup layer was inspected and already remains above the queue strip, starts fully opaque, and anchors below the HUD, so no transparency or z-order change was necessary. See [the skill-animation priority changelog](docs/CHANGELOG_SKILL_ANIMATION_PRIORITY_0.9.1.9.md) and [Playtest checklist](docs/PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md).
 
 ## Project constraints
 
