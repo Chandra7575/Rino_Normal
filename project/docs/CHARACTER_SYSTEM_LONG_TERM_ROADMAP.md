@@ -4,8 +4,8 @@
 **Engine target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms:** Windows / Android  
-**Status:** M1, M2, M2.1, M3, M4A/M4B, M4C1.1 and M4C2 are user-confirmed working in RPG Maker MZ 1.8.0; M4C3 area-damage pilot is source/harness-complete with MZ Playtest pending; remaining M4C/M4D migrations in progress  
-**Revision:** 2026-12-20 (native skill presentation pilot)
+**Status:** M1, M2, M2.1, M3, M4A/M4B, M4C1.1 and M4C2 are user-confirmed in RPG Maker MZ 1.8.0. The universal skill-slot / Reid kit candidate v0.9.9.77 is source-checked; actual MZ Playtest is pending.  
+**Revision:** 2026-12-20 (universal skill-slot contract and Reid reference kit)
 
 ## 1. Purpose
 
@@ -17,7 +17,11 @@ This is a design and sequencing document. It does not by itself authorize databa
 
 **Native battle-party selection:** `CC_Prototype.js` v0.9.9.75 now reads the active RPG Maker `$gameParty.battleMembers()` list and deploys only matching Database Bridge Actor IDs. This makes the built-in **Change Party Member** event command control the custom battle roster without changing Actor skill kits or tactical archetypes. The change passes syntax compilation and 7/7 focused party-selection assertions; actual MZ 1.8.0 Playtest is pending. See [the changelog](CHANGELOG_PARTY_EVENT_INTEGRATION_0.9.9.75.md) and [playtest checklist](PLAYTEST_PARTY_EVENT_INTEGRATION_0.9.9.75.md).
 
-**M4C4 native skill presentation pilot:** `CC_ActorSkillExecution.js` v0.3.1 resolves each configured Actor-owned slot's native Skill name, description, icon and animation ID from `$dataSkills`. The native name replaces legacy short labels in compact battle buttons / use feedback; the native description appears in the existing hold preview; and the assigned MZ animation plays on the skill's resolved target sprites after successful activation. For AoE, it uses the existing effect target set. The Actor-specific atlas clip is preserved. `CC_Prototype.js` v0.9.9.76 retains party selection and uses the configured name in Archer feedback. Both source files pass syntax compilation and the focused presentation host harness passes 20/20 assertions. Actual MZ 1.8.0 Playtest is pending. Concentration's tactical damage / AoE / Poison / Mana / cooldown are unchanged. See [the changelog](CHANGELOG_NATIVE_SKILL_PRESENTATION_0.3.1.md) and [playtest checklist](PLAYTEST_NATIVE_SKILL_PRESENTATION_0.3.1.md).
+**Locked universal skill-slot architecture:** [SKILL_SLOT_ARCHITECTURE_LOCK.md](SKILL_SLOT_ARCHITECTURE_LOCK.md) is the permanent contract for every ally: Slot 1 / 2 are Normal Skills and Slot 3 is the Ultimate; Actor sheets map directly to `skill0` / `skill1` / `skill2`. This is not a class-specific rule. Redesign is permitted only for a fundamental engine limitation or a critical compatibility emergency.
+
+**Reid reference kit candidate:** `CC_Prototype.js` v0.9.9.77 and `CC_ActorSkillExecution.js` v0.4.0 now define Concentration (162) / Break Arrow (161) / Arrow Rain (163) in the locked slot order. The generic executor supports ordered flat damage and timed ally buffs; Critical reads temporary Physical Crit Rate UP; Concentration is removed from Archer Poison eligibility. Both MZ native target animations and custom slot-based Actor sheets remain separate. The changed JS sources pass parser checks and the tactical JSON parses, but actual MZ 1.8.0 validation is pending. Numerical effect values are provisional. See [the changelog](CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md) and [playtest checklist](PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md).
+
+**Historical M4C4 presentation-only pilot:** the prior v0.3.1 name / description / native animation presentation work is superseded by the v0.4.0 skill executor candidate. The native presentation features are retained in v0.4.0; do not install the older standalone candidate as the current build.
 
 **M1 completed:** [CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md](CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md) now defines the metadata tags, fallbacks, Actor-owned Skill ID slots, custom skill-definition file, effect-handler contract, progression/save migration, diagnostics, performance constraints, and regression gates. It is a design contract only; do not enter its proposed tags into the live database until M2 ships the registry and test instructions.
 
@@ -126,7 +130,7 @@ Class names alone must not infer an archetype. Validated metadata remains the so
 
 Each Actor owns their own skill assignments. The intended initial layout remains three active skill slots, consistent with the current battle UI and progression system.
 
-The internal model should store a slot-ordered collection rather than scattering three class-specific skill definitions through the core. The initial UI still presents three active slots; supporting more slots later would require an intentional UI/game-design change, not a rewrite of skill execution.
+The internal model should store a slot-ordered collection rather than scattering three class-specific skill definitions through the core. The three-slot limit and the meaning of every slot are locked. Do not add, remove, rotate, or reinterpret slots except under the documented engine-level emergency exception in SKILL_SLOT_ARCHITECTURE_LOCK.md.
 
 An Actor's Strategic Role does not determine the contents of the kit. Skills may be offensive, defensive, supportive, disruptive, or hybrid.
 
@@ -302,10 +306,10 @@ This roadmap records the staged architecture and implementation boundary. At the
 
 - The live Database Bridge v0.8.17 consumes the registry's resolved Combat Archetype when plugin #15 is ready. Canonical `<CCBattleArchetype:...>` takes precedence, legacy `<CCBattleRole:...>` remains supported, and local canonical-first resolution remains available when the registry is disabled or unavailable. The user confirmed live registry consumption in MZ 1.8.0 on 2026-12-19.
 - The current Skill Database Adapter is a read-only metadata bridge for six predefined custom battle skills.
-- The current skill effects are still partially class/configuration-driven; M4C/D continues migrating these hooks to validated per-Skill-ID definitions. The single-target flat-damage pilot is user-confirmed in MZ. The generic area-damage pilot is source/harness-complete but awaiting MZ validation; multi-effect, status / buff / debuff, Guard, chain and generic Auto Skill paths remain to be migrated. See [M4 source audit](M4_SOURCE_AUDIT_FINDINGS.md).
-- M4A/B adds six ID-keyed tactical definitions and optional loader/validator plugin #17. The source harness and actual MZ diagnostics confirmed 6/6 definitions, 6/6 legacy mappings and 5/5 occupied slots. M4C1.1 binds the five occupied slots and is MZ-confirmed. M4C2's generic single-target direct-damage pilot is also user-confirmed working in MZ 1.8.0; remaining execution families migrate incrementally in M4C/D.
+- The current skill effects are still partially class/configuration-driven; v0.4.0 expands the Actor-owned executor to flat damage and timed ally buffs, while status / debuff / protection / Guard-chain and the full Auto Skill evaluator still need migration. The single-target flat-damage pilot is user-confirmed in MZ. The old generic area pilot is superseded by the v0.4.0 all-front-range Arrow Rain definition; the new combined damage / buff execution path remains pending MZ validation. See [M4 source audit](M4_SOURCE_AUDIT_FINDINGS.md).
+- M4A/B adds six ID-keyed tactical definitions and optional loader/validator plugin #17. The source harness and actual MZ diagnostics confirmed 6/6 definitions, 6/6 legacy mappings and 5/5 occupied slots. M4C1.1 binds the five occupied slots and is MZ-confirmed. M4C2's generic single-target direct-damage pilot is user-confirmed working in MZ 1.8.0. The v0.9.9.77 migration changes the meaning and ordering of Reid's skills without changing their native Skill IDs or legacy progression keys.
 - The six-Attribute and eight-Strategic-Role registry is implemented and user-confirmed in actual MZ 1.8.0 by optional plugin #15.
-- The Actor-owned Skill ID resolver is implemented and user-confirmed in actual MZ 1.8.0 by optional plugin #16. Reid / Actor 1 has Skill IDs 162 / 163 / 161; Priscilla / Actor 2 has Skill ID 164; Michelle / Actor 4 has Skill ID 167. All five occupied slots map to the legacy keys, empty slots remain fixed, and diagnostics report no issues. Existing battle regression passed. The general reusable effect registry is not implemented; M4 owns tactical definitions and runtime execution.
+- The Actor-owned Skill ID resolver is implemented and user-confirmed in actual MZ 1.8.0 by optional plugin #16. The historical accepted M4C1.1 local assignments were IDs 162 / 163 / 161; the v0.9.9.77 skill-slot migration requires Reid's local Actor Note tags to be updated to 162 / 161 / 163. Priscilla / Actor 2 has Skill ID 164; Michelle / Actor 4 has Skill ID 167. All five occupied slots map to the legacy keys, empty slots remain fixed, and diagnostics report no issues. Existing battle regression passed. The general reusable effect registry is not implemented; M4 owns tactical definitions and runtime execution.
 - No new elemental damage/weakness chart is approved.
 - No new Knight Actor or Mage projectile is implemented by this document.
 
