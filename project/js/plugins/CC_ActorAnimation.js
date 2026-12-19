@@ -11,6 +11,11 @@
  * @help
  * CC_ActorAnimation.js v0.9.1.9
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.9 - SKILL ANIMATION PRIORITY
+ * - Preserve an active skill clip when a nonlethal incoming hit requests the damage animation.
+ * - Keep HP loss, damage popups, hit-stun timers and all gameplay effects unchanged.
+ * - Lethal damage still switches immediately to the death clip; basic-attack interruption is unchanged.
+ * ---------------------------------------------------------------------------
  * VERSION 0.9.1.8 - ACTOR-ID-OWNED ANIMATION PROFILES
  * - Resolve configured database Actors by Actor ID before tactical role.
  * - Keep the assigned animation profile when an Actor's RPG Maker Class changes.
