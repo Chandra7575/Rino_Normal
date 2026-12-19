@@ -2,13 +2,13 @@
 
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Engine:** RPG Maker MZ 1.8.0  
-**Core:** `CC_Prototype.js` v0.9.9.82  
+**Core:** `CC_Prototype.js` v0.9.9.83  
 **Actor executor:** `CC_ActorSkillExecution.js` v0.4.2  
 **Status:** Source / harness checked; actual MZ Playtest pending
 
 ## Install
 
-Replace only plugin #1, `CC_Prototype.js`, with v0.9.9.82. Keep plugin #18 at v0.4.2 and all other plugin positions, plugin parameters, database records, and animation assets unchanged.
+Replace only plugin #1, `CC_Prototype.js`, with v0.9.9.83. Keep plugin #18 at v0.4.2 and all other plugin positions, plugin parameters, database records, and animation assets unchanged.
 
 ## Automatic and manual targets
 
@@ -16,6 +16,7 @@ Replace only plugin #1, `CC_Prototype.js`, with v0.9.9.82. Keep plugin #18 at v0
 - Defeat the replacement target while the command still waits. Confirm it acquires the next valid enemy.
 - Remove all valid targets temporarily. Confirm the command remains in TARGET state and acquires a later enemy when one becomes valid.
 - Set a melee Actor's manual focus before queueing a skill. Defeat that exact target. Confirm the command is cancelled rather than redirected.
+- Set a manual focus target before queueing while that enemy is outside strike range. Confirm the queue locks that enemy and displays RANGE instead of acquiring a different automatic target; when the manual target dies, confirm cancellation.
 - Queue a command with an automatic target, then explicitly assign a manual focus target to that Actor. Confirm the queued offensive commands use that manually assigned target.
 - Move a living locked target temporarily out of range and back. Confirm the queue waits for the same target rather than changing targets.
 
