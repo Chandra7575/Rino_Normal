@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-The latest user-confirmed core is **CC_Prototype.js v0.9.9.73** together with `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0 for the M4C2 generic single-target damage pilot. The user confirmed this pilot worked in the actual RPG Maker MZ 1.8.0 project on 2026-12-19. The earlier v0.9.9.72 movement / collision baseline remains confirmed. The Class-role / Character Info integration, M3 Actor Skill Kit resolver v0.1.0, M4A/M4B Battle Skill Definitions v0.1.0, and M4C1.1 Actor-owned skill slot binding v0.1.1 are user-confirmed in RPG Maker MZ 1.8.0. M4C1.1 passed its actual MZ Playtest on 2026-12-19; all three configured Actors and five occupied slots resolved, and the user confirmed the tested skill slots / battle behavior worked perfectly. The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
+The latest user-confirmed core baseline is **CC_Prototype.js v0.9.9.73** with `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0; the user confirmed M4C2 worked in actual RPG Maker MZ 1.8.0 on 2026-12-19. The current M4C3 source candidate is **CC_Prototype.js v0.9.9.74** and **CC_ActorSkillExecution.js v0.3.0**, adding generic area flat-damage execution for Break Arrow / Skill ID 161; actual MZ Playtest is pending. The earlier v0.9.9.72 movement / collision baseline remains confirmed. The Class-role / Character Info integration, M3 Actor Skill Kit resolver v0.1.0, M4A/M4B Battle Skill Definitions v0.1.0, and M4C1.1 Actor-owned skill slot binding v0.1.1 are user-confirmed in RPG Maker MZ 1.8.0. M4C1.1 passed its actual MZ Playtest on 2026-12-19; all three configured Actors and five occupied slots resolved, and the user confirmed the tested skill slots / battle behavior worked perfectly. The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
@@ -139,6 +139,54 @@ Expected v0.2.0 fields:
 8. Check the F8 console for errors and complete at least one normal battle.
 
 Do not assign a skill across Combat Archetypes or add a new Actor during this pilot. **Acceptance:** the user confirmed that the M4C2 update worked in the actual RPG Maker MZ 1.8.0 project on 2026-12-19. No full diagnostics dump or item-by-item test report was supplied; see the [M4C2 playtest record](PLAYTEST_M4C2_GENERIC_DAMAGE_PILOT.md) for the exact confirmation boundary. Other skill effect families remain deferred. See [the M4C2 changelog](CHANGELOG_M4C2_GENERIC_DAMAGE_PILOT.md).
+
+## M4C3 — Generic area damage pilot (v0.3.0) — SOURCE PASS / MZ PLAYTEST PENDING
+
+M4C3 extends the accepted M4C2 single-target executor to support one flat direct-damage effect against an area around a validated primary enemy. The pilot is Reid / Actor 1 / Break Arrow / native Skill ID 161 / `archerArrowStorm`.
+
+Replace these two files from this branch:
+
+| Position | Plugin | Candidate version |
+|---:|---|---:|
+| #1 | `CC_Prototype.js` | v0.9.9.74 |
+| #18 | `CC_ActorSkillExecution.js` | v0.3.0 |
+
+Keep `CC_StatusEffects.js` v0.7.2 and every other plugin / database file unchanged. Plugin order remains unchanged.
+
+The executor uses the definition's existing targeting rules:
+- primary target: nearest valid enemy in the Actor's strike range;
+- area distance: within 125 px using the existing `enemyAreaDistance()` calculation;
+- row distance: at most one row using the existing `enemyRowDistance()` calculation;
+- flat base damage: 34; Mana cost: 2; cooldown: 14 seconds.
+
+The area cast spends Mana once, calls the existing `damageEnemy()` pipeline once per eligible target, and sets the slot cooldown once. It preserves progression-resolved damage and the existing critical / chain / popup / defeat / Mana-on-kill integrations. If no damage resolves, Mana is refunded and cooldown remains unchanged.
+
+The M4C2 single-target Arrow Rain / Skill ID 163 executor remains supported. Unrecognized definitions continue through the legacy executor; multi-effect, status, buff, debuff, protection and generic Auto Skill migration are not included.
+
+### F8 diagnostics
+
+Run:
+
+```js
+CC_ActorSkillExecution.version
+CC_ActorSkillExecution.isReady()
+CC_ActorSkillExecution.diagnostics()
+```
+
+Expected M4C3 mode is `singleAndAreaFlatDamage`, with version `0.3.0`, readiness true, both slot and execution hooks installed, three configured Actors, five assigned and resolved slots, and `issues: []`.
+
+### Required MZ checks
+
+1. Activate Reid's Break Arrow / slot 3 against a cluster. Confirm only enemies inside the 125 px / one-row area around the primary target are hit.
+2. Confirm each eligible target is hit once, Mana is spent once for the cast, and the cooldown is 14 seconds.
+3. Verify damage still uses the existing progression scaling, Critical, Skill Chain, ATK / DEF, popup and defeat pipelines.
+4. Verify dead, inactive, entering, distant and out-of-row enemies are excluded.
+5. Verify manual focus uses the focused primary target as the area center; automatic targeting uses the nearest valid in-range primary.
+6. Verify Arrow Rain still works through the M4C2 generic single-target path.
+7. Regression-test Concentration, Fire Slash, Arcane Nova and Guard through the legacy fallback.
+8. Test normal and boss battles, Auto Skill, movement locks, Saren's behavior and F8 console.
+
+Do not add another Actor or assign a cross-archetype skill during this pilot. M4C3 remains pending until the actual MZ Playtest passes. See [M4C3 changelog](CHANGELOG_M4C3_GENERIC_AREA_DAMAGE_PILOT.md) and [MZ Playtest checklist](PLAYTEST_M4C3_GENERIC_AREA_DAMAGE_PILOT.md).
 
 ## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
 
