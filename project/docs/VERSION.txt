@@ -46,14 +46,24 @@ M3 ACTOR SKILL KIT RESOLVER — COMPLETE / USER-CONFIRMED IN MZ 1.8.0 (2026-12-1
 - The resolver remains read-only and does not connect the resolved kits to live battle execution; M4 owns that runtime migration.
 - See docs/CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md and docs/PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md.
 
-M4A / M4B BATTLE SKILL DEFINITIONS — SOURCE COMPLETE / MZ PLAYTEST PENDING
+M4A / M4B BATTLE SKILL DEFINITIONS — COMPLETE / USER-CONFIRMED IN MZ 1.8.0 (2026-12-19)
 - project/data/CC_BattleSkillDefinitions.json schema v1 defines six confirmed local RPG Maker Skill IDs (161, 162, 163, 164, 167, 168), including legacyBattleKey, Mana, cooldown, target selection, ordered effects, Auto Skill conditions and presentation cue.
-- CC_BattleSkillDefinitions.js v0.1.0 is optional plugin #17 immediately after CC_ActorSkillKit #16. It loads and validates the JSON, native Skill records, legacy adapter mappings and every occupied configured Actor slot, then exposes an immutable read-only API.
+- CC_BattleSkillDefinitions.js v0.1.0 is optional plugin #17 immediately after CC_ActorSkillKit #16. It loads and validates the JSON, native Skill records, legacy adapter mappings and every occupied configured Actor slot, then exposes immutable definitions.
 - Source syntax and focused harness passed: six definitions, six of six legacy mappings, five of five assigned slots, zero issues. Invalid schema, database records, dependencies, mappings, Auto Skill data and effect policies fail closed. Deferred validation after database readiness passed.
-- This loader does not connect to CC_Prototype battle execution. Existing class-based skills remain live. Actual RPG Maker MZ 1.8.0 Playtest is pending.
-- Audit fixes align CC_StatusEffects API version to 0.7.1 and CC_BuffDebuff API version to 0.9.1.3. No combat behavior was changed.
+- User-confirmed actual RPG Maker MZ 1.8.0 diagnostics on 2026-12-19: state=ready, ready=true, schemaVersion=1, definitionCount=6, skillIds=[161,162,163,164,167,168], skillKitChecked=true, legacyMappingCount=6, legacyMappingCoverage=6, configuredAssignmentCount=5, configuredAssignmentCoverage=5, errorCount=0, warningCount=0, issues=[].
+- M4A/B is accepted. This confirms loading / validation only; the definitions were not yet executing battle effects at this checkpoint.
+- Audit fixes align CC_StatusEffects API version to 0.7.1 and CC_BuffDebuff API version to 0.9.1.3. No combat behavior changed in M4A/B.
 - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md, docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/M4_SOURCE_AUDIT_FINDINGS.md.
 
+M4C1 ACTOR-OWNED SKILL SLOT BINDING — SOURCE PASS / MZ PLAYTEST PENDING
+- CC_ActorSkillExecution.js v0.1.0 is optional plugin #18, immediately after Battle Skill Definitions #17.
+- Uses Database Bridge's unit.databaseActorId to resolve the configured Actor's three ActorSkillKit slots and validated BattleSkillDefinitions records.
+- Occupied slots supply native Skill ID/name/icon/description, Mana cost, cooldown, target type, damage summary and full definition metadata to the existing slot consumer.
+- Explicitly empty slots on configured Actors return null and cannot inherit a Class default. Actors outside configured Database Bridge slots retain the legacy prototype class fallback.
+- The normalized slot config is cached by Actor ID / slot / Skill ID; the configured Actor index is built once after dependencies are ready and is not rebuilt in the battle update loop.
+- JavaScript syntax and 11 focused harness assertions passed, covering exact 1/2/4 Actor slot assignments, per-definition Mana/cooldown, native Skill identity, empty-slot fail-closed behavior, unconfigured KNIGHT fallback and diagnostic/helper cache separation.
+- M4C1 does not yet replace class-based effect dispatch, target geometry, status/buff wrappers, Guard chain logic or Auto Skill decisions. Keep existing Actor / skill combinations unchanged until those later slices pass.
+- Actual RPG Maker MZ 1.8.0 Playtest pending. See docs/CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.0.md and docs/PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.0.md.
 PLUGIN MANIFEST
 
 Stable eight-plugin order (keep these positions unchanged):
@@ -66,7 +76,7 @@ Stable eight-plugin order (keep these positions unchanged):
 7. CC_DatabaseBridge.js v0.8.17 (Character Registry-driven canonical-first archetype resolution; legacy Class Notes retained)
 8. CC_BuffDebuff.js v0.9.1.3
 
-Optional add-ons #9–#17:
+Optional add-ons #9–#18:
 9. CC_ActorAnimation.js v0.9.1.8 (user-confirmed Actor-ID profile ownership across tactical-role change; preserves Saren frame-12 hit / 18px visual advance)
    - Rino profile: Database Actor ID 1 / actor_01 assets.
    - Saren profile: Database Actor ID 2 / actor_02 assets.
@@ -117,8 +127,12 @@ Optional add-ons #9–#17:
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
    - Read-only loader only; does not change skill buttons, battle execution, targeting, Mana, cooldowns, damage, effects, Auto Skill, progression, saves or native MZ Game_Action. Existing class-based execution remains active until M4C/M4D.
    - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md.
+18. CC_ActorSkillExecution.js v0.1.0 (M4C1 Actor-owned slot binding; source syntax + 11 focused harness assertions passed; actual MZ Playtest pending)
+   - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
+   - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
+   - Slot data cache is keyed by Actor ID / slot / Skill ID. Full effect dispatch and generic Auto Skill remain later M4 work.
 
-The stable positions remain #1–#8. Optional positions remain #9–#17. Load #16 immediately after #15 and #17 immediately after #16; do not reorder existing plugins.
+The stable positions remain #1–#8. Optional positions remain #9–#18. Load #16 immediately after #15, #17 immediately after #16, and #18 immediately after #17; do not reorder existing plugins.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
