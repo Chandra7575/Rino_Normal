@@ -5,7 +5,7 @@
 **Resolution:** 1280×720  
 **Core:** `CC_Prototype.js` v0.9.9.83  
 **Damage popup:** `CC_DamagePopup.js` v0.7.2  
-**Status:** Source syntax checked; actual MZ Playtest pending
+**Status:** Source syntax checked; focused source-path harness 15/15; actual MZ Playtest pending
 
 ## Install
 
@@ -39,3 +39,9 @@
 - Confirm Auto Battle, manual targeting, ally collision, status effects, Critical, Skill Chain, Mana, cooldown, enemy defeat and battle-result behavior remain unchanged.
 
 **Do not mark this feature MZ-confirmed until the above checks pass in the user's actual RPG Maker MZ 1.8.0 project.**
+
+## Source validation already completed
+
+- JavaScript syntax parsing passes.
+- 15/15 focused checks pass across skill / damage / death state transitions, action-lock timing, popup z-order and opacity, popup anchor position, HP-delta popup creation, and queue opacity / position.
+- The remaining checks in this document require the actual RPG Maker MZ 1.8.0 project.
