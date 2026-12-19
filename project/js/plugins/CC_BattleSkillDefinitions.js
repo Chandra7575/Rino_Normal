@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.0 Loads and validates ID-keyed custom battle skill definitions (MZ 1.8.0).
+ * @plugindesc v0.2.1 Loads and validates ID-keyed custom battle skill definitions (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.1.0
+ * CC_BattleSkillDefinitions.js v0.2.1
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
@@ -12,17 +12,19 @@
  *   data/CC_BattleSkillDefinitions.json
  *
  * PURPOSE
- * - Load schema-versioned custom tactical definitions keyed by native MZ Skill ID.
- * - Validate tactical costs, cooldowns, target selectors, effect parameters,
- *   Auto Skill conditions, native database references and legacy mappings.
- * - Expose an immutable read-only definition API for the later M4 executor.
+ * - Load schema-versioned tactical definitions keyed by native MZ Skill ID.
+ * - Validate costs, cooldowns, target selectors, ordered effects, parameter
+ *   references, Auto Skill conditions, native Skill records and Actor mappings.
+ * - Expose immutable definitions to CC_ActorSkillExecution.js (#18).
  *
- * IMPORTANT BOUNDARIES
- * - This is a loader / validator only. It does not change battle execution,
- *   skill buttons, targeting, Mana, cooldowns, damage, status effects,
- *   Auto Skill, progression, save data, animation or native MZ Game_Action.
- * - If the file or a definition is invalid, the plugin reports diagnostics and
- *   keeps the existing class-based battle implementation untouched.
+ * EXECUTION BOUNDARY
+ * - This plugin loads and validates; plugin #18 owns runtime execution.
+ * - The current #18 generic handler supports ordered flat damage and literal
+ *   timed ATK UP / Physical Crit Rate UP buffs. Status, debuff, protection and
+ *   parameter-backed effects still rely on their compatible legacy handlers.
+ * - A valid loader state does not mean every schema effect family is generic.
+ * - Mapping / configured-kit read failures now fail closed: definitions are
+ *   not exposed as ready data when required cross-validation cannot complete.
  * - No eval, dynamic code, native MZ damage formula, MP / TP or learning rules.
  *
  * API
@@ -38,7 +40,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.2.0";
+    const VERSION = "0.2.1";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -458,86 +460,185 @@
 
     function crossValidateSkillKit() {
         const kitApi = window.CC_ActorSkillKit;
-        if (!kitApi || typeof kitApi.getLegacySkillMappings !== "function" ||
+        if (!kitApi || typeof kitApi.isReady !== "function" ||
+            typeof kitApi.getLegacySkillMappings !== "function" ||
             typeof kitApi.getConfiguredKits !== "function") {
             issue("error", "actor-skill-kit-unavailable",
-                "CC_ActorSkillKit #16 is required; legacy and Actor-slot cross-checks cannot be skipped.",
+                "CC_ActorSkillKit #16 must expose readiness, legacy mappings and configured kits; cross-validation cannot be skipped.",
                 0, "actorSkillKit");
             return;
         }
 
-        let mappings = [];
+        let apiReady = false;
         try {
-            mappings = kitApi.getLegacySkillMappings() || [];
+            apiReady = kitApi.isReady() === true;
         } catch (error) {
-            issue("warning", "legacy-mapping-read-failed",
-                "Could not read legacy skill mappings from CC_ActorSkillKit.",
+            issue("error", "actor-skill-kit-readiness-failed",
+                "CC_ActorSkillKit readiness check failed: " +
+                String(error && error.message || error), 0, "actorSkillKit");
+            return;
+        }
+        if (!apiReady) {
+            issue("error", "actor-skill-kit-not-ready",
+                "CC_ActorSkillKit is not ready; skill definitions cannot be exposed before Actor mappings are verified.",
+                0, "actorSkillKit");
+            return;
+        }
+
+        let mappings;
+        try {
+            mappings = kitApi.getLegacySkillMappings();
+        } catch (error) {
+            issue("error", "legacy-mapping-read-failed",
+                "Could not read legacy skill mappings from CC_ActorSkillKit: " +
+                String(error && error.message || error), 0, "legacyMappings");
+            return;
+        }
+        if (!Array.isArray(mappings)) {
+            issue("error", "legacy-mappings-invalid",
+                "CC_ActorSkillKit.getLegacySkillMappings() must return an array.",
                 0, "legacyMappings");
             return;
         }
+
         legacyMappingCount = mappings.length;
         if (legacyMappingCount === 0) {
             issue("error", "legacy-mappings-empty",
                 "CC_ActorSkillKit returned no legacy mappings; progression compatibility cannot be verified.",
                 0, "legacyMappings");
+            return;
         }
-        for (const mapping of mappings) {
+
+        const mappingBySkillId = new Map();
+        const mappingByLegacyKey = new Map();
+        for (let index = 0; index < mappings.length; index++) {
+            const mapping = mappings[index];
             const id = Number(mapping && mapping.skillId);
+            const key = String(mapping && mapping.legacyBattleKey || "");
+            if (!Number.isSafeInteger(id) || id <= 0 ||
+                !/^[A-Za-z][A-Za-z0-9_]*$/.test(key)) {
+                issue("error", "legacy-mapping-record-invalid",
+                    "Legacy mapping " + index +
+                    " must contain a positive integer skillId and a valid legacyBattleKey.",
+                    Number.isSafeInteger(id) ? id : 0, "legacyMappings[" + index + "]");
+                continue;
+            }
+            if (mappingBySkillId.has(id)) {
+                issue("error", "legacy-mapping-skill-id-duplicate",
+                    "Skill ID " + id + " has more than one legacy mapping record.",
+                    id, "legacyMappings[" + index + "]");
+                continue;
+            }
+            if (mappingByLegacyKey.has(key)) {
+                issue("error", "legacy-mapping-key-duplicate",
+                    "Legacy battle key " + key + " is assigned to more than one Skill ID.",
+                    id, "legacyMappings[" + index + "]");
+                continue;
+            }
+
+            const normalized = Object.freeze({ skillId: id, legacyBattleKey: key });
+            mappingBySkillId.set(id, normalized);
+            mappingByLegacyKey.set(key, id);
+
             const definition = definitions.get(id);
             if (!definition) {
                 issue("error", "legacy-skill-definition-missing",
-                    "Legacy skill mapping " + String(mapping && mapping.legacyBattleKey || "") +
+                    "Legacy skill mapping " + key +
                     " has no tactical definition.",
                     id, "skills." + id);
-                continue;
-            }
-            if (definition.legacyBattleKey !== mapping.legacyBattleKey) {
+            } else if (definition.legacyBattleKey !== key) {
                 issue("error", "legacy-skill-definition-mismatch",
                     "Definition legacyBattleKey does not match the current adapter mapping.",
                     id, "legacyBattleKey");
-                continue;
+            } else {
+                legacyMappingCoverage += 1;
             }
-            legacyMappingCoverage += 1;
         }
+
         for (const [skillId, definition] of definitions) {
-            const matchingMapping = mappings.find(mapping =>
-                Number(mapping && mapping.skillId) === skillId
-            );
+            const matchingMapping = mappingBySkillId.get(skillId);
             if (!matchingMapping) {
                 issue("error", "definition-legacy-mapping-missing",
                     "Definition legacyBattleKey " + String(definition.legacyBattleKey || "") +
                     " has no unique current adapter mapping.",
                     skillId, "legacyBattleKey");
+            } else if (matchingMapping.legacyBattleKey !== definition.legacyBattleKey) {
+                issue("error", "definition-legacy-mapping-mismatch",
+                    "Definition legacyBattleKey does not match the unique mapping for this Skill ID.",
+                    skillId, "legacyBattleKey");
             }
         }
 
-        if (typeof kitApi.getConfiguredKits === "function") {
-            let configured = [];
-            try {
-                configured = kitApi.getConfiguredKits() || [];
-            } catch (error) {
-                issue("warning", "configured-kit-read-failed",
-                    "Could not read configured Actor Skill Kits.",
-                    0, "configuredKits");
-                configured = [];
+        let configured;
+        try {
+            configured = kitApi.getConfiguredKits();
+        } catch (error) {
+            issue("error", "configured-kit-read-failed",
+                "Could not read configured Actor Skill Kits: " +
+                String(error && error.message || error), 0, "configuredKits");
+            return;
+        }
+        if (!Array.isArray(configured)) {
+            issue("error", "configured-kits-invalid",
+                "CC_ActorSkillKit.getConfiguredKits() must return an array.",
+                0, "configuredKits");
+            return;
+        }
+
+        for (const entry of configured) {
+            const actorId = Number(entry && entry.actorId);
+            const kit = entry && entry.kit;
+            if (!entry || !Number.isSafeInteger(actorId) || actorId <= 0 ||
+                !kit || typeof kit !== "object" ||
+                !Array.isArray(kit.activeSlots) || kit.activeSlots.length !== 3) {
+                issue("error", "configured-kit-record-invalid",
+                    "Each configured Actor must provide a positive actorId and exactly three active slot records.",
+                    Number.isSafeInteger(actorId) ? actorId : 0, "configuredKits");
+                continue;
             }
-            for (const entry of configured) {
-                const kit = entry && entry.kit;
-                for (const slot of kit && Array.isArray(kit.activeSlots) ? kit.activeSlots : []) {
-                    if (!slot) continue;
-                    configuredAssignmentCount += 1;
-                    if (definitions.has(Number(slot.skillId))) {
-                        configuredAssignmentCoverage += 1;
-                    } else {
-                        issue("error", "assigned-skill-definition-missing",
-                            "Configured Actor " + Number(entry.actorId || kit.actorId) +
-                            " Slot " + Number(slot.slot || 0) +
-                            " has no tactical definition.",
-                            slot.skillId, "actorSkillKit");
-                    }
+            if (kit.actorId !== undefined && Number(kit.actorId) !== actorId) {
+                issue("error", "configured-kit-actor-mismatch",
+                    "Configured kit actorId does not match its containing Actor entry.",
+                    actorId, "configuredKits.actorId");
+            }
+
+            for (let index = 0; index < 3; index++) {
+                const slot = kit.activeSlots[index];
+                if (slot === null || slot === undefined) continue;
+                configuredAssignmentCount += 1;
+                const skillId = Number(slot && slot.skillId);
+                if (!slot || typeof slot !== "object" ||
+                    !Number.isSafeInteger(skillId) || skillId <= 0) {
+                    issue("error", "configured-slot-record-invalid",
+                        "Actor " + actorId + " slot " + (index + 1) +
+                        " must be null or contain a positive Skill ID.",
+                        actorId, "configuredKits.activeSlots[" + index + "]");
+                    continue;
                 }
+                if (slot.slot !== undefined && Number(slot.slot) !== index + 1) {
+                    issue("error", "configured-slot-index-mismatch",
+                        "Actor " + actorId + " slot record position does not match its declared slot number.",
+                        skillId, "configuredKits.activeSlots[" + index + "].slot");
+                }
+                const definition = definitions.get(skillId);
+                if (!definition) {
+                    issue("error", "assigned-skill-definition-missing",
+                        "Configured Actor " + actorId + " Slot " + (index + 1) +
+                        " has no tactical definition.",
+                        skillId, "actorSkillKit");
+                    continue;
+                }
+                if (String(slot.legacyBattleKey || "") !== definition.legacyBattleKey) {
+                    issue("error", "assigned-skill-legacy-key-mismatch",
+                        "Configured Actor " + actorId + " Slot " + (index + 1) +
+                        " does not carry the definition's matching legacyBattleKey.",
+                        skillId, "configuredKits.activeSlots[" + index + "].legacyBattleKey");
+                    continue;
+                }
+                configuredAssignmentCoverage += 1;
             }
         }
+
         skillKitChecked = true;
     }
 
