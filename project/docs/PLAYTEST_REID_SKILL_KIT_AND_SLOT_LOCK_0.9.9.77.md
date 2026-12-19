@@ -90,7 +90,7 @@ Expected Actor 1 IDs: `161 / 162 / 163`. The three slots must resolve in this ex
 - Confirm the effect is applied to Reid, not enemies.
 - Confirm no direct enemy HP loss occurs.
 - Confirm ATK UP and CRIT UP indicators appear on Reid.
-- Confirm initial level-1 values are +20% Physical ATK and +10 percentage points Physical Crit Rate for 5 seconds.
+- Confirm initial level-1 values are +20% Physical ATK and +10 percentage points Physical Crit Rate for 12 seconds.
 - Confirm subsequent direct Physical damage is increased while ATK UP is active.
 - Confirm critical rolls include the temporary +10 percentage-point contribution; do not rely on a small number of hits to statistically prove chance.
 - Confirm reactivation refreshes the effects without stacking multiple copies.
@@ -118,7 +118,8 @@ Expected Actor 1 IDs: `161 / 162 / 163`. The three slots must resolve in this ex
 
 ## 5. Progression and Auto Skill
 
-- Upgrade Concentration from Level 1 through higher Skill Levels. Confirm both buff magnitudes rise by +10% relative potency per level and the 5-second duration stays unchanged.
+- Upgrade Concentration from Level 1 through higher Skill Levels. Confirm both buff magnitudes rise by +10% relative potency per level and the 12-second duration stays unchanged.
+- On activation, confirm both self-buff indicators start at approximately 12.0s, count down together, remain active beyond the former 5-second cutoff, and expire at 12 seconds.
 - Confirm Break Arrow and Arrow Rain retain the established direct-damage progression.
 - Enable Auto Skill. Confirm Arrow Rain is reserved for groups / boss opportunities; Break Arrow uses Slot 1 / index 0 for executions / aggressive boss focus; Concentration uses Slot 2 / index 1 when either buff expires.
 - Confirm Concentration does not waste Mana every Auto Skill tick while both buffs are active.
