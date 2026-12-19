@@ -36,6 +36,14 @@ M2.1 DATABASE BRIDGE REGISTRY INTEGRATION — USER-CONFIRMED IN MZ 1.8.0
 - Full plugin syntax compilation and nine focused resolver cases passed. User-confirmed actual MZ 1.8.0 check on 2026-12-19: Actors 1/2/4 resolved through Registry (`registryUsed: true`), while the unassigned Knight safely retained prototype fallback.
 - See docs/CHANGELOG_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md and docs/PLAYTEST_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md.
 
+M3 ACTOR SKILL KIT RESOLVER — SOURCE COMPLETE / MZ PLAYTEST PENDING
+- CC_ActorSkillKit.js v0.1.0 is optional plugin #16, loaded immediately after Character Registry #15.
+- It resolves the Registry's Actor-owned Skill IDs into immutable native Skill identity records, preserves slot positions, and exposes the existing legacy battle-key mappings by actual local Skill ID.
+- It preserves configured prototype-slot fallback and keeps the optional battle-start passive separate from the three active slots.
+- Full plugin syntax compilation and 13 focused resolver assertions passed. Actual MZ 1.8.0 playtest and local Actor Note slot assignments for Actors 1, 2 and 4 are pending.
+- It does not connect the resolved kits to live battle execution; the existing class-based skill setup remains authoritative until M4.
+- See docs/CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md and docs/PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md.
+
 PLUGIN MANIFEST
 
 Stable eight-plugin order (keep these positions unchanged):
@@ -48,7 +56,7 @@ Stable eight-plugin order (keep these positions unchanged):
 7. CC_DatabaseBridge.js v0.8.17 (Character Registry-driven canonical-first archetype resolution; legacy Class Notes retained)
 8. CC_BuffDebuff.js v0.9.1.3
 
-Optional add-ons:
+Optional add-ons #9–#16:
 9. CC_ActorAnimation.js v0.9.1.8 (user-confirmed Actor-ID profile ownership across tactical-role change; preserves Saren frame-12 hit / 18px visual advance)
    - Rino profile: Database Actor ID 1 / actor_01 assets.
    - Saren profile: Database Actor ID 2 / actor_02 assets.
@@ -88,8 +96,19 @@ Optional add-ons:
    - Defaults missing / invalid Attribute to NEUTRAL and missing / invalid Strategic Role to UNASSIGNED; invalid Skill IDs / duplicate active slots are diagnosed without blocking boot.
    - Exposes CC_CharacterRegistry.isReady(), getActor(), getConfiguredActors(), and diagnostics().
    - Read-only metadata source; consumed by Database Bridge v0.8.17 when ready. It does not execute Actor-owned skills or change battle behavior by itself. Actor-owned skill execution remains a later milestone.
+16. CC_ActorSkillKit.js v0.1.0 (M3 read-only Actor-owned Skill Kit resolver; source syntax and 13 focused harness assertions passed; actual MZ 1.8.0 Playtest pending)
+   - Resolves the Registry's three Actor-owned Skill IDs to immutable native Skill identity records (ID, name, icon, description).
+   - Preserves fixed slot positions and configured prototype-slot fallback; resolves optional battle-passive identity separately.
+   - Cross-references unique legacy <CCBattleSkill:...> mappings for the later progression migration without hardcoding local Skill IDs.
+   - Read-only only: no skill-button / battle execution / Mana / cooldown / damage / progression / save behavior changes. Current class-based skill execution remains active until M4.
 
-The stable positions remain #1–#8. Optional positions remain #9–#15. Do not change Plugin Manager order for this work.
+16. CC_ActorSkillKit.js v0.1.0 (M3 read-only Actor-owned Skill Kit resolver; source syntax and 13 focused harness assertions passed; actual MZ 1.8.0 Playtest pending)
+   - Resolves the Registry's three Actor-owned Skill IDs to immutable native Skill identity records (ID, name, icon, description).
+   - Preserves fixed slot positions and configured prototype-slot fallback; resolves optional battle-passive identity separately.
+   - Cross-references unique legacy <CCBattleSkill:...> mappings for the later progression migration without hardcoding local Skill IDs.
+   - Read-only only: no skill-button / battle execution / Mana / cooldown / damage / progression / save behavior changes. Current class-based skill execution remains active until M4.
+
+The stable positions remain #1–#8. Optional positions remain #9–#16. Load #16 immediately after #15; do not reorder existing plugins.
 
 RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
