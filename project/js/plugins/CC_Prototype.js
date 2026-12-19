@@ -1,10 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.72 Warrior-priority pursuit collision separation and strike gating (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.73 Actor-owned skill execution handoff with legacy-safe fallback (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.73 - ACTOR-OWNED SKILL EXECUTION HANDOFF
+ * - Add an opt-in callback for validated Actor-owned skill definitions after
+ *   the existing target, action-lock, movement, Mana and cooldown checks.
+ * - A callback result of null / undefined keeps the established class-based
+ *   executor as the compatibility fallback for unsupported definitions.
+ * - The hook runs inside the original activateSkill method so existing
+ *   Skill Chain, damage, popup, status, progression and animation wrappers
+ *   remain in the activation call chain.
+ *
  * VERSION 0.9.9.72 - WARRIOR-PRIORITY ALLY COLLISION SEPARATION
  * - Keep Saren / WARRIOR as the stable collision anchor during melee pursuit.
  * - Let non-action-locked KNIGHT pursuers be displaced by the collision solver,
@@ -3003,6 +3012,22 @@
                 this.canPlayerTargetEnemyFromLane(unit, primaryTarget, unit.lane) &&
                 this.playerAttackDistanceToEnemy(primaryTarget, unit) <= this.playerStrikeRangePx(unit);
             if (this.isPlayerMoving(unit) && !warriorCanSkillWhileMoving) return false;
+
+            // M4C2 opt-in execution seam. The configured Actor definition
+            // handler may execute only the effect shapes it explicitly
+            // supports. null / undefined means "not handled" and preserves
+            // the legacy executor below; true / false is an authoritative
+            // handled result and must not fall through to a second hit.
+            if (config.actorOwnedDefinition === true &&
+                typeof this.executeActorOwnedSkillDefinition === "function") {
+                const executionResult = this.executeActorOwnedSkillDefinition(
+                    unit, primaryTarget, skillSlot, config
+                );
+                if (executionResult !== null && executionResult !== undefined) {
+                    return executionResult === true;
+                }
+            }
+
             if (!this.spendMana(config.cost)) return false;
 
             let affected = 0;
