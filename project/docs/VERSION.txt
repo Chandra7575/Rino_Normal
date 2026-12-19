@@ -21,7 +21,7 @@ CURRENT SOURCE CANDIDATE — LOCKED SKILL SLOT ARCHITECTURE / REID KIT / RECOVER
 - CC_BuffDebuff.js v0.9.2.0 adds temporary crit_rate_up and indicator support. CC_Critical.js v0.7.2 adds the active crit-rate buff to the critical chance calculation.
 - CC_StatusEffects.js v0.7.3 removes the old archerVolley / Concentration Poison path; Mage Nova Burn remains.
 - CC_SkillProgression.js v0.3.4 scales Concentration buff potency by skill level; CC_SkillDatabaseAdapter.js v0.1.1 maps compact labels to the preserved legacy keys.
-- The generic effect-handler harness passed 12/12 assertions, and the original FIFO queue harness passed 6/6 checks. The user confirmed FIFO queue behavior in actual MZ 1.8.0 on 2026-12-20 using v0.9.9.80 / Actor executor v0.4.2. For v0.9.9.83, JavaScript syntax passed. Focused queue harness coverage includes target replacement / waiting / manual-target cancellation / manual targeting updates / repeated queue insertion / exact segment removal / movement and attack lock release / bounded activation retry. Additional checks confirm explicit manual targets stay locked while out of range, exact queue-segment hit testing, head-removal target resynchronization, retry reset after movement waits, and the actual activateSkill() locked-target validation path. Actual MZ Playtest for the new behavior remains pending. The Actor Animation plugin remains unchanged and keeps slot-based animation mapping.
+- The generic effect-handler harness passed 12/12 assertions, and the original FIFO queue harness passed 6/6 checks. The user confirmed FIFO queue behavior in actual MZ 1.8.0 on 2026-12-20 using v0.9.9.80 / Actor executor v0.4.2. For v0.9.9.83, JavaScript syntax passed. Focused queue harness coverage includes target replacement / waiting / manual-target cancellation / manual targeting updates / repeated queue insertion / exact segment removal / movement and attack lock release / bounded activation retry. Additional checks confirm explicit manual targets stay locked while out of range, exact queue-segment hit testing, head-removal target resynchronization, retry reset after movement waits, and the actual activateSkill() locked-target validation path. Actual MZ Playtest for the new behavior remains pending. The queue-only v0.9.9.83 core change left Actor Animation unchanged; a separate CC_ActorAnimation.js v0.9.1.9 candidate now adds skill-animation priority without changing slot-based animation mapping.
 - Initial numeric tuning is provisional, translating the user's "Medium" descriptions into a testable starting point. See docs/SKILL_SLOT_ARCHITECTURE_LOCK.md, docs/CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md, and docs/PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md.
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
@@ -29,6 +29,8 @@ CURRENT ANIMATION ADD-ON CHECKPOINT
 - Current Saren profile: fixed ground pivot (0.5, 0.59375) = (270, 380) within each 540×640 cell; art offset X = -20px / bottom = 30px; perFrame grounding for all seven states; no attack-specific reference frames.
 - Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
 - Rino's animation profile and placement are unchanged.
+- Current source candidate: CC_ActorAnimation.js v0.9.1.9 prevents nonlethal damage flinch from replacing an active skill clip. HP loss, damage popups, hit-stun timers, status / skill effects and lethal death priority remain unchanged. JavaScript syntax passed; actual RPG Maker MZ 1.8.0 Playtest pending.
+- CC_DamagePopup.js v0.7.2 was inspected but left unchanged: its visual layer is raised above all scene children after updates, damage numbers start at opacity 255, and popup anchors are clamped below the HUD / skill-queue strip. The queue remains at y=84 with its solid backing.
 - Active development branch: feature/rpgmaker-class-role-integration
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
@@ -111,7 +113,7 @@ Stable eight-plugin order (keep these positions unchanged):
 8. CC_BuffDebuff.js v0.9.2.0 (timed Physical Crit Rate UP + indicator)
 
 Optional add-ons #9–#18:
-9. CC_ActorAnimation.js v0.9.1.8 (user-confirmed Actor-ID profile ownership across tactical-role change; preserves Saren frame-12 hit / 18px visual advance)
+9. CC_ActorAnimation.js v0.9.1.9 (retains user-confirmed Actor-ID profile ownership and Saren frame-12 hit / 18px visual advance; adds skill-animation priority; MZ Playtest pending)
    - Rino profile: Database Actor ID 1 / actor_01 assets.
    - Saren profile: Database Actor ID 2 / actor_02 assets.
    - Profiles use data/CC_AnimationProfiles.json schema v2. The existing profile values and animation behavior are unchanged by this progression work.
