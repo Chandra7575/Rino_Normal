@@ -70,7 +70,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 | Adds timed Physical Crit Rate UP |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.8 | Current Actor animation integration confirmed in MZ 1.8.0 |
 | #10 | `CC_ArrowProjectile.js` | 0.1.4 | Source-checked; MZ validation pending |
-| #11 | `CC_SkillProgression.js` | 0.3.3 | Reid skill labels and Concentration buff progression; MZ validation pending |
+| #11 | `CC_SkillProgression.js` | 0.3.4 | Concentration buff levels scale correctly; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.0 | Source-checked; MZ visual validation pending |
 | #13 | `CC_ProgressionMenu.js` | 0.7.1 | Menu layout / selection confirmed in MZ 1.8.0 |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.1 | Current Reid labels mapped to legacy keys; MZ validation pending |
