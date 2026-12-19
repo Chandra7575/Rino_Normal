@@ -3603,7 +3603,7 @@
                         Math.floor(Number(config.skillId) || 0));
                     const configSlotMatches = !Number.isInteger(config.slotIndex) ||
                         config.slotIndex === skillSlot;
-                    if (expectedSkillId !== actualSkillId || !configSlotMatches) {
+                    if (expectedSkillId <= 0 || expectedSkillId !== actualSkillId || !configSlotMatches) {
                         const diagnostic = "SKILL SLOT MISMATCH · SLOT " + (skillSlot + 1) +
                             " EXPECTS " + (expectedSkillId || "EMPTY") +
                             " / RECEIVED " + (actualSkillId || "UNKNOWN");
