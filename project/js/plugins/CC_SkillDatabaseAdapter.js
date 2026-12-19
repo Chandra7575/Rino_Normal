@@ -52,7 +52,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillDatabaseAdapter";
-    const VERSION = "0.1.0";
+    const VERSION = "0.1.1";
     const PROGRESSION = window.CC_SkillProgression;
     const SCENE = window.Scene_CCPrototype;
 
@@ -70,9 +70,9 @@
     const SHORT_LABELS = Object.freeze({
         warriorPowerSlash: "SLASH",
         knightGuard: "GUARD",
-        archerVolley: "VOLLEY",
-        archerPiercingShot: "PIERCE",
-        archerArrowStorm: "STORM",
+        archerVolley: "CONC",
+        archerPiercingShot: "RAIN",
+        archerArrowStorm: "BREAK",
         mageNova: "NOVA"
     });
     const NOTE_TAG = /<CCBattleSkill\s*:\s*([A-Za-z0-9_]+)\s*>/gi;
