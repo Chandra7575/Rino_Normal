@@ -34,7 +34,7 @@ Set the native MZ Animation field for each skill if a target animation is wanted
 
 ## 2. Install
 
-Replace the eight changed plugins at their existing positions. Copy the tactical JSON into `data/CC_BattleSkillDefinitions.json`. Do not reorder the plugins or alter unrelated plugin parameters.
+Replace the ten changed plugins at their existing positions. Copy the tactical JSON into `data/CC_BattleSkillDefinitions.json`. Do not reorder the plugins or alter unrelated plugin parameters.
 
 | Plugin slot | File | Candidate version |
 |---:|---|---:|
@@ -42,7 +42,9 @@ Replace the eight changed plugins at their existing positions. Copy the tactical
 | #5 | `CC_Critical.js` | 0.7.2 |
 | #6 | `CC_StatusEffects.js` | 0.7.3 |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 |
-| #11 | `CC_SkillProgression.js` | 0.3.3 |
+| #11 | `CC_SkillProgression.js` | 0.3.4 |
+| #12 | `CC_ProgressionUI.js` | 0.2.1 |
+| #13 | `CC_ProgressionMenu.js` | 0.7.2 |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.1 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.0 |
 | #18 | `CC_ActorSkillExecution.js` | 0.4.0 |
