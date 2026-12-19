@@ -67,3 +67,11 @@ These values translate the requested qualitative "Medium" effects into a startin
 - Tactical definition JSON parses successfully.
 - Existing Actor-sheet plugin already selects the skill sheet by zero-based slot index. No modification to `CC_ActorAnimation.js` was necessary.
 - Focused extracted-helper execution harness: 12/12 assertions passed, covering self-only Concentration buffs, single-target Break Arrow, all-front-range Arrow Rain despite manual focus, Mana / cooldown accounting, invalid-target safety, unavailable buff preflight, unsupported status fallback, declared effect ordering, and the legacy Concentration fail-closed guard. Actual MZ 1.8.0 Playtest remains required before runtime acceptance.
+
+## Subsequent tuning — Concentration duration, 2026-12-20
+
+- The original 5-second starting duration is superseded. Current Skill ID 162 (`archerVolley`) now applies both self-targeted buffs for 12 seconds.
+- Physical ATK remains +20%; Physical Crit Rate remains +10 percentage points.
+- Mana remains 1 and Slot 2 cooldown remains 8 seconds.
+- Skill Level continues to increase both magnitudes by +10% relative potency per level after Level 1. Duration remains 12 seconds at every level.
+- Both `atk_up` and `crit_rate_up` effect records in `data/CC_BattleSkillDefinitions.json` now declare `durationSeconds: 12`.
