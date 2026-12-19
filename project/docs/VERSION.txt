@@ -55,7 +55,7 @@ M4A / M4B BATTLE SKILL DEFINITIONS — COMPLETE / USER-CONFIRMED IN MZ 1.8.0 (20
 - Audit fixes align CC_StatusEffects API version to 0.7.1 and CC_BuffDebuff API version to 0.9.1.3. No combat behavior changed in M4A/B.
 - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md, docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/M4_SOURCE_AUDIT_FINDINGS.md.
 
-M4C1.1 ACTOR-OWNED SKILL SLOT BINDING — SOURCE PASS / MZ PLAYTEST PENDING
+M4C1.1 ACTOR-OWNED SKILL SLOT BINDING — COMPLETE / USER-CONFIRMED IN MZ 1.8.0 (2026-12-19)
 - CC_ActorSkillExecution.js v0.1.1 is optional plugin #18, immediately after Battle Skill Definitions #17.
 - v0.1.0 initially targeted native Scene_Battle, but this project uses Scene_CCPrototype. The user's first MZ diagnostics exposed the scene-hook-unavailable issue; v0.1.1 corrects the hook to Scene_CCPrototype.prototype.getSkillSlotConfig.
 - Diagnostics now explicitly report dependenciesReady, sceneHookInstalled and hookTarget; isReady() requires both data dependencies and the actual scene hook to be ready.
@@ -64,7 +64,8 @@ M4C1.1 ACTOR-OWNED SKILL SLOT BINDING — SOURCE PASS / MZ PLAYTEST PENDING
 - Explicitly empty slots on configured Actors return null and cannot inherit a Class default. Actors outside configured Database Bridge slots retain the legacy prototype class fallback.
 - The normalized slot config is cached by Actor ID / slot / Skill ID.
 - JavaScript syntax and 16 focused harness assertions passed, covering correct Scene_CCPrototype hook installation, readiness gating, exact 1/2/4 Actor slot assignments, per-definition Mana/cooldown, native Skill identity, empty-slot behavior, unconfigured KNIGHT fallback, missing-host and missing-definition negative cases, and unchanged activateSkill().
-- Actual RPG Maker MZ 1.8.0 Playtest pending. See docs/CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md and docs/PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md.
+- User-confirmed actual RPG Maker MZ 1.8.0 Playtest on 2026-12-19: version=0.1.1, ready=true, dependenciesReady=true, sceneHookInstalled=true, hookTarget=Scene_CCPrototype.getSkillSlotConfig, configuredActorCount=3, assignedSlotCount=5, resolvedSlotCount=5, issues=[]. All three configured Actors resolved and the user reported the skill slots / battle behavior worked perfectly.
+- M4C1.1 is accepted. This confirms Actor-owned slot binding and the tested UI/battle integration only; generic effect dispatch, targeting migration, Auto Skill, status/buff/debuff, Guard-chain classification and progression migration remain later work. See docs/CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md and docs/PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md.
 PLUGIN MANIFEST
 
 Stable eight-plugin order (keep these positions unchanged):
@@ -128,10 +129,10 @@ Optional add-ons #9–#18:
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
    - Read-only loader only; does not change skill buttons, battle execution, targeting, Mana, cooldowns, damage, effects, Auto Skill, progression, saves or native MZ Game_Action. Existing class-based execution remains active until M4C/M4D.
    - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md.
-18. CC_ActorSkillExecution.js v0.1.1 (M4C1.1 corrected Scene_CCPrototype slot hook; source syntax + 16 focused harness assertions passed; actual MZ Playtest pending)
+18. CC_ActorSkillExecution.js v0.1.1 (M4C1.1 corrected Scene_CCPrototype slot hook; source syntax + 16 focused harness assertions passed; user-confirmed actual MZ 1.8.0 Playtest passed 2026-12-19)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
-   - Slot data cache is keyed by Actor ID / slot / Skill ID. Full effect dispatch and generic Auto Skill remain later M4 work.
+   - Slot data cache is keyed by Actor ID / slot / Skill ID. User confirmed all tested skill slots and battle behavior work perfectly in MZ 1.8.0; no issue was reported. Full effect dispatch and generic Auto Skill remain later M4 work.
 
 The stable positions remain #1–#8. Optional positions remain #9–#18. Load #16 immediately after #15, #17 immediately after #16, and #18 immediately after #17; do not reorder existing plugins.
 
