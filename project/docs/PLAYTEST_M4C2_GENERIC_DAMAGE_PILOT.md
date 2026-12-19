@@ -4,7 +4,7 @@
 **Resolution:** 1280×720 (16:9)  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Milestone:** M4C2  
-**Status:** Awaiting actual MZ Playtest  
+**Status:** User-confirmed working in actual RPG Maker MZ 1.8.0  
 **Date:** 2026-12-19
 
 ## 1. Replace three plugin files
@@ -105,4 +105,13 @@ Send:
 3. Whether Arrow Rain and Break Arrow avoid Poison while Concentration and Arcane Nova retain their existing status eligibility.
 4. Any console errors or differences in the other four legacy skills.
 
-A passing source harness is not a substitute for this actual MZ Playtest. M4C2 remains pending until the user confirms the in-editor checks.
+A passing source harness is not a substitute for an actual MZ Playtest. The user subsequently confirmed that this M4C2 pilot worked in the actual project on 2026-12-19; see the confirmed result above.
+
+
+## 9. User-confirmed result — 2026-12-19
+
+The user tested the M4C2 source candidate in the actual project and reported: **"worked."** M4C2 is accepted as working in the user's RPG Maker MZ 1.8.0 project.
+
+The confirmation was brief. No full `CC_ActorSkillExecution.diagnostics()` dump or item-by-item checklist results were supplied in the reply, so this record does not assert specific measured damage, critical / chain test outcomes, or a zero-console-error result beyond what was explicitly reported. The source validation record remains 13/13 focused assertions and syntax PASS for all three changed JavaScript files.
+
+M4C2 is accepted as the first working generic single-target flat-damage pilot. The acceptance does not mean the remaining effect families, generic Auto Skill, Guard classification, or progression/save migration are complete.
