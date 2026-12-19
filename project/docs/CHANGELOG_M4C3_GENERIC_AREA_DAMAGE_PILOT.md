@@ -4,7 +4,7 @@
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720 (16:9)  
 **Date:** 2026-12-19  
-**Status:** Source syntax PASS; focused harness PASS (15/15); actual MZ Playtest pending
+**Status:** Source syntax PASS; focused harness PASS (16/16); actual MZ Playtest pending
 
 ## Scope
 
@@ -65,8 +65,8 @@ Progression-resolved `config.damage` is used, preserving existing Skill Progress
 ## Validation
 
 - JavaScript syntax compilation: PASS for `CC_Prototype.js` v0.9.9.74 and `CC_ActorSkillExecution.js` v0.3.0.
-- Focused extracted-helper harness: **15 / 15 assertions passed**.
-- Verified: exact area distance and row bounds, dead / inactive / entering target exclusion, one Mana payment, one slot cooldown, target-count message, M4C2 single-target compatibility, progression-resolved damage, unsupported multi-effect fallback, invalid-primary safety, no-hit Mana refund, partial-hit success without duplicate fallback, and malformed-area fail-closed behavior.
+- Focused extracted-helper harness: **16 / 16 assertions passed**.
+- Verified: exact area distance and row bounds, dead / inactive / entering target exclusion, one Mana payment, one slot cooldown, target-count message, M4C2 single-target compatibility, progression-resolved damage, unsupported multi-effect fallback, invalid-primary safety, no-hit Mana refund, partial-hit success without duplicate fallback, and malformed-area / non-finite-distance fail-closed behavior.
 - Actual RPG Maker MZ 1.8.0 Playtest: **pending**. M4C3 must not be marked complete until the dedicated Playtest passes.
 
 See [M4C3 Playtest checklist](PLAYTEST_M4C3_GENERIC_AREA_DAMAGE_PILOT.md).
