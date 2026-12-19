@@ -73,7 +73,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #6 | `CC_StatusEffects.js` | 0.7.3 | Removes legacy Concentration Poison; Mage Burn remains; syntax checked |
 | #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 | Adds timed Physical Crit Rate UP |
-| #9 | `CC_ActorAnimation.js` | 0.9.1.9 | Active skill-animation priority added; syntax checked, MZ Playtest pending (previous profile / slot behavior retained) |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.9 | Active skill-animation priority added; syntax + focused harness 15/15, MZ Playtest pending (previous profile / slot behavior retained) |
 | #10 | `CC_ArrowProjectile.js` | 0.1.4 | Source-checked; MZ validation pending |
 | #11 | `CC_SkillProgression.js` | 0.3.4 | Concentration buff levels scale correctly; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 | Distinguishes buff potency from damage upgrades; MZ validation pending |
