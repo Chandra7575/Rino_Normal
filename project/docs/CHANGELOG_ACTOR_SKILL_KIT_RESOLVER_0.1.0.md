@@ -69,3 +69,25 @@ These harness checks do not replace the actual RPG Maker MZ 1.8.0 Playtest.
 The local database is not included in the repository snapshot, so Skill IDs must be read from the user's actual MZ database. Use `CC_ActorSkillKit.getLegacySkillMappings()` to retrieve the six existing key-to-ID pairs before assigning `CCBattleSkillSlot1-3` tags to Reid, Priscilla and Michelle.
 
 After M3 passes, M4 will define and validate tactical skill definitions and connect Actor-owned slots to the existing runtime while preserving current combat behavior.
+
+
+## Local RPG Maker Skill ID mapping supplied by the user — 2026-12-19
+
+The user provided the live `CC_ActorSkillKit.getLegacySkillMappings()` output:
+
+| Skill ID | Legacy battle key |
+|---:|---|
+| 164 | `warriorPowerSlash` |
+| 168 | `knightGuard` |
+| 162 | `archerVolley` |
+| 163 | `archerPiercingShot` |
+| 161 | `archerArrowStorm` |
+| 167 | `mageNova` |
+
+Prepared Actor Note assignments:
+- Reid / Actor 1: `<CCBattleSkillSlot1:162>`, `<CCBattleSkillSlot2:163>`, `<CCBattleSkillSlot3:161>`.
+- Priscilla / Actor 2: `<CCBattleSkillSlot1:164>`.
+- Michelle / Actor 4: `<CCBattleSkillSlot1:167>`.
+- Guard / Skill ID 168 remains unassigned while the KNIGHT prototype has no configured database Actor.
+
+The user must apply these tags to their local MZ Actor records and restart Playtest. The repository does not contain the local RPG Maker database JSON; no Actor Notes were modified by this documentation update.
