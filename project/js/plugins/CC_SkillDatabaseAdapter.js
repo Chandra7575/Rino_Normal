@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.0 Maps RPG Maker database skill names, icons and descriptions to custom battle skills (MZ 1.8.0).
+ * @plugindesc v0.1.2 Maps RPG Maker database skill names, icons and descriptions to custom battle skills (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillDatabaseAdapter.js
  * ---------------------------------------------------------------------------
- * VERSION 0.1.0 - READ-ONLY DATABASE SKILL METADATA
+ * VERSION 0.1.2 - READ-ONLY DATABASE SKILL METADATA
  *
  * Maps the existing custom battle skills to RPG Maker MZ $dataSkills records
  * through one Note tag on each corresponding database Skill:
@@ -29,6 +29,10 @@
  *   - description
  *
  * These values are used for battle skill labels and the long-press preview.
+ * Compact labels use stable legacy keys: archerVolley=CONC,
+ * archerArrowStorm=BREAK and archerPiercingShot=RAIN.
+ * Actor-owned definitions read native Skill metadata directly in plugin #18;
+ * this adapter remains the metadata bridge for legacy/class fallback configs.
  * The current tactical battle configuration remains authoritative for:
  * mana cost, cooldown, targeting, effect, damage, radius, duration and AI.
  *
@@ -52,7 +56,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillDatabaseAdapter";
-    const VERSION = "0.1.1";
+    const VERSION = "0.1.2";
     const PROGRESSION = window.CC_SkillProgression;
     const SCENE = window.Scene_CCPrototype;
 
@@ -128,6 +132,16 @@
         for (let index = 1; index < skills.length; index++) {
             const skill = skills[index];
             if (!skill || typeof skill !== "object") continue;
+            const recordId = Number(skill.id);
+            if (!Number.isSafeInteger(recordId) || recordId !== index) {
+                invalidSkillIds.push(index);
+                console.warn(
+                    "[" + PLUGIN_NAME + "] Database Skill array entry " + index +
+                    " has mismatched or invalid id " + String(skill.id) + "; all of its mappings were rejected."
+                );
+                continue;
+            }
+
             const note = typeof skill.note === "string" ? skill.note : "";
             const matches = Array.from(note.matchAll(NOTE_TAG));
             if (!matches.length) continue;
@@ -208,7 +222,9 @@
         config.iconIndex = iconIndex;
         config.name = name || fallbackConfig.name;
         config.description = description || fallbackConfig.description;
-        config.shortName = SHORT_LABELS[config.effect] || config.name;
+        const legacyKey = normalizeKey(fallbackConfig && fallbackConfig.legacyBattleKey) ||
+            normalizeKey(fallbackConfig && fallbackConfig.effect);
+        config.shortName = SHORT_LABELS[legacyKey] || config.name;
         return config;
     }
 
@@ -275,13 +291,20 @@
     }
 
     const sceneProto = SCENE.prototype;
-    const originalGetSkillSlotConfig = sceneProto.getSkillSlotConfig;
-    sceneProto.getSkillSlotConfig = function(unit, slotIndex) {
-        const config = originalGetSkillSlotConfig.call(this, unit, slotIndex);
-        if (!config || !config.effect || !normalizeKey(config.effect)) return config;
-        const skill = databaseSkillForKey(config.effect);
-        return skill ? metadataForSkill(skill, config) : config;
-    };
+    if (!sceneProto._ccSkillDatabaseMetadataInstalled) {
+        const originalGetSkillSlotConfig = sceneProto.getSkillSlotConfig;
+        sceneProto.getSkillSlotConfig = function(unit, slotIndex) {
+            const config = originalGetSkillSlotConfig.call(this, unit, slotIndex);
+            if (!config) return config;
+            const legacyKey = normalizeKey(config.legacyBattleKey) || normalizeKey(config.effect);
+            if (!legacyKey) return config;
+            const skill = databaseSkillForKey(legacyKey);
+            return skill ? metadataForSkill(skill, config) : config;
+        };
+        Object.defineProperty(sceneProto, "_ccSkillDatabaseMetadataInstalled", {
+            value: true, configurable: false, enumerable: false, writable: false
+        });
+    }
 
     if (typeof sceneProto.drawAllySkillSlot === "function" &&
         !sceneProto._ccSkillDatabaseButtonUiInstalled) {
@@ -382,6 +405,7 @@
         diagnostics() {
             const index = buildSkillIndex();
             return Object.freeze({
+                version: VERSION,
                 ready: !!index,
                 mappedKeys: Object.freeze(index ? Array.from(index.keys()) : []),
                 missingKeys: Object.freeze(index
