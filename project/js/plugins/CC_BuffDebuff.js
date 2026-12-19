@@ -895,7 +895,7 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.1.2",
+        version: "0.9.1.3",
         enabled: ENABLED,
         types: Object.freeze(Object.keys(DEFINITIONS)),
         defaults: Object.freeze({
