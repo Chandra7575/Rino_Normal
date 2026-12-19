@@ -327,7 +327,9 @@
     function shortEffectText(unit) {
         return activeEffects(unit).map(effect => {
             const shortNames = { atk_up: "ATK↑", atk_down: "ATK↓", def_up: "DEF↑", def_down: "DEF↓", spd_up: "SPD↑", spd_down: "SPD↓", crit_rate_up: "CRIT↑" };
-            return `${shortNames[effect.key] || effect.key} ${Math.round(effect.rate * 100)}% ${effect.remaining.toFixed(1)}s`;
+            const amount = Math.round(effect.rate * 100) +
+                (effect.stat === "critRate" ? "pp" : "%");
+            return `${shortNames[effect.key] || effect.key} ${amount} ${effect.remaining.toFixed(1)}s`;
         });
     }
 
