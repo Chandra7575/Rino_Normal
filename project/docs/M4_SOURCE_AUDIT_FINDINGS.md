@@ -1,0 +1,37 @@
+# M4 Source Audit — Skill Execution and Integration Findings
+
+**Date:** 2026-12-19  
+**Branch:** feature/rpgmaker-class-role-integration  
+**Scope:** Existing skill configuration, execution, targeting, Auto Skill, status/buff/debuff, chain, popup and progression hooks.
+
+## Findings that M4C/M4D must resolve
+
+| Priority | Finding | Source behavior | Required migration |
+|---|---|---|---|
+| High | Class-dependent skill identity | CC_Prototype.getSkillSlotConfig() falls back to a skill config based on unit.className when no explicit slot array exists. | Attach explicit Actor-owned slots to each configured unit. A null slot must stay empty; it must never silently inherit a Class skill. Preserve prototype fallback only for unconfigured units during the transition. |
+| High | Class-dependent effect dispatch | activateSkill(), skillEffectTargets() and currentSkillTarget() contain WARRIOR / KNIGHT / ARCHER / MAGE branches. | Dispatch by the validated definition's effect types and target selectors. Keep Combat Archetype for movement, range and positioning only. |
+| High | Class-dependent Auto Skill AI | updateAutoSkills() searches for one unit of each Class and applies hardcoded role-specific activation thresholds. | Evaluate each living Actor's assigned active slots, cooldown and Mana against its definition's typed Auto Skill condition expression. Preserve current priorities and thresholds. |
+| High | Class-dependent secondary effects | CC_StatusEffects and CC_BuffDebuff wrap activateSkill() and select Poison, Burn, ATK UP and SPD DOWN from unit.className. | Move these effects to ordered per-skill definitions. Preserve the existing Plugin Manager toggles, chances, durations, values and target geometry. |
+| High | Guard chain classification | CC_SkillChain decides Guard behavior using unit.className === KNIGHT. | Detect the definition's Guard / protection effect, not the Actor's Class. Preserve the current base duration and chain-step extension. |
+| High | Legacy progression ownership | CC_SkillProgression stores levels under legacy effect strings and exposes class-based skill lists. | Keep legacyBattleKey compatibility during M4. M5 migrates saved ranks to Actor-owned Skill IDs with an idempotent mapping and preserves old fields / all SP and passive ranks. |
+| Medium | Class-dependent preview | Core skill preview labels and damage estimates branch by Class and use hardcoded values. | Build preview data from the native Skill identity and validated definition. Keep preview read-only and resource-free. |
+| Medium | Poison behavior differs from documented identity | CC_StatusEffects currently selects Poison for any ARCHER skill activation, even though its own help text specifies Archer Volley. | During migration, attach Poison only to Concentration / Skill ID 162 (archerVolley). Do not keep the old Class-wide wrapper active beside the new handler. |
+
+## Safe audit fixes already applied
+
+- CC_StatusEffects API version now matches its plugin version (0.7.1).
+- CC_BuffDebuff API version now matches its plugin version (0.9.1.3).
+
+These fixes only correct metadata reported by the exported APIs.
+
+## Preserved integration requirements
+
+Every offensive definition must continue through the established damageEnemy() pipeline. That is required to retain ATK / DEF modifiers, critical context, Skill Chain, typed damage popups, actual HP-delta display, defeat handling, mana-on-kill and battle-result checks.
+
+Status ticks must retain their typed status popup context, remain excluded from critical / chain / direct ATK and DEF scaling, and continue to respect existing Guard mitigation on allies. Buff/debuff handlers must use the existing effect APIs. Guard must preserve its 50% mitigation and duration behavior.
+
+## Findings deliberately not changed in M4A/M4B
+
+The M4A/M4B changes add definitions and a read-only loader only. None of the class-dependent runtime hooks above has been replaced yet. They remain active so the current confirmed battle build is not partially migrated. Correct them together in M4C/M4D, then run a full MZ regression before treating M4 as complete.
+
+M5 remains the only milestone authorized to mutate saved skill-level ownership. No save migration is included here.
