@@ -5,15 +5,17 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-The latest **user-confirmed combat baseline** is still CC_Prototype.js v0.9.9.73 / CC_ActorSkillExecution.js v0.2.0 (M4C2, confirmed in MZ 1.8.0 on 2026-12-19). The current source candidate is **CC_Prototype.js v0.9.9.79** with **CC_ActorSkillExecution.js v0.4.1**. This candidate locks the universal skill-slot contract and corrects Reid's three skill definitions; it also retains native MZ party selection and native skill presentation. Supporting plugins are CC_BattleSkillDefinitions v0.2.1, CC_BuffDebuff v0.9.2.0, CC_Critical v0.7.2, CC_StatusEffects v0.7.3, CC_SkillProgression v0.3.4, CC_ProgressionUI v0.2.1, CC_ProgressionMenu v0.7.2, and CC_SkillDatabaseAdapter v0.1.2. All ten changed JavaScript files pass source syntax parsing; the generic execution harness passes 12/12 focused assertions and the tactical JSON parses. Actual MZ 1.8.0 Playtest is pending. M4C1.1 Actor-owned slot binding and earlier character-system milestones were user-confirmed in MZ; the new semantic reassignment and effect handlers are not yet confirmed. Use [VERSION.txt](VERSION.txt) as the authoritative version / validation manifest and [the locked skill-slot architecture](SKILL_SLOT_ARCHITECTURE_LOCK.md) as the permanent slot contract.
+The latest **user-confirmed combat baseline** is still CC_Prototype.js v0.9.9.73 / CC_ActorSkillExecution.js v0.2.0 (M4C2, confirmed in MZ 1.8.0 on 2026-12-19). The current source candidate is **CC_Prototype.js v0.9.9.80** with **CC_ActorSkillExecution.js v0.4.2**. This candidate locks the universal skill-slot contract and corrects Reid's three skill definitions; it also retains native MZ party selection and native skill presentation. Supporting plugins are CC_BattleSkillDefinitions v0.2.1, CC_BuffDebuff v0.9.2.0, CC_Critical v0.7.2, CC_StatusEffects v0.7.3, CC_SkillProgression v0.3.4, CC_ProgressionUI v0.2.1, CC_ProgressionMenu v0.7.2, and CC_SkillDatabaseAdapter v0.1.2. All twelve changed JavaScript files pass source syntax parsing; the generic execution harness passes 12/12 focused assertions, the FIFO queue harness passes 6/6 assertions, and the tactical JSON parses. Actual MZ 1.8.0 Playtest is pending. M4C1.1 Actor-owned slot binding and earlier character-system milestones were user-confirmed in MZ; the new semantic reassignment and effect handlers are not yet confirmed. Use [VERSION.txt](VERSION.txt) as the authoritative version / validation manifest and [the locked skill-slot architecture](SKILL_SLOT_ARCHITECTURE_LOCK.md) as the permanent slot contract.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
-## Universal skill-slot architecture and Reid kit (v0.9.9.79 / Actor Skill Execution v0.4.1) — SOURCE PASS / MZ PLAYTEST PENDING
+## Universal skill-slot architecture, Reid kit and skill queue (v0.9.9.80 / Actor Skill Execution v0.4.2) — SOURCE PASS / MZ PLAYTEST PENDING
 
-Replace the candidate plugins at their existing positions only. Keep plugin order #1–#18 unchanged. See [the architecture contract](SKILL_SLOT_ARCHITECTURE_LOCK.md), [changelog](CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md), and [playtest checklist](PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md).
+Manual skill commands use a six-entry FIFO. Commands remain queued while the Actor is moving, action-locked, waiting for the assigned slot cooldown, short of Mana, or waiting for a legal target. The first valid target is locked for that command; if it is defeated, that command is discarded rather than redirected. The queue strip is rendered in the unused band above the battlefield. Escape cancels the head command; clicking the same Actor / slot again removes its queued command. Manual queue entries suppress Auto Skill until the manual queue is empty. This adds no plugin and does not change slot or animation assignments.
+
+Replace only `CC_Prototype.js` #1 with v0.9.9.80 and `CC_ActorSkillExecution.js` #18 with v0.4.2 at their existing positions. Keep plugin order #1–#18 and all other plugin files unchanged. The FIFO manual skill queue is documented in [its changelog](CHANGELOG_SKILL_COMMAND_QUEUE_0.1.0.md) and [dedicated playtest checklist](PLAYTEST_SKILL_COMMAND_QUEUE_0.1.0.md). Also see [the architecture contract](SKILL_SLOT_ARCHITECTURE_LOCK.md), [Reid kit changelog](CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md), and [Reid kit playtest checklist](PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md).
 
 The global rule for every ally is Slot 1 = Normal Skill 1 / Actor sheet `skill0`; Slot 2 = Normal Skill 2 / `skill1`; Slot 3 = Ultimate / `skill2`. Actor-owned Skill IDs remain the source of individual skill ownership. The custom Actor animation plugin already indexes skill sheets directly by the zero-based slot index; it does not need a code change. Native MZ Skill `animationId` is a separate target animation. Reid's new order is Break Arrow / Concentration / Arrow Rain, so the two Normal Skills use `skill0` / `skill1` according to their destination slots.
 
@@ -51,7 +53,7 @@ These are numerical starting baselines for the requested Medium descriptions, no
 
 | Position | Plugin | Version |
 |---:|---|---:|
-| #1 | `CC_Prototype.js` | 0.9.9.79 |
+| #1 | `CC_Prototype.js` | 0.9.9.80 |
 | #5 | `CC_Critical.js` | 0.7.2 |
 | #6 | `CC_StatusEffects.js` | 0.7.3 |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 |
@@ -60,7 +62,7 @@ These are numerical starting baselines for the requested Medium descriptions, no
 | #13 | `CC_ProgressionMenu.js` | 0.7.2 |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.1 |
-| #18 | `CC_ActorSkillExecution.js` | 0.4.1 |
+| #18 | `CC_ActorSkillExecution.js` | 0.4.2 |
 
 The M4C4 presentation-only instructions below are superseded by this skill-kit migration. Do not install an older plugin version from a historical section. The adapter / loader hardening in v0.1.2 / v0.2.1 is documented in [CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md](CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md); use those versions rather than the historical M4A/B v0.1.0 loader when installing the current candidate.
 
