@@ -121,7 +121,7 @@ Optional add-ons #9–#18:
    - Preserves fixed slot positions and configured prototype-slot fallback; resolves optional battle-passive identity separately.
    - Cross-references unique legacy <CCBattleSkill:...> mappings for the later progression migration without hardcoding local Skill IDs.
    - Read-only only: no skill-button / battle execution / Mana / cooldown / damage / progression / save behavior changes. Existing class-based skill execution remains authoritative until M4; user-confirmed regression passed with no reported battle regressions.
-17. CC_BattleSkillDefinitions.js v0.1.0 (M4A/M4B definitions loader and validator; source syntax + focused harness passed; actual MZ 1.8.0 Playtest pending)
+17. CC_BattleSkillDefinitions.js v0.1.0 (M4A/M4B definitions loader and validator; source syntax + focused harness passed; user-confirmed actual MZ 1.8.0 diagnostics passed 2026-12-19)
    - Loads data/CC_BattleSkillDefinitions.json schema v1, keyed by actual native RPG Maker Skill IDs.
    - Validates six definitions, Mana/cooldown fields, target/effect schemas, Auto Skill condition expressions, Plugin Manager parameter references, all six legacy adapter mappings, and all five occupied configured Actor slots.
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
