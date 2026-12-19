@@ -20,7 +20,7 @@
 
 - Corrected the plugin help/version metadata to v0.2.1.
 - Requires `CC_ActorSkillKit.isReady()` to succeed before cross-validation can complete.
-- Treats exceptions and invalid return values from legacy-mapping and configured-kit APIs as errors, rather than warnings that could still leave the loader in `ready` state.
+- Fails closed: exceptions and invalid return values from readiness, legacy-mapping and configured-kit APIs emit errors and prevent the loader from entering `ready` state.
 - Enforces one-to-one legacy mapping identity: a Skill ID cannot have duplicate mapping records and a legacy battle key cannot belong to multiple Skill IDs.
 - Verifies each mapping against the corresponding tactical definition in both directions.
 - Verifies each configured Actor entry contains exactly three slot positions; occupied slots must have valid Skill IDs, matching slot numbers and the definition's matching `legacyBattleKey`.
