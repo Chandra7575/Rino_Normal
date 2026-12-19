@@ -65,4 +65,4 @@ These values translate the requested qualitative "Medium" effects into a startin
 - JavaScript parser checks passed for all ten changed JavaScript files.
 - Tactical definition JSON parses successfully.
 - Existing Actor-sheet plugin already selects the skill sheet by zero-based slot index. No modification to `CC_ActorAnimation.js` was necessary.
-- A focused source-level execution harness and MZ Playtest are required before this candidate is considered runtime-accepted.
+- Focused extracted-helper execution harness: 9/9 assertions passed, covering self-only Concentration buffs, single-target Break Arrow, all-front-range Arrow Rain despite manual focus, Mana / cooldown accounting, invalid-target safety, unavailable buff preflight, and unsupported status fallback. Actual MZ 1.8.0 Playtest remains required before runtime acceptance.
