@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms:** Windows / Android  
 **Status:** M1, M2, M2.1, M3, M4A/M4B, M4C1.1 and M4C2 are user-confirmed working in RPG Maker MZ 1.8.0; M4C3 area-damage pilot is source/harness-complete with MZ Playtest pending; remaining M4C/M4D migrations in progress  
-**Revision:** 2026-12-19
+**Revision:** 2026-12-20
 
 ## 1. Purpose
 
@@ -14,6 +14,8 @@ This roadmap establishes the long-term direction for character identity, individ
 The objective is to make new character content primarily data-driven. Adding an Actor should normally mean configuring database records, an animation profile, and that Actor's skill kit—not adding another class-specific branch to the battle engine.
 
 This is a design and sequencing document. It does not by itself authorize database edits, balance changes, or new Actor assignments. Implementation should follow the staged contracts and regression gates below.
+
+**Native battle-party selection:** `CC_Prototype.js` v0.9.9.75 now reads the active RPG Maker `$gameParty.battleMembers()` list and deploys only matching Database Bridge Actor IDs. This makes the built-in **Change Party Member** event command control the custom battle roster without changing Actor skill kits or tactical archetypes. The change passes syntax compilation and 7/7 focused party-selection assertions; actual MZ 1.8.0 Playtest is pending. See [the changelog](CHANGELOG_PARTY_EVENT_INTEGRATION_0.9.9.75.md) and [playtest checklist](PLAYTEST_PARTY_EVENT_INTEGRATION_0.9.9.75.md).
 
 **M1 completed:** [CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md](CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md) now defines the metadata tags, fallbacks, Actor-owned Skill ID slots, custom skill-definition file, effect-handler contract, progression/save migration, diagnostics, performance constraints, and regression gates. It is a design contract only; do not enter its proposed tags into the live database until M2 ships the registry and test instructions.
 
