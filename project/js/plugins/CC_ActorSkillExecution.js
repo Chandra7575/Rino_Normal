@@ -1,11 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.2 Actor-owned ordered damage / buff effects with queued-target locking (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.3 Actor-owned ordered damage / buff effects with progression-aware caching (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
+ * M4C5 - PROGRESSION-AWARE SKILL CONFIG CACHE
+ * - Include current Skill Level and progression/passive-scaled damage in the
+ *   cache signature so upgrades take effect without restarting the game.
+ * - Resolve the progression-adjusted legacy slot config before cache lookup.
+ *
  * M4C4 - NATIVE RPG MAKER SKILL PRESENTATION PILOT
  * - Use the native Skill record's name, description, icon and animation ID.
  * - Display the full native Skill name in the compact slot button (fitted to
@@ -58,7 +63,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.4.2";
+    const VERSION = "0.4.3";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -159,9 +164,6 @@
             return null;
         }
 
-        const cacheKey = actorId + ":" + slotIndex + ":" + skillId;
-        if (cacheResult && configCache.has(cacheKey)) return configCache.get(cacheKey);
-
         const definition = definitionApi.getDefinition(skillId);
         if (!definition) {
             addIssue("definition-missing",
@@ -196,6 +198,12 @@
                 progression.getSkillLevel(actorId, definition.legacyBattleKey)
             ) || 1)))
             : 1;
+        // Damage already includes the current Skill Level and ATK passive
+        // multiplier from the CC_SkillProgression wrapped legacy slot config.
+        // Literal buff potency is keyed by the same current Skill Level.
+        const cacheKey = [actorId, slotIndex, skillId, progressionLevel, damage].join(":");
+        if (cacheResult && configCache.has(cacheKey)) return configCache.get(cacheKey);
+
         const buffLevelMultiplier = 1 + (progressionLevel - 1) * 0.10;
         const resolvedEffects = (Array.isArray(definition.effects) ? definition.effects : [])
             .map(effect => {
@@ -495,8 +503,9 @@
                 ? kit.activeSlots[slotIndex] : null;
             if (!slotRecord) return null;
             const skillId = positiveId(slotRecord.skillId);
-            const cacheKey = actorId + ":" + slotIndex + ":" + skillId;
-            if (configCache.has(cacheKey)) return configCache.get(cacheKey);
+            // Always resolve the wrapped legacy config first. Plugin #11 applies
+            // the current Skill Level and ATK passive rank here; #18 then uses
+            // those live values to select the correct immutable cache entry.
             return buildDefinitionConfig(
                 actorId,
                 slotIndex,
