@@ -69,7 +69,7 @@ Copy `CC_ActorSkillExecution.js` into the project's `js/plugins/` folder. Enable
 
 This connects each configured deployed Actor's `databaseActorId` to its three Actor-owned Skill ID slots and their validated battle definitions. It supplies the native Skill identity, Mana cost, cooldown, target type and definition metadata to the existing skill-slot consumer. Configured Actors' empty slots remain empty and no longer inherit class defaults. Unconfigured prototype Actors retain the current class-based fallback.
 
-This is a resolver / slot-binding milestone only. The existing class-based effect executor, targeting geometry, status and buff/debuff wrapper behavior, Guard chain handling and Auto Skill strategy are not yet generic. Keep the current Actor / skill combinations unchanged; do not assign a skill to a different Combat Archetype until those later M4 changes are implemented.
+This is a resolver / slot-binding milestone only. The current plugin build targets the project's actual `Scene_CCPrototype` battle scene; its readiness diagnostic explicitly reports whether that hook was installed. The existing class-based effect executor, targeting geometry, status and buff/debuff wrapper behavior, Guard chain handling and Auto Skill strategy are not yet generic. Keep the current Actor / skill combinations unchanged; do not assign a skill to a different Combat Archetype until those later M4 changes are implemented.
 
 Run:
 
@@ -84,7 +84,7 @@ CC_ActorSkillExecution.getActorSlotConfig(2, 1)
 CC_ActorSkillExecution.getActorSlotConfig(4, 0)
 ```
 
-Expected diagnostics: `ready: true`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. Expected IDs are Actor 1 = 162 / 163 / 161, Actor 2 = 164, Actor 4 = 167; their empty slots must return `null`. Complete the in-battle regression checklist before accepting M4C1. See [changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.0.md) and [MZ Playtest checklist](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.0.md).
+Expected diagnostics: `ready: true`, `dependenciesReady: true`, `sceneHookInstalled: true`, `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. Expected IDs are Actor 1 = 162 / 163 / 161, Actor 2 = 164, Actor 4 = 167; their empty slots must return `null`. Complete the in-battle regression checklist before accepting M4C1. See [changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.0.md) and [MZ Playtest checklist](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.0.md).
 
 ## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
 
