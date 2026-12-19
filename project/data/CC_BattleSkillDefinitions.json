@@ -73,7 +73,8 @@
           "mode": "nearestValidInActorStrikeRange"
         },
         "effectTargets": {
-          "mode": "allValidInActorStrikeRange"
+          "mode": "allValidInActorStrikeRange",
+          "manualFocusPolicy": "restrictToFocusedTargetWhenValid"
         }
       },
       "effects": [
