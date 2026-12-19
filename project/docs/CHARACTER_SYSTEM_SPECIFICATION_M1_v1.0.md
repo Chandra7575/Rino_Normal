@@ -221,7 +221,7 @@ Illustrative structure (IDs and values are examples):
 }
 ```
 
-This is the target data shape for the M3/M4 implementation, not a file to create manually now.
+The live M4A implementation is schema v1 in [BATTLE_SKILL_DEFINITION_SCHEMA_V1.md](BATTLE_SKILL_DEFINITION_SCHEMA_V1.md), stored at data/CC_BattleSkillDefinitions.json. This earlier illustrative object shows the core ownership boundary only; its Skill ID and fields are not an alternate format.
 
 ### 7.2 Definition contract
 
