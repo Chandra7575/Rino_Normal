@@ -72,7 +72,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #10 | `CC_ArrowProjectile.js` | 0.1.4 | Source-checked; MZ validation pending |
 | #11 | `CC_SkillProgression.js` | 0.3.4 | Concentration buff levels scale correctly; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 | Distinguishes buff potency from damage upgrades; MZ validation pending |
-| #13 | `CC_ProgressionMenu.js` | 0.7.1 | Menu layout / selection confirmed in MZ 1.8.0 |
+| #13 | `CC_ProgressionMenu.js` | 0.7.2 | Updates Reid skill descriptions and buff upgrade preview; MZ validation pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.1 | Current Reid labels mapped to legacy keys; MZ validation pending |
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
