@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.0 Character Info panel for DEF, DMG RES and role-specific passives (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.1 Character Info panel for DEF, DMG RES and role-specific passives (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ProgressionUI.js
  * ---------------------------------------------------------------------------
- * VERSION 0.2.0 - ROLE-SPECIALIZED PASSIVE DISPLAY
+ * VERSION 0.2.1 - DAMAGE AND BUFF SKILL UPGRADE DISPLAY
  * - Adds an UPGRADE button to the Character Info showcase.
  * - Lists every skill for the Actor's current RPG Maker Class tactical role.
  * - Lists HP, ATK, DEF rating, DMG RES and SPD passive stat ranks.
@@ -31,7 +31,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionUI";
-    const VERSION = "0.2.0";
+    const VERSION = "0.2.1";
     const PROGRESSION = window.CC_SkillProgression;
     const SceneClass = window.Scene_CCPrototype;
 
@@ -167,6 +167,8 @@
             if (skill.kind === "guard") {
                 const guardPercent = 50 + (skill.level - 1) * 5;
                 bitmap.drawText("GUARD " + guardPercent + "%", rowX + 137, y + 3, 76, 16, "center");
+            } else if (skill.kind === "buff") {
+                bitmap.drawText("BUFF +" + skill.bonusPercent + "%", rowX + 137, y + 3, 76, 16, "center");
             } else {
                 bitmap.drawText("DMG +" + skill.bonusPercent + "%", rowX + 137, y + 3, 76, 16, "center");
             }
