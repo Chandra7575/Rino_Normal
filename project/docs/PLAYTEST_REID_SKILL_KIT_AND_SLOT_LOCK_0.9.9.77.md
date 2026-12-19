@@ -2,7 +2,7 @@
 
 **Candidate:** Core v0.9.9.78 / Actor Skill Execution v0.4.1  
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
-**Status:** Source syntax / JSON checks and focused execution harness passed; actual in-editor MZ Playtest pending
+**Status:** Original source checks passed; the 12-second Concentration retune also passes 13/13 focused source-path checks; actual in-editor MZ Playtest pending
 
 ## 1. Local database migration
 
