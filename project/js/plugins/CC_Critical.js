@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.1 Critical passives follow the Actor tactical role at hit time (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.2 Critical passives and temporary Physical Crit Rate buffs at hit time (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableCriticalHits
@@ -30,7 +30,7 @@
  * @help
  * CC_Critical.js
  * ---------------------------------------------------------------------------
- * VERSION 0.7.1 - ROLE-AWARE CRITICAL PASSIVE LOOKUP
+ * VERSION 0.7.2 - TEMPORARY PHYSICAL CRIT RATE BUFFS
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Intended resolution: 1280x720 (16:9).
  *
@@ -133,7 +133,11 @@
         const attacker = attackerForDamage(this);
         const critRateRank = passiveRankForAttacker(attacker, "critRate");
         const critDamageRank = passiveRankForAttacker(attacker, "critDamage");
-        const effectiveChance = Math.max(0, Math.min(100, CRITICAL_CHANCE + critRateRank));
+        const critBuff = attacker && attacker._ccBuffDebuffs && attacker._ccBuffDebuffs.crit_rate_up;
+        const temporaryCritRate = critBuff && Number(critBuff.remaining) > 0
+            ? Math.max(0, Number(critBuff.rate) * 100 || 0) : 0;
+        const effectiveChance = Math.max(0, Math.min(100,
+            CRITICAL_CHANCE + critRateRank + temporaryCritRate));
         const effectiveMultiplier = Math.max(1, Math.min(
             MAX_CRITICAL_MULTIPLIER_WITH_PASSIVES,
             CRITICAL_MULTIPLIER + critDamageRank * 0.02
@@ -191,12 +195,12 @@
     }
 
     window.CC_Critical = Object.freeze({
-        version: "0.7.1",
+        version: "0.7.2",
         enabled: ENABLED,
         chance: CRITICAL_CHANCE,
         multiplier: CRITICAL_MULTIPLIER,
         maxMultiplierWithPassives: MAX_CRITICAL_MULTIPLIER_WITH_PASSIVES
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.7.1. Base chance=${CRITICAL_CHANCE}%, base multiplier=x${CRITICAL_MULTIPLIER.toFixed(2)}; progression adds +1pp chance and +0.02x damage per rank.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.7.2. Base chance=${CRITICAL_CHANCE}%, base multiplier=x${CRITICAL_MULTIPLIER.toFixed(2)}; progression adds +1pp chance and +0.02x damage per rank.`);
 })();
