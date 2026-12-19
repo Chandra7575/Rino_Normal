@@ -3,7 +3,7 @@
 **Milestone:** M4C1.1 — Host scene hook correction  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720 (16:9)  
-**Status:** Awaiting user Playtest  
+**Status:** Passed — user-confirmed in actual RPG Maker MZ 1.8.0 on 2026-12-19  
 **Required plugin position:** #18, after `CC_BattleSkillDefinitions.js` #17
 
 ## 1. Install the corrected file
@@ -64,8 +64,23 @@ Expected assigned IDs: Actor 1 = 162 / 163 / 161, Actor 2 = 164, Actor 4 = 167. 
 
 Do not test cross-archetype skill assignment yet. Generic effect dispatch and generic Auto Skill remain later M4 work.
 
-## 4. Report
+## 4. Confirmed result — 2026-12-19
 
-Send the full result of `CC_ActorSkillExecution.diagnostics()` and confirm whether the skill buttons and current battle regression work.
+The user confirmed that the v0.1.1 integration and in-battle skill behavior work correctly in the actual RPG Maker MZ 1.8.0 project.
 
-A correct diagnostic is necessary but does not replace the in-battle regression.
+Reported diagnostics:
+- `version: "0.1.1"`
+- `ready: true`
+- `dependenciesReady: true`
+- `sceneHookInstalled: true`
+- `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`
+- `configuredActorCount: 3`
+- `assignedSlotCount: 5`
+- `resolvedSlotCount: 5`
+- `issues: []`
+
+The three resolved Actors were Priscilla / Actor 2 (1/1 slots), Reid / Actor 1 (3/3 slots), and Michelle / Actor 4 (1/1 slots). The diagnostic array order is not significant.
+
+The user reported that all tested skill slots and battle behavior work perfectly. No regression or console error was reported. M4C1.1 is accepted.
+
+This confirms Actor-owned slot binding and its tested integration with the existing battle UI/execution path. It does **not** mean the remaining Class-based effect dispatch, Auto Skill, status/buff/debuff, Guard-chain, preview, or progression paths have already been migrated; those remain later M4/M5 work.
