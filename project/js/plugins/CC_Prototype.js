@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.84 recoverable FIFO skill queue and refined battlefield cell hierarchy (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.85 recoverable FIFO skill queue, refined battlefield layout and five-position party panel (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.85 - FIVE-POSITION BOTTOM ALLY PANEL
+ * - Reduce the fixed bottom Ally Party panel from six to five card positions.
+ * - Expand card and per-slot button width using the same full-width panel layout.
+ * - Keep three skill buttons per card and retain empty placeholders for unused slots.
+ * - Do not cap battleMembers() or change the 3x3 tactical ally formation.
+ * - Preserve the six-entry skill command queue, HUD, combat and plugin order.
+ *
  * VERSION 0.9.9.84 - BATTLEFIELD CELL HIERARCHY + SPAWN LABEL POLISH
  * - Reduce contrast and thickness of empty allied formation grid lines.
  * - Add low-intensity role accents to occupied cells; refresh only when roster
@@ -771,6 +778,7 @@
     const DEFAULT_BASE_HP = 100;
     const PLAYER_ROWS = 3;
     const PLAYER_COLS = 3;
+    const ALLY_CARD_COUNT = 5;
     const ENEMY_ROWS = 3;
     const NORMAL_ENEMY_COLS = 3;
     const WIDE_ENEMY_COLS = 4;
@@ -2397,17 +2405,17 @@
             this._allyPanelBitmap.fontSize = 11;
             this._allyPanelBitmap.textColor = "#c8d9e4";
             this._allyPanelBitmap.drawText("ALLY PARTY", 12, 3, 110, 16, "left");
-            this._allyPanelBitmap.drawText("6 POSITIONS  ·  3 SKILL SLOTS PER ALLY",
+            this._allyPanelBitmap.drawText(`${ALLY_CARD_COUNT} POSITIONS  ·  3 SKILL SLOTS PER ALLY`,
                 128, 3, Math.min(360, Graphics.width - 140), 16, "left");
             this._allyPanelSprite = new Sprite(this._allyPanelBitmap);
             this._allyPanelSprite.y = this._allyPanelRect.y;
             this.addChild(this._allyPanelSprite);
 
             const margin = 10, gap = 6;
-            const cardWidth = Math.floor((Graphics.width - margin * 2 - gap * 5) / 6);
+            const cardWidth = Math.floor((Graphics.width - margin * 2 - gap * (ALLY_CARD_COUNT - 1)) / ALLY_CARD_COUNT);
             const cardHeight = 142;
             const cardY = this._allyPanelRect.y + 23;
-            for (let i = 0; i < 6; i++) {
+            for (let i = 0; i < ALLY_CARD_COUNT; i++) {
                 const x = margin + i * (cardWidth + gap);
                 const card = {
                     index: i,

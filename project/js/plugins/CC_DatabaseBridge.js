@@ -143,7 +143,7 @@
  *   synchronized to full-size pixel-spaced shared-cell visual anchors.
  *   fitted proportionally to the enemy's footprint rather than drawn into a
  *   tiny 34x46 thumbnail or stretched with the unit card.
- * - Ally name/HP/status information is moved to the bottom six-card party panel; the
+ * - Ally name/HP/status information is moved to the bottom five-card party panel; the
  *   battlefield actor anchor is transparent apart from a small ground marker.
  * - Normal enemy HP bars float above their battlers only after damage or selection.
  *   Boss information is shown by the core's dedicated top boss bar.
