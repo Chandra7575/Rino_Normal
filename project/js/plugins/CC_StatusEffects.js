@@ -446,7 +446,7 @@
     }
 
     window.CC_StatusEffects = Object.freeze({
-        version: "0.7.0",
+        version: "0.7.1",
         enabled: ENABLED,
         types: Object.freeze(["poison", "burn"]),
         defaults: Object.freeze({
