@@ -55,6 +55,20 @@ CC_ActorSkillKit.getLegacySkillMappings()
 
 See [the M3 changelog](CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md) and [the M3 Playtest checklist](PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md).
 
+## M4A / M4B — Battle Skill Definitions v0.1.0 (optional plugin #17)
+
+The data-only skill definition set and validator are implemented in source. Copy CC_BattleSkillDefinitions.js from project/js/plugins/ into js/plugins/, and copy CC_BattleSkillDefinitions.json from project/data/ into the RPG Maker project's data/ directory. Enable optional plugin #17 immediately after CC_ActorSkillKit.js #16. Keep plugin positions #1–#16 unchanged.
+
+This milestone only loads and validates the definitions. It does not yet connect them to skill buttons or battle execution; the existing class-based implementation remains active. No Actor Notes or native Skill records need to be edited.
+
+Use F8 after database loading:
+
+    CC_BattleSkillDefinitions.isReady()
+    CC_BattleSkillDefinitions.diagnostics()
+    CC_BattleSkillDefinitions.getDefinition(162)
+
+Expected diagnostics: state ready, six definitions, six legacy mappings covered, five occupied configured Actor slots covered, zero errors and zero warnings. See [schema v1](BATTLE_SKILL_DEFINITION_SCHEMA_V1.md), [changelog](CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md), and [MZ Playtest checklist](PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md). The actual MZ 1.8.0 Playtest is still pending.
+
 ## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
 
 Replace only `CC_Prototype.js` with v0.9.9.59. Keep the existing plugin order, `CC_ActorAnimation.js` v0.9.1.2, `CC_AnimationProfiles.json` schema v2, and all animation assets unchanged.
