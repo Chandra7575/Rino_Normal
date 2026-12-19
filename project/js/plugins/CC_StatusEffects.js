@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.1 Poison and Burn status effects for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.2 Skill-identity-owned Poison and Burn status effects for CC_Prototype (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableStatusEffects
@@ -84,7 +84,12 @@
  * @help
  * CC_StatusEffects.js
  * ---------------------------------------------------------------------------
- * VERSION 0.7.1 - SLOT-AWARE ARCHER POISON
+ * VERSION 0.7.2 - SKILL-IDENTITY STATUS ELIGIBILITY
+ * - Apply Poison only to archerVolley / Concentration, and Burn only to
+ *   mageNova / Arcane Nova, using the resolved skill key instead of Class.
+ * - Prevent unrelated skills owned by an ARCHER or MAGE from inheriting
+ *   their Class-wide secondary status effect.
+ *
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Intended resolution: 1280x720 (16:9).
  *
@@ -378,19 +383,20 @@
             ? this.getSkillSlotConfig(unit, skillSlot)
             : (typeof this.skillConfig === "function" ? this.skillConfig(unit.className) : null);
 
-        if (unit.className === "ARCHER") {
+        const skillKey = String(config && (config.legacyBattleKey || config.effect) || "");
+        if (skillKey === "archerVolley") {
             statusType = "poison";
             statusChance = ARCHER_POISON_CHANCE;
-            statusSource = config && config.name ? config.name : "ARCHER SKILL";
+            statusSource = config && config.name ? config.name : "ARCHER VOLLEY";
             if (typeof this.skillEffectTargets === "function" && config) {
                 statusTargets = this.skillEffectTargets(unit, config, chosenTarget).slice();
             } else if (typeof this.enemiesInPlayerRange === "function") {
                 statusTargets = this.enemiesInPlayerRange(unit).slice();
             }
-        } else if (unit.className === "MAGE") {
+        } else if (skillKey === "mageNova") {
             statusType = "burn";
             statusChance = MAGE_BURN_CHANCE;
-            statusSource = "ARCANE NOVA";
+            statusSource = config && config.name ? config.name : "ARCANE NOVA";
             // Preserve the original 0.9.9.10 burn application band. The
             // core Mage damage area intentionally remains wider than this
             // secondary status-effect eligibility band.
@@ -446,7 +452,7 @@
     }
 
     window.CC_StatusEffects = Object.freeze({
-        version: "0.7.1",
+        version: "0.7.2",
         enabled: ENABLED,
         types: Object.freeze(["poison", "burn"]),
         defaults: Object.freeze({
