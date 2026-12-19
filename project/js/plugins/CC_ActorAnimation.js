@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.8 Actor-ID-owned animation profiles independent of tactical Class roles (MZ 1.8.0).
+ * @plugindesc v0.9.1.9 Actor-ID-owned animation profiles independent of tactical Class roles (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.8
+ * CC_ActorAnimation.js v0.9.1.9
  * ---------------------------------------------------------------------------
  * VERSION 0.9.1.8 - ACTOR-ID-OWNED ANIMATION PROFILES
  * - Resolve configured database Actors by Actor ID before tactical role.
@@ -1443,6 +1443,10 @@
         if (animation.state === "death") return;
         if (state !== "death" && isDeadUnit(unit)) return;
         if (animation.state === "result" && state !== "death" && state !== "result") return;
+        // A committed skill clip has visual priority over ordinary damage flinch.
+        // HP loss, popups and hit-stun are resolved before this visual hook; a
+        // lethal hit requests "death" and is intentionally allowed through.
+        if (animation.state === "skill" && state === "damage") return;
         if (animation.state === "skill" && state === "attack") return;
         // Do not restart an in-progress attack/flinch on every closely spaced
         // hit. Let the full one-shot finish instead of snapping to its opening pose.
@@ -1835,6 +1839,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.8. Configured database Actor IDs own their animation profiles independently of tactical Class roles; Saren's frame-12 hit timing is preserved.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.9. Configured database Actor IDs own their animation profiles independently of tactical Class roles; Saren's frame-12 hit timing is preserved.");
     loadAnimationManifest();
 })();
