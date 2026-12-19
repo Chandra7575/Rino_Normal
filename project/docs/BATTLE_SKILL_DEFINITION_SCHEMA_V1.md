@@ -44,7 +44,7 @@ Primary target modes in schema v1:
 Effect target modes:
 
 - primaryTarget: only the selected primary target.
-- allValidInActorStrikeRange: all legal targets returned by the Actor's existing strike-range query.
+- allValidInActorStrikeRange: all legal targets returned by the Actor's existing strike-range query. Optional manualFocusPolicy can preserve the current behavior of restricting the set to a valid manual-focus target; the Volley definition uses restrictToFocusedTargetWhenValid.
 - areaAroundPrimary: a geometric area around the selected primary enemy. maxDistancePx is measured in battlefield pixels; optional maxRowDistance constrains row distance.
 - allAlliesInSameLane: every living ally in the acting unit's lane, including the source.
 
