@@ -12,8 +12,8 @@ CURRENT USER-CONFIRMED CHECKPOINT
 
 CURRENT SOURCE CANDIDATE — LOCKED SKILL SLOT ARCHITECTURE / REID KIT (2026-12-20)
 - Universal contract: Slot 1 / Slot 2 are Normal Skills; Slot 3 is the Ultimate; Actor sheets map slot 1 -> skill0, slot 2 -> skill1, slot 3 -> skill2. The architecture applies to every ally and is locked except for a documented fundamental engine / compatibility emergency.
-- CC_Prototype.js v0.9.9.77 retains native MZ party roster selection and native skill presentation while updating the Archer slot fallback, preview, target sets and Auto Skill logic to Concentration / Break Arrow / Arrow Rain.
-- CC_ActorSkillExecution.js v0.4.0 supports ordered flat direct-damage and timed ally-buff effects, self-targeting, all-front-strike-range targeting, slot type metadata, and Skill Level scaling for literal buffs. Legacy damage is reused only when the current legacy key matches the Actor-owned definition.
+- CC_Prototype.js v0.9.9.78 retains native MZ party roster selection and native skill presentation while updating the Archer slot fallback, preview, target sets and Auto Skill logic to Concentration / Break Arrow / Arrow Rain.
+- CC_ActorSkillExecution.js v0.4.1 supports ordered flat direct-damage and timed ally-buff effects, self-targeting, all-front-strike-range targeting, slot type metadata, and Skill Level scaling for literal buffs. Legacy damage is reused only when the current legacy key matches the Actor-owned definition.
 - Reid / Actor 1 skill order is now Concentration (162) / Break Arrow (161) / Arrow Rain (163). Keep native Skill IDs and legacy progression keys stable. The local Actor 1 Note tags must be changed to <CCBattleSkillSlot1:162>, <CCBattleSkillSlot2:161>, <CCBattleSkillSlot3:163>; local Actors.json / Skills.json are not stored in this repository.
 - Concentration is a self-buff: initial +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s, Mana 1, cooldown 8s. Skill-level buff potency uses +10% relative growth per level after Level 1.
 - Break Arrow is one-target front-range damage (initial 52 / Mana 1 / 10s). Arrow Rain is all valid enemies in front strike range (initial 34 each / Mana 2 / 14s).
@@ -21,7 +21,7 @@ CURRENT SOURCE CANDIDATE — LOCKED SKILL SLOT ARCHITECTURE / REID KIT (2026-12-
 - CC_BuffDebuff.js v0.9.2.0 adds temporary crit_rate_up and indicator support. CC_Critical.js v0.7.2 adds the active crit-rate buff to the critical chance calculation.
 - CC_StatusEffects.js v0.7.3 removes the old archerVolley / Concentration Poison path; Mage Nova Burn remains.
 - CC_SkillProgression.js v0.3.4 scales Concentration buff potency by skill level; CC_SkillDatabaseAdapter.js v0.1.1 maps compact labels to the preserved legacy keys.
-- All ten changed JS files passed parser checks; tactical JSON parses. The focused generic effect-handler harness passed 9/9 assertions covering self-buff application, one-target damage, all-front-range damage, Mana / cooldown accounting, invalid targets, unavailable buffs, and unsupported-effect fallback. The Actor Animation plugin already maps skill sheets by slot index, so CC_ActorAnimation.js was deliberately not changed. Actual MZ 1.8.0 Playtest remains pending.
+- All ten changed JS files passed parser checks; tactical JSON parses. The focused generic effect-handler harness passed 10/10 assertions covering self-buff application, one-target damage, all-front-range damage, Mana / cooldown accounting, invalid targets, unavailable buffs, and unsupported-effect fallback. The Actor Animation plugin already maps skill sheets by slot index, so CC_ActorAnimation.js was deliberately not changed. Actual MZ 1.8.0 Playtest remains pending.
 - Initial numeric tuning is provisional, translating the user's "Medium" descriptions into a testable starting point. See docs/SKILL_SLOT_ARCHITECTURE_LOCK.md, docs/CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md, and docs/PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md.
 
 CURRENT ANIMATION ADD-ON CHECKPOINT
@@ -101,7 +101,7 @@ M4C3 GENERIC AREA DAMAGE PILOT — HISTORICAL SOURCE PILOT / SUPERSEDED BY v0.9.
 PLUGIN MANIFEST
 
 Stable eight-plugin order (keep these positions unchanged):
-1. CC_Prototype.js v0.9.9.77 (universal slot contract + Reid skill kit / native MZ party selection; syntax checked; MZ Playtest pending)
+1. CC_Prototype.js v0.9.9.78 (universal slot contract + Reid skill kit / native MZ party selection; syntax checked; MZ Playtest pending)
 2. CC_CharacterInfo.js v0.4.27 (RPG Maker Class name + tactical-role display)
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -161,7 +161,7 @@ Optional add-ons #9–#18:
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
    - Read-only loader only; does not change skill buttons, battle execution, targeting, Mana, cooldowns, damage, effects, Auto Skill, progression, saves or native MZ Game_Action. Existing class-based execution remains active until M4C/M4D.
    - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md.
-18. CC_ActorSkillExecution.js v0.4.0 (ordered flat damage / timed buffs, self-targeting, slot-role metadata, buff progression and native presentation; syntax checked; runtime harness / MZ Playtest pending)
+18. CC_ActorSkillExecution.js v0.4.1 (ordered flat damage / timed buffs, self-targeting, slot-role metadata, buff progression and native presentation; syntax checked; runtime harness / MZ Playtest pending)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
    - Slot data cache is keyed by Actor ID / slot / Skill ID. M4C1.1 was user-confirmed in actual MZ 1.8.0; M4C2 v0.2.0 adds the single-target direct-damage pilot. Other effect families and generic Auto Skill remain later M4 work.
