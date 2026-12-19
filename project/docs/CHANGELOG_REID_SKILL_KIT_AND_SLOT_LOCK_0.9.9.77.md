@@ -1,6 +1,6 @@
 # Changelog — Universal Skill Slot Lock and Reid Skill Kit
 
-**Candidate:** `CC_Prototype.js` v0.9.9.77 / `CC_ActorSkillExecution.js` v0.4.0  
+**Candidate:** `CC_Prototype.js` v0.9.9.78 / `CC_ActorSkillExecution.js` v0.4.1  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Engine:** RPG Maker MZ 1.8.0  
 **Validation:** source syntax and data validation passed; actual MZ Playtest pending
@@ -21,12 +21,13 @@
 
 ## Generic execution and bug fixes
 
-- Expanded the Actor-owned executor from one flat-damage effect to ordered combinations of flat direct damage and supported timed ally buffs.
+- Expanded the Actor-owned executor from one flat-damage effect to ordered combinations of flat direct damage and supported timed ally buffs; effects resolve in the definition's authored order.
 - Added `crit_rate_up` to the validated tactical buff key set.
 - Added timed Physical Crit Rate UP to CC_BuffDebuff, with a dedicated status indicator and percentage-point messaging.
 - Critical hit chance now includes an active temporary Physical Crit Rate buff, alongside existing base chance and passive ranks.
 - Removed the legacy `archerVolley` Poison application path. Mage Nova's existing Burn path remains unchanged.
 - Added preflight checks for supported buff targets before Mana is spent.
+- Prevented an unconfigured legacy Archer Concentration from falling through to the old zero-damage Volley path and spending Mana without applying buffs.
 - Fixed legacy damage inheritance: a slot may reuse legacy-config damage only when its legacy skill key matches the Actor-owned definition. This prevents a reordered skill from inheriting another skill's damage.
 - Concentration's buff magnitudes scale by +10% relative potency per Skill Level after Level 1, matching the existing skill-damage progression step. Duration does not scale.
 
@@ -48,8 +49,8 @@ These values translate the requested qualitative "Medium" effects into a startin
 
 ## Files changed in this candidate
 
-- `CC_Prototype.js` v0.9.9.77
-- `CC_ActorSkillExecution.js` v0.4.0
+- `CC_Prototype.js` v0.9.9.78
+- `CC_ActorSkillExecution.js` v0.4.1
 - `CC_BattleSkillDefinitions.js` v0.2.0
 - `CC_BattleSkillDefinitions.json`
 - `CC_BuffDebuff.js` v0.9.2.0
@@ -65,4 +66,4 @@ These values translate the requested qualitative "Medium" effects into a startin
 - JavaScript parser checks passed for all ten changed JavaScript files.
 - Tactical definition JSON parses successfully.
 - Existing Actor-sheet plugin already selects the skill sheet by zero-based slot index. No modification to `CC_ActorAnimation.js` was necessary.
-- Focused extracted-helper execution harness: 9/9 assertions passed, covering self-only Concentration buffs, single-target Break Arrow, all-front-range Arrow Rain despite manual focus, Mana / cooldown accounting, invalid-target safety, unavailable buff preflight, and unsupported status fallback. Actual MZ 1.8.0 Playtest remains required before runtime acceptance.
+- Focused extracted-helper execution harness: 10/10 assertions passed, covering self-only Concentration buffs, single-target Break Arrow, all-front-range Arrow Rain despite manual focus, Mana / cooldown accounting, invalid-target safety, unavailable buff preflight, and unsupported status fallback. Actual MZ 1.8.0 Playtest remains required before runtime acceptance.
