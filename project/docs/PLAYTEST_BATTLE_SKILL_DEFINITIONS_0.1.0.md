@@ -67,7 +67,7 @@ Because the loader is read-only, current battles must continue using the old cla
 - Confirm the battle can finish and return to the previous scene.
 - Check the console for new errors.
 
-Do not expect the JSON definitions to execute skills or alter current skill buttons yet. M4C connects the definition API to battle execution.
+Do not expect the JSON definitions to execute generic effects yet. M4C1 now connects Actor-owned slot identity and tactical metadata to the existing slot consumer; generic effect execution is still a later M4 step.
 
 ## Recorded result
 
