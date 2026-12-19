@@ -110,7 +110,15 @@
             "plugin": "CC_StatusEffects",
             "name": "PoisonDamageRate",
             "transform": "percentToFraction"
-          }
+          },
+          "skipIfBattleResult": true,
+          "rollMode": "independentPerTarget",
+          "enabledParameters": [
+            {
+              "plugin": "CC_StatusEffects",
+              "name": "EnableStatusEffects"
+            }
+          ]
         }
       ],
       "autoUse": {
@@ -246,7 +254,14 @@
           "durationParameter": {
             "plugin": "CC_BuffDebuff",
             "name": "WarriorSkillBuffDuration"
-          }
+          },
+          "skipIfBattleResult": true,
+          "enabledParameters": [
+            {
+              "plugin": "CC_BuffDebuff",
+              "name": "EnableWarriorSkillBuff"
+            }
+          ]
         }
       ],
       "autoUse": {
@@ -348,7 +363,15 @@
             "plugin": "CC_StatusEffects",
             "name": "BurnDamageRate",
             "transform": "percentToFraction"
-          }
+          },
+          "skipIfBattleResult": true,
+          "rollMode": "independentPerTarget",
+          "enabledParameters": [
+            {
+              "plugin": "CC_StatusEffects",
+              "name": "EnableStatusEffects"
+            }
+          ]
         },
         {
           "type": "debuff",
@@ -373,7 +396,15 @@
           "durationParameter": {
             "plugin": "CC_BuffDebuff",
             "name": "MageSkillSlowDuration"
-          }
+          },
+          "skipIfBattleResult": true,
+          "rollMode": "independentPerTarget",
+          "enabledParameters": [
+            {
+              "plugin": "CC_BuffDebuff",
+              "name": "EnableMageSkillSlow"
+            }
+          ]
         }
       ],
       "autoUse": {
