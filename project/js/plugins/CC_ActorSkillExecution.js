@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.0 Actor-owned active-slot resolver for CC battle skill definitions (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.1.1 Actor-owned active-slot resolver for CC battle skill definitions (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
- * M4C1 - ACTOR-OWNED SKILL SLOT BINDING
+ * M4C1.1 - ACTOR-OWNED SKILL SLOT BINDING HOOK FIX
  * Target engine: RPG Maker MZ 1.8.0.
  *
  * INSTALLATION
@@ -43,7 +43,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.1.0";
+    const VERSION = "0.1.1";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
