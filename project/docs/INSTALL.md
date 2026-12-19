@@ -85,6 +85,7 @@ CC_ActorSkillExecution.getActorSlotConfig(4, 0)
 ```
 
 Expected diagnostics: `ready: true`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. Expected IDs are Actor 1 = 162 / 163 / 161, Actor 2 = 164, Actor 4 = 167; their empty slots must return `null`. Complete the in-battle regression checklist before accepting M4C1. See [changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.0.md) and [MZ Playtest checklist](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.0.md).
+
 ## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
 
 Replace only `CC_Prototype.js` with v0.9.9.59. Keep the existing plugin order, `CC_ActorAnimation.js` v0.9.1.2, `CC_AnimationProfiles.json` schema v2, and all animation assets unchanged.
