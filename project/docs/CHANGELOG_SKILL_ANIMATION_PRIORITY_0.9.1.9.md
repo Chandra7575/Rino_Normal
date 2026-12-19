@@ -5,7 +5,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Core:** `CC_Prototype.js` v0.9.9.83  
 **Damage popup:** `CC_DamagePopup.js` v0.7.2 (unchanged)  
-**Validation:** JavaScript syntax passed; actual MZ Playtest pending
+**Validation:** JavaScript syntax passed; focused source-path harness 15/15; actual MZ Playtest pending
 
 ## Behavior change
 
@@ -45,3 +45,7 @@ Reducing the popup's initial opacity or making the queue translucent would reduc
 Replace only optional plugin #9, `CC_ActorAnimation.js`, with v0.9.1.9. Keep the established plugin order #1–#18, `CC_DamagePopup.js` #4, `CC_Prototype.js` #1, animation profiles, assets and database records unchanged.
 
 See [PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md](PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md).
+
+## Source-path regression checks
+
+The extracted `playAction()` and `isPlayerActionLocked()` methods were exercised with controlled Actor states. All 15 focused checks passed: skill-hit protection, repeated-hit continuity, lethal death override, unchanged basic-attack / idle damage behavior, the existing action lock, remaining hit-stun lock, popup layering / opacity / anchor, actual-HP-delta popup wiring, and the opaque y=84 queue strip. These checks do not replace an in-editor Playtest.
