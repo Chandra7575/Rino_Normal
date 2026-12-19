@@ -81,7 +81,7 @@ M4C3 GENERIC AREA DAMAGE PILOT — SOURCE PASS / MZ PLAYTEST PENDING
 - The pilot is Reid / Actor 1 / Break Arrow / Skill ID 161 / archerArrowStorm: nearest valid in-range primary target, 125 px area limit using existing enemyAreaDistance(), and maxRowDistance=1 using existing enemyRowDistance().
 - Area casts spend Mana once, apply the resolved progression-scaled damage to each eligible enemy through damageEnemy(), and set the activated slot cooldown once. If no hit resolves, Mana is refunded and cooldown remains unchanged.
 - Unsupported multi-effect, status, buff, debuff, protection and other unrecognized shapes keep the legacy executor path. Arrow Rain / Skill ID 163 remains on the generic single-target path.
-- Source syntax passed for CC_Prototype.js v0.9.9.74 and CC_ActorSkillExecution.js v0.3.0. Focused extracted-helper harness: 15/15 assertions passed, including exact area bounds, invalid enemy exclusion, Mana/cooldown accounting, single-target compatibility, fallback and failure safety.
+- Source syntax passed for CC_Prototype.js v0.9.9.74 and CC_ActorSkillExecution.js v0.3.0. Focused extracted-helper harness: 16/16 assertions passed, including exact area bounds, invalid enemy exclusion, Mana/cooldown accounting, single-target compatibility, fallback and failure safety.
 - Actual RPG Maker MZ 1.8.0 Playtest pending. See docs/CHANGELOG_M4C3_GENERIC_AREA_DAMAGE_PILOT.md and docs/PLAYTEST_M4C3_GENERIC_AREA_DAMAGE_PILOT.md.
 
 PLUGIN MANIFEST
