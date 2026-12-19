@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.1 Actor-owned skills use native RPG Maker names, descriptions and animations (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.0 Actor-owned skills use fixed slot roles and generic damage / buff effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -29,16 +29,16 @@
  *
  * EXECUTION SCOPE
  * - Actor-owned slots and empty-slot isolation remain unchanged.
- * - The generic executor handles two direct-damage shapes: one flat effect
- *   against a single primary enemy, or one flat effect against an area around
- *   a validated primary enemy using definition-owned distance / row limits.
- * - Multi-effect, status, buff, debuff, protection and other unsupported
- *   definitions return "not handled" and continue through the legacy path.
- * - Generic direct damage calls the existing Scene_CCPrototype.damageEnemy
- *   pipeline, preserving damage scaling, Critical, Skill Chain, popups,
- *   Mana-on-kill, defeat handling and the outer Actor Animation wrapper.
- * - The legacy config's resolved damage is retained so current Actor-owned
- *   Skill Progression multipliers are not overwritten by schema base power.
+ * - The generic executor handles ordered flat direct-damage and timed ally-buff
+ *   effects, including self-targeted skills and all-enemy front-strike-range
+ *   targeting. Unsupported status, debuff, protection and parameter-driven
+ *   effects continue through their established legacy handlers.
+ * - Generic damage calls Scene_CCPrototype.damageEnemy, preserving Critical,
+ *   Skill Chain, popups, Mana-on-kill, defeat handling and Actor context.
+ * - Slot identity is universal: slots 1-2 are normal skills, slot 3 is the
+ *   ultimate; slot index 0-2 maps directly to actor animation skill0-skill2.
+ * - Legacy damage is reused only when its legacy skill key matches the
+ *   definition, preventing swapped Actor slots from inheriting wrong damage.
  * - Actors outside configured Database Bridge slots retain prototype
  *   class-based fallback. No save data or native MZ Game_Action is changed.
  *
@@ -54,7 +54,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.3.1";
+    const VERSION = "0.4.0";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -178,7 +178,10 @@
         // scaling in the legacy slot config before this adapter runs.
         // Preserve that runtime result; use schema power only when there is
         // no finite legacy-derived damage value.
-        const legacyDamage = legacyConfig ? Number(legacyConfig.damage) : NaN;
+        const legacyConfigKey = String(legacyConfig &&
+            (legacyConfig.legacyBattleKey || legacyConfig.effect) || "");
+        const legacyDamage = legacyConfigKey === String(definition.legacyBattleKey || "")
+            ? Number(legacyConfig.damage) : NaN;
         const damage = Number.isFinite(legacyDamage)
             ? Math.max(0, legacyDamage) : definitionDamage;
 
@@ -191,6 +194,8 @@
             actorId,
             slotIndex,
             slot: slotIndex + 1,
+            slotType: slotIndex === 2 ? "ultimate" : "normal",
+            isUltimateSkill: slotIndex === 2,
             skillId,
             name: nativeSkillName,
             shortName: nativeSkillName,
@@ -227,99 +232,188 @@
         return buildDefinitionConfig(id, slotIndex, configuredKits.get(id), null, false);
     }
 
-    function executeDefinitionDamage(scene, unit, primaryTarget, slotIndex, config) {
+    function executeDefinitionEffects(scene, unit, primaryTarget, slotIndex, config) {
         if (!config || config.actorOwnedDefinition !== true) return null;
         const definition = config.definition;
         const targeting = definition && definition.targeting;
         const effects = definition && definition.effects;
         if (!definition || !targeting || !targeting.primaryTarget ||
-            targeting.primaryTarget.mode !== "nearestValidInActorStrikeRange" ||
-            !targeting.effectTargets || !Array.isArray(effects) || effects.length !== 1) {
+            !targeting.effectTargets || !Array.isArray(effects) || effects.length === 0) {
             return null;
         }
 
-        let mode = "";
-        let areaMaxDistance = 0;
-        let areaMaxRowDistance = null;
-        if (targeting.type === "singleEnemy" &&
-            targeting.effectTargets.mode === "primaryTarget") {
-            mode = "single";
-        } else if (targeting.type === "multipleEnemies" &&
-            targeting.effectTargets.mode === "areaAroundPrimary") {
-            mode = "area";
-            areaMaxDistance = Number(targeting.effectTargets.maxDistancePx);
-            if (!Number.isFinite(areaMaxDistance) || areaMaxDistance <= 0) return false;
-            if (targeting.effectTargets.maxRowDistance !== undefined) {
-                areaMaxRowDistance = Number(targeting.effectTargets.maxRowDistance);
-                if (!Number.isFinite(areaMaxRowDistance) || areaMaxRowDistance < 0 ||
-                    typeof scene.enemyRowDistance !== "function") return false;
+        // This pilot handles ordered flat damage + timed ally buffs. Status,
+        // debuff, protection and parameter-driven legacy effects intentionally
+        // remain on their established handlers until their own migration slice.
+        const supported = effects.every(effect => {
+            if (!effect || typeof effect !== "object") return false;
+            if (effect.type === "damage") {
+                return (effect.targetSelector === "primaryTarget" ||
+                        effect.targetSelector === "effectTargets") &&
+                    effect.power && effect.power.mode === "flat" &&
+                    effect.element === "source";
             }
-            if (typeof scene.enemyAreaDistance !== "function") return false;
+            if (effect.type === "buff") {
+                return ["atk_up", "crit_rate_up"].includes(effect.buffKey) &&
+                    ["source", "primaryTarget", "effectTargets"].includes(effect.targetSelector) &&
+                    Number.isFinite(Number(effect.percent)) && Number(effect.percent) > 0 &&
+                    Number.isFinite(Number(effect.durationSeconds)) && Number(effect.durationSeconds) > 0 &&
+                    effect.percentParameter === undefined &&
+                    effect.durationParameter === undefined &&
+                    effect.enabledParameters === undefined;
+            }
+            return false;
+        });
+        if (!supported) return null;
+
+        const isSelf = targeting.type === "self";
+        let resolvedPrimary = null;
+        let effectTargets = [];
+
+        if (isSelf) {
+            if (targeting.primaryTarget.mode !== "source") return null;
+            resolvedPrimary = unit;
+            effectTargets = [unit];
         } else {
-            return null;
+            if (targeting.primaryTarget.mode !== "nearestValidInActorStrikeRange" ||
+                !primaryTarget || Array.isArray(primaryTarget) ||
+                !Array.isArray(scene._enemies) ||
+                !scene._enemies.includes(primaryTarget) ||
+                !primaryTarget.active || !primaryTarget.alive || primaryTarget.isEntering ||
+                typeof scene.skillEnemyCandidates !== "function" ||
+                !scene.skillEnemyCandidates(unit).includes(primaryTarget)) {
+                return false;
+            }
+            resolvedPrimary = primaryTarget;
+
+            if (targeting.type === "singleEnemy" &&
+                targeting.effectTargets.mode === "primaryTarget") {
+                effectTargets = [resolvedPrimary];
+            } else if (targeting.type === "multipleEnemies" &&
+                targeting.effectTargets.mode === "allValidInActorStrikeRange") {
+                if (typeof scene.enemiesInPlayerRange !== "function") return false;
+                // Arrow Rain deliberately ignores a single manual focus target:
+                // its contract is every valid enemy in the Actor's front strike range.
+                effectTargets = scene.enemiesInPlayerRange(unit, true).filter(enemy =>
+                    enemy && enemy.active && enemy.alive && !enemy.isEntering);
+            } else if (targeting.type === "multipleEnemies" &&
+                targeting.effectTargets.mode === "areaAroundPrimary") {
+                const maxDistance = Number(targeting.effectTargets.maxDistancePx);
+                const maxRowDistance = targeting.effectTargets.maxRowDistance === undefined
+                    ? null : Number(targeting.effectTargets.maxRowDistance);
+                if (!Number.isFinite(maxDistance) || maxDistance <= 0 ||
+                    typeof scene.enemyAreaDistance !== "function" ||
+                    (maxRowDistance !== null &&
+                        (!Number.isFinite(maxRowDistance) || maxRowDistance < 0 ||
+                         typeof scene.enemyRowDistance !== "function"))) {
+                    return false;
+                }
+                effectTargets = scene._enemies.filter(enemy => {
+                    if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
+                    const distance = Number(scene.enemyAreaDistance(enemy, resolvedPrimary));
+                    if (!Number.isFinite(distance) || distance > maxDistance) return false;
+                    if (maxRowDistance !== null) {
+                        const rowDistance = Number(scene.enemyRowDistance(enemy, resolvedPrimary));
+                        if (!Number.isFinite(rowDistance) || rowDistance > maxRowDistance) return false;
+                    }
+                    return true;
+                });
+            } else {
+                return null;
+            }
         }
 
-        const effect = effects[0];
-        const expectedSelector = mode === "single" ? "primaryTarget" : "effectTargets";
-        if (!effect || effect.type !== "damage" ||
-            effect.targetSelector !== expectedSelector ||
-            !effect.power || effect.power.mode !== "flat" ||
-            effect.element !== "source") {
-            return null;
+        const targetsForSelector = selector => {
+            if (selector === "source") return [unit];
+            if (selector === "primaryTarget") return resolvedPrimary ? [resolvedPrimary] : [];
+            if (selector === "effectTargets") return effectTargets.slice();
+            return [];
+        };
+
+        const damageActions = [];
+        const buffActions = [];
+        for (const effect of effects) {
+            const targets = targetsForSelector(effect.targetSelector);
+            if (targets.length === 0) return false;
+            if (effect.type === "damage") {
+                const power = Number(effect.power.value);
+                const configDamage = Number(config.damage);
+                const damage = Number.isFinite(configDamage) && configDamage > 0
+                    ? configDamage : power;
+                if (!Number.isFinite(damage) || damage <= 0 ||
+                    targets.some(target => !Array.isArray(scene._enemies) ||
+                        !scene._enemies.includes(target))) {
+                    return false;
+                }
+                damageActions.push({ targets, damage });
+            } else {
+                if (targets.some(target => !Array.isArray(scene._players) ||
+                    !scene._players.includes(target) ||
+                    typeof scene.canApplyBuffDebuff !== "function" ||
+                    !scene.canApplyBuffDebuff(target, effect.buffKey))) {
+                    return false;
+                }
+                buffActions.push({
+                    targets,
+                    key: effect.buffKey,
+                    percent: Number(effect.percent),
+                    duration: Number(effect.durationSeconds)
+                });
+            }
         }
 
-        const basePower = Number(effect.power.value);
-        const damage = Number(config.damage);
         const cost = Number(config.cost);
         const cooldown = Number(config.cooldown);
-        if (!Number.isFinite(basePower) || basePower <= 0 ||
-            !Number.isFinite(damage) || damage <= 0 ||
-            !Number.isFinite(cost) || cost < 0 ||
-            !Number.isFinite(cooldown) || cooldown < 0) {
-            return false;
-        }
-
-        if (!unit || !unit.alive || !primaryTarget || Array.isArray(primaryTarget) ||
-            !primaryTarget.active || !primaryTarget.alive || primaryTarget.isEntering ||
-            !Array.isArray(scene._enemies) || !scene._enemies.includes(primaryTarget) ||
-            typeof scene.skillEnemyCandidates !== "function" ||
-            !scene.skillEnemyCandidates(unit).includes(primaryTarget) ||
+        if (!unit || !unit.alive || !Number.isFinite(cost) || cost < 0 ||
+            !Number.isFinite(cooldown) || cooldown < 0 ||
             typeof scene.spendMana !== "function" ||
             typeof scene.damageEnemy !== "function" ||
-            typeof scene.ensureSkillCooldowns !== "function") {
+            typeof scene.ensureSkillCooldowns !== "function" ||
+            (buffActions.length > 0 && typeof scene.applyBuffDebuff !== "function")) {
             return false;
         }
 
-        let targets;
-        if (mode === "single") {
-            targets = [primaryTarget];
-        } else {
-            targets = scene._enemies.filter(enemy => {
-                if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
-                const areaDistance = Number(scene.enemyAreaDistance(enemy, primaryTarget));
-                if (!Number.isFinite(areaDistance) || areaDistance > areaMaxDistance) return false;
-                if (areaMaxRowDistance !== null) {
-                    const rowDistance = Number(scene.enemyRowDistance(enemy, primaryTarget));
-                    if (!Number.isFinite(rowDistance) || rowDistance > areaMaxRowDistance) return false;
-                }
-                return true;
-            });
-        }
-        if (targets.length <= 0) return false;
-
         const cooldowns = scene.ensureSkillCooldowns(unit);
-        if (!Array.isArray(cooldowns) || slotIndex < 0 || slotIndex > 2) return false;
-        if (!scene.spendMana(cost)) return false;
-
-        let damagedCount = 0;
-        for (const target of targets) {
-            if (!target || !target.active || !target.alive || target.isEntering) continue;
-            const damaged = scene.damageEnemy(target, damage);
-            if (damaged !== false) damagedCount++;
+        if (!Array.isArray(cooldowns) || slotIndex < 0 || slotIndex > 2 ||
+            !scene.spendMana(cost)) {
+            return false;
         }
 
-        if (damagedCount <= 0) {
-            // No hit resolved: refund Mana and leave the slot cooldown untouched.
+        let damageHitCount = 0;
+        const messages = [];
+        for (const action of damageActions) {
+            for (const target of action.targets) {
+                if (!target || !target.active || !target.alive || target.isEntering) continue;
+                if (scene.damageEnemy(target, action.damage) !== false) damageHitCount++;
+            }
+        }
+        if (damageHitCount > 0) {
+            const damageTargets = damageActions.flatMap(action => action.targets);
+            const isSingleDamage = damageActions.length === 1 && damageActions[0].targets.length === 1;
+            messages.push(isSingleDamage
+                ? String(damageTargets[0] && damageTargets[0].name || "TARGET") +
+                    " -" + damageActions[0].damage + " HP"
+                : damageHitCount + " ENEMY(IES) HIT");
+        }
+
+        let buffCount = 0;
+        for (const action of buffActions) {
+            for (const target of action.targets) {
+                if (scene.applyBuffDebuff(target, action.key, {
+                    duration: action.duration,
+                    percent: action.percent
+                })) buffCount++;
+            }
+            if (action.key === "atk_up") {
+                messages.push("PHYSICAL ATK UP " + action.percent + "%");
+            } else if (action.key === "crit_rate_up") {
+                messages.push("PHYSICAL CRIT RATE +" + action.percent + "pp");
+            }
+        }
+
+        if (damageHitCount <= 0 && buffCount <= 0) {
+            // Defensive rollback: no effect resolved, so restore the Mana and
+            // leave this slot's cooldown untouched.
             const currentMana = Math.max(0, Number(scene._mana) || 0);
             const maxMana = Math.max(0, Number(scene._manaMax) || 0);
             scene._mana = Math.min(maxMana, currentMana + cost);
@@ -330,16 +424,17 @@
         cooldowns[slotIndex] = cooldown;
         unit.skillCooldown = cooldowns[0] || 0;
         const skillName = String(config.name || "SKILL");
-        const message = mode === "single"
-            ? skillName + "! " + String(primaryTarget.name || "TARGET") + " -" + damage + " HP"
-            : skillName + "! " + damagedCount + " ENEMY(IES) HIT";
-        scene.showStatusMessage(message);
+        const detail = messages.length ? messages.join(" · ") : "EFFECT APPLIED";
+        if (typeof scene.showStatusMessage === "function") {
+            scene.showStatusMessage(skillName + "! " + detail);
+        }
         scene._skillUiSignature = "";
         if (typeof scene.refreshSkillButtons === "function") scene.refreshSkillButtons();
         if (typeof scene.refreshHud === "function") scene.refreshHud();
         if (typeof scene.checkBattleResult === "function") scene.checkBattleResult();
         return true;
     }
+
     if (!proto || typeof proto.getSkillSlotConfig !== "function") {
         addIssue("scene-hook-unavailable",
             "Scene_CCPrototype.getSkillSlotConfig is unavailable; Actor-owned slot binding was not installed.");
@@ -373,7 +468,7 @@
 
     if (proto && typeof proto.executeActorOwnedSkillDefinition !== "function") {
         proto.executeActorOwnedSkillDefinition = function(unit, primaryTarget, slotIndex, config) {
-            return executeDefinitionDamage(this, unit, primaryTarget, slotIndex, config);
+            return executeDefinitionEffects(this, unit, primaryTarget, slotIndex, config);
         };
         executionHookInstalled = true;
     } else if (proto) {
