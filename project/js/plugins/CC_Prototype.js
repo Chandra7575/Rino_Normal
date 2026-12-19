@@ -2617,7 +2617,13 @@
                 return false;
             }
             this.syncPendingSkillQueueTarget();
-            if (reason !== "READY") return false;
+            if (reason !== "READY") {
+                // Count only consecutive READY-state activation failures.
+                // Time spent waiting for movement, animation, range, Mana, or
+                // cooldown must not consume the short retry allowance.
+                command.activationRetryCount = 0;
+                return false;
+            }
 
             const queuedTarget = command.targetLocked ? command.target : null;
             let activated = false;
