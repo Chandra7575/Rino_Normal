@@ -32,6 +32,8 @@ The old Status Effects plugin applies its Archer Poison check based on the Actor
 
 The source audit also found that core execution, target geometry, Auto Skill selection, class-specific buff/debuff hooks and Guard chain classification still depend on tactical Class checks. Those are explicit M4C/M4D tasks, not silently changed in this data-only milestone.
 
+The current Archer Volley target set is also narrowed to the valid manual-focus enemy when one exists, because the legacy candidate helper returns only that enemy. Schema v1 records this with manualFocusPolicy: restrictToFocusedTargetWhenValid rather than silently widening the live skill's manual-focus behavior.
+
 ## Compatibility boundary
 
 - No changes to CC_Prototype.js or the current battle execution path.
