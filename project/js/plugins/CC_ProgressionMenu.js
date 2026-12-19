@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.1 Fixed progression-tree header, legend and scroll layout (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.2 Fixed progression-tree header, legend and scroll layout (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param CommandName
@@ -12,7 +12,7 @@
  * @help
  * CC_ProgressionMenu.js
  * ---------------------------------------------------------------------------
- * VERSION 0.7.1 - FIXED TREE HEADER AND SCROLL LAYOUT
+ * VERSION 0.7.2 - ACTOR SKILL BUFF PROGRESSION DESCRIPTIONS
  *
  * Adds a Progression category to Menu > Skills. It lists the distinct Actor
  * IDs configured in CC_DatabaseBridge, with the same Class Note role priority
@@ -40,7 +40,7 @@
  * - Cancel from Actor selection returns to Menu > Skills.
  *
  * Installation:
- * - Load after CC_SkillProgression.js v0.3.2 and CC_ProgressionUI.js v0.2.0.
+ * - Load after CC_SkillProgression.js v0.3.4 and CC_ProgressionUI.js v0.2.1.
  * - Optional plugin position 13. Keep plugin positions 1-12 unchanged.
  * - Existing in-battle Character Info > UPGRADE remains available.
  *
@@ -50,7 +50,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionMenu";
-    const VERSION = "0.7.1";
+    const VERSION = "0.7.2";
     const params = window.PluginManager ? window.PluginManager.parameters(PLUGIN_NAME) || {} : {};
     const COMMAND_NAME = String(params.CommandName || "Progression").trim() || "Progression";
     const PROGRESSION = window.CC_SkillProgression;
@@ -159,9 +159,9 @@
     const skillDescriptions = {
         warriorPowerSlash: "Direct melee attack. Each skill level adds 10% of its configured base damage.",
         knightGuard: "Reduces incoming damage for nearby allies. Each level above Lv 1 adds 5 percentage points of Guard reduction.",
-        archerVolley: "Damages every enemy in Archer attack range. Skill levels increase configured base damage.",
-        archerPiercingShot: "Focused single-target piercing attack. Skill levels increase configured base damage.",
-        archerArrowStorm: "Damages enemies clustered near the primary target. Skill levels increase configured base damage.",
+        archerVolley: "Self-buff: raises Physical ATK and Physical Crit Rate. Each skill level increases both buff magnitudes by 10% of their base values.",
+        archerArrowStorm: "Break Arrow: damages one enemy in front. Skill levels increase configured base damage.",
+        archerPiercingShot: "Arrow Rain: damages every enemy in front range. Skill levels increase configured base damage.",
         mageNova: "Magical area attack around the selected target. Skill levels increase configured base damage."
     };
     const passiveDescriptions = {
@@ -312,6 +312,11 @@
                 return "Lv " + rank + ": " + guard + "% Guard reduction";
             }
             const bonus = Math.max(0, rank - 1) * Number(e.bonusPerLevelPercent || 10);
+            if (e.kind === "buff") {
+                return "Lv " + rank + ": " + (bonus > 0
+                    ? "+" + bonus + "% base buff potency"
+                    : "base buff potency (no bonus)");
+            }
             return "Lv " + rank + ": " + (bonus > 0
                 ? "+" + bonus + "% base skill damage"
                 : "base skill damage (no bonus)");
@@ -325,6 +330,11 @@
                 return selectedRank <= 1
                     ? "BASE GUARD · 50% REDUCTION"
                     : "+" + Number(e.guardReductionPerLevelPercent || 5) + " percentage points Guard";
+            }
+            if (e.kind === "buff") {
+                return selectedRank <= 1
+                    ? "BASE BUFF POTENCY · NO LEVEL BONUS"
+                    : "+" + Number(e.bonusPerLevelPercent || 10) + "% base buff potency";
             }
             return selectedRank <= 1
                 ? "BASE DAMAGE · NO LEVEL BONUS"
