@@ -3,7 +3,7 @@
 **Date:** 2026-12-20  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Engine:** RPG Maker MZ 1.8.0  
-**Core:** `CC_Prototype.js` v0.9.9.82  
+**Core:** `CC_Prototype.js` v0.9.9.83  
 **Actor executor:** `CC_ActorSkillExecution.js` v0.4.2  
 **Validation:** Source syntax and focused harness checks passed; actual MZ Playtest pending
 
@@ -14,6 +14,7 @@
 - If no replacement is in range, the command remains queued in TARGET state until one appears.
 - Manual-focus commands retain their exact assigned target. If that target is defeated / removed, the command is cancelled instead of being silently redirected.
 - Manually assigning a target while that Actor has queued offensive commands updates those commands to the explicit manual target.
+- An existing manual focus is recognized as explicit even if it is currently outside strike range; the command locks it and waits in RANGE rather than falling back to an automatic target.
 
 ## Repeated commands and removal
 
@@ -41,5 +42,5 @@
 ## Source validation
 
 - Core JavaScript syntax passes.
-- Focused regression harness: 12/12 checks passed, including auto target replacement, empty-target waiting / reacquisition, manual target loss, explicit manual targeting, repeated entries, exact segment removal, movement / attack lock release, and bounded activation retry.
+- Focused regression harness: 12/12 queue checks passed, with additional source-level tests for explicit manual-target retention while out of range, queue segment hit-testing, head-removal resynchronization, retry reset after wait gates, and the actual activateSkill() locked-target validation path.
 - Actual RPG Maker MZ 1.8.0 Playtest remains required.
