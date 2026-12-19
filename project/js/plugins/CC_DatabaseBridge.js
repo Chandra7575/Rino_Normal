@@ -467,12 +467,14 @@
         unit.databaseClassName = classData ? String(classData.name || "") : "";
         unit.databaseClassRole = "";
         unit.databaseClassRoleSource = "prototype-slot-fallback";
+        unit.databaseClassRoleRegistryUsed = false;
         if (!classData) {
             unit.databaseClassRoleSource = "missing-class";
             warnClassRoleConfiguration(unit, classId, "Actor classId does not reference a valid RPG Maker Class");
         } else {
             const roleResult = classRoleFromNote(classData, actorId, slotRole);
             unit.databaseClassRoleSource = roleResult.source || "local-class-note";
+            unit.databaseClassRoleRegistryUsed = !!roleResult.registryUsed;
             if (roleResult.role) {
                 unit.databaseClassRole = roleResult.role;
                 unit.className = roleResult.role;
