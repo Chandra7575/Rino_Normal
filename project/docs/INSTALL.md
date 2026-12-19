@@ -11,6 +11,18 @@ The versioned pursuit / collision sections that follow preserve historical candi
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
+## Native RPG Maker party selection (CC_Prototype.js v0.9.9.75) — source pass / MZ Playtest pending
+
+Replace only plugin **#1 `CC_Prototype.js`** with v0.9.9.75. Keep plugin positions #2–#18 and all existing plugin parameters / database records unchanged.
+
+The custom battle scene now uses RPG Maker's active `$gameParty.battleMembers()` list. This connects the editor's built-in **Event Command → Party → Change Party Member** Add / Remove actions to the prototype battle roster. Removed Actors are not spawned, and their animation / buff / skill add-ons are not initialized.
+
+For a Reid-only test, make sure **Reid / Actor 1** remains in the party, then use Change Party Member → Remove for **Priscilla / Actor 2** and **Michelle / Actor 4**. Run the existing `StartPrototypeBattle` plugin command after those changes. To bring them back, use Change Party Member → Add before the next battle.
+
+Only Actor IDs mapped in CC_DatabaseBridge are eligible for the custom battle: the current mapped IDs are WARRIOR = 2, ARCHER = 1 and MAGE = 4; KNIGHT = 0 is intentionally unassigned. If no mapped Actor is in the active battle party, the battle command is blocked with a map message. The prior four-slot fallback remains only when the Database Bridge / native party API is unavailable.
+
+Source syntax and seven focused party-selection assertions passed. Actual MZ 1.8.0 validation is pending; follow [the playtest checklist](PLAYTEST_PARTY_EVENT_INTEGRATION_0.9.9.75.md) and see the [changelog](CHANGELOG_PARTY_EVENT_INTEGRATION_0.9.9.75.md).
+
 ## Character Registry and Database Bridge integration (v0.8.17)
 
 The Character Data Registry is installed as optional plugin #15, immediately after `CC_SkillDatabaseAdapter` #14. Database Bridge remains plugin #7. In v0.8.17, the Bridge reads the registry's normalized Combat Archetype when the registry is ready.
