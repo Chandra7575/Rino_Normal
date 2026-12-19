@@ -89,19 +89,13 @@ Optional add-ons #9–#16:
    - Duplicate keys are rejected; untagged or ambiguous keys fall back to the original custom metadata.
    - Native MZ MP / TP, damage formula, scope, effects, occasion and learned-skill state are not imported.
    - Syntax and focused MZ-shaped harness checks passed; actual RPG Maker MZ 1.8.0 testing is pending.
-15. CC_CharacterRegistry.js v0.1.0 (M2 read-only registry; source syntax and 33 focused harness assertions passed; actual MZ Playtest pending)
+15. CC_CharacterRegistry.js v0.1.0 (M2 read-only registry; source syntax + 33 focused harness assertions; user-confirmed in actual MZ 1.8.0 on 2026-12-19)
    - Reads all valid Actor / Class / Skill records after MZ database loading and caches normalized records for the session.
    - Resolves six Attributes, eight Strategic Roles, four Combat Archetypes, Actor-owned Skill ID slots 1–3, and one optional battle-start passive Skill ID.
    - Retains legacy Class tag <CCBattleRole:...>; reads canonical <CCBattleArchetype:...> with canonical-over-legacy precedence and prototype-slot fallback.
    - Defaults missing / invalid Attribute to NEUTRAL and missing / invalid Strategic Role to UNASSIGNED; invalid Skill IDs / duplicate active slots are diagnosed without blocking boot.
    - Exposes CC_CharacterRegistry.isReady(), getActor(), getConfiguredActors(), and diagnostics().
    - Read-only metadata source; consumed by Database Bridge v0.8.17 when ready. It does not execute Actor-owned skills or change battle behavior by itself. Actor-owned skill execution remains a later milestone.
-16. CC_ActorSkillKit.js v0.1.0 (M3 read-only Actor-owned Skill Kit resolver; source syntax and 13 focused harness assertions passed; actual MZ 1.8.0 Playtest pending)
-   - Resolves the Registry's three Actor-owned Skill IDs to immutable native Skill identity records (ID, name, icon, description).
-   - Preserves fixed slot positions and configured prototype-slot fallback; resolves optional battle-passive identity separately.
-   - Cross-references unique legacy <CCBattleSkill:...> mappings for the later progression migration without hardcoding local Skill IDs.
-   - Read-only only: no skill-button / battle execution / Mana / cooldown / damage / progression / save behavior changes. Current class-based skill execution remains active until M4.
-
 16. CC_ActorSkillKit.js v0.1.0 (M3 read-only Actor-owned Skill Kit resolver; source syntax and 13 focused harness assertions passed; actual MZ 1.8.0 Playtest pending)
    - Resolves the Registry's three Actor-owned Skill IDs to immutable native Skill identity records (ID, name, icon, description).
    - Preserves fixed slot positions and configured prototype-slot fallback; resolves optional battle-passive identity separately.
