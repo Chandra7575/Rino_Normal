@@ -2,7 +2,7 @@
 
 **Candidate:** Core v0.9.9.77 / Actor Skill Execution v0.4.0  
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
-**Status:** Pending actual in-editor Playtest
+**Status:** Source syntax / JSON checks and focused execution harness passed; actual in-editor MZ Playtest pending
 
 ## 1. Local database migration
 
@@ -50,6 +50,13 @@ Replace the ten changed plugins at their existing positions. Copy the tactical J
 | #18 | `CC_ActorSkillExecution.js` | 0.4.0 |
 
 Keep all other plugin positions exactly as they are.
+
+## Source-level checks already completed
+
+- All ten changed JavaScript files pass syntax parsing.
+- Tactical JSON parses with the six expected Skill IDs.
+- Focused generic executor harness passes 9/9 checks for Concentration, Break Arrow, Arrow Rain, resource accounting, invalid targets, unavailable buffs, and unsupported status fallback.
+- Existing Actor Animation code maps slot index directly to `skillSheets[slotIndex]`; no animation plugin source change was needed.
 
 ## 3. Diagnostics
 
