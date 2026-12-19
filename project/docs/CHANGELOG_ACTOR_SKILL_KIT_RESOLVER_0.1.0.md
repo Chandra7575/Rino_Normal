@@ -48,7 +48,7 @@ CC_ActorSkillKit.diagnostics()
 
 ## Source checks
 
-Full source syntax compilation and 13 focused resolver assertions passed. Coverage includes:
+Full source syntax compilation and 17 focused resolver assertions passed. Coverage includes:
 
 - Waiting for registry readiness and building after database readiness.
 - Three fixed slot positions and empty-slot preservation.
@@ -59,6 +59,7 @@ Full source syntax compilation and 13 focused resolver assertions passed. Covera
 - Configured prototype-slot fallback.
 - Configured Actor kit lookup.
 - Frozen records and stable caching.
+- Missing Registry / optional adapter handling, plus per-slot diagnostics for a missing Skill record.
 - Legacy migration mapping exposure and diagnostics counts.
 
 These harness checks do not replace the actual RPG Maker MZ 1.8.0 Playtest.
