@@ -5,7 +5,7 @@
 - **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
 - **Latest user-confirmed core behavior:** `CC_Prototype.js` v0.9.9.73 with `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0. The user confirmed M4C2 / Arrow Rain / Skill ID 163 worked in actual MZ 1.8.0 on 2026-12-19.
-- **Current M4C3 candidate:** `CC_Prototype.js` v0.9.9.74 and `CC_ActorSkillExecution.js` v0.3.0 add generic area flat-damage execution for Break Arrow / Skill ID 161. Source syntax and 15/15 focused assertions pass; actual MZ Playtest pending.
+- **Current M4C3 candidate:** `CC_Prototype.js` v0.9.9.74 and `CC_ActorSkillExecution.js` v0.3.0 add generic area flat-damage execution for Break Arrow / Skill ID 161. Source syntax and 16/16 focused assertions pass; actual MZ Playtest pending.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
 - **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
 
