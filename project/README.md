@@ -5,12 +5,17 @@
 - **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
 - **Latest user-confirmed core behavior:** `CC_Prototype.js` v0.9.9.73 with `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0. The user confirmed M4C2 / Arrow Rain / Skill ID 163 worked in actual MZ 1.8.0 on 2026-12-19.
-- **Current core candidate:** `CC_Prototype.js` v0.9.9.75 adds native Event Command → Party → Change Party Member integration to the existing M4C3 source. It deploys only configured Actors present in `$gameParty.battleMembers()`; syntax and 7/7 focused party assertions pass; actual MZ Playtest pending.
-- **M4C3 skill executor candidate:** `CC_ActorSkillExecution.js` v0.3.0 supports generic single-target + area flat damage, including Reid's Break Arrow / Skill ID 161. Source syntax and 16/16 assertions pass; actual MZ Playtest pending.
+- **Current core candidate:** `CC_Prototype.js` v0.9.9.76 retains native Event Command → Party → Change Party Member integration and displays native Archer skill names in battle feedback; actual MZ validation pending.
+- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.3.1 reads native Skill names, descriptions, icons and animation IDs, and plays the assigned MZ animation on resolved target sprites after successful activation. Both changed JS files pass syntax checks; a focused presentation harness passes 20/20 assertions; actual MZ Playtest pending.
+- **M4C3 area executor:** v0.3.0 generic flat-area damage for Reid's Break Arrow / Skill ID 161 remains source / harness checked; actual MZ Playtest pending.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
 - **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
 
 Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
+
+## Native RPG Maker Skill presentation
+
+Actor-owned battle slots now take their presentation identity from the native RPG Maker Skill record: name, description, icon and animation. Configure the desired **Animation** on the actual Skill record (for Reid's first slot, Skill ID 162 / Concentration). The native animation appears on affected target sprites after successful activation; Reid's Actor skill atlas clip remains in place. See [the presentation changelog](docs/CHANGELOG_NATIVE_SKILL_PRESENTATION_0.3.1.md) and [MZ Playtest checklist](docs/PLAYTEST_NATIVE_SKILL_PRESENTATION_0.3.1.md). Source syntax and 20/20 focused assertions pass; actual MZ validation is pending.
 
 ## Native party event integration
 
@@ -43,7 +48,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.75 | Native MZ battle-party selection + M4C3 handoff; source syntax and 7/7 party assertions pass, MZ Playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.76 | Native MZ party selection + native Archer skill-name feedback; syntax checked, MZ Playtest pending |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
@@ -60,7 +65,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.1.0 | Loader / schema validation confirmed in MZ; definitions are not all generically executed |
-| #18 | `CC_ActorSkillExecution.js` | 0.3.0 | Generic single-target + area flat-damage pilot; source / harness passed, MZ Playtest pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.3.1 | Native Skill name / description / icon / animation presentation; syntax + 20/20 harness assertions passed, MZ Playtest pending |
 
 ## Project constraints
 
