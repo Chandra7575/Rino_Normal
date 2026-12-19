@@ -39,7 +39,7 @@ No files in the existing plugin positions #1–#17 are modified by this mileston
 ## Validation performed
 
 - JavaScript syntax compilation passed.
-- Focused mock-MZ harness: 11 assertions passed.
+- Focused mock-MZ harness: 15 assertions passed.
 - Verified Actor 1 resolves IDs 162 / 163 / 161 in exact slot order.
 - Verified Actor 2 resolves ID 164 and slots 2–3 remain empty.
 - Verified Actor 4 resolves ID 167 and slots 2–3 remain empty.
@@ -47,6 +47,9 @@ No files in the existing plugin positions #1–#17 are modified by this mileston
 - Verified native Skill name, icon and description are attached.
 - Verified an unconfigured Actor still receives the original prototype class fallback.
 - Verified diagnostic/helper access does not contaminate cached battle UI metadata.
+- Verified a missing definition fails closed for a configured Actor instead of falling back to a Class skill.
+- Verified temporarily unavailable dependencies retain the legacy fallback until the resolver can initialize.
+- Verified the plugin does not wrap or alter `activateSkill()`.
 - Harness diagnostics: 3 configured Actors, 5 assigned slots, 5 resolved slots, no issues.
 
 These are source-level harness checks, not confirmation from the user's RPG Maker MZ editor. The Playtest checklist remains required.
