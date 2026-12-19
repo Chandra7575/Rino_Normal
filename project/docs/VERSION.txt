@@ -61,7 +61,8 @@ M4C1 ACTOR-OWNED SKILL SLOT BINDING — SOURCE PASS / MZ PLAYTEST PENDING
 - Occupied slots supply native Skill ID/name/icon/description, Mana cost, cooldown, target type, damage summary and full definition metadata to the existing slot consumer.
 - Explicitly empty slots on configured Actors return null and cannot inherit a Class default. Actors outside configured Database Bridge slots retain the legacy prototype class fallback.
 - The normalized slot config is cached by Actor ID / slot / Skill ID; the configured Actor index is built once after dependencies are ready and is not rebuilt in the battle update loop.
-- JavaScript syntax and 15 focused harness assertions passed, covering exact 1/2/4 Actor slot assignments, per-definition Mana/cooldown, native Skill identity, empty-slot fail-closed behavior, unconfigured KNIGHT fallback and diagnostic/helper cache separation.
+- JavaScript syntax and 16 focused harness assertions passed, covering correct Scene_CCPrototype hook installation, readiness gating, exact 1/2/4 Actor slot assignments, per-definition Mana/cooldown, native Skill identity, empty-slot fail-closed behavior, unconfigured KNIGHT fallback, missing-host and missing-definition negative cases, and diagnostic/helper cache separation.
+- MZ diagnostics found and corrected an initial target-class bug: the prototype battle engine is Scene_CCPrototype, not native Scene_Battle. Diagnostics now explicitly include dependenciesReady, sceneHookInstalled and hookTarget; isReady() requires the real scene hook.
 - M4C1 does not yet replace class-based effect dispatch, target geometry, status/buff wrappers, Guard chain logic or Auto Skill decisions. Keep existing Actor / skill combinations unchanged until those later slices pass.
 - Actual RPG Maker MZ 1.8.0 Playtest pending. See docs/CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.0.md and docs/PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.0.md.
 PLUGIN MANIFEST
