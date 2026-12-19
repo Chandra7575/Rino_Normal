@@ -33,6 +33,9 @@ CC_ActorSkillExecution.getActorSlotConfig(4, 0)
 Expected diagnostics:
 
 - `ready: true`
+- `dependenciesReady: true`
+- `sceneHookInstalled: true`
+- `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`
 - `configuredActorCount: 3`
 - `assignedSlotCount: 5`
 - `resolvedSlotCount: 5`
@@ -52,6 +55,8 @@ Expected slot identities and tactical values:
 | Actor 4 / 1 | 167 | Arcane Nova | 1 | 10s |
 
 Actor 2 slots 2–3 and Actor 4 slots 2–3 must return `null`. An empty slot must not display or inherit a Class default.
+
+The corrected plugin binds to the project's actual prototype battle scene, `Scene_CCPrototype`. If `sceneHookInstalled` is false or `issues` contains `scene-hook-unavailable`, the Actor-owned slot override is not installed; do not accept the milestone.
 
 ## 3. In-battle regression
 
@@ -78,4 +83,4 @@ Send the complete output of:
 CC_ActorSkillExecution.diagnostics()
 ```
 
-Also report whether all five assigned skill buttons and the existing battle regression work. A zero-error diagnostic does not replace the in-battle checks.
+Also report whether all five assigned skill buttons and the existing battle regression work. The current candidate expects 16 focused mock-MZ source-harness assertions to pass; those checks do not substitute for this Playtest. A zero-error diagnostic does not replace the in-battle checks.
