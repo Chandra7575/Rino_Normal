@@ -1,11 +1,20 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.0 Actor-owned skill slot resolver with generic single-target and area damage execution (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.1 Actor-owned skills use native RPG Maker names, descriptions and animations (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
+ * M4C4 - NATIVE RPG MAKER SKILL PRESENTATION PILOT
+ * - Use the native Skill record's name, description, icon and animation ID.
+ * - Display the full native Skill name in the compact slot button (fitted to
+ *   its available width) and in the existing skill preview.
+ * - Play the native MZ database animation on the skill's resolved target
+ *   sprites after a successful activation; preserve Actor skill-atlas clips.
+ * - Keep tactical damage, status, Mana, cooldown and targeting rules owned by
+ *   the validated custom definition / legacy compatibility execution.
+ *
  * M4C3 - GENERIC AREA DAMAGE PILOT
  * Target engine: RPG Maker MZ 1.8.0.
  *
@@ -45,7 +54,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.3.0";
+    const VERSION = "0.3.1";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -173,13 +182,19 @@
         const damage = Number.isFinite(legacyDamage)
             ? Math.max(0, legacyDamage) : definitionDamage;
 
+        const nativeSkillName = String(skillData && skillData.name || slotRecord.name ||
+            legacyConfig && legacyConfig.name || ("SKILL " + skillId));
+        const nativeAnimationId = Math.max(0, Math.floor(Number(
+            skillData && skillData.animationId
+        ) || 0));
         const config = Object.assign({}, legacyConfig || {}, {
             actorId,
             slotIndex,
             slot: slotIndex + 1,
             skillId,
-            name: String(skillData && skillData.name || slotRecord.name ||
-                legacyConfig && legacyConfig.name || ("SKILL " + skillId)),
+            name: nativeSkillName,
+            shortName: nativeSkillName,
+            databaseAnimationId: nativeAnimationId,
             iconIndex: Math.max(0, Math.floor(Number(
                 skillData && skillData.iconIndex !== undefined
                     ? skillData.iconIndex : slotRecord.iconIndex) || 0)),
@@ -366,6 +381,180 @@
             "Scene_CCPrototype.executeActorOwnedSkillDefinition already exists; generic executor hook was not replaced.");
     }
 
+    // Native MZ skill animations are presentation-only. They are read from
+    // the same RPG Maker Skill record as name / description / icon, and play
+    // only after the existing activation chain reports success.
+    let nativeSkillAnimationHookInstalled = false;
+    const warnedAnimationIds = new Set();
+
+    function skillAnimationTargetUnits(scene, unit, chosenTarget, config) {
+        if (!scene || !unit || !config) return [];
+        if (config.targetType === "self") return [unit];
+        if (config.targetType === "allAllies") {
+            return (scene._players || []).filter(ally => ally && ally.alive);
+        }
+        if (typeof scene.skillEffectTargets === "function") {
+            const targets = scene.skillEffectTargets(unit, config, chosenTarget);
+            return Array.isArray(targets) ? targets.filter(Boolean) : [];
+        }
+        const target = chosenTarget ||
+            (typeof scene.currentSkillTarget === "function"
+                ? scene.currentSkillTarget(unit, config) : null);
+        return target ? [target] : [];
+    }
+
+    function skillAnimationTargetSprites(scene, units) {
+        const sprites = [];
+        const seen = new Set();
+        for (const target of units) {
+            if (!target) continue;
+            const animation = target._ccActorAnimation;
+            const sprite = target.isEnemyUnit
+                ? (target._ccDatabaseBattlerSprite || target.sprite)
+                : (animation && animation.art && animation.art.parent
+                    ? animation.art : target.sprite);
+            if (!sprite || seen.has(sprite)) continue;
+            seen.add(sprite);
+            sprites.push(sprite);
+        }
+        return sprites;
+    }
+
+    function topSceneChild(scene, sprite) {
+        let current = sprite;
+        while (current && current.parent && current.parent !== scene) {
+            current = current.parent;
+        }
+        return current && current.parent === scene ? current : null;
+    }
+
+    function removeCompletedNativeSkillAnimations(scene, force = false) {
+        const active = scene && scene._ccNativeSkillAnimationSprites;
+        if (!Array.isArray(active)) return;
+        for (let index = active.length - 1; index >= 0; index--) {
+            const sprite = active[index];
+            const playing = sprite && typeof sprite.isPlaying === "function"
+                ? sprite.isPlaying() : false;
+            if (!force && playing) continue;
+            if (sprite && sprite.parent && typeof sprite.parent.removeChild === "function") {
+                sprite.parent.removeChild(sprite);
+            }
+            if (sprite && typeof sprite.destroy === "function") {
+                try { sprite.destroy(); } catch (error) {
+                    console.warn("[" + PLUGIN_NAME + "] Could not destroy a completed native skill animation.", error);
+                }
+            }
+            active.splice(index, 1);
+        }
+    }
+
+    function playNativeSkillAnimation(scene, animationId, targetSprites) {
+        const id = positiveId(animationId);
+        const animationData = Array.isArray(window.$dataAnimations)
+            ? window.$dataAnimations[id] : null;
+        if (!id || !animationData || !Array.isArray(targetSprites) ||
+            targetSprites.length === 0) return false;
+
+        // MZ's Effekseer animation and the retained MV-cell animation use
+        // separate native Sprite classes, but both accept an array of target
+        // sprites. No Game_Action / Scene_Battle dependency is introduced.
+        const isMvAnimation = !String(animationData.effectName || "").trim();
+        const SpriteClass = isMvAnimation
+            ? window.Sprite_AnimationMV : window.Sprite_Animation;
+        if (typeof SpriteClass !== "function") {
+            if (!warnedAnimationIds.has(id)) {
+                warnedAnimationIds.add(id);
+                console.warn("[" + PLUGIN_NAME + "] Animation ID " + id +
+                    " has no compatible RPG Maker animation Sprite class; keeping the Actor skill clip only.");
+            }
+            return false;
+        }
+
+        let sprite;
+        try {
+            sprite = new SpriteClass();
+            if (!sprite || typeof sprite.setup !== "function") {
+                throw new Error("Native animation Sprite has no setup() method.");
+            }
+            sprite.setup(targetSprites, animationData, false, 0);
+        } catch (error) {
+            if (sprite && typeof sprite.destroy === "function") {
+                try { sprite.destroy(); } catch (_) {}
+            }
+            if (!warnedAnimationIds.has(id)) {
+                warnedAnimationIds.add(id);
+                console.warn("[" + PLUGIN_NAME + "] Could not start native skill animation ID " + id + ".", error);
+            }
+            return false;
+        }
+
+        if (!Array.isArray(scene._ccNativeSkillAnimationSprites)) {
+            scene._ccNativeSkillAnimationSprites = [];
+        }
+        const sceneChildren = Array.isArray(scene.children) ? scene.children : [];
+        const topChildren = targetSprites
+            .map(target => topSceneChild(scene, target))
+            .filter(Boolean);
+        const insertionIndex = topChildren.length
+            ? Math.min(sceneChildren.length,
+                Math.max(...topChildren.map(child => sceneChildren.indexOf(child))) + 1)
+            : sceneChildren.length;
+        if (typeof scene.addChildAt === "function") {
+            scene.addChildAt(sprite, insertionIndex);
+        } else if (typeof scene.addChild === "function") {
+            scene.addChild(sprite);
+        } else {
+            if (typeof sprite.destroy === "function") sprite.destroy();
+            return false;
+        }
+        scene._ccNativeSkillAnimationSprites.push(sprite);
+        return true;
+    }
+
+    const originalActivateSkillForNativePresentation = proto &&
+        typeof proto.activateSkill === "function" ? proto.activateSkill : null;
+    if (originalActivateSkillForNativePresentation) {
+        proto.activateSkill = function(unit, chosenTarget = null, slotIndex = 0) {
+            let animationId = 0;
+            let targetSprites = [];
+            if (unit && Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex <= 2 &&
+                typeof this.getSkillSlotConfig === "function") {
+                const config = this.getSkillSlotConfig(unit, slotIndex);
+                animationId = positiveId(config && config.databaseAnimationId);
+                if (animationId > 0) {
+                    const targetUnits = skillAnimationTargetUnits(this, unit, chosenTarget, config);
+                    targetSprites = skillAnimationTargetSprites(this, targetUnits);
+                }
+            }
+
+            const result = originalActivateSkillForNativePresentation.apply(this, arguments);
+            if (result && animationId > 0 && targetSprites.length > 0) {
+                playNativeSkillAnimation(this, animationId, targetSprites);
+            }
+            return result;
+        };
+        nativeSkillAnimationHookInstalled = true;
+    }
+
+    const originalUpdateForNativePresentation = proto &&
+        typeof proto.update === "function" ? proto.update : null;
+    if (originalUpdateForNativePresentation) {
+        proto.update = function() {
+            const result = originalUpdateForNativePresentation.apply(this, arguments);
+            removeCompletedNativeSkillAnimations(this, false);
+            return result;
+        };
+    }
+
+    const originalTerminateForNativePresentation = proto &&
+        typeof proto.terminate === "function" ? proto.terminate : null;
+    if (originalTerminateForNativePresentation) {
+        proto.terminate = function() {
+            removeCompletedNativeSkillAnimations(this, true);
+            return originalTerminateForNativePresentation.apply(this, arguments);
+        };
+    }
+
     window.CC_ActorSkillExecution = Object.freeze({
         version: VERSION,
         isReady() {
@@ -410,9 +599,11 @@
                 dependenciesReady,
                 sceneHookInstalled,
                 executionHookInstalled,
+                nativeSkillAnimationHookInstalled,
                 hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
                 executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition",
                 genericExecutionMode: "singleAndAreaFlatDamage",
+                nativePresentationMode: "databaseSkillNameDescriptionIconAndAnimation",
                 configuredActorCount: dependenciesReady ? configuredKits.size : 0,
                 assignedSlotCount,
                 resolvedSlotCount,
@@ -425,5 +616,6 @@
     console.info("[" + PLUGIN_NAME + "] v" + VERSION +
         " installed; slot hook=" + (sceneHookInstalled ? "ready" : "missing") +
         "; execution hook=" + (executionHookInstalled ? "ready" : "missing") +
+        "; native animation hook=" + (nativeSkillAnimationHookInstalled ? "ready" : "missing") +
         "; generic mode=singleAndAreaFlatDamage.");
 })();
