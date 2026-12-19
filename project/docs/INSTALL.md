@@ -45,11 +45,11 @@ The repository does not contain the user's local `Actors.json` or `Skills.json`,
 
 ### Initial tuning (provisional)
 
-- Concentration: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5 seconds; Mana 1; cooldown 8s.
+- Concentration: +20% Physical ATK and +10 percentage points Physical Crit Rate for 12 seconds; Mana 1; cooldown 8s.
 - Break Arrow: 52 direct Physical damage to one valid enemy in front range; Mana 1; cooldown 10s.
 - Arrow Rain: 34 direct Physical damage to every valid enemy in front strike range; Mana 2; cooldown 14s.
 
-These are numerical starting baselines for the requested Medium descriptions, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; duration is unchanged. Arrow Rain's aggregate impact increases with the number of enemies hit. Skill effects, IDs, cooldowns and progression remain attached to native Skill definitions; only Reid's Slot 1 / Slot 2 assignments and their slot-based actor-sheet animations change.
+These are numerical starting baselines for the requested Medium descriptions, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; duration is fixed at 12 seconds across all Skill Levels. Arrow Rain's aggregate impact increases with the number of enemies hit. Skill effects, IDs, cooldowns and progression remain attached to native Skill definitions; only Reid's Slot 1 / Slot 2 assignments and their slot-based actor-sheet animations change.
 
 ### Updated plugins
 
@@ -204,7 +204,7 @@ Expected v0.2.0 fields:
 2. Verify the damage matches the current progression-resolved value. The definition's base power is 52; the existing Skill Progression rank and passive ATK may increase it. Critical / chain multipliers may also change the final result.
 3. Verify the hit still uses existing Critical, Skill Chain, ATK / DEF scaling, actual-HP damage popup, enemy defeat, Mana-on-kill and battle-result handling.
 4. Verify an invalid / unavailable target does not spend Mana or start cooldown.
-5. Verify Arrow Rain does not apply Poison. Concentration / Skill ID 162 remains the only Archer skill with Poison eligibility; its normal chance roll still applies.
+5. Verify Concentration does not apply Poison. The legacy Archer Volley / Concentration Poison path is removed; Mage Nova Burn remains separate.
 6. Regression-test Reid's Concentration and Break Arrow, Priscilla's Fire Slash, and Michelle's Arcane Nova. These definitions must remain on the legacy executor for this slice.
 7. Test Arrow Rain through Auto Skill once its existing Archer execute threshold is met. The decision logic remains class-based; only the execution of the selected supported definition is generic.
 8. Check the F8 console for errors and complete at least one normal battle.
