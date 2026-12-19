@@ -1,20 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.78 Locked universal skill slots with safe legacy Concentration fallback (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.79 Reid Slot 1 / Slot 2 skill swap with slot-based animation preserved (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.78 - FAIL-CLOSED LEGACY CONCENTRATION FALLBACK
- * - Lock slots 1-2 as Normal Skills and slot 3 as the Ultimate for every ally.
- * - Zero-based actor animation indices map directly: slot 1 -> skill0,
- *   slot 2 -> skill1, and slot 3 -> skill2.
- * - Rebuild Reid's Archer defaults around Concentration / Break Arrow / Arrow Rain.
- * - Auto Skill uses Arrow Rain for groups, Break Arrow for executions, and
- *   Concentration when its paired self-buffs have expired.
- * - Prevent unconfigured legacy Archer Concentration from spending Mana on a
- *   zero-damage self-hit when Actor-owned buff definitions are unavailable.
- * - Preserve native party selection and all movement / collision systems.
+ * VERSION 0.9.9.79 - REID SLOT 1 / SLOT 2 SWAP
+ * - Keep the universal contract: slots 1-2 are Normal Skills; slot 3 is Ultimate.
+ * - Keep slot-based Actor animation mapping: slot 1 -> skill0, slot 2 -> skill1,
+ *   slot 3 -> skill2. The skill occupying a slot uses that slot's sheet.
+ * - Reid's order is Break Arrow / Concentration / Arrow Rain.
+ * - Align the Archer legacy fallback and Auto Skill slot indices with that order.
+ * - Preserve the fail-closed legacy Concentration fallback, native party selection,
+ *   all skill tuning, and movement / collision systems.
  *
  *
  * VERSION 0.9.9.75 - RPG MAKER EVENT PARTY ROSTER INTEGRATION
@@ -953,14 +951,14 @@
     // native names and effect rules.
     const ARCHER_SKILL_CONFIGS = Object.freeze([
         Object.freeze({
-            name: "CONCENTRATION", cost: 1, cooldown: 8, color: "#397b9b",
-            targetType: "self", effect: "archerVolley", damage: 0,
-            description: "Raises own Physical Attack and Physical Crit Rate."
-        }),
-        Object.freeze({
             name: "BREAK ARROW", cost: 1, cooldown: 10, color: "#397b9b",
             targetType: "singleEnemy", effect: "archerArrowStorm", damage: 52,
             description: "Inflicts Physical Damage to one enemy in front."
+        }),
+        Object.freeze({
+            name: "CONCENTRATION", cost: 1, cooldown: 8, color: "#397b9b",
+            targetType: "self", effect: "archerVolley", damage: 0,
+            description: "Raises own Physical Attack and Physical Crit Rate."
         }),
         Object.freeze({
             name: "ARROW RAIN", cost: 2, cooldown: 14, color: "#397b9b",
@@ -6441,22 +6439,22 @@
                     (aggressive || bossInRange || rainTargets.length >= 4);
                 if (useArrowRain && this.activateSkill(archer, null, 2)) return;
 
-                // Slot 2 is the single-target Normal Skill.
+                // Slot 1 is the single-target Normal Skill.
                 const executeTarget = archerTargets[0] || null;
                 const useBreakArrow = !!executeTarget &&
-                    this.skillCooldownRemaining(archer, 1) <= 0 && this._mana >= 1 &&
+                    this.skillCooldownRemaining(archer, 0) <= 0 && this._mana >= 1 &&
                     (executeTarget.hp <= 52 || (aggressive && executeTarget.isBoss));
-                if (useBreakArrow && this.activateSkill(archer, executeTarget, 1)) return;
+                if (useBreakArrow && this.activateSkill(archer, executeTarget, 0)) return;
 
-                // Refresh Concentration only when either paired buff expires.
+                // Slot 2 is Concentration. Refresh it only when either paired buff expires.
                 const effects = archer._ccBuffDebuffs || {};
                 const atkUp = effects.atk_up;
                 const critUp = effects.crit_rate_up;
                 const concentrationActive = atkUp && atkUp.remaining > 0 &&
                     critUp && critUp.remaining > 0;
                 const useConcentration = archerTargets.length > 0 && !concentrationActive &&
-                    this.skillCooldownRemaining(archer, 0) <= 0 && this._mana >= 1;
-                if (useConcentration && this.activateSkill(archer, null, 0)) return;
+                    this.skillCooldownRemaining(archer, 1) <= 0 && this._mana >= 1;
+                if (useConcentration && this.activateSkill(archer, null, 1)) return;
             }
 
             // Use Power Slash as an execution / emergency strike. Aggressive
