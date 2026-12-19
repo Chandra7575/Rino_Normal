@@ -15,17 +15,17 @@ The versioned pursuit / collision sections that follow preserve historical candi
 
 Replace the candidate plugins at their existing positions only. Keep plugin order #1–#18 unchanged. See [the architecture contract](SKILL_SLOT_ARCHITECTURE_LOCK.md), [changelog](CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md), and [playtest checklist](PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md).
 
-The global rule for every ally is Slot 1 = Normal Skill 1 / Actor sheet §skill0§; Slot 2 = Normal Skill 2 / §skill1§; Slot 3 = Ultimate / §skill2§. Actor-owned Skill IDs remain the source of individual skill ownership. The custom Actor animation plugin already indexes skill sheets directly by the zero-based slot index; it does not need a code change. Native MZ Skill §animationId§ is a separate target animation.
+The global rule for every ally is Slot 1 = Normal Skill 1 / Actor sheet `skill0`; Slot 2 = Normal Skill 2 / `skill1`; Slot 3 = Ultimate / `skill2`. Actor-owned Skill IDs remain the source of individual skill ownership. The custom Actor animation plugin already indexes skill sheets directly by the zero-based slot index; it does not need a code change. Native MZ Skill `animationId` is a separate target animation.
 
 ### Reid's corrected assignments
 
 Update Database → Actors → Reid / Actor 1 → Note to:
 
-§§§text
+```text
 <CCBattleSkillSlot1:162>
 <CCBattleSkillSlot2:161>
 <CCBattleSkillSlot3:163>
-§§§
+```
 
 Remove old / duplicate slot tags for Actor 1 while preserving unrelated metadata.
 
@@ -37,7 +37,7 @@ Update Database → Skills while preserving the Skill IDs and each existing lega
 | 161 | Break Arrow | Inflicts Medium Physical Damage to one Enemy in Front |
 | 163 | Arrow Rain | Inflicts Medium Physical Damage to All Enemies in Front Range |
 
-The repository does not contain the user's local §Actors.json§ or §Skills.json§, so these three Actor Note assignments and native Skill records must be changed in the local MZ editor. They are not committed database edits.
+The repository does not contain the user's local `Actors.json` or `Skills.json`, so these three Actor Note assignments and native Skill records must be changed in the local MZ editor. They are not committed database edits.
 
 ### Initial tuning (provisional)
 
@@ -51,14 +51,16 @@ These are numerical starting baselines for the requested Medium descriptions, no
 
 | Position | Plugin | Version |
 |---:|---|---:|
-| #1 | §CC_Prototype.js§ | 0.9.9.77 |
-| #5 | §CC_Critical.js§ | 0.7.2 |
-| #6 | §CC_StatusEffects.js§ | 0.7.3 |
-| #8 | §CC_BuffDebuff.js§ | 0.9.2.0 |
-| #11 | §CC_SkillProgression.js§ | 0.3.3 |
-| #14 | §CC_SkillDatabaseAdapter.js§ | 0.1.1 |
-| #17 | §CC_BattleSkillDefinitions.js§ | 0.2.0 |
-| #18 | §CC_ActorSkillExecution.js§ | 0.4.0 |
+| #1 | `CC_Prototype.js` | 0.9.9.77 |
+| #5 | `CC_Critical.js` | 0.7.2 |
+| #6 | `CC_StatusEffects.js` | 0.7.3 |
+| #8 | `CC_BuffDebuff.js` | 0.9.2.0 |
+| #11 | `CC_SkillProgression.js` | 0.3.4 |
+| #12 | `CC_ProgressionUI.js` | 0.2.1 |
+| #13 | `CC_ProgressionMenu.js` | 0.7.2 |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.1 |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.0 |
+| #18 | `CC_ActorSkillExecution.js` | 0.4.0 |
 
 The M4C4 presentation-only instructions below are superseded by this skill-kit migration. Do not install an older plugin version from a historical section.
 
