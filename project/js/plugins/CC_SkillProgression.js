@@ -80,7 +80,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.3.2";
+    const VERSION = "0.3.3";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -101,9 +101,9 @@
             Object.freeze({ key: "knightGuard", name: "GUARD", kind: "guard" })
         ]),
         ARCHER: Object.freeze([
-            Object.freeze({ key: "archerVolley", name: "VOLLEY", kind: "damage" }),
-            Object.freeze({ key: "archerPiercingShot", name: "PIERCING SHOT", kind: "damage" }),
-            Object.freeze({ key: "archerArrowStorm", name: "ARROW STORM", kind: "damage" })
+            Object.freeze({ key: "archerVolley", name: "CONCENTRATION", kind: "buff" }),
+            Object.freeze({ key: "archerArrowStorm", name: "BREAK ARROW", kind: "damage" }),
+            Object.freeze({ key: "archerPiercingShot", name: "ARROW RAIN", kind: "damage" })
         ]),
         MAGE: Object.freeze([
             Object.freeze({ key: "mageNova", name: "ARCANE NOVA", kind: "damage" })
