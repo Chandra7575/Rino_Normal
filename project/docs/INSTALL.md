@@ -451,4 +451,4 @@ Expected with the current configured Actor mapping:
 
 Missing Attribute / Strategic Role warnings are expected until those fields are assigned. Invalid database references and duplicate slot assignments are reported in `diagnostics().issues`; they must not prevent boot or battle startup.
 
-See [CHANGELOG_CHARACTER_REGISTRY_0.1.0.md](CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [PLAYTEST_CHARACTER_REGISTRY_0.1.0.md](PLAYTEST_CHARACTER_REGISTRY_0.1.0.md). Source-level checks passed; actual RPG Maker MZ 1.8.0 Playtest is pending.
+See [CHANGELOG_CHARACTER_REGISTRY_0.1.0.md](CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [PLAYTEST_CHARACTER_REGISTRY_0.1.0.md](PLAYTEST_CHARACTER_REGISTRY_0.1.0.md). The user confirmed the registry and protected battle regression in actual RPG Maker MZ 1.8.0 on 2026-12-19.
