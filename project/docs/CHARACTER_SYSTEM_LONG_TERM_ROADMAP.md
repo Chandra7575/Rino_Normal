@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms:** Windows / Android  
 **Status:** M1, M2, M2.1, M3, M4A/M4B, M4C1.1 and M4C2 are user-confirmed working in RPG Maker MZ 1.8.0; M4C3 area-damage pilot is source/harness-complete with MZ Playtest pending; remaining M4C/M4D migrations in progress  
-**Revision:** 2026-12-20
+**Revision:** 2026-12-20 (native skill presentation pilot)
 
 ## 1. Purpose
 
@@ -16,6 +16,8 @@ The objective is to make new character content primarily data-driven. Adding an 
 This is a design and sequencing document. It does not by itself authorize database edits, balance changes, or new Actor assignments. Implementation should follow the staged contracts and regression gates below.
 
 **Native battle-party selection:** `CC_Prototype.js` v0.9.9.75 now reads the active RPG Maker `$gameParty.battleMembers()` list and deploys only matching Database Bridge Actor IDs. This makes the built-in **Change Party Member** event command control the custom battle roster without changing Actor skill kits or tactical archetypes. The change passes syntax compilation and 7/7 focused party-selection assertions; actual MZ 1.8.0 Playtest is pending. See [the changelog](CHANGELOG_PARTY_EVENT_INTEGRATION_0.9.9.75.md) and [playtest checklist](PLAYTEST_PARTY_EVENT_INTEGRATION_0.9.9.75.md).
+
+**M4C4 native skill presentation pilot:** `CC_ActorSkillExecution.js` v0.3.1 resolves each configured Actor-owned slot's native Skill name, description, icon and animation ID from `$dataSkills`. The native name replaces legacy short labels in compact battle buttons / use feedback; the native description appears in the existing hold preview; and the assigned MZ animation plays on the skill's resolved target sprites after successful activation. For AoE, it uses the existing effect target set. The Actor-specific atlas clip is preserved. `CC_Prototype.js` v0.9.9.76 retains party selection and uses the configured name in Archer feedback. Both source files pass syntax compilation and the focused presentation host harness passes 20/20 assertions. Actual MZ 1.8.0 Playtest is pending. Concentration's tactical damage / AoE / Poison / Mana / cooldown are unchanged. See [the changelog](CHANGELOG_NATIVE_SKILL_PRESENTATION_0.3.1.md) and [playtest checklist](PLAYTEST_NATIVE_SKILL_PRESENTATION_0.3.1.md).
 
 **M1 completed:** [CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md](CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md) now defines the metadata tags, fallbacks, Actor-owned Skill ID slots, custom skill-definition file, effect-handler contract, progression/save migration, diagnostics, performance constraints, and regression gates. It is a design contract only; do not enter its proposed tags into the live database until M2 ships the registry and test instructions.
 
