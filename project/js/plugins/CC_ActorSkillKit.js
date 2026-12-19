@@ -286,7 +286,11 @@
 
     function ensureReady() {
         if (ready) return true;
-        if (!registry || typeof registry.isReady !== "function") return false;
+        if (!registry || typeof registry.isReady !== "function") {
+            buildError = "CC_CharacterRegistry #15 is unavailable.";
+            addIssue("error", "character-registry-unavailable", buildError, { field: "registry" });
+            return false;
+        }
         try {
             return buildRegistry();
         } catch (error) {
