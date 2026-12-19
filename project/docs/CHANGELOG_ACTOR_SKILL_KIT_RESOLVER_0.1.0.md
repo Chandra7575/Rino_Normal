@@ -4,7 +4,7 @@
 **Milestone:** M3 — read-only Actor-owned Skill Kit resolution  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Status:** Source implementation complete; actual MZ 1.8.0 Playtest and local Actor Skill Slot assignments pending.
+**Status:** COMPLETE — user-confirmed actual RPG Maker MZ 1.8.0 resolver test and protected battle regression on 2026-12-19.
 
 ## Purpose
 
@@ -62,27 +62,27 @@ Full source syntax compilation and 17 focused resolver assertions passed. Covera
 - Missing Registry / optional adapter handling, plus per-slot diagnostics for a missing Skill record.
 - Legacy migration mapping exposure and diagnostics counts.
 
-These harness checks do not replace the actual RPG Maker MZ 1.8.0 Playtest.
+These source checks were supplemented by the actual MZ 1.8.0 resolver and protected battle regression recorded below.
 
 ## Next boundary
 
-The local database is not included in the repository snapshot, so Skill IDs must be read from the user's actual MZ database. Use `CC_ActorSkillKit.getLegacySkillMappings()` to retrieve the six existing key-to-ID pairs before assigning `CCBattleSkillSlot1-3` tags to Reid, Priscilla and Michelle.
+M3 is complete. The local database is not included in the repository snapshot, so the confirmed local Skill IDs and Actor Note assignments below are recorded from the user's actual MZ project rather than inferred from repository data.
 
-After M3 passes, M4 will define and validate tactical skill definitions and connect Actor-owned slots to the existing runtime while preserving current combat behavior.
+M4 will define and validate tactical skill definitions and connect Actor-owned slots to the existing runtime while preserving current combat behavior. M3 itself does not activate native MZ `Game_Action`, MP/TP costs, scopes, damage formulas, or learned-skill restrictions.
 
 
 ## Local RPG Maker Skill ID mapping supplied by the user — 2026-12-19
 
 The user provided the live `CC_ActorSkillKit.getLegacySkillMappings()` output:
 
-| Skill ID | Legacy battle key |
-|---:|---|
-| 164 | `warriorPowerSlash` |
-| 168 | `knightGuard` |
-| 162 | `archerVolley` |
-| 163 | `archerPiercingShot` |
-| 161 | `archerArrowStorm` |
-| 167 | `mageNova` |
+| Skill ID | Local RPG Maker Skill name | Legacy battle key |
+|---:|---|---|
+| 164 | Fire Slash | `warriorPowerSlash` |
+| 168 | Guard | `knightGuard` |
+| 162 | Concentration | `archerVolley` |
+| 163 | Arrow Rain | `archerPiercingShot` |
+| 161 | Break Arrow | `archerArrowStorm` |
+| 167 | Arcane Nova | `mageNova` |
 
 Prepared Actor Note assignments:
 - Reid / Actor 1: `<CCBattleSkillSlot1:162>`, `<CCBattleSkillSlot2:163>`, `<CCBattleSkillSlot3:161>`.
@@ -90,4 +90,21 @@ Prepared Actor Note assignments:
 - Michelle / Actor 4: `<CCBattleSkillSlot1:167>`.
 - Guard / Skill ID 168 remains unassigned while the KNIGHT prototype has no configured database Actor.
 
-The user must apply these tags to their local MZ Actor records and restart Playtest. The repository does not contain the local RPG Maker database JSON; no Actor Notes were modified by this documentation update.
+The user applied these tags to the local MZ Actor records, restarted Playtest, and confirmed that the resolver produces the expected kits. The repository does not contain the local RPG Maker database JSON; these local Actor Notes were not modified through GitHub.
+
+
+## Actual RPG Maker MZ 1.8.0 verification — PASS (2026-12-19)
+
+The user confirmed all M3 checks in the live project:
+
+- `CC_ActorSkillKit.isReady()` returned `true`; `diagnostics().ready` was `true` and `buildError` was empty.
+- Registry and adapter versions both resolved as `0.1.0`; all eight database Actors were recognized.
+- Three Actors had assigned kits containing five occupied active slots. All five mapped uniquely to legacy battle keys; no assigned slot was unmapped.
+- Diagnostics reported `passiveAssignmentCount: 0`, `legacyMappedSlotCount: 5`, `legacyUnmappedSlotCount: 0`, and `issues: []`.
+- Reid / Actor 1 / ARCHER resolved Concentration (162), Arrow Rain (163), and Break Arrow (161) in Slots 1–3.
+- Priscilla / Actor 2 / WARRIOR resolved Fire Slash (164) in Slot 1; Slots 2–3 remained `null`.
+- Michelle / Actor 4 / MAGE resolved Arcane Nova (167) in Slot 1; Slots 2–3 remained `null`.
+- All occupied slots retained `executionStatus: "not-connected-m4"`. The KNIGHT Guard mapping (168) remained unassigned, and no Actor-owned battle passive was assigned.
+- The user confirmed the protected battle regression passed: current class-based combat skills and existing Mana, cooldown, targeting, Auto Battle, damage, critical, chain, popup, status, animation and progression behavior all continue working.
+
+**Acceptance:** M3 is complete. No JavaScript change was required for acceptance; plugin #16 remains the read-only resolver. M4 is the next milestone.
