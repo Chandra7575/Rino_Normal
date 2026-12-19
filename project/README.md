@@ -5,8 +5,8 @@
 - **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
 - **Latest user-confirmed combat baseline:** `CC_Prototype.js` v0.9.9.73 / `CC_ActorSkillExecution.js` v0.2.0 was confirmed working in MZ 1.8.0 on 2026-12-19. This is an earlier baseline, not the current candidate.
-- **Current core candidate:** `CC_Prototype.js` v0.9.9.79 retains the universal skill-slot contract, swaps Reid's Slot 1 / Slot 2 assignments, aligns Archer Auto Skill slot indices, and retains native MZ party selection; actual MZ validation pending.
-- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.1 adds ordered flat-damage / timed-buff execution, skill-level buff scaling, fixed slot metadata and native MZ skill presentation. All ten changed JS files pass syntax parsing; a focused generic skill-execution harness passes 12/12 assertions; actual MZ Playtest remains pending.
+- **Current core candidate:** `CC_Prototype.js` v0.9.9.80 retains the universal skill-slot contract and Reid's Slot 1 / Slot 2 assignment, and adds a six-entry FIFO manual skill-command queue that waits through movement, action animations, cooldowns, Mana and target availability; actual MZ validation pending.
+- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.2 adds queued-target locking to the ordered flat-damage / timed-buff executor while preserving skill-level buff scaling, fixed slot metadata and native MZ skill presentation. All twelve changed JS files pass syntax parsing; the generic execution harness passes 12/12 assertions and the queue harness passes 6/6; actual MZ Playtest remains pending.
 - **Current skill architecture:** Slots 1–2 are Normal Skills; Slot 3 is the Ultimate; animation sheets map Slot 1 → `skill0`, Slot 2 → `skill1`, Slot 3 → `skill2`. The architecture is locked except for a documented engine-level emergency.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
 - **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
@@ -26,6 +26,11 @@ Every ally uses the same permanent slot contract: Slot 1 = Normal Skill 1 / `ski
 | 3 | Ultimate | 163 | Arrow Rain | 34 Physical damage to every enemy in front strike range | 2 / 14s |
 
 These are provisional numeric baselines for the requested Medium effects. Concentration's buff magnitudes scale by +10% relative potency per Skill Level after Level 1. See [the implementation changelog](docs/CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md) and [MZ Playtest checklist](docs/PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md). The native Skill database record supplies display name, description, icon and optional target animation; the Actor sheet itself is selected by slot.
+
+
+## Manual skill command queue
+
+Manual skill presses now enter a bounded six-command FIFO. The head command waits until its Actor finishes movement / attack / skill animations and its slot cooldown and Mana requirements are satisfied. It also waits for a valid target, locks the first target acquired, and is cancelled if that target is defeated. The queue strip is shown above the battlefield; pressing Escape cancels the next queued command, and pressing the same Actor / slot button again toggles that command off. Manual queued commands take priority over Auto Skill. See [the skill queue changelog](docs/CHANGELOG_SKILL_COMMAND_QUEUE_0.1.0.md) and [MZ Playtest checklist](docs/PLAYTEST_SKILL_COMMAND_QUEUE_0.1.0.md).
 
 ## Native party event integration
 
@@ -60,7 +65,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.79 | Universal slot contract + Reid Slot 1 / Slot 2 swap and matching Auto Skill indices; source checked, MZ Playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.80 | FIFO six-entry manual skill queue; Reid slot mapping / animation contract unchanged; source checked, MZ Playtest pending |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
@@ -77,7 +82,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.1 | Schema v1 loader with fail-closed Actor mapping / slot cross-validation; source regression passed, MZ recheck pending |
-| #18 | `CC_ActorSkillExecution.js` | 0.4.1 | Ordered damage / timed buff execution, self-targeting, slot role metadata and buff progression; 12/12 focused assertions, MZ Playtest pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.4.2 | Ordered damage / timed buff execution plus locked queued-target validation; generic executor 12/12 and queue harness 6/6, MZ Playtest pending |
 
 ## Project constraints
 
