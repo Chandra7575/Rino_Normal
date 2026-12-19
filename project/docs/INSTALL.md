@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration and M3 Actor Skill Kit resolver v0.1.0 are user-confirmed in RPG Maker MZ 1.8.0. The out-of-battle `CC_ProgressionMenu.js` v0.7.1 fixed-header, legend, scroll and node-input layout is user-confirmed in RPG Maker MZ 1.8.0 (2026-12-18). M4A/M4B Battle Skill Definitions v0.1.0 were also user-confirmed in MZ 1.8.0 on 2026-12-19; M4C1 Actor-owned slot binding v0.1.1 contains the corrected Scene_CCPrototype hook and awaits its MZ Playtest. The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
+This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration, M3 Actor Skill Kit resolver v0.1.0, M4A/M4B Battle Skill Definitions v0.1.0, and M4C1.1 Actor-owned skill slot binding v0.1.1 are user-confirmed in RPG Maker MZ 1.8.0. M4C1.1 passed its actual MZ Playtest on 2026-12-19; all three configured Actors and five occupied slots resolved, and the user confirmed the tested skill slots / battle behavior worked perfectly. The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
@@ -63,7 +63,7 @@ The user confirmed the expected diagnostics in the actual RPG Maker MZ 1.8.0 pro
 
 See [schema v1](BATTLE_SKILL_DEFINITION_SCHEMA_V1.md), [changelog](CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md), and [MZ Playtest checklist](PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md).
 
-## M4C1.1 — Actor-owned skill slot binding v0.1.1 (optional plugin #18) — SOURCE PASS / MZ TEST PENDING
+## M4C1.1 — Actor-owned skill slot binding v0.1.1 (optional plugin #18) — COMPLETE / MZ CONFIRMED
 
 Replace `CC_ActorSkillExecution.js` with v0.1.1 in the project's `js/plugins/` folder. Keep it enabled immediately after `CC_BattleSkillDefinitions.js` #17 as optional plugin #18. Keep all plugin positions #1–#17 unchanged.
 
@@ -87,7 +87,7 @@ CC_ActorSkillExecution.getActorSlotConfig(2, 1)
 CC_ActorSkillExecution.getActorSlotConfig(4, 0)
 ```
 
-Expected diagnostics: version `0.1.1`, `ready: true`, `dependenciesReady: true`, `sceneHookInstalled: true`, `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. Expected IDs are Actor 1 = 162 / 163 / 161, Actor 2 = 164, Actor 4 = 167; their empty slots must return `null`. Complete the in-battle regression checklist before accepting M4C1. See [v0.1.1 changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md) and [MZ Playtest checklist](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md).
+Expected diagnostics: version `0.1.1`, `ready: true`, `dependenciesReady: true`, `sceneHookInstalled: true`, `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. Expected IDs are Actor 1 = 162 / 163 / 161, Actor 2 = 164, Actor 4 = 167; their empty slots must return `null`. **Actual MZ result (2026-12-19):** the user confirmed all three configured Actors and five occupied slots resolved with `issues: []`, and reported the tested skill slots / battle behavior work perfectly. M4C1.1 is accepted. The completed [MZ Playtest record](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md) documents the boundary: remaining generic effect dispatch and other Class-based runtime paths are still later M4 work. See [v0.1.1 changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md).
 
 ## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
 
