@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.83 recoverable FIFO skill queue with explicit manual target retention (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.84 recoverable FIFO skill queue and refined battlefield cell hierarchy (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.84 - BATTLEFIELD CELL HIERARCHY + SPAWN LABEL POLISH
+ * - Reduce contrast and thickness of empty allied formation grid lines.
+ * - Add low-intensity role accents to occupied cells; refresh only when roster
+ *   cell assignments or living state changes.
+ * - Strengthen the selected / drag-preview cell without changing cell geometry.
+ * - Move incoming group labels to a compact top inset, clear of the direction arrow.
+ * - Preserve the HUD, party cards, y=84 opaque skill queue, targeting and combat.
+ *
  * VERSION 0.9.9.83 - MANUAL TARGET RETENTION OUT OF RANGE
  * - Preserve a living explicitly assigned manual focus target when a skill is queued even if it is currently outside strike range.
  * - Keep that command in RANGE until the selected enemy becomes reachable; cancel only if the manual target dies / is removed.
@@ -1080,6 +1088,7 @@
         create() {
             super.create();
             this.createBackgroundLayer();
+            this.createOccupiedCellLayer();
             this.createBattlefieldLayer();
             this.createRangeLayer();
             this.createTargetLayer();
@@ -1088,6 +1097,7 @@
             this.createLaneMoveLayer();
             this.createHud();
             this.createPlayers();
+            this.refreshOccupiedCellHighlights();
             this.createEnemyQueue();
             this.createSkillButtons();
             this.createSkillQueueDisplay();
@@ -1115,6 +1125,7 @@
                 if (this._statusTimer === 0) this._statusMessage = "";
             }
             this.updateBattleLogic(dt);
+            this.refreshOccupiedCellHighlights();
             if (this._selectedEnemy && (!this._selectedEnemy.active || !this._selectedEnemy.alive)) {
                 this._selectedEnemy = null;
                 this._rangeDisplaySignature = "";
@@ -1213,18 +1224,18 @@
             // Keep only the allied 3x3 formation borders visible when the
             // Battle Grid option is OFF. These lines are drawn separately from
             // the general tactical details, tint panels and cell markers.
-            allyGridBitmap.fillRect(splitX - 2, boardTop, 4, boardHeight, "#78909c");
+            allyGridBitmap.fillRect(splitX - 1, boardTop, 3, boardHeight, "#607887");
             for (let col = 1; col <= this._playerCols; col++) {
                 const x = splitX + col * cellWidth;
-                allyGridBitmap.fillRect(x - 1, boardTop, 2, boardHeight, "#3b505d");
+                allyGridBitmap.fillRect(x, boardTop, 1, boardHeight, "#2d424e");
             }
             for (let row = 0; row <= PLAYER_ROWS; row++) {
                 const y = boardTop + row * laneHeight;
-                allyGridBitmap.fillRect(splitX, y - 1, boardRight - splitX, 2, "#3b505d");
+                allyGridBitmap.fillRect(splitX, y, boardRight - splitX, 1, "#2d424e");
             }
             for (let row = 0; row < PLAYER_ROWS; row++) {
                 for (let col = 0; col < this._playerCols; col++) {
-                    detailBitmap.fillRect(playerGridXs[col] - 3, laneYs[row] - 3, 6, 6, "#4d8198");
+                    detailBitmap.fillRect(playerGridXs[col] - 2, laneYs[row] - 2, 4, 4, "#395d6d");
                 }
             }
 
@@ -1282,6 +1293,56 @@
             sprite.visible = this._ccBattleGridVisible !== false;
             this._ccBattlefieldGuideSprite = sprite;
             this.addChild(sprite);
+        }
+
+        createOccupiedCellLayer() {
+            this._occupiedCellBitmap = new Bitmap(Graphics.width, Graphics.height);
+            this._occupiedCellSprite = new Sprite(this._occupiedCellBitmap);
+            this._occupiedCellSprite.opacity = 255;
+            this._occupiedCellSignature = "";
+            this.addChild(this._occupiedCellSprite);
+        }
+
+        refreshOccupiedCellHighlights() {
+            if (!this._occupiedCellBitmap || !this._occupiedCellSprite || !this._layout) return;
+
+            const occupants = (Array.isArray(this._players) ? this._players : [])
+                .filter(unit => unit && unit.alive)
+                .map(unit => ({
+                    row: Number(unit.row),
+                    col: Number(unit.col),
+                    role: unit.role === "melee" ? "melee" : "ranged"
+                }))
+                .filter(unit => Number.isInteger(unit.row) && unit.row >= 0 &&
+                    unit.row < PLAYER_ROWS && Number.isInteger(unit.col) &&
+                    unit.col >= 0 && unit.col < this._playerCols);
+
+            const signature = occupants
+                .map(unit => `${unit.row}:${unit.col}:${unit.role}`)
+                .sort()
+                .join("|");
+            if (signature === this._occupiedCellSignature) return;
+
+            this._occupiedCellSignature = signature;
+            const bitmap = this._occupiedCellBitmap;
+            const layout = this._layout;
+            bitmap.clear();
+
+            for (const unit of occupants) {
+                const cellLeft = layout.splitX + unit.col * layout.cellWidth;
+                const cellTop = layout.top + unit.row * layout.laneHeight;
+                const isMelee = unit.role === "melee";
+                const fill = isMelee
+                    ? "rgba(190, 146, 79, 0.12)"
+                    : "rgba(72, 142, 171, 0.12)";
+                const accent = isMelee ? "#8d7047" : "#477e96";
+                bitmap.fillRect(cellLeft + 4, cellTop + 4,
+                    Math.max(0, layout.cellWidth - 8), Math.max(0, layout.laneHeight - 8), fill);
+                bitmap.fillRect(cellLeft + 4, cellTop + 4,
+                    Math.max(0, layout.cellWidth - 8), 2, accent);
+                bitmap.fillRect(cellLeft + 4, cellTop + 4, 2,
+                    Math.max(0, layout.laneHeight - 8), accent);
+            }
         }
 
         createRangeLayer() {
@@ -1363,15 +1424,20 @@
                 this._spawnIndicatorBitmap.fillRect(left + width - border, top, border, height, color);
                 const centerX = left + width / 2;
                 const centerY = top + height / 2;
-                this._spawnIndicatorBitmap.fontSize = enemy.isBoss ? 34 : 29;
-                this._spawnIndicatorBitmap.textColor = "#fff0b8";
-                this._spawnIndicatorBitmap.drawText("→", centerX - 28, centerY - 22, 56, 38, "center");
-                this._spawnIndicatorBitmap.fontSize = 10;
-                this._spawnIndicatorBitmap.textColor = "#ffffff";
                 const label = enemy.isBoss ? "BOSS INCOMING" :
                     (pending.length > 1 ? `GROUP x${pending.length}` : "INCOMING");
+                const labelWidth = Math.max(42, Math.min(width - 10, label.length * 6 + 10));
+                const labelX = left + (width - labelWidth) / 2;
+                const labelY = top + border + 1;
+                this._spawnIndicatorBitmap.fillRect(labelX, labelY, labelWidth, 12,
+                    "rgba(7, 17, 27, 0.88)");
+                this._spawnIndicatorBitmap.fontSize = 9;
+                this._spawnIndicatorBitmap.textColor = "#ffffff";
                 this._spawnIndicatorBitmap.drawText(label,
-                    left + 2, top + height - 22, Math.max(20, width - 4), 16, "center");
+                    labelX + 2, labelY - 2, labelWidth - 4, 16, "center");
+                this._spawnIndicatorBitmap.fontSize = enemy.isBoss ? 34 : 29;
+                this._spawnIndicatorBitmap.textColor = "#fff0b8";
+                this._spawnIndicatorBitmap.drawText("→", centerX - 28, centerY - 14, 56, 34, "center");
             }
         }
 
@@ -5286,7 +5352,12 @@
                 const cellTop = layout.top + cell.row * layout.laneHeight;
                 const borderColor = occupied ? "#ff6b6b" :
                     (autoReserved ? "#e3a457" : "#ffe28a");
-                const borderSize = 3;
+                const cellTint = occupied ? "rgba(255, 107, 107, 0.14)" :
+                    (autoReserved ? "rgba(227, 164, 87, 0.12)" :
+                        "rgba(255, 226, 138, 0.10)");
+                this._rangeBitmap.fillRect(cellLeft + 1, cellTop + 1,
+                    Math.max(0, layout.cellWidth - 2), Math.max(0, layout.laneHeight - 2), cellTint);
+                const borderSize = 4;
                 this._rangeBitmap.fillRect(cellLeft, cellTop, layout.cellWidth, borderSize, borderColor);
                 this._rangeBitmap.fillRect(cellLeft, cellTop + layout.laneHeight - borderSize,
                     layout.cellWidth, borderSize, borderColor);
