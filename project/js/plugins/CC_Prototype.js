@@ -1,16 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.76 Native database skill presentation and party-aware prototype battle (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.77 Locked universal skill slots and Reid skill kit (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.76 - NATIVE DATABASE SKILL PRESENTATION
- * - Use the configured native RPG Maker Skill name in Archer activation text
- *   rather than the legacy prototype label (VOLLEY / PIERCING SHOT / STORM).
- * - Native Skill names, descriptions, icons and assigned database animations
- *   are resolved by Actor Skill Execution v0.3.1.
- * - Preserve the MZ Change Party Member event integration from v0.9.9.75.
+ * VERSION 0.9.9.77 - UNIVERSAL SKILL SLOT CONTRACT + REID SKILL KIT
+ * - Lock slots 1-2 as Normal Skills and slot 3 as the Ultimate for every ally.
+ * - Zero-based actor animation indices map directly: slot 1 -> skill0,
+ *   slot 2 -> skill1, and slot 3 -> skill2.
+ * - Rebuild Reid's Archer defaults around Concentration / Break Arrow / Arrow Rain.
+ * - Auto Skill uses Arrow Rain for groups, Break Arrow for executions, and
+ *   Concentration when its paired self-buffs have expired.
+ * - Preserve native party selection and all movement / collision systems.
+ *
  *
  * VERSION 0.9.9.75 - RPG MAKER EVENT PARTY ROSTER INTEGRATION
  * - Build the prototype battle roster from $gameParty.battleMembers().
@@ -943,23 +946,24 @@
         });
     }
 
-    // Three Archer abilities are independent skills with their own cooldowns.
-    // Damage values are prototype baselines and remain subject to balance tuning.
+    // Universal skill-slot contract: slot 1 / 2 are Normal Skills; slot 3 is Ultimate.
+    // Legacy keys remain save-compatible; Actor-owned definitions supply current
+    // native names and effect rules.
     const ARCHER_SKILL_CONFIGS = Object.freeze([
         Object.freeze({
-            name: "VOLLEY", cost: 1, cooldown: 8, color: "#397b9b",
-            targetType: "multipleEnemies", effect: "archerVolley", damage: 26,
-            description: "Shoots every enemy currently within attack range."
+            name: "CONCENTRATION", cost: 1, cooldown: 8, color: "#397b9b",
+            targetType: "self", effect: "archerVolley", damage: 0,
+            description: "Raises own Physical Attack and Physical Crit Rate."
         }),
         Object.freeze({
-            name: "PIERCING SHOT", cost: 1, cooldown: 10, color: "#397b9b",
-            targetType: "singleEnemy", effect: "archerPiercingShot", damage: 52,
-            description: "A focused arrow that deals heavy damage to one enemy."
+            name: "BREAK ARROW", cost: 1, cooldown: 10, color: "#397b9b",
+            targetType: "singleEnemy", effect: "archerArrowStorm", damage: 52,
+            description: "Inflicts Physical Damage to one enemy in front."
         }),
         Object.freeze({
-            name: "ARROW STORM", cost: 2, cooldown: 14, color: "#397b9b",
-            targetType: "multipleEnemies", effect: "archerArrowStorm", damage: 34,
-            description: "Rains arrows over enemies clustered near the primary target."
+            name: "ARROW RAIN", cost: 2, cooldown: 14, color: "#397b9b",
+            targetType: "multipleEnemies", effect: "archerPiercingShot", damage: 34,
+            description: "Inflicts Physical Damage to all enemies in front range."
         })
     ]);
 
@@ -2353,11 +2357,20 @@
             if (!unit || !Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex > 2) return null;
             const slots = Array.isArray(unit.skillSlots) ? unit.skillSlots :
                 (Array.isArray(unit.skills) ? unit.skills : null);
-            if (slots) return slots[slotIndex] || null;
-            if (String(unit.className || "").toUpperCase() === "ARCHER") {
-                return ARCHER_SKILL_CONFIGS[slotIndex] || null;
+            let config = null;
+            if (slots) config = slots[slotIndex] || null;
+            else if (String(unit.className || "").toUpperCase() === "ARCHER") {
+                config = ARCHER_SKILL_CONFIGS[slotIndex] || null;
+            } else {
+                config = slotIndex === 0 ? this.skillConfig(unit.className) : null;
             }
-            return slotIndex === 0 ? this.skillConfig(unit.className) : null;
+            if (!config) return null;
+            return Object.assign({}, config, {
+                slotIndex,
+                slot: slotIndex + 1,
+                slotType: slotIndex === 2 ? "ultimate" : "normal",
+                isUltimateSkill: slotIndex === 2
+            });
         }
 
         ensureSkillCooldowns(unit) {
@@ -2682,10 +2695,29 @@
                     result: target ? `ESTIMATED DAMAGE: 52 · ${target.name}` : "NO VALID ENEMY IN RANGE", footer };
             }
             if (unit.className === "ARCHER") {
+                const key = String(config.legacyBattleKey || config.effect || "");
+                if (key === "archerVolley" || config.targetType === "self") {
+                    return {
+                        description: config.description || "Raises own Physical Attack and Physical Crit Rate.",
+                        result: "SELF · PHYSICAL ATK UP + PHYSICAL CRIT RATE UP",
+                        footer: (config.slotType === "ultimate" ? "ULTIMATE · " : "NORMAL · ") + footer
+                    };
+                }
                 const targets = this.skillEffectTargets(unit, config);
                 const damage = Math.max(0, Number(config.damage) || 0);
-                return { description: config.description || "Archer skill.",
-                    result: targets.length ? `${damage} DAMAGE × ${targets.length} ENEMY(IES)` : "NO VALID TARGETS", footer };
+                if (key === "archerArrowStorm" || config.targetType === "singleEnemy") {
+                    const target = this.currentSkillTarget(unit, config);
+                    return {
+                        description: config.description || "A focused physical arrow.",
+                        result: target ? `ESTIMATED DAMAGE: ${damage} · ${target.name}` : "NO ENEMY IN FRONT RANGE",
+                        footer: (config.slotType === "ultimate" ? "ULTIMATE · " : "NORMAL · ") + footer
+                    };
+                }
+                return {
+                    description: config.description || "Damages every enemy in front range.",
+                    result: targets.length ? `${damage} DAMAGE × ${targets.length} ENEMY(IES)` : "NO ENEMIES IN FRONT RANGE",
+                    footer: (config.slotType === "ultimate" ? "ULTIMATE · " : "NORMAL · ") + footer
+                };
             }
             if (unit.className === "MAGE") {
                 const primary = this.currentSkillTarget(unit, config);
@@ -2914,13 +2946,11 @@
                 const candidates = this.skillEnemyCandidates(unit);
                 const primary = chosenTarget && candidates.includes(chosenTarget)
                     ? chosenTarget : this.currentSkillTarget(unit, config);
-                if (config.effect === "archerVolley") return candidates;
-                if (config.effect === "archerPiercingShot") return primary ? [primary] : [];
-                if (config.effect === "archerArrowStorm") {
-                    if (!primary) return [];
-                    return this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
-                        !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
-                        this.enemyRowDistance(enemy, primary) <= 1);
+                if (config.effect === "archerVolley" || config.targetType === "self") return [unit];
+                if (config.effect === "archerArrowStorm") return primary ? [primary] : [];
+                if (config.effect === "archerPiercingShot") {
+                    return typeof this.enemiesInPlayerRange === "function"
+                        ? this.enemiesInPlayerRange(unit, true) : candidates;
                 }
                 return candidates;
             }
@@ -6389,23 +6419,33 @@
             if (archer) {
                 const archerTargets = this.enemiesInPlayerRange(archer);
                 const primary = archerTargets[0] || null;
-                const stormConfig = this.getSkillSlotConfig(archer, 2);
-                const stormTargets = primary ? this.skillEffectTargets(archer, stormConfig, primary) : [];
+                const rainConfig = this.getSkillSlotConfig(archer, 2);
+                const rainTargets = primary ? this.skillEffectTargets(archer, rainConfig, primary) : [];
                 const bossInRange = archerTargets.some(enemy => enemy.isBoss);
-                const useArrowStorm = stormTargets.length >= 3 &&
-                    this.skillCooldownRemaining(archer, 2) <= 0 && this._mana >= 2 &&
-                    (aggressive || bossInRange || stormTargets.length >= 4);
-                if (useArrowStorm && this.activateSkill(archer, null, 2)) return;
 
+                // Slot 3 is always the Ultimate. Arrow Rain hits every enemy
+                // in Reid's valid front strike range, including while focused.
+                const useArrowRain = rainTargets.length >= 3 &&
+                    this.skillCooldownRemaining(archer, 2) <= 0 && this._mana >= 2 &&
+                    (aggressive || bossInRange || rainTargets.length >= 4);
+                if (useArrowRain && this.activateSkill(archer, null, 2)) return;
+
+                // Slot 2 is the single-target Normal Skill.
                 const executeTarget = archerTargets[0] || null;
-                const usePiercingShot = !!executeTarget &&
+                const useBreakArrow = !!executeTarget &&
                     this.skillCooldownRemaining(archer, 1) <= 0 && this._mana >= 1 &&
                     (executeTarget.hp <= 52 || (aggressive && executeTarget.isBoss));
-                if (usePiercingShot && this.activateSkill(archer, executeTarget, 1)) return;
+                if (useBreakArrow && this.activateSkill(archer, executeTarget, 1)) return;
 
-                const useVolley = archerTargets.length >= 2 || (aggressive && bossInRange);
-                if (useVolley && this.skillCooldownRemaining(archer, 0) <= 0 &&
-                    this.activateSkill(archer, null, 0)) return;
+                // Refresh Concentration only when either paired buff expires.
+                const effects = archer._ccBuffDebuffs || {};
+                const atkUp = effects.atk_up;
+                const critUp = effects.crit_rate_up;
+                const concentrationActive = atkUp && atkUp.remaining > 0 &&
+                    critUp && critUp.remaining > 0;
+                const useConcentration = archerTargets.length > 0 && !concentrationActive &&
+                    this.skillCooldownRemaining(archer, 0) <= 0 && this._mana >= 1;
+                if (useConcentration && this.activateSkill(archer, null, 0)) return;
             }
 
             // Use Power Slash as an execution / emergency strike. Aggressive
