@@ -16,7 +16,7 @@ A runtime slot/config mismatch could therefore send an unintended skill through 
 
 1. **Actor slot identity validation**
    - Before resource use, activation reads the configured Actor's slot assignments from `CC_CharacterRegistry`.
-   - The Skill ID resolved for the requested zero-based slot must equal the Actor's assigned Skill ID.
+   - The Skill ID resolved for the requested zero-based slot must equal the Actor's assigned Skill ID; an empty Actor slot cannot inherit a Class fallback.
    - A config with a conflicting `slotIndex` is rejected.
    - Mismatch emits an in-game message and console diagnostic with Actor ID, requested slot, expected Skill ID and received Skill ID.
    - Rejection occurs before Mana, cooldown, target effects or damage.
@@ -42,7 +42,7 @@ A runtime slot/config mismatch could therefore send an unintended skill through 
 ## Validation status
 
 - Static source inspection: completed.
-- JavaScript syntax check: pending.
+- JavaScript V8 parse check: passed.
 - Automated / focused execution harness: pending.
 - Actual RPG Maker MZ 1.8.0 playtest: pending.
 
