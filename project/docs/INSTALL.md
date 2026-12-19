@@ -5,23 +5,62 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-The latest user-confirmed combat baseline remains **CC_Prototype.js v0.9.9.73** with `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0; the user confirmed M4C2 worked in actual RPG Maker MZ 1.8.0 on 2026-12-19. The current core source candidate is **CC_Prototype.js v0.9.9.76**, retaining native Change Party Member roster selection and displaying native Archer skill names. **CC_ActorSkillExecution.js v0.3.1** reads each Actor-owned Skill record's name, description, icon and animation ID, then plays its native MZ target animation after successful activation. Both JS files pass syntax checks; the focused presentation harness passes 20/20 assertions. Actual MZ Playtest for this presentation pilot and the v0.9.9.75 party integration is still pending. The earlier v0.9.9.72 movement / collision baseline remains confirmed. The Class-role / Character Info integration, M3 Actor Skill Kit resolver v0.1.0, M4A/M4B Battle Skill Definitions v0.1.0, and M4C1.1 Actor-owned skill slot binding v0.1.1 are user-confirmed in RPG Maker MZ 1.8.0. M4C1.1 passed its actual MZ Playtest on 2026-12-19; all three configured Actors and five occupied slots resolved, and the user confirmed the tested skill slots / battle behavior worked perfectly. The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
+The latest **user-confirmed combat baseline** is still CC_Prototype.js v0.9.9.73 / CC_ActorSkillExecution.js v0.2.0 (M4C2, confirmed in MZ 1.8.0 on 2026-12-19). The current source candidate is **CC_Prototype.js v0.9.9.77** with **CC_ActorSkillExecution.js v0.4.0**. This candidate locks the universal skill-slot contract and corrects Reid's three skill definitions; it also retains native MZ party selection and native skill presentation. Supporting plugins are CC_BattleSkillDefinitions v0.2.0, CC_BuffDebuff v0.9.2.0, CC_Critical v0.7.2, CC_StatusEffects v0.7.3, CC_SkillProgression v0.3.3, and CC_SkillDatabaseAdapter v0.1.1. The eight changed JavaScript files pass source syntax parsing and the tactical JSON parses; actual MZ 1.8.0 Playtest is pending. M4C1.1 Actor-owned slot binding and earlier character-system milestones were user-confirmed in MZ; the new semantic reassignment and effect handlers are not yet confirmed. Use [VERSION.txt](VERSION.txt) as the authoritative version / validation manifest and [the locked skill-slot architecture](SKILL_SLOT_ARCHITECTURE_LOCK.md) as the permanent slot contract.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
-## Native RPG Maker Skill presentation (CC_Prototype.js v0.9.9.76 + CC_ActorSkillExecution.js v0.3.1) — source pass / MZ Playtest pending
+## Universal skill-slot architecture and Reid kit (v0.9.9.77 / Actor Skill Execution v0.4.0) — SOURCE PASS / MZ PLAYTEST PENDING
 
-Replace only plugin **#1 `CC_Prototype.js`** with v0.9.9.76 and optional plugin **#18 `CC_ActorSkillExecution.js`** with v0.3.1. Keep plugin positions #2–#17 and the complete plugin order unchanged.
+Replace the candidate plugins at their existing positions only. Keep plugin order #1–#18 unchanged. See [the architecture contract](SKILL_SLOT_ARCHITECTURE_LOCK.md), [changelog](CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md), and [playtest checklist](PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md).
 
-The native Skill database record now supplies the displayed name, description, icon and animation ID for configured Actor-owned slots. The compact slot button uses the actual native Skill name (fitted to the button); the existing hold preview uses the native description. On successful activation, the assigned RPG Maker animation plays on the affected target sprites. AoE skills use the resolved effect target set. Reid's existing Actor skill-atlas clip is preserved and plays alongside the target animation.
+The global rule for every ally is Slot 1 = Normal Skill 1 / Actor sheet §skill0§; Slot 2 = Normal Skill 2 / §skill1§; Slot 3 = Ultimate / §skill2§. Actor-owned Skill IDs remain the source of individual skill ownership. The custom Actor animation plugin already indexes skill sheets directly by the zero-based slot index; it does not need a code change. Native MZ Skill §animationId§ is a separate target animation.
 
-For the current test, open **Database → Skills → Concentration (Skill ID 162)** and set its Name, Description and Animation fields to the content you want to test. Keep its Skill ID and `<CCBattleSkill:archerVolley>` Note tag unchanged. If the Animation field is None / ID 0, the native target animation is intentionally skipped; Reid's Actor skill atlas still plays. No specific animation ID is assumed because the full local database is not included in this repository.
+### Reid's corrected assignments
 
-Concentration's battle rules are unchanged: current AoE / manual-focus target policy, base damage, Poison wrapper, Mana and cooldown remain as before. This is a presentation change, not a generic multi-effect executor migration.
+Update Database → Actors → Reid / Actor 1 → Note to:
 
-Source syntax passes for both files; the focused host harness passed 20/20 checks, including AoE target sprites, Effekseer / MV animation selection, actor clip preservation, cleanup and failed-activation safety. Actual MZ 1.8.0 validation is pending; use [the playtest checklist](PLAYTEST_NATIVE_SKILL_PRESENTATION_0.3.1.md) and see [the changelog](CHANGELOG_NATIVE_SKILL_PRESENTATION_0.3.1.md).
+§§§text
+<CCBattleSkillSlot1:162>
+<CCBattleSkillSlot2:161>
+<CCBattleSkillSlot3:163>
+§§§
+
+Remove old / duplicate slot tags for Actor 1 while preserving unrelated metadata.
+
+Update Database → Skills while preserving the Skill IDs and each existing legacy Note tag:
+
+| Skill ID | Name | Description |
+|---:|---|---|
+| 162 | Concentration | Medium Buff to own Physical Attack and Physical Crit Rate |
+| 161 | Break Arrow | Inflicts Medium Physical Damage to one Enemy in Front |
+| 163 | Arrow Rain | Inflicts Medium Physical Damage to All Enemies in Front Range |
+
+The repository does not contain the user's local §Actors.json§ or §Skills.json§, so these three Actor Note assignments and native Skill records must be changed in the local MZ editor. They are not committed database edits.
+
+### Initial tuning (provisional)
+
+- Concentration: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5 seconds; Mana 1; cooldown 8s.
+- Break Arrow: 52 direct Physical damage to one valid enemy in front range; Mana 1; cooldown 10s.
+- Arrow Rain: 34 direct Physical damage to every valid enemy in front strike range; Mana 2; cooldown 14s.
+
+These are numerical starting baselines for the requested Medium descriptions, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; duration is unchanged. Arrow Rain's aggregate impact increases with the number of enemies hit.
+
+### Updated plugins
+
+| Position | Plugin | Version |
+|---:|---|---:|
+| #1 | §CC_Prototype.js§ | 0.9.9.77 |
+| #5 | §CC_Critical.js§ | 0.7.2 |
+| #6 | §CC_StatusEffects.js§ | 0.7.3 |
+| #8 | §CC_BuffDebuff.js§ | 0.9.2.0 |
+| #11 | §CC_SkillProgression.js§ | 0.3.3 |
+| #14 | §CC_SkillDatabaseAdapter.js§ | 0.1.1 |
+| #17 | §CC_BattleSkillDefinitions.js§ | 0.2.0 |
+| #18 | §CC_ActorSkillExecution.js§ | 0.4.0 |
+
+The M4C4 presentation-only instructions below are superseded by this skill-kit migration. Do not install an older plugin version from a historical section.
 
 ## Native RPG Maker party selection (CC_Prototype.js v0.9.9.75) — source pass / MZ Playtest pending
 
@@ -58,7 +97,7 @@ The confirmed local assignments are:
 
 | Actor | Slot 1 | Slot 2 | Slot 3 |
 |---|---|---|---|
-| Reid / Actor 1 / ARCHER | Concentration (162) | Arrow Rain (163) | Break Arrow (161) |
+| Reid / Actor 1 / ARCHER | Concentration (162) | Break Arrow (161) | Arrow Rain (163) |
 | Priscilla / Actor 2 / WARRIOR | Fire Slash (164) | Empty | Empty |
 | Michelle / Actor 4 / MAGE | Arcane Nova (167) | Empty | Empty |
 
@@ -111,11 +150,13 @@ CC_ActorSkillExecution.getActorSlotConfig(2, 1)
 CC_ActorSkillExecution.getActorSlotConfig(4, 0)
 ```
 
-Expected diagnostics: version `0.1.1`, `ready: true`, `dependenciesReady: true`, `sceneHookInstalled: true`, `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. Expected IDs are Actor 1 = 162 / 163 / 161, Actor 2 = 164, Actor 4 = 167; their empty slots must return `null`. **Actual MZ result (2026-12-19):** the user confirmed all three configured Actors and five occupied slots resolved with `issues: []`, and reported the tested skill slots / battle behavior work perfectly. M4C1.1 is accepted. The completed [MZ Playtest record](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md) documents the boundary: remaining generic effect dispatch and other Class-based runtime paths are still later M4 work. See [v0.1.1 changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md).
+Historical M4C1.1 binding diagnostics (before the semantic slot reassignment): version `0.1.1`, `ready: true`, `dependenciesReady: true`, `sceneHookInstalled: true`, `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. The historical M4C1.1 acceptance record used Actor 1 = 162 / 163 / 161. The new locked order requires the local Actor 1 Note to be updated to 162 / 161 / 163; Actor 2 = 164 and Actor 4 = 167 remain unchanged. their empty slots must return `null`. **Actual MZ result (2026-12-19):** the user confirmed all three configured Actors and five occupied slots resolved with `issues: []`, and reported the tested skill slots / battle behavior work perfectly. M4C1.1 is accepted. The completed [MZ Playtest record](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md) documents the boundary: remaining generic effect dispatch and other Class-based runtime paths are still later M4 work. See [v0.1.1 changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md).
 
-## M4C2 — Generic single-target damage pilot (v0.2.0) — USER-CONFIRMED WORKING IN MZ
+## M4C2 — Generic single-target damage pilot (v0.2.0) — HISTORICAL / SUPERSEDED BY v0.9.9.77
 
-This slice introduces the first generic effect-execution path for an Actor-owned definition. It currently supports only one definition shape: one flat direct-damage effect targeting one primary enemy. The current pilot is Reid / Actor 1 / Arrow Rain / native Skill ID 163 / legacy key `archerPiercingShot`.
+**Historical pilot:** this records the pre-reassignment behavior and versions. Do not install these older files or use the old slot/skill semantics for the current branch. The current mapping and playtest are documented above.
+
+This slice introduced the first generic effect-execution path for an Actor-owned definition. It currently supports only one definition shape: one flat direct-damage effect targeting one primary enemy. The current pilot is Reid / Actor 1 / Arrow Rain / native Skill ID 163 / legacy key `archerPiercingShot`.
 
 Replace these three files from this branch:
 
@@ -164,9 +205,11 @@ Expected v0.2.0 fields:
 
 Do not assign a skill across Combat Archetypes or add a new Actor during this pilot. **Acceptance:** the user confirmed that the M4C2 update worked in the actual RPG Maker MZ 1.8.0 project on 2026-12-19. No full diagnostics dump or item-by-item test report was supplied; see the [M4C2 playtest record](PLAYTEST_M4C2_GENERIC_DAMAGE_PILOT.md) for the exact confirmation boundary. Other skill effect families remain deferred. See [the M4C2 changelog](CHANGELOG_M4C2_GENERIC_DAMAGE_PILOT.md).
 
-## M4C3 — Generic area damage pilot (v0.3.0) — SOURCE PASS / MZ PLAYTEST PENDING
+## M4C3 — Generic area damage pilot (v0.3.0) — HISTORICAL / SUPERSEDED BY v0.9.9.77
 
-M4C3 extends the accepted M4C2 single-target executor to support one flat direct-damage effect against an area around a validated primary enemy. The pilot is Reid / Actor 1 / Break Arrow / native Skill ID 161 / `archerArrowStorm`.
+**Historical pilot:** this records the pre-reassignment area-damage test and versions. Do not install these older files or use the old slot/skill semantics for the current branch. The current mapping and playtest are documented above.
+
+M4C3 extended the accepted M4C2 single-target executor to support one flat direct-damage effect against an area around a validated primary enemy. The pilot is Reid / Actor 1 / Break Arrow / native Skill ID 161 / `archerArrowStorm`.
 
 Replace these two files from this branch:
 
