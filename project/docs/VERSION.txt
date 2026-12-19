@@ -61,7 +61,7 @@ M4C1 ACTOR-OWNED SKILL SLOT BINDING — SOURCE PASS / MZ PLAYTEST PENDING
 - Occupied slots supply native Skill ID/name/icon/description, Mana cost, cooldown, target type, damage summary and full definition metadata to the existing slot consumer.
 - Explicitly empty slots on configured Actors return null and cannot inherit a Class default. Actors outside configured Database Bridge slots retain the legacy prototype class fallback.
 - The normalized slot config is cached by Actor ID / slot / Skill ID; the configured Actor index is built once after dependencies are ready and is not rebuilt in the battle update loop.
-- JavaScript syntax and 11 focused harness assertions passed, covering exact 1/2/4 Actor slot assignments, per-definition Mana/cooldown, native Skill identity, empty-slot fail-closed behavior, unconfigured KNIGHT fallback and diagnostic/helper cache separation.
+- JavaScript syntax and 15 focused harness assertions passed, covering exact 1/2/4 Actor slot assignments, per-definition Mana/cooldown, native Skill identity, empty-slot fail-closed behavior, unconfigured KNIGHT fallback and diagnostic/helper cache separation.
 - M4C1 does not yet replace class-based effect dispatch, target geometry, status/buff wrappers, Guard chain logic or Auto Skill decisions. Keep existing Actor / skill combinations unchanged until those later slices pass.
 - Actual RPG Maker MZ 1.8.0 Playtest pending. See docs/CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.0.md and docs/PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.0.md.
 PLUGIN MANIFEST
@@ -127,7 +127,7 @@ Optional add-ons #9–#18:
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
    - Read-only loader only; does not change skill buttons, battle execution, targeting, Mana, cooldowns, damage, effects, Auto Skill, progression, saves or native MZ Game_Action. Existing class-based execution remains active until M4C/M4D.
    - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md.
-18. CC_ActorSkillExecution.js v0.1.0 (M4C1 Actor-owned slot binding; source syntax + 11 focused harness assertions passed; actual MZ Playtest pending)
+18. CC_ActorSkillExecution.js v0.1.0 (M4C1 Actor-owned slot binding; source syntax + 15 focused harness assertions passed; actual MZ Playtest pending)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
    - Slot data cache is keyed by Actor ID / slot / Skill ID. Full effect dispatch and generic Auto Skill remain later M4 work.
