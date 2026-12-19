@@ -66,6 +66,7 @@
     }
 
     function refreshConfiguredKits() {
+        if (runtimeReady) return true;
         if (!kitApi || typeof kitApi.isReady !== "function" ||
             typeof kitApi.getConfiguredKits !== "function" ||
             !definitionApi || typeof definitionApi.isReady !== "function" ||
@@ -138,7 +139,7 @@
         }
 
         const cacheKey = actorId + ":" + slotIndex + ":" + skillId;
-        if (configCache.has(cacheKey) && !legacyConfig) return configCache.get(cacheKey);
+        if (configCache.has(cacheKey)) return configCache.get(cacheKey);
 
         const definition = definitionApi.getDefinition(skillId);
         if (!definition) {
@@ -186,7 +187,7 @@
         });
 
         const frozenConfig = Object.freeze(config);
-        if (!legacyConfig) configCache.set(cacheKey, frozenConfig);
+        configCache.set(cacheKey, frozenConfig);
         return frozenConfig;
     }
 
@@ -211,10 +212,17 @@
 
             // A configured Actor is authoritative even when its slot is empty.
             // Never fall through to class-based defaults for that Actor.
+            const kit = configuredKits.get(actorId);
+            const slotRecord = kit && Array.isArray(kit.activeSlots)
+                ? kit.activeSlots[slotIndex] : null;
+            if (!slotRecord) return null;
+            const skillId = positiveId(slotRecord.skillId);
+            const cacheKey = actorId + ":" + slotIndex + ":" + skillId;
+            if (configCache.has(cacheKey)) return configCache.get(cacheKey);
             return buildDefinitionConfig(
                 actorId,
                 slotIndex,
-                configuredKits.get(actorId),
+                kit,
                 originalGetSkillSlotConfig.call(this, unit, slotIndex)
             );
         };
