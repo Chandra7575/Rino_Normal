@@ -81,11 +81,11 @@
         return true;
     }
 
-    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.3.2") ||
+    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.3.4") ||
         typeof PROGRESSION.getActorData !== "function" ||
         typeof PROGRESSION.upgradeSkill !== "function" ||
         typeof PROGRESSION.upgradePassive !== "function") {
-        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.3.2 or later must load first.");
+        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.3.4 or later must load first.");
         return;
     }
     if (!window.Window_SkillType || !window.Scene_Skill || !window.Scene_MenuBase ||
