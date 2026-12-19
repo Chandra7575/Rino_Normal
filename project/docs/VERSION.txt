@@ -10,6 +10,14 @@ CURRENT USER-CONFIRMED CHECKPOINT
 - Previous core checkpoint: v0.9.9.71 (collision-offset-safe 2D strike-range clamp).
 - See docs/CHANGELOG_0.9.9.72.md and docs/BUG_NOTE_SAREN_AUTO_NORMAL_ENEMY_ATTACK.md for the confirmed fix and investigation.
 
+CURRENT CORE SOURCE CANDIDATE — NATIVE MZ PARTY EVENT INTEGRATION
+- CC_Prototype.js v0.9.9.75 now filters prototype deployment using the active RPG Maker `$gameParty.battleMembers()` list and Database Bridge Actor-ID mapping.
+- The built-in Event Command → Party → Change Party Member Add / Remove commands now control which mapped Actors enter Scene_CCPrototype. Only selected units are created, so animation, buff/debuff and skill add-ons never initialize removed members.
+- StartPrototypeBattle refuses to open if the active battle party has no configured Database Bridge Actor and displays an event message.
+- Missing / disabled Database Bridge or unavailable MZ battle-party API retains the legacy prototype roster.
+- JavaScript syntax compilation passed; focused party-selection harness passed 7/7 cases (Reid-only, multi-Actor, unsupported / empty party, and compatibility fallback).
+- Actual RPG Maker MZ 1.8.0 Playtest pending. See docs/CHANGELOG_PARTY_EVENT_INTEGRATION_0.9.9.75.md and docs/PLAYTEST_PARTY_EVENT_INTEGRATION_0.9.9.75.md.
+
 CURRENT ANIMATION ADD-ON CHECKPOINT
 - CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The latest user-confirmed animation add-on is CC_ActorAnimation.js v0.9.1.8. The user confirmed in the actual RPG Maker MZ 1.8.0 Playtest on 2026-12-18 that Saren's target-side sword-art advance and frame-12 damage / popup timing both work. The earlier v0.9.1.1 cache-stutter hotfix was tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
 - Current Saren profile: fixed ground pivot (0.5, 0.59375) = (270, 380) within each 540×640 cell; art offset X = -20px / bottom = 30px; perFrame grounding for all seven states; no attack-specific reference frames.
@@ -87,7 +95,7 @@ M4C3 GENERIC AREA DAMAGE PILOT — SOURCE PASS / MZ PLAYTEST PENDING
 PLUGIN MANIFEST
 
 Stable eight-plugin order (keep these positions unchanged):
-1. CC_Prototype.js v0.9.9.74 (M4C3 generic single-target + area handoff; source syntax checked; actual MZ Playtest pending; user-confirmed M4C2 baseline v0.9.9.73)
+1. CC_Prototype.js v0.9.9.75 (native MZ party roster selection + M4C3 handoff; syntax and 7/7 party harness checks passed; actual MZ Playtest pending)
 2. CC_CharacterInfo.js v0.4.27 (RPG Maker Class name + tactical-role display)
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
