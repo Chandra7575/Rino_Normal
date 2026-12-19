@@ -11,6 +11,19 @@ The versioned pursuit / collision sections that follow preserve historical candi
 
 > **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
+## Character Registry and Database Bridge integration (v0.8.17)
+
+The Character Data Registry is installed as optional plugin #15, immediately after `CC_SkillDatabaseAdapter` #14. Database Bridge remains plugin #7. In v0.8.17, the Bridge reads the registry's normalized Combat Archetype when the registry is ready.
+
+- Existing Class Notes using `<CCBattleRole:...>` remain supported; no immediate database migration is required.
+- The canonical Class Note is `<CCBattleArchetype:...>`. When both tags are present and valid but disagree, the canonical tag wins. Correct conflicting notes after reviewing the registry diagnostics.
+- An invalid or missing canonical tag falls back to a valid legacy tag.
+- If both tags are missing / invalid, the original prototype-slot archetype is retained.
+- If optional plugin #15 is unavailable, Database Bridge v0.8.17 uses its own canonical-first / legacy-compatible resolver. The registry is recommended but is not a boot or battle requirement.
+- Actor Attribute, Strategic Role, and Skill Slot Notes are not required for this integration. Do not assign example IDs or invent missing metadata.
+
+Replace `CC_DatabaseBridge.js` with v0.8.17 from this branch. Keep plugin positions #1–#15 unchanged. See [the v0.8.17 changelog](CHANGELOG_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md) and [the dedicated MZ Playtest checklist](PLAYTEST_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md).
+
 ## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
 
 Replace only `CC_Prototype.js` with v0.9.9.59. Keep the existing plugin order, `CC_ActorAnimation.js` v0.9.1.2, `CC_AnimationProfiles.json` schema v2, and all animation assets unchanged.
