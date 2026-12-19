@@ -56,6 +56,7 @@
     const configuredKits = new Map();
     const configCache = new Map();
     let runtimeReady = false;
+    let sceneHookInstalled = false;
     let dependencyWarningShown = false;
 
     function addIssue(code, message, actorId = 0, skillId = 0, slot = 0) {
@@ -230,23 +231,25 @@
                 originalGetSkillSlotConfig.call(this, unit, slotIndex)
             );
         };
+        sceneHookInstalled = true;
     }
 
     window.CC_ActorSkillExecution = Object.freeze({
         version: VERSION,
         isReady() {
-            return refreshConfiguredKits();
+            return sceneHookInstalled && refreshConfiguredKits();
         },
         getActorSlotConfig(actorId, zeroBasedSlot) {
             return actorSlotConfig(actorId, zeroBasedSlot);
         },
         diagnostics() {
-            const ready = refreshConfiguredKits();
+            const dependenciesReady = refreshConfiguredKits();
+            const ready = sceneHookInstalled && dependenciesReady;
             let assignedSlotCount = 0;
             let resolvedSlotCount = 0;
             const actors = [];
 
-            if (ready) {
+            if (dependenciesReady) {
                 for (const [actorId, kit] of configuredKits) {
                     let actorAssigned = 0;
                     let actorResolved = 0;
@@ -272,7 +275,10 @@
             return Object.freeze({
                 version: VERSION,
                 ready,
-                configuredActorCount: ready ? configuredKits.size : 0,
+                dependenciesReady,
+                sceneHookInstalled,
+                hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
+                configuredActorCount: dependenciesReady ? configuredKits.size : 0,
                 assignedSlotCount,
                 resolvedSlotCount,
                 actors: Object.freeze(actors),
@@ -282,5 +288,6 @@
     });
 
     console.info("[" + PLUGIN_NAME + "] v" + VERSION +
-        " installed on Scene_CCPrototype; configured Actor slot binding will activate when M3/M4 data is ready.");
+        " installed; Scene_CCPrototype hook=" + (sceneHookInstalled ? "ready" : "missing") +
+        "; Actor-owned slot binding will activate when M3/M4 data is ready.");
 })();
