@@ -58,4 +58,16 @@ M4C1.1 does not replace the effect executor, target geometry, Auto Skill selecti
 - Source syntax passed for core v0.9.9.74 and Actor Skill Execution v0.3.0. The focused extracted-helper harness passed 16/16 assertions, including area bounds / row bounds, target exclusions, resource accounting, progression damage preservation and fallback safety. Actual MZ 1.8.0 Playtest is pending.
 - Existing Auto Skill decision logic remains Class-based. It may select Break Arrow using its existing class-specific thresholds, but the generic condition-tree evaluator is not implemented.
 
+## M4C4 native Skill presentation pilot boundary
+
+- Core v0.9.9.76 retains the native MZ party-membership integration and now uses the resolved Archer database Skill name in activation feedback instead of fixed legacy labels.
+- Actor Skill Execution v0.3.1 resolves native `$dataSkills[skillId]` name, description, iconIndex and animationId for each configured Actor-owned slot. The native full name is also used as the compact slot's shortName; the existing hold preview continues to display the resolved description.
+- On successful `activateSkill()`, the presentation hook plays the native animation on target Sprites resolved from the existing `skillEffectTargets()` result. AoE animations apply to the exact existing effect target set. Modern MZ Effekseer uses `Sprite_Animation`; legacy cell-based data uses `Sprite_AnimationMV`.
+- Target Sprite references are captured before the original activation / damage call, preserving the animation's target set if a hit defeats and removes an enemy. Completed animation Sprites are cleaned during scene update and remaining instances are removed during scene termination.
+- The Actor's existing slot-specific animation atlas is preserved. Native database animation is an additional target-side presentation, not a replacement for the Actor clip.
+- The native MZ animation is read-only Skill presentation. Native MZ `Game_Action`, formulas, scope, effects, MP/TP costs, occasions, and learned-skill restrictions are still not imported into custom battle execution.
+- Concentration / Skill ID 162 retains its current tactical AoE / manual-focus policy, damage, Poison wrapper, Mana cost and cooldown. Its multi-effect definition remains on the legacy-compatible effect executor; this pilot does not claim generic damage + Poison composition support.
+- JavaScript syntax passed for core v0.9.9.76 and Actor Skill Execution v0.3.1. Focused host harness: 20/20 assertions passed, including native metadata resolution, modern / MV animation selection, multi-target AoE sprites, Actor clip preservation, update / terminate cleanup, and failed-activation safety. Actual MZ 1.8.0 Playtest is pending. The actual animation to play is controlled by the local native Skill record's Animation field; Animation=None / ID 0 intentionally omits the target-side animation.
+- See [M4C4 changelog](CHANGELOG_NATIVE_SKILL_PRESENTATION_0.3.1.md) and [MZ Playtest checklist](PLAYTEST_NATIVE_SKILL_PRESENTATION_0.3.1.md).
+
 M5 remains the only milestone authorized to mutate saved skill-level ownership. No save migration is included here.
