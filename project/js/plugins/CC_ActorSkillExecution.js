@@ -56,7 +56,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.4.0";
+    const VERSION = "0.4.1";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -350,8 +350,7 @@
             return [];
         };
 
-        const damageActions = [];
-        const buffActions = [];
+        const effectActions = [];
         for (const effect of effects) {
             const targets = targetsForSelector(effect.targetSelector);
             if (targets.length === 0) return false;
@@ -365,7 +364,7 @@
                         !scene._enemies.includes(target))) {
                     return false;
                 }
-                damageActions.push({ targets, damage });
+                effectActions.push({ type: "damage", targets, damage });
             } else {
                 if (targets.some(target => !Array.isArray(scene._players) ||
                     !scene._players.includes(target) ||
@@ -373,7 +372,8 @@
                     !scene.canApplyBuffDebuff(target, effect.buffKey))) {
                     return false;
                 }
-                buffActions.push({
+                effectActions.push({
+                    type: "buff",
                     targets,
                     key: effect.buffKey,
                     percent: Number(effect.percent),
@@ -389,7 +389,8 @@
             typeof scene.spendMana !== "function" ||
             typeof scene.damageEnemy !== "function" ||
             typeof scene.ensureSkillCooldowns !== "function" ||
-            (buffActions.length > 0 && typeof scene.applyBuffDebuff !== "function")) {
+            (effectActions.some(action => action.type === "buff") &&
+                typeof scene.applyBuffDebuff !== "function")) {
             return false;
         }
 
@@ -400,34 +401,48 @@
         }
 
         let damageHitCount = 0;
-        const messages = [];
-        for (const action of damageActions) {
-            for (const target of action.targets) {
-                if (!target || !target.active || !target.alive || target.isEntering) continue;
-                if (scene.damageEnemy(target, action.damage) !== false) damageHitCount++;
-            }
-        }
-        if (damageHitCount > 0) {
-            const damageTargets = damageActions.flatMap(action => action.targets);
-            const isSingleDamage = damageActions.length === 1 && damageActions[0].targets.length === 1;
-            messages.push(isSingleDamage
-                ? String(damageTargets[0] && damageTargets[0].name || "TARGET") +
-                    " -" + damageActions[0].damage + " HP"
-                : damageHitCount + " ENEMY(IES) HIT");
-        }
-
         let buffCount = 0;
-        for (const action of buffActions) {
+        const messages = [];
+
+        // Execute effects in the exact order authored in the tactical definition.
+        // All targets and APIs were preflighted above, before Mana was spent.
+        const damageActionCount = effectActions.filter(action => action.type === "damage").length;
+        for (const action of effectActions) {
+            if (action.type === "damage") {
+                let actionHitCount = 0;
+                for (const target of action.targets) {
+                    if (!target || !target.active || !target.alive || target.isEntering) continue;
+                    if (scene.damageEnemy(target, action.damage) !== false) {
+                        actionHitCount++;
+                        damageHitCount++;
+                    }
+                }
+                if (actionHitCount > 0) {
+                    const isSingleDamage = damageActionCount === 1 && action.targets.length === 1;
+                    messages.push(isSingleDamage
+                        ? String(action.targets[0] && action.targets[0].name || "TARGET") +
+                            " -" + action.damage + " HP"
+                        : actionHitCount + " ENEMY(IES) HIT");
+                }
+                continue;
+            }
+
+            let actionBuffCount = 0;
             for (const target of action.targets) {
                 if (scene.applyBuffDebuff(target, action.key, {
                     duration: action.duration,
                     percent: action.percent
-                })) buffCount++;
+                })) {
+                    actionBuffCount++;
+                    buffCount++;
+                }
             }
-            if (action.key === "atk_up") {
-                messages.push("PHYSICAL ATK UP " + action.percent + "%");
-            } else if (action.key === "crit_rate_up") {
-                messages.push("PHYSICAL CRIT RATE +" + action.percent + "pp");
+            if (actionBuffCount > 0) {
+                if (action.key === "atk_up") {
+                    messages.push("PHYSICAL ATK UP " + action.percent + "%");
+                } else if (action.key === "crit_rate_up") {
+                    messages.push("PHYSICAL CRIT RATE +" + action.percent + "pp");
+                }
             }
         }
 
