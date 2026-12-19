@@ -46,7 +46,11 @@
     const VERSION = "0.1.0";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
-    const proto = window.Scene_Battle && window.Scene_Battle.prototype;
+    // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
+    // not RPG Maker's native Scene_Battle. Match the host class used by every
+    // other CC battle integration plugin.
+    const SceneClass = window.Scene_CCPrototype;
+    const proto = SceneClass && SceneClass.prototype;
 
     const issues = [];
     const configuredKits = new Map();
@@ -200,7 +204,7 @@
 
     if (!proto || typeof proto.getSkillSlotConfig !== "function") {
         addIssue("scene-hook-unavailable",
-            "Scene_Battle.getSkillSlotConfig is unavailable; Actor-owned slot binding was not installed.");
+            "Scene_CCPrototype.getSkillSlotConfig is unavailable; Actor-owned slot binding was not installed.");
         console.error("[" + PLUGIN_NAME + "] " + issues[0].message);
     } else {
         const originalGetSkillSlotConfig = proto.getSkillSlotConfig;
@@ -278,5 +282,5 @@
     });
 
     console.info("[" + PLUGIN_NAME + "] v" + VERSION +
-        " installed; configured Actor slot binding will activate when M3/M4 data is ready.");
+        " installed on Scene_CCPrototype; configured Actor slot binding will activate when M3/M4 data is ready.");
 })();
