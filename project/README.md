@@ -6,7 +6,7 @@
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
 - **Latest user-confirmed combat baseline:** `CC_Prototype.js` v0.9.9.73 / `CC_ActorSkillExecution.js` v0.2.0 was confirmed working in MZ 1.8.0 on 2026-12-19. This is an earlier baseline, not the current candidate.
 - **Current core candidate:** `CC_Prototype.js` v0.9.9.78 locks the universal skill-slot contract, corrects Reid's three skill semantics, and retains native MZ party selection; actual MZ validation pending.
-- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.1 adds ordered flat-damage / timed-buff execution, skill-level buff scaling, fixed slot metadata and native MZ skill presentation. All ten changed JS files pass syntax parsing; a focused generic skill-execution harness passes 9/9 assertions; actual MZ Playtest remains pending.
+- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.1 adds ordered flat-damage / timed-buff execution, skill-level buff scaling, fixed slot metadata and native MZ skill presentation. All ten changed JS files pass syntax parsing; a focused generic skill-execution harness passes 12/12 assertions; actual MZ Playtest remains pending.
 - **Current skill architecture:** Slots 1–2 are Normal Skills; Slot 3 is the Ultimate; animation sheets map Slot 1 → `skill0`, Slot 2 → `skill1`, Slot 3 → `skill2`. The architecture is locked except for a documented engine-level emergency.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
 - **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
