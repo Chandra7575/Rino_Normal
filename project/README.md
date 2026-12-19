@@ -5,7 +5,7 @@
 - **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
 - **Latest user-confirmed combat baseline:** `CC_Prototype.js` v0.9.9.73 / `CC_ActorSkillExecution.js` v0.2.0 was confirmed working in MZ 1.8.0 on 2026-12-19. This is an earlier baseline, not the current candidate.
-- **Current core candidate:** `CC_Prototype.js` v0.9.9.78 locks the universal skill-slot contract, corrects Reid's three skill semantics, and retains native MZ party selection; actual MZ validation pending.
+- **Current core candidate:** `CC_Prototype.js` v0.9.9.79 retains the universal skill-slot contract, swaps Reid's Slot 1 / Slot 2 assignments, aligns Archer Auto Skill slot indices, and retains native MZ party selection; actual MZ validation pending.
 - **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.1 adds ordered flat-damage / timed-buff execution, skill-level buff scaling, fixed slot metadata and native MZ skill presentation. All ten changed JS files pass syntax parsing; a focused generic skill-execution harness passes 12/12 assertions; actual MZ Playtest remains pending.
 - **Current skill architecture:** Slots 1–2 are Normal Skills; Slot 3 is the Ultimate; animation sheets map Slot 1 → `skill0`, Slot 2 → `skill1`, Slot 3 → `skill2`. The architecture is locked except for a documented engine-level emergency.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
@@ -21,8 +21,8 @@ Every ally uses the same permanent slot contract: Slot 1 = Normal Skill 1 / `ski
 
 | Slot | Type | Skill ID | Skill | Effect | Mana / Cooldown |
 |---|---|---:|---|---|---|
-| 1 | Normal | 162 | Concentration | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s | 1 / 8s |
-| 2 | Normal | 161 | Break Arrow | 52 Physical damage to one enemy in front | 1 / 10s |
+| 1 | Normal | 161 | Break Arrow | 52 Physical damage to one enemy in front | 1 / 10s |
+| 2 | Normal | 162 | Concentration | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s | 1 / 8s |
 | 3 | Ultimate | 163 | Arrow Rain | 34 Physical damage to every enemy in front strike range | 2 / 14s |
 
 These are provisional numeric baselines for the requested Medium effects. Concentration's buff magnitudes scale by +10% relative potency per Skill Level after Level 1. See [the implementation changelog](docs/CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md) and [MZ Playtest checklist](docs/PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md). The native Skill database record supplies display name, description, icon and optional target animation; the Actor sheet itself is selected by slot.
@@ -48,7 +48,7 @@ The Actor owns their skill kit. RPG Maker Class supplies the Combat Archetype, n
 
 | Actor | Combat Archetype | Slot 1 | Slot 2 | Slot 3 |
 |---|---|---|---|---|
-| Reid / Actor 1 | ARCHER | Concentration (162) | Break Arrow (161) | Arrow Rain (163) |
+| Reid / Actor 1 | ARCHER | Break Arrow (161) | Concentration (162) | Arrow Rain (163) |
 | Priscilla / Actor 2 | WARRIOR | Fire Slash (164) | Empty | Empty |
 | Michelle / Actor 4 | MAGE | Arcane Nova (167) | Empty | Empty |
 
@@ -60,7 +60,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.78 | Universal slot contract + Reid kit / party roster; syntax checked, MZ Playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.79 | Universal slot contract + Reid Slot 1 / Slot 2 swap and matching Auto Skill indices; source checked, MZ Playtest pending |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
@@ -159,13 +159,13 @@ The Actor-owned slot order is now authoritative and matches the universal contra
 
 | Slot | Type | Skill ID | Skill | Mana | Cooldown | Initial effect |
 |---|---|---:|---|---:|---:|---|
-| 1 | Normal | 162 | CONCENTRATION | 1 | 8s | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s |
-| 2 | Normal | 161 | BREAK ARROW | 1 | 10s | 52 Physical damage to one enemy in front |
+| 1 | Normal | 161 | BREAK ARROW | 1 | 10s | 52 Physical damage to one enemy in front |
+| 2 | Normal | 162 | CONCENTRATION | 1 | 8s | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s |
 | 3 | Ultimate | 163 | ARROW RAIN | 2 | 14s | 34 Physical damage to all valid enemies in front strike range |
 
 These numerical values are initial tuning baselines for the requested Medium effects, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; its duration remains 5 seconds.
 
-The remaining classes keep their individual Actor-owned slot assignments. Empty slots remain empty. Whenever a future Actor receives skills, their first two active slots are Normal Skills and their third is the Ultimate, regardless of Class. Auto Skill uses Arrow Rain for groups, Break Arrow for executions / aggressive boss focus, and refreshes Concentration when either buff expires.
+The remaining classes keep their individual Actor-owned slot assignments. Empty slots remain empty. Whenever a future Actor receives skills, their first two active slots are Normal Skills and their third is the Ultimate, regardless of Class. Auto Skill uses Arrow Rain for groups, Break Arrow in Slot 1 for executions / aggressive boss focus, and refreshes Concentration from Slot 2 when either buff expires.
 
 ## Rino normal-attack arrow projectile
 
