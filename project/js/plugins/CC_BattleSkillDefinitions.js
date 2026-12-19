@@ -423,9 +423,10 @@
 
     function crossValidateSkillKit() {
         const kitApi = window.CC_ActorSkillKit;
-        if (!kitApi || typeof kitApi.getLegacySkillMappings !== "function") {
-            issue("warning", "actor-skill-kit-unavailable",
-                "CC_ActorSkillKit #16 is unavailable; legacy and Actor-slot cross-checks were skipped.",
+        if (!kitApi || typeof kitApi.getLegacySkillMappings !== "function" ||
+            typeof kitApi.getConfiguredKits !== "function") {
+            issue("error", "actor-skill-kit-unavailable",
+                "CC_ActorSkillKit #16 is required; legacy and Actor-slot cross-checks cannot be skipped.",
                 0, "actorSkillKit");
             return;
         }
@@ -440,6 +441,11 @@
             return;
         }
         legacyMappingCount = mappings.length;
+        if (legacyMappingCount === 0) {
+            issue("error", "legacy-mappings-empty",
+                "CC_ActorSkillKit returned no legacy mappings; progression compatibility cannot be verified.",
+                0, "legacyMappings");
+        }
         for (const mapping of mappings) {
             const id = Number(mapping && mapping.skillId);
             const definition = definitions.get(id);
@@ -507,6 +513,11 @@
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
             issue("error", "root-invalid", "Definition file root must be a JSON object.");
         } else {
+            if (raw.definitionSet !== "cc-battle-skill-definitions") {
+                issue("error", "definition-set-invalid",
+                    "definitionSet must be cc-battle-skill-definitions.",
+                    0, "definitionSet");
+            }
             if (raw.schemaVersion !== SCHEMA_VERSION) {
                 issue("error", "schema-version-unsupported",
                     "Expected schemaVersion " + SCHEMA_VERSION + ", received " +
