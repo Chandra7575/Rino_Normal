@@ -77,7 +77,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.0 | Schema v1 validator adds the Physical Crit Rate buff key; updated definitions pending MZ validation |
-| #18 | `CC_ActorSkillExecution.js` | 0.4.1 | Ordered damage / timed buff execution, self-targeting, slot role metadata and buff progression; 9/9 focused assertions, MZ Playtest pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.4.1 | Ordered damage / timed buff execution, self-targeting, slot role metadata and buff progression; 12/12 focused assertions, MZ Playtest pending |
 
 ## Project constraints
 
