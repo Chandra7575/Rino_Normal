@@ -40,7 +40,7 @@ M3 ACTOR SKILL KIT RESOLVER — SOURCE COMPLETE / MZ PLAYTEST PENDING
 - CC_ActorSkillKit.js v0.1.0 is optional plugin #16, loaded immediately after Character Registry #15.
 - It resolves the Registry's Actor-owned Skill IDs into immutable native Skill identity records, preserves slot positions, and exposes the existing legacy battle-key mappings by actual local Skill ID.
 - It preserves configured prototype-slot fallback and keeps the optional battle-start passive separate from the three active slots.
-- Full plugin syntax compilation and 17 focused resolver assertions passed. Actual MZ 1.8.0 playtest and local Actor Note slot assignments for Actors 1, 2 and 4 are pending.
+- Full plugin syntax compilation and 17 focused resolver assertions passed. User supplied the six actual local legacy mappings on 2026-12-19 (IDs 164, 168, 162, 163, 161, 167); exact Actor Note tags are documented in the M3 Playtest checklist. Applying tags and actual MZ 1.8.0 resolver playtest remain pending.
 - It does not connect the resolved kits to live battle execution; the existing class-based skill setup remains authoritative until M4.
 - See docs/CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md and docs/PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md.
 
