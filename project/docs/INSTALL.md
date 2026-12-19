@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration, M3 Actor Skill Kit resolver v0.1.0, M4A/M4B Battle Skill Definitions v0.1.0, and M4C1.1 Actor-owned skill slot binding v0.1.1 are user-confirmed in RPG Maker MZ 1.8.0. M4C1.1 passed its actual MZ Playtest on 2026-12-19; all three configured Actors and five occupied slots resolved, and the user confirmed the tested skill slots / battle behavior worked perfectly. The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
+The latest user-confirmed core baseline remains **CC_Prototype.js v0.9.9.72**. The current source candidate is **CC_Prototype.js v0.9.9.73**, together with `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0 for the M4C2 generic single-target damage pilot; these three updates are source-checked but still require their dedicated actual MZ 1.8.0 Playtest. The Class-role / Character Info integration, M3 Actor Skill Kit resolver v0.1.0, M4A/M4B Battle Skill Definitions v0.1.0, and M4C1.1 Actor-owned skill slot binding v0.1.1 are user-confirmed in RPG Maker MZ 1.8.0. M4C1.1 passed its actual MZ Playtest on 2026-12-19; all three configured Actors and five occupied slots resolved, and the user confirmed the tested skill slots / battle behavior worked perfectly. The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
@@ -88,6 +88,57 @@ CC_ActorSkillExecution.getActorSlotConfig(4, 0)
 ```
 
 Expected diagnostics: version `0.1.1`, `ready: true`, `dependenciesReady: true`, `sceneHookInstalled: true`, `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. Expected IDs are Actor 1 = 162 / 163 / 161, Actor 2 = 164, Actor 4 = 167; their empty slots must return `null`. **Actual MZ result (2026-12-19):** the user confirmed all three configured Actors and five occupied slots resolved with `issues: []`, and reported the tested skill slots / battle behavior work perfectly. M4C1.1 is accepted. The completed [MZ Playtest record](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md) documents the boundary: remaining generic effect dispatch and other Class-based runtime paths are still later M4 work. See [v0.1.1 changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md).
+
+## M4C2 — Generic single-target damage pilot (source candidate; MZ Playtest pending)
+
+This slice introduces the first generic effect-execution path for an Actor-owned definition. It currently supports only one definition shape: one flat direct-damage effect targeting one primary enemy. The current pilot is Reid / Actor 1 / Arrow Rain / native Skill ID 163 / legacy key `archerPiercingShot`.
+
+Replace these three files from this branch:
+
+| Position | Plugin | Candidate version |
+|---:|---|---:|
+| #1 | `CC_Prototype.js` | v0.9.9.73 |
+| #6 | `CC_StatusEffects.js` | v0.7.2 |
+| #18 | `CC_ActorSkillExecution.js` | v0.2.0 |
+
+Keep all other plugins, `data/CC_BattleSkillDefinitions.json`, database records, and the existing plugin order unchanged. The core handoff is inside the original `activateSkill()` method, so Skill Chain, Critical, damage scaling, damage popups, Status Effects, Buff/Debuff, progression and Actor Animation wrappers remain in their established call sequence.
+
+The generic executor calls the existing `damageEnemy()` pipeline. It retains the resolved damage value from the existing Skill Progression adapter, spends the definition Mana cost once, sets the cooldown for the activated slot, and refunds Mana if damage resolution reports failure.
+
+Unsupported definitions deliberately fall back to the legacy executor. This includes the other current skills: Concentration (162), Break Arrow (161), Fire Slash (164), Arcane Nova (167), and Guard (168). Generic Auto Skill condition evaluation, multi-target geometry, status/buff/debuff definition dispatch, Guard and chain classification, and progression-save migration are not included.
+
+### F8 diagnostics
+
+Run:
+
+```js
+CC_ActorSkillExecution.version
+CC_ActorSkillExecution.isReady()
+CC_ActorSkillExecution.diagnostics()
+```
+
+Expected v0.2.0 fields:
+- `ready: true`
+- `dependenciesReady: true`
+- `sceneHookInstalled: true`
+- `executionHookInstalled: true`
+- `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`
+- `executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition"`
+- `genericExecutionMode: "singleTargetFlatDamage"`
+- Three configured Actors, five assigned slots, five resolved slots, and `issues: []`
+
+### Required battle checks
+
+1. Reid / Actor 1, slot 2: activate Arrow Rain against one valid enemy in strike range. Confirm one hit, one Mana spent, a 10-second slot cooldown, and the normal skill animation.
+2. Verify the damage matches the current progression-resolved value. The definition's base power is 52; the existing Skill Progression rank and passive ATK may increase it. Critical / chain multipliers may also change the final result.
+3. Verify the hit still uses existing Critical, Skill Chain, ATK / DEF scaling, actual-HP damage popup, enemy defeat, Mana-on-kill and battle-result handling.
+4. Verify an invalid / unavailable target does not spend Mana or start cooldown.
+5. Verify Arrow Rain does not apply Poison. Concentration / Skill ID 162 remains the only Archer skill with Poison eligibility; its normal chance roll still applies.
+6. Regression-test Reid's Concentration and Break Arrow, Priscilla's Fire Slash, and Michelle's Arcane Nova. These definitions must remain on the legacy executor for this slice.
+7. Test Arrow Rain through Auto Skill once its existing Archer execute threshold is met. The decision logic remains class-based; only the execution of the selected supported definition is generic.
+8. Check the F8 console for errors and complete at least one normal battle.
+
+Do not assign a skill across Combat Archetypes or add a new Actor during this pilot. The actual MZ Playtest is required before accepting M4C2. See [the M4C2 changelog](CHANGELOG_M4C2_GENERIC_DAMAGE_PILOT.md) and [playtest checklist](PLAYTEST_M4C2_GENERIC_DAMAGE_PILOT.md).
 
 ## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
 
