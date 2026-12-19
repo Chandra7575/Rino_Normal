@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.2 Skill-identity-owned Poison and Burn status effects for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.3 Explicit skill-identity-owned Poison and Burn status effects for CC_Prototype (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableStatusEffects
@@ -84,11 +84,10 @@
  * @help
  * CC_StatusEffects.js
  * ---------------------------------------------------------------------------
- * VERSION 0.7.2 - SKILL-IDENTITY STATUS ELIGIBILITY
- * - Apply Poison only to archerVolley / Concentration, and Burn only to
- *   mageNova / Arcane Nova, using the resolved skill key instead of Class.
- * - Prevent unrelated skills owned by an ARCHER or MAGE from inheriting
- *   their Class-wide secondary status effect.
+ * VERSION 0.7.3 - REMOVE LEGACY CONCENTRATION POISON
+ * - Burn remains explicitly eligible only for mageNova / Arcane Nova.
+ * - Concentration is now a self-buff and is no longer Poison-eligible.
+ * - No Archer skill inherits Poison from its Class or legacy key.
  *
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Intended resolution: 1280x720 (16:9).
@@ -104,7 +103,6 @@
  * DEFAULT EFFECTS
  * - Poison: 3% of maximum HP every 1 second for 5 seconds (5 ticks).
  * - Burn: 4% of maximum HP every 1 second for 4 seconds (4 ticks).
- * - Archer Volley has a 25% per-target Poison chance.
  * - Mage Arcane Nova has a 25% per-target Burn chance.
  * - Each target of an AoE skill rolls independently.
  * - Poison and Burn can coexist. Reapplying the same effect refreshes its
@@ -384,16 +382,7 @@
             : (typeof this.skillConfig === "function" ? this.skillConfig(unit.className) : null);
 
         const skillKey = String(config && (config.legacyBattleKey || config.effect) || "");
-        if (skillKey === "archerVolley") {
-            statusType = "poison";
-            statusChance = ARCHER_POISON_CHANCE;
-            statusSource = config && config.name ? config.name : "ARCHER VOLLEY";
-            if (typeof this.skillEffectTargets === "function" && config) {
-                statusTargets = this.skillEffectTargets(unit, config, chosenTarget).slice();
-            } else if (typeof this.enemiesInPlayerRange === "function") {
-                statusTargets = this.enemiesInPlayerRange(unit).slice();
-            }
-        } else if (skillKey === "mageNova") {
+        if (skillKey === "mageNova") {
             statusType = "burn";
             statusChance = MAGE_BURN_CHANCE;
             statusSource = config && config.name ? config.name : "ARCANE NOVA";
@@ -452,7 +441,7 @@
     }
 
     window.CC_StatusEffects = Object.freeze({
-        version: "0.7.2",
+        version: "0.7.3",
         enabled: ENABLED,
         types: Object.freeze(["poison", "burn"]),
         defaults: Object.freeze({
@@ -470,5 +459,5 @@
         chances: Object.freeze({ archerPoison: ARCHER_POISON_CHANCE, mageBurn: MAGE_BURN_CHANCE })
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed. Enabled=${ENABLED}; Poison=${EFFECTS.poison.duration}s/${(EFFECTS.poison.damageRate * 100).toFixed(1)}% per tick; Burn=${EFFECTS.burn.duration}s/${(EFFECTS.burn.damageRate * 100).toFixed(1)}% per tick.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.7.3. Enabled=${ENABLED}; Poison=${EFFECTS.poison.duration}s/${(EFFECTS.poison.damageRate * 100).toFixed(1)}% per tick; Burn=${EFFECTS.burn.duration}s/${(EFFECTS.burn.damageRate * 100).toFixed(1)}% per tick.`);
 })();
