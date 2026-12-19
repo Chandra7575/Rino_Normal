@@ -1,10 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.80 FIFO skill command queue with slot-based Actor animations (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.81 FIFO skill queue display refinement with slot-based Actor animations (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.81 - SKILL QUEUE DISPLAY REFINEMENT
+ * - Move the queue strip from y=94 to y=84, keeping it in the unused band above the battlefield.
+ * - Explicitly enforce full bitmap paint opacity and full sprite opacity for a solid, readable panel.
+ * - Keep FIFO ordering, queue capacity, target locking, wait gates, cancellation and skill execution unchanged.
+ *
  * VERSION 0.9.9.80 - FIFO SKILL COMMAND QUEUE
  * - Queue up to six manual skill commands while Actors move, attack, perform a skill,
  *   wait for cooldown, or wait for Mana / a valid target; execute them in FIFO order.
@@ -2366,9 +2371,11 @@
         createSkillQueueDisplay() {
             const width = Math.max(240, Graphics.width - 96);
             this._skillQueueBitmap = new Bitmap(width, 22);
+            this._skillQueueBitmap.paintOpacity = 255;
             this._skillQueueSprite = new Sprite(this._skillQueueBitmap);
+            this._skillQueueSprite.opacity = 255;
             this._skillQueueSprite.x = 48;
-            this._skillQueueSprite.y = 94;
+            this._skillQueueSprite.y = 84;
             this._skillQueueSignature = "";
             this.addChild(this._skillQueueSprite);
             this.refreshSkillQueueDisplay(true);
@@ -2388,7 +2395,8 @@
             if (!force && signature === this._skillQueueSignature) return;
             this._skillQueueSignature = signature;
             bitmap.clear();
-            bitmap.fillRect(0, 0, bitmap.width, bitmap.height, "#08131f");
+            bitmap.paintOpacity = 255;
+            bitmap.fillRect(0, 0, bitmap.width, bitmap.height, "#050c16");
             bitmap.fillRect(0, 0, bitmap.width, 1, "#50697d");
             bitmap.fillRect(0, bitmap.height - 1, bitmap.width, 1, "#263b4d");
             bitmap.fillRect(0, 0, 1, bitmap.height, "#263b4d");
