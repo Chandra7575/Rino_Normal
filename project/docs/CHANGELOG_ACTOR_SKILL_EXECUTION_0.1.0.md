@@ -39,7 +39,7 @@ No files in the existing plugin positions #1–#17 are modified by this mileston
 ## Validation performed
 
 - JavaScript syntax compilation passed.
-- Focused mock-MZ harness: 15 assertions passed.
+- Focused mock-MZ harness: 16 assertions passed.
 - Verified Actor 1 resolves IDs 162 / 163 / 161 in exact slot order.
 - Verified Actor 2 resolves ID 164 and slots 2–3 remain empty.
 - Verified Actor 4 resolves ID 167 and slots 2–3 remain empty.
@@ -50,9 +50,19 @@ No files in the existing plugin positions #1–#17 are modified by this mileston
 - Verified a missing definition fails closed for a configured Actor instead of falling back to a Class skill.
 - Verified temporarily unavailable dependencies retain the legacy fallback until the resolver can initialize.
 - Verified the plugin does not wrap or alter `activateSkill()`.
+- Verified the slot hook is installed on the actual `Scene_CCPrototype` class, not RPG Maker's native `Scene_Battle`.
+- Verified `isReady()` is false when the host scene hook is missing; diagnostics separately report dependency readiness and hook installation.
 - Harness diagnostics: 3 configured Actors, 5 assigned slots, 5 resolved slots, no issues.
 
 These are source-level harness checks, not confirmation from the user's RPG Maker MZ editor. The Playtest checklist remains required.
+
+## Integration correction found during MZ diagnostics
+
+The first MZ diagnostic correctly reported `scene-hook-unavailable`: the initial candidate looked for RPG Maker's native `Scene_Battle`, while this project runs its prototype battle engine through the exported `Scene_CCPrototype` class. Other battle integration plugins use that same class. The hook now wraps `Scene_CCPrototype.prototype.getSkillSlotConfig`.
+
+The readiness API has also been tightened. `isReady()` now requires both dependencies and the scene hook to be ready. Diagnostics include `dependenciesReady`, `sceneHookInstalled` and `hookTarget`, so a loaded definition cache cannot be mistaken for an installed battle integration.
+
+The corrected source passed 16 focused assertions, including a negative fixture where the host scene is missing. Actual RPG Maker MZ 1.8.0 validation remains pending.
 
 ## Installation
 
