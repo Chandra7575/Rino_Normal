@@ -60,11 +60,11 @@ The user specified qualitative "Medium" effects. These numbers are implementatio
 
 | Skill | Initial effect | Mana | Cooldown |
 |---|---|---:|---:|
-| Concentration | +20% Physical ATK and +10 percentage points Physical Crit Rate for 5 seconds | 1 | 8s |
+| Concentration | +20% Physical ATK and +10 percentage points Physical Crit Rate for 12 seconds | 1 | 8s |
 | Break Arrow | 52 direct Physical damage to one target | 1 | 10s |
 | Arrow Rain | 34 direct Physical damage to each valid enemy in front strike range | 2 | 14s |
 
-Concentration's Skill Level scales both buff magnitudes by +10% relative potency per level after Level 1, matching the existing direct-damage skill-level growth. At Skill Level 5 the initial values become +28% Physical ATK and +14 percentage points Physical Crit Rate. Duration is unchanged.
+Concentration's Skill Level scales both buff magnitudes by +10% relative potency per level after Level 1, matching the existing direct-damage skill-level growth. At Skill Level 5 the initial values become +28% Physical ATK and +14 percentage points Physical Crit Rate. Duration is fixed at 12 seconds across all Skill Levels.
 
 Arrow Rain is the Ultimate. Its per-enemy value is lower than Break Arrow's, but aggregate impact rises with the number of enemies hit. It ignores a single manual-focus restriction for its all-front-range effect, while still excluding enemies that are not valid in the Actor's front strike range.
 
