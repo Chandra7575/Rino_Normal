@@ -1,0 +1,44 @@
+# Playtest — recoverable and repeatable FIFO skill queue
+
+**Branch:** `feature/rpgmaker-class-role-integration`  
+**Engine:** RPG Maker MZ 1.8.0  
+**Core:** `CC_Prototype.js` v0.9.9.82  
+**Actor executor:** `CC_ActorSkillExecution.js` v0.4.2  
+**Status:** Source / harness checked; actual MZ Playtest pending
+
+## Install
+
+Replace only plugin #1, `CC_Prototype.js`, with v0.9.9.82. Keep plugin #18 at v0.4.2 and all other plugin positions, plugin parameters, database records, and animation assets unchanged.
+
+## Automatic and manual targets
+
+- Queue an automatic single-target skill against an enemy, then defeat that enemy before execution. Confirm the command remains queued and locks the nearest valid enemy in range.
+- Defeat the replacement target while the command still waits. Confirm it acquires the next valid enemy.
+- Remove all valid targets temporarily. Confirm the command remains in TARGET state and acquires a later enemy when one becomes valid.
+- Set a melee Actor's manual focus before queueing a skill. Defeat that exact target. Confirm the command is cancelled rather than redirected.
+- Queue a command with an automatic target, then explicitly assign a manual focus target to that Actor. Confirm the queued offensive commands use that manually assigned target.
+- Move a living locked target temporarily out of range and back. Confirm the queue waits for the same target rather than changing targets.
+
+## Repeated queue entries and click removal
+
+- Click the same Actor / skill slot three times. Confirm three distinct FIFO entries appear.
+- Fill all six entries and try to add a seventh. Confirm the queue remains unchanged and reports full.
+- Click a later occupied queue segment. Confirm only that specific entry is removed.
+- Click the first queue segment. Confirm the next command becomes the head and retains correct targeting.
+- Queue two commands for one Actor and the same slot. Confirm the second waits through the first skill's cooldown and then executes.
+- Confirm Escape removes only the head command.
+
+## Movement / animation completion and activation retry
+
+- Queue a skill while the Actor is moving. Confirm it waits and executes after movement stops.
+- Queue during a basic attack. Confirm it waits through the full attack animation and executes after the action lock clears.
+- Queue during a skill animation or damage reaction. Confirm it waits for the full lock to clear.
+- Change manual focus while a command retains a still-valid automatically locked target. Confirm the queued target still executes instead of being rejected by the new manual-focus candidate filter.
+- Confirm a transient activation rejection does not immediately delete the command; it retries and either executes or reports a bounded failure.
+- Confirm Mana and cooldown are consumed exactly once per successful execution and never while waiting.
+
+## Combat regressions
+
+- Confirm Reid's Break Arrow / Concentration / Arrow Rain retain their existing effects and slot animations.
+- Confirm popup, critical, Skill Chain, native MZ skill presentation, battle result and enemy defeat behavior remain unchanged.
+- Confirm the queue remains above the battlefield at y=84 with opaque backing and the × marker is visible at each occupied entry.
