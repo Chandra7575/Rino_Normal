@@ -4,7 +4,7 @@
 **Engine target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms:** Windows / Android  
-**Status:** M1 complete; M2 registry v0.1.0 and M2.1 Database Bridge v0.8.17 user-confirmed in MZ 1.8.0; M3 Actor Skill Kit Resolver in development  
+**Status:** M1, M2 and M2.1 complete and user-confirmed in MZ 1.8.0; M3 Actor Skill Kit Resolver v0.1.0 source implemented, MZ Playtest and local Actor Skill Slot assignments pending  
 **Revision:** 2026-12-19
 
 ## 1. Purpose
@@ -20,6 +20,8 @@ This is a design and sequencing document. It does not authorize immediate JavaSc
 **M2 complete:** [CC_CharacterRegistry.js v0.1.0](../js/plugins/CC_CharacterRegistry.js) is implemented as optional plugin #15. JavaScript syntax compilation and 33 focused harness assertions passed. On 2026-12-19, the user confirmed in the actual RPG Maker MZ 1.8.0 project that the registry initialized, detected eight Actors, resolved the three configured Actor slots, and did not disrupt the reported battle regression. The 19 diagnostics were expected missing-metadata fallbacks. See [the M2 changelog](CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [Playtest checklist](PLAYTEST_CHARACTER_REGISTRY_0.1.0.md).
 
 **M2.1 complete:** [CC_DatabaseBridge.js v0.8.17](../js/plugins/CC_DatabaseBridge.js) consumes the registry's normalized Combat Archetype when plugin #15 is ready. It prefers canonical `<CCBattleArchetype:...>`, retains legacy `<CCBattleRole:...>`, and preserves prototype-slot fallback. The local parser remains available when the optional registry is unavailable. Full plugin syntax compilation and nine focused resolver cases passed. On 2026-12-19, the user confirmed in actual RPG Maker MZ 1.8.0 that Actors 1, 2 and 4 use the registry in live battle, while the unassigned Knight retains prototype fallback. See [the M2.1 changelog](CHANGELOG_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md) and [Playtest checklist](PLAYTEST_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md).
+
+**M3 source implementation complete:** [CC_ActorSkillKit.js v0.1.0](../js/plugins/CC_ActorSkillKit.js) is optional plugin #16, immediately after Character Registry #15. It resolves the Registry's three Actor-owned Skill IDs into immutable native Skill identity records, preserves empty slot positions and the configured prototype fallback, and exposes existing legacy battle-key mappings for the later progression migration. Full plugin syntax compilation and 13 focused harness assertions passed. Actual MZ 1.8.0 testing and assignment of real local Skill IDs to Reid, Priscilla and Michelle are pending. The resolver is read-only; it does not change current class-based combat execution. See [the M3 changelog](CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md) and [Playtest checklist](PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md).
 
 ## 2. Core architecture: four independent character dimensions
 
@@ -253,7 +255,7 @@ The order below is intentional. Do not add another roster Actor before the indiv
 | **M1 — Character System Specification** | Finalize enums, tag names, data ownership, skill-kit assignment format, effect schema, diagnostics, fallback behavior, and save rules. | A reviewed specification with no conflicting use of Attribute, Strategic Role, or Combat Archetype. |
 | **M2 — Character Data Registry** | Add read-only resolution for Actor Attribute and Strategic Role; preserve existing Class-to-archetype behavior. | **Complete:** plugin #15; syntax + 33 focused harness assertions; user-confirmed MZ 1.8.0 registry and battle regression on 2026-12-19. |
 | **M2.1 — Database Bridge Registry Consumer** | Make the live Database Bridge consume the registry's normalized Combat Archetype; keep canonical/legacy tags and safe local / prototype-slot fallbacks. | **Complete:** Bridge v0.8.17; full plugin syntax + nine focused resolver tests; user-confirmed live registry-consumption check in MZ 1.8.0 on 2026-12-19. |
-| **M3 — Actor Skill Kit Resolver** | Resolve each Actor's active Skill IDs and passive assignments into cached, validated data. | Reid/Archer, Priscilla/Warrior, and Michelle/Mage resolve the intended individual kits; no hardcoded database Skill IDs. |
+| **M3 — Actor Skill Kit Resolver** | Resolve each Actor's active Skill IDs and passive assignments into cached, validated data. | **Source implemented:** plugin #16; syntax + 13 focused resolver assertions passed. MZ Playtest and assignment of actual local Skill IDs to the three current Actors pending. |
 | **M4 — Reusable Skill Execution** | Introduce effect handlers and route existing six skills through the new execution path. | Existing Mana, cooldown, target selection, damage, Guard, critical, chain, popup, status, and progression behavior remain intact. |
 | **M5 — Existing Actor Migration** | Migrate current Actors one at a time and verify old saves. | All three existing Actors pass actual MZ 1.8.0 regression tests before roster expansion. |
 | **M6 — Character UI and Progression Integration** | Display Attribute/Strategic Role and connect per-Actor skill assignments to the existing three-slot UI and progression. | UI remains valid at 1280×720; skill rank state remains Actor-specific and save-safe. |
@@ -288,7 +290,7 @@ This roadmap records the staged architecture and implementation boundary. At the
 - The current Skill Database Adapter is a read-only metadata bridge for six predefined custom battle skills.
 - The current skill effects are still substantially class/configuration-driven.
 - The six-Attribute and eight-Strategic-Role registry is implemented and user-confirmed in actual MZ 1.8.0 by optional plugin #15.
-- The Actor-owned Skill ID slot resolver and general reusable effect registry are not yet implemented.
+- The Actor-owned Skill ID resolver is implemented in source by optional plugin #16. The local Actor Note assignments and MZ 1.8.0 Playtest are pending. The general reusable effect registry is not implemented; M4 owns tactical definitions and runtime execution.
 - No new elemental damage/weakness chart is approved.
 - No new Knight Actor or Mage projectile is implemented by this document.
 
