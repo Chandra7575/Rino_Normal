@@ -39,6 +39,8 @@
  *   ultimate; slot index 0-2 maps directly to actor animation skill0-skill2.
  * - Legacy damage is reused only when its legacy skill key matches the
  *   definition, preventing swapped Actor slots from inheriting wrong damage.
+ * - Literal Actor-owned buff magnitudes scale by the same +10% relative amount
+ *   per Skill Level used by the existing direct-damage progression model.
  * - Actors outside configured Database Bridge slots retain prototype
  *   class-based fallback. No save data or native MZ Game_Action is changed.
  *
@@ -185,6 +187,23 @@
         const damage = Number.isFinite(legacyDamage)
             ? Math.max(0, legacyDamage) : definitionDamage;
 
+        const progression = window.CC_SkillProgression;
+        const progressionLevel = progression &&
+            typeof progression.getSkillLevel === "function"
+            ? Math.max(1, Math.min(5, Math.floor(Number(
+                progression.getSkillLevel(actorId, definition.legacyBattleKey)
+            ) || 1)))
+            : 1;
+        const buffLevelMultiplier = 1 + (progressionLevel - 1) * 0.10;
+        const resolvedEffects = (Array.isArray(definition.effects) ? definition.effects : [])
+            .map(effect => {
+                if (!effect || effect.type !== "buff" ||
+                    !Number.isFinite(Number(effect.percent)) ||
+                    effect.percentParameter !== undefined) return effect;
+                return Object.assign({}, effect, {
+                    percent: Math.round(Number(effect.percent) * buffLevelMultiplier * 10) / 10
+                });
+            });
         const nativeSkillName = String(skillData && skillData.name || slotRecord.name ||
             legacyConfig && legacyConfig.name || ("SKILL " + skillId));
         const nativeAnimationId = Math.max(0, Math.floor(Number(
@@ -207,6 +226,7 @@
                 slotRecord.description || legacyConfig && legacyConfig.description || ""),
             cost: Math.max(0, Math.floor(Number(definition.manaCost) || 0)),
             cooldown: Math.max(0, Number(definition.cooldownSeconds) || 0),
+            skillLevel: progressionLevel,
             targetType: String(definition.targeting && definition.targeting.type || ""),
             effect: String(definition.legacyBattleKey || slotRecord.legacyBattleKey || ""),
             legacyBattleKey: String(definition.legacyBattleKey || slotRecord.legacyBattleKey || ""),
@@ -214,7 +234,7 @@
             passive: false,
             definition,
             targeting: definition.targeting,
-            effects: definition.effects,
+            effects: resolvedEffects,
             autoUse: definition.autoUse || null,
             presentation: definition.presentation || null,
             actorOwnedDefinition: true
@@ -236,7 +256,7 @@
         if (!config || config.actorOwnedDefinition !== true) return null;
         const definition = config.definition;
         const targeting = definition && definition.targeting;
-        const effects = definition && definition.effects;
+        const effects = config.effects || (definition && definition.effects);
         if (!definition || !targeting || !targeting.primaryTarget ||
             !targeting.effectTargets || !Array.isArray(effects) || effects.length === 0) {
             return null;
