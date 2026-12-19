@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.85 recoverable FIFO skill queue, refined battlefield layout and five-position party panel (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.86 recoverable FIFO skill queue with compact six-card ribbon and five-position party panel (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.86 - SIX-CARD FIFO SKILL QUEUE RIBBON
+ * - Replace the 22px single-line strip with a 28px, two-line six-card command ribbon.
+ * - Move the opaque queue panel to y=86, between the top HUD and battlefield.
+ * - Add a live QUEUE n/6 counter, inset cards, actor / skill labels and state badges.
+ * - Visually distinguish the active FIFO command, later commands and empty slots.
+ * - Keep all six-slot click hit areas aligned with their cards and preserve exact-entry removal.
+ * - Preserve queue capacity, FIFO execution, targeting, retry, skill slots and plugin order.
+ *
  * VERSION 0.9.9.85 - FIVE-POSITION BOTTOM ALLY PANEL
  * - Reduce the fixed bottom Ally Party panel from six to five card positions.
  * - Expand card and per-slot button width using the same full-width panel layout.
@@ -18,7 +26,7 @@
  *   cell assignments or living state changes.
  * - Strengthen the selected / drag-preview cell without changing cell geometry.
  * - Move incoming group labels to a compact top inset, clear of the direction arrow.
- * - Preserve the HUD, party cards, y=84 opaque skill queue, targeting and combat.
+ * - Preserve the HUD, party cards, queue behavior, targeting and combat.
  *
  * VERSION 0.9.9.83 - MANUAL TARGET RETENTION OUT OF RANGE
  * - Preserve a living explicitly assigned manual focus target when a skill is queued even if it is currently outside strike range.
@@ -2457,12 +2465,12 @@
 
         createSkillQueueDisplay() {
             const width = Math.max(240, Graphics.width - 96);
-            this._skillQueueBitmap = new Bitmap(width, 22);
+            this._skillQueueBitmap = new Bitmap(width, 28);
             this._skillQueueBitmap.paintOpacity = 255;
             this._skillQueueSprite = new Sprite(this._skillQueueBitmap);
             this._skillQueueSprite.opacity = 255;
             this._skillQueueSprite.x = 48;
-            this._skillQueueSprite.y = 84;
+            this._skillQueueSprite.y = 86;
             this._skillQueueSignature = "";
             this.addChild(this._skillQueueSprite);
             this.refreshSkillQueueDisplay(true);
@@ -2488,29 +2496,77 @@
             bitmap.fillRect(0, bitmap.height - 1, bitmap.width, 1, "#263b4d");
             bitmap.fillRect(0, 0, 1, bitmap.height, "#263b4d");
             bitmap.fillRect(bitmap.width - 1, 0, 1, bitmap.height, "#263b4d");
-            bitmap.fontSize = 10;
-            bitmap.textColor = "#d4e2ec";
-            bitmap.drawText("SKILL QUEUE", 7, 2, 88, 17, "left");
-            const startX = 98;
+
+            const startX = 88;
             const segmentWidth = (bitmap.width - startX - 2) / 6;
+
+            // A compact two-line counter replaces the old wide text heading.
+            bitmap.fillRect(5, 3, 78, 22, "#0d1926");
+            bitmap.fillRect(5, 3, 78, 1, "#344b5e");
+            bitmap.fillRect(5, 24, 78, 1, "#263b4d");
+            bitmap.fontSize = 9;
+            bitmap.textColor = "#a9bdcb";
+            bitmap.drawText("QUEUE", 10, 0, 66, 16, "left");
+            bitmap.fontSize = 10;
+            bitmap.textColor = "#f0d9a7";
+            bitmap.drawText(String(Math.min(queue.length, 6)) + "/6", 10, 11, 66, 16, "left");
+
             for (let index = 0; index < 6; index++) {
-                const x = startX + index * segmentWidth;
-                bitmap.fillRect(Math.floor(x), 2, 1, bitmap.height - 4, "#263b4d");
+                const segmentLeft = startX + index * segmentWidth;
+                const segmentRight = startX + (index + 1) * segmentWidth;
+                const cardX = Math.floor(segmentLeft + 3);
+                const cardRight = Math.floor(segmentRight - 3);
+                const cardWidth = Math.max(1, cardRight - cardX);
                 const command = queue[index];
+
+                const cardFill = !command ? "#0b1620" : (index === 0 ? "#192637" : "#12202c");
+                const edgeColor = !command ? "#1b2b39" : (index === 0 ? "#8c7143" : "#30495b");
+                bitmap.fillRect(cardX, 3, cardWidth, 22, cardFill);
+                bitmap.fillRect(cardX, 3, cardWidth, 1, edgeColor);
+                bitmap.fillRect(cardX, 24, cardWidth, 1, "#243746");
+                bitmap.fillRect(cardX, 3, command && index === 0 ? 3 : 2, 22,
+                    !command ? "#243746" : (index === 0 ? "#d5aa62" : "#49677b"));
+
                 if (!command) {
-                    bitmap.textColor = "#536779";
-                    bitmap.drawText("—", x + 5, 2, segmentWidth - 10, 17, "center");
+                    bitmap.fontSize = 9;
+                    bitmap.textColor = "#64798a";
+                    bitmap.drawText(String(index + 1).padStart(2, "0"), cardX + 7, 0, 38, 16, "left");
+                    bitmap.fontSize = 10;
+                    bitmap.textColor = "#64798a";
+                    bitmap.drawText("EMPTY", cardX + 7, 11, cardWidth - 14, 16, "left");
                     continue;
                 }
+
                 const config = command.unit ? this.getSkillSlotConfig(command.unit, command.slotIndex) : null;
                 const actorName = String(command.unit && command.unit.name || "UNIT").toUpperCase();
                 const skillName = String(config && (config.shortName || config.name) || "SKILL").toUpperCase();
                 const state = index === 0 ? String(command.state || "QUEUED").toUpperCase() : "NEXT";
-                const label = (index + 1) + " " + actorName + " · " + skillName + " [" + state + "]";
-                bitmap.textColor = index === 0 ? "#ffe6a6" : "#c4d5e0";
-                bitmap.drawText(label, x + 5, 2, segmentWidth - 23, 17, "left");
-                bitmap.textColor = index === 0 ? "#ffb8a8" : "#92a8b8";
-                bitmap.drawText("×", x + segmentWidth - 17, 2, 12, 17, "center");
+
+                const removeX = cardX + cardWidth - 17;
+                const stateWidth = 48;
+                const stateX = removeX - stateWidth - 3;
+                const actorWidth = Math.max(12, stateX - (cardX + 7) - 3);
+
+                bitmap.fontSize = 9;
+                bitmap.textColor = index === 0 ? "#f0d9a7" : "#b9cad5";
+                bitmap.drawText(String(index + 1).padStart(2, "0") + " · " + actorName,
+                    cardX + 7, 0, actorWidth, 16, "left");
+
+                const stateFill = index !== 0 ? "#203544" :
+                    (state === "READY" ? "#285743" :
+                        (/^(CD|MANA)/.test(state) ? "#59482f" : "#3a4b59"));
+                bitmap.fillRect(stateX, 4, stateWidth, 11, stateFill);
+                bitmap.fontSize = 8;
+                bitmap.textColor = index === 0 ? "#f5e5c5" : "#b7c8d2";
+                bitmap.drawText(state, stateX + 1, 0, stateWidth - 2, 17, "center");
+
+                bitmap.fontSize = skillName.length > 15 ? 9 : 10;
+                bitmap.textColor = index === 0 ? "#fff0cf" : "#d0dce4";
+                bitmap.drawText(skillName, cardX + 7, 11, cardWidth - 28, 16, "left");
+
+                bitmap.fontSize = 15;
+                bitmap.textColor = index === 0 ? "#e4b2a6" : "#8297a6";
+                bitmap.drawText("×", removeX, 0, 14, 17, "center");
             }
         }
 
@@ -2637,9 +2693,9 @@
             const bitmap = this._skillQueueBitmap;
             if (localX < 0 || localY < 0 || localX >= bitmap.width || localY >= bitmap.height) return false;
 
-            // The title occupies the first 98 px. Six equal command segments
-            // follow it; clicking any part of an occupied segment removes it.
-            const startX = 98;
+            // The counter occupies the first 88 px. Six equal command hit areas
+            // align with the inset cards; clicking anywhere in an occupied slot removes it.
+            const startX = 88;
             if (localX >= startX) {
                 const segmentWidth = (bitmap.width - startX - 2) / 6;
                 const index = Math.floor((localX - startX) / segmentWidth);
