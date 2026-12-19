@@ -272,6 +272,29 @@
                     "Effect targetSelector is missing or unsupported.",
                     skillId, field + ".targetSelector");
             }
+            if (effect.skipIfBattleResult !== undefined &&
+                typeof effect.skipIfBattleResult !== "boolean") {
+                issue("error", "effect-result-policy-invalid",
+                    "skipIfBattleResult must be a boolean when supplied.",
+                    skillId, field + ".skipIfBattleResult");
+            }
+            if (effect.enabledParameters !== undefined) {
+                if (!Array.isArray(effect.enabledParameters)) {
+                    issue("error", "effect-enabled-parameters-invalid",
+                        "enabledParameters must be an array when supplied.",
+                        skillId, field + ".enabledParameters");
+                } else {
+                    effect.enabledParameters.forEach((reference, refIndex) =>
+                        validateParameterReference(reference, skillId,
+                            field + ".enabledParameters[" + refIndex + "]"));
+                }
+            }
+            if (effect.rollMode !== undefined &&
+                effect.rollMode !== "independentPerTarget") {
+                issue("error", "effect-roll-mode-invalid",
+                    "rollMode must be independentPerTarget when supplied.",
+                    skillId, field + ".rollMode");
+            }
 
             if (effect.type === "damage") {
                 if (!effect.power || effect.power.mode !== "flat" ||
