@@ -38,7 +38,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.1.0";
+    const VERSION = "0.2.0";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -60,7 +60,7 @@
         "allyGuardRemainingAtMostSeconds", "enemyThreatensSourceLane"
     ];
     const STATUS_KEYS = ["poison", "burn"];
-    const BUFF_KEYS = ["atk_up"];
+    const BUFF_KEYS = ["atk_up", "crit_rate_up"];
     const DEBUFF_KEYS = ["spd_down"];
 
     if (window.CC_BattleSkillDefinitions) {
