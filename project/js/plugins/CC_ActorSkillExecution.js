@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.0 Actor-owned skill slot resolver and generic single-target damage executor (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.0 Actor-owned skill slot resolver with generic single-target and area damage execution (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
- * M4C2 - GENERIC SINGLE-TARGET DAMAGE PILOT
+ * M4C3 - GENERIC AREA DAMAGE PILOT
  * Target engine: RPG Maker MZ 1.8.0.
  *
  * INSTALLATION
@@ -20,9 +20,10 @@
  *
  * EXECUTION SCOPE
  * - Actor-owned slots and empty-slot isolation remain unchanged.
- * - The generic executor currently handles exactly one effect shape:
- *   one flat direct-damage effect targeting a single primary enemy.
- * - Multi-target, status, buff, debuff, protection and other unsupported
+ * - The generic executor handles two direct-damage shapes: one flat effect
+ *   against a single primary enemy, or one flat effect against an area around
+ *   a validated primary enemy using definition-owned distance / row limits.
+ * - Multi-effect, status, buff, debuff, protection and other unsupported
  *   definitions return "not handled" and continue through the legacy path.
  * - Generic direct damage calls the existing Scene_CCPrototype.damageEnemy
  *   pipeline, preserving damage scaling, Critical, Skill Chain, popups,
@@ -44,7 +45,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.2.0";
+    const VERSION = "0.3.0";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -211,25 +212,42 @@
         return buildDefinitionConfig(id, slotIndex, configuredKits.get(id), null, false);
     }
 
-    function executeSimpleDefinitionDamage(scene, unit, primaryTarget, slotIndex, config) {
+    function executeDefinitionDamage(scene, unit, primaryTarget, slotIndex, config) {
         if (!config || config.actorOwnedDefinition !== true) return null;
         const definition = config.definition;
         const targeting = definition && definition.targeting;
         const effects = definition && definition.effects;
+        if (!definition || !targeting || !targeting.primaryTarget ||
+            targeting.primaryTarget.mode !== "nearestValidInActorStrikeRange" ||
+            !targeting.effectTargets || !Array.isArray(effects) || effects.length !== 1) {
+            return null;
+        }
 
-        // Return null only for a definition shape not yet migrated. This is
-        // the explicit compatibility signal that lets the core keep using
-        // its legacy class-based executor for the other skills.
-        if (!definition || !targeting || targeting.type !== "singleEnemy" ||
-            !targeting.primaryTarget || targeting.primaryTarget.mode !== "nearestValidInActorStrikeRange" ||
-            !targeting.effectTargets || targeting.effectTargets.mode !== "primaryTarget" ||
-            !Array.isArray(effects) || effects.length !== 1) {
+        let mode = "";
+        let areaMaxDistance = 0;
+        let areaMaxRowDistance = null;
+        if (targeting.type === "singleEnemy" &&
+            targeting.effectTargets.mode === "primaryTarget") {
+            mode = "single";
+        } else if (targeting.type === "multipleEnemies" &&
+            targeting.effectTargets.mode === "areaAroundPrimary") {
+            mode = "area";
+            areaMaxDistance = Number(targeting.effectTargets.maxDistancePx);
+            if (!Number.isFinite(areaMaxDistance) || areaMaxDistance <= 0) return false;
+            if (targeting.effectTargets.maxRowDistance !== undefined) {
+                areaMaxRowDistance = Number(targeting.effectTargets.maxRowDistance);
+                if (!Number.isFinite(areaMaxRowDistance) || areaMaxRowDistance < 0 ||
+                    typeof scene.enemyRowDistance !== "function") return false;
+            }
+            if (typeof scene.enemyAreaDistance !== "function") return false;
+        } else {
             return null;
         }
 
         const effect = effects[0];
+        const expectedSelector = mode === "single" ? "primaryTarget" : "effectTargets";
         if (!effect || effect.type !== "damage" ||
-            effect.targetSelector !== "primaryTarget" ||
+            effect.targetSelector !== expectedSelector ||
             !effect.power || effect.power.mode !== "flat" ||
             effect.element !== "source") {
             return null;
@@ -257,14 +275,33 @@
             return false;
         }
 
+        let targets;
+        if (mode === "single") {
+            targets = [primaryTarget];
+        } else {
+            targets = scene._enemies.filter(enemy => {
+                if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
+                if (scene.enemyAreaDistance(enemy, primaryTarget) > areaMaxDistance) return false;
+                if (areaMaxRowDistance !== null &&
+                    scene.enemyRowDistance(enemy, primaryTarget) > areaMaxRowDistance) return false;
+                return true;
+            });
+        }
+        if (targets.length <= 0) return false;
+
         const cooldowns = scene.ensureSkillCooldowns(unit);
         if (!Array.isArray(cooldowns) || slotIndex < 0 || slotIndex > 2) return false;
         if (!scene.spendMana(cost)) return false;
 
-        const damaged = scene.damageEnemy(primaryTarget, damage);
-        if (damaged === false) {
-            // The target can become invalid between selection and resolution.
-            // Refund the resource and leave cooldowns untouched on failure.
+        let damagedCount = 0;
+        for (const target of targets) {
+            if (!target || !target.active || !target.alive || target.isEntering) continue;
+            const damaged = scene.damageEnemy(target, damage);
+            if (damaged !== false) damagedCount++;
+        }
+
+        if (damagedCount <= 0) {
+            // No hit resolved: refund Mana and leave the slot cooldown untouched.
             const currentMana = Math.max(0, Number(scene._mana) || 0);
             const maxMana = Math.max(0, Number(scene._manaMax) || 0);
             scene._mana = Math.min(maxMana, currentMana + cost);
@@ -275,15 +312,16 @@
         cooldowns[slotIndex] = cooldown;
         unit.skillCooldown = cooldowns[0] || 0;
         const skillName = String(config.name || "SKILL");
-        const targetName = String(primaryTarget.name || "TARGET");
-        scene.showStatusMessage(skillName + "! " + targetName + " -" + damage + " HP");
+        const message = mode === "single"
+            ? skillName + "! " + String(primaryTarget.name || "TARGET") + " -" + damage + " HP"
+            : skillName + "! " + damagedCount + " ENEMY(IES) HIT";
+        scene.showStatusMessage(message);
         scene._skillUiSignature = "";
         if (typeof scene.refreshSkillButtons === "function") scene.refreshSkillButtons();
         if (typeof scene.refreshHud === "function") scene.refreshHud();
         if (typeof scene.checkBattleResult === "function") scene.checkBattleResult();
         return true;
     }
-
     if (!proto || typeof proto.getSkillSlotConfig !== "function") {
         addIssue("scene-hook-unavailable",
             "Scene_CCPrototype.getSkillSlotConfig is unavailable; Actor-owned slot binding was not installed.");
@@ -317,7 +355,7 @@
 
     if (proto && typeof proto.executeActorOwnedSkillDefinition !== "function") {
         proto.executeActorOwnedSkillDefinition = function(unit, primaryTarget, slotIndex, config) {
-            return executeSimpleDefinitionDamage(this, unit, primaryTarget, slotIndex, config);
+            return executeDefinitionDamage(this, unit, primaryTarget, slotIndex, config);
         };
         executionHookInstalled = true;
     } else if (proto) {
@@ -371,7 +409,7 @@
                 executionHookInstalled,
                 hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
                 executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition",
-                genericExecutionMode: "singleTargetFlatDamage",
+                genericExecutionMode: "singleAndAreaFlatDamage",
                 configuredActorCount: dependenciesReady ? configuredKits.size : 0,
                 assignedSlotCount,
                 resolvedSlotCount,
@@ -384,5 +422,5 @@
     console.info("[" + PLUGIN_NAME + "] v" + VERSION +
         " installed; slot hook=" + (sceneHookInstalled ? "ready" : "missing") +
         "; execution hook=" + (executionHookInstalled ? "ready" : "missing") +
-        "; generic mode=singleTargetFlatDamage.");
+        "; generic mode=singleAndAreaFlatDamage.");
 })();
