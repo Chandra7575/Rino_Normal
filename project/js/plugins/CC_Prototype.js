@@ -1,10 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.82 recoverable FIFO skill queue with click removal and reliable activation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.83 recoverable FIFO skill queue with explicit manual target retention (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.83 - MANUAL TARGET RETENTION OUT OF RANGE
+ * - Preserve a living explicitly assigned manual focus target when a skill is queued even if it is currently outside strike range.
+ * - Keep that command in RANGE until the selected enemy becomes reachable; cancel only if the manual target dies / is removed.
+ * - Preserve all v0.9.9.82 automatic target recovery, repeatable queue, click removal and activation retry behavior.
+ *
  * VERSION 0.9.9.82 - QUEUE TARGET RECOVERY, CLICK REMOVAL + ACTIVATION RETRY
  * - Auto-mode commands acquire a replacement nearest valid enemy when their target dies; manual-focus commands remain locked and cancel if that target dies.
  * - Permit repeated Actor / slot commands; clicking an occupied queue segment removes that exact entry.
@@ -3318,12 +3323,18 @@
                 return false;
             }
             const needsEnemyTarget = config.targetType !== "self" && config.targetType !== "allAllies";
-            const currentTarget = needsEnemyTarget ? this.currentSkillTarget(unit, config) : null;
+            const explicitManualTarget = needsEnemyTarget && unit.manualTargetEnemy &&
+                Array.isArray(this._enemies) && this._enemies.includes(unit.manualTargetEnemy) &&
+                unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive &&
+                !unit.manualTargetEnemy.isEntering
+                ? unit.manualTargetEnemy : null;
+            // A selected manual focus remains an explicit order even while
+            // outside strike range. Lock it now and let the queue show RANGE;
+            // do not silently substitute a nearer automatic target.
+            const currentTarget = needsEnemyTarget
+                ? (explicitManualTarget || this.currentSkillTarget(unit, config)) : null;
             const lockedTarget = currentTarget && !Array.isArray(currentTarget) &&
                 Array.isArray(this._enemies) && this._enemies.includes(currentTarget) ? currentTarget : null;
-            const manualCandidates = needsEnemyTarget && unit.manualTargetEnemy &&
-                typeof this.enemiesInPlayerRange === "function"
-                ? this.enemiesInPlayerRange(unit) : [];
             const command = {
                 id: ++this._skillCommandSequence,
                 unit,
@@ -3332,7 +3343,7 @@
                 skillId: Math.max(0, Math.floor(Number(config.skillId) || 0)),
                 target: lockedTarget,
                 targetLocked: !!lockedTarget,
-                targetMode: lockedTarget && manualCandidates.includes(lockedTarget) ? "manual" : "auto",
+                targetMode: lockedTarget && lockedTarget === explicitManualTarget ? "manual" : "auto",
                 activationRetryCount: 0,
                 state: "QUEUED"
             };
