@@ -51,6 +51,8 @@ The repository does not contain the user's local `Actors.json` or `Skills.json`,
 
 These are numerical starting baselines for the requested Medium descriptions, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; duration is fixed at 12 seconds across all Skill Levels. Arrow Rain's aggregate impact increases with the number of enemies hit. Skill effects, IDs, cooldowns and progression remain attached to native Skill definitions; only Reid's Slot 1 / Slot 2 assignments and their slot-based actor-sheet animations change.
 
+The 12-second effect duration is stored in `data/CC_BattleSkillDefinitions.json`. Replace that JSON file in the MZ project's `data/` folder as part of this update. The local `Skills.json` is not in the repository; when Database → Skills → Skill ID 162's native description explicitly states the old 5-second duration, update that display text to 12 seconds as well. The tactical definition remains authoritative for actual buff timing.
+
 ### Updated plugins
 
 | Position | Plugin | Version |
