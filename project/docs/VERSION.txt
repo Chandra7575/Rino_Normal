@@ -28,12 +28,12 @@ M2 CHARACTER DATA REGISTRY — USER-CONFIRMED IN MZ 1.8.0
 - The 19 diagnostics were expected fallback warnings: eight missing Attributes, eight unassigned Strategic Roles, and three missing Class archetypes on unconfigured Actors. The user reported the existing battle regression worked.
 - M2 is accepted. The registry remains read-only; live archetype consumption is handled by Database Bridge v0.8.17 below. See docs/CHANGELOG_CHARACTER_REGISTRY_0.1.0.md and docs/PLAYTEST_CHARACTER_REGISTRY_0.1.0.md.
 
-M2.1 DATABASE BRIDGE REGISTRY INTEGRATION — SOURCE COMPLETE / MZ PLAYTEST PENDING
+M2.1 DATABASE BRIDGE REGISTRY INTEGRATION — USER-CONFIRMED IN MZ 1.8.0
 - CC_DatabaseBridge.js v0.8.17 remains plugin #7; CC_CharacterRegistry.js remains optional plugin #15.
 - The Bridge consumes the registry's normalized Combat Archetype when the registry is ready.
 - Canonical <CCBattleArchetype:...> takes precedence; legacy <CCBattleRole:...> remains supported.
 - If the registry is missing, disabled, not ready, or fails, the Bridge uses its local canonical-first / legacy-compatible resolver and retains prototype-slot fallback.
-- Full plugin syntax compilation and nine focused resolver cases passed. Actual MZ 1.8.0 Playtest is pending.
+- Full plugin syntax compilation and nine focused resolver cases passed. User-confirmed actual MZ 1.8.0 check on 2026-12-19: Actors 1/2/4 resolved through Registry (`registryUsed: true`), while the unassigned Knight safely retained prototype fallback.
 - See docs/CHANGELOG_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md and docs/PLAYTEST_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md.
 
 PLUGIN MANIFEST
