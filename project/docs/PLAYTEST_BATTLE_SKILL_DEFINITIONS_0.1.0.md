@@ -3,7 +3,7 @@
 **Milestone:** M4A / M4B  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Status:** Source harness PASS; actual MZ Playtest PENDING  
+**Status:** PASS — user-confirmed in actual RPG Maker MZ 1.8.0 on 2026-12-19  
 **Date prepared:** 2026-12-19
 
 ## Installation
@@ -75,4 +75,9 @@ Do not expect the JSON definitions to execute skills or alter current skill butt
 - Valid definition fixture: 6 / 6 definitions, 6 / 6 legacy mappings and 5 / 5 occupied Actor slots.
 - Fail-closed fixtures: missing Skill record, mapping mismatch, missing Actor Skill Kit, missing assigned definition, unsupported effect type/policy, unsupported schema version and invalid Mana cost were rejected.
 - Deferred database-ready validation: PASS.
-- Actual RPG Maker MZ 1.8.0 test: PENDING user confirmation.
+- Actual RPG Maker MZ 1.8.0 test: PASS — user supplied diagnostics with state=ready, six definitions, six legacy mappings covered, five configured assignments covered, zero errors, zero warnings and issues=[].
+
+
+## User-confirmed MZ result — 2026-12-19
+
+The user supplied the complete F8 diagnostics from the actual RPG Maker MZ 1.8.0 project. All expected values matched: six Skill IDs (161, 162, 163, 164, 167, 168), Skill Kit checked, six of six legacy mappings, five of five configured assignments, zero errors, zero warnings and no issues. M4A/B is accepted. The result confirms loader / validator operation only; it does not imply the definitions are already executing combat effects.
