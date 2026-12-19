@@ -499,6 +499,17 @@
             }
             legacyMappingCoverage += 1;
         }
+        for (const [skillId, definition] of definitions) {
+            const matchingMapping = mappings.find(mapping =>
+                Number(mapping && mapping.skillId) === skillId
+            );
+            if (!matchingMapping) {
+                issue("error", "definition-legacy-mapping-missing",
+                    "Definition legacyBattleKey " + String(definition.legacyBattleKey || "") +
+                    " has no unique current adapter mapping.",
+                    skillId, "legacyBattleKey");
+            }
+        }
 
         if (typeof kitApi.getConfiguredKits === "function") {
             let configured = [];
