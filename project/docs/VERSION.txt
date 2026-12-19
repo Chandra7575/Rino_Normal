@@ -392,3 +392,11 @@ SAREN NORMAL-ATTACK REACH AND FRAME-12 DAMAGE — v0.9.1.7 (PLAYTEST CONFIRMED 2
 - Full start-to-finish investigation, implementation reasoning, validation, and a reusable animation-debug workflow: docs/BUG_NOTE_SAREN_ATTACK_REACH_AND_FRAME12_DAMAGE.md.
 - Playtest record: docs/PLAYTEST_CONFIRMATION_ACTOR_ANIMATION_0.9.1.7.md.
 - Implementation changelog: docs/CHANGELOG_ACTOR_ANIMATION_0.9.1.7.md.
+
+
+CURRENT SKILL METADATA / DEFINITION VALIDATION HARDENING (2026-12-20)
+- CC_SkillDatabaseAdapter.js v0.1.2 resolves compact labels through stable legacyBattleKey (legacy config.effect remains a fallback), rejects database Skill records whose id differs from their $dataSkills array index, prevents duplicate metadata-hook installation, and reports its version in diagnostics.
+- CC_BattleSkillDefinitions.js v0.2.1 requires Actor Skill Kit readiness and makes mapping / configured-kit API failures, invalid return shapes, duplicate Skill ID or legacy-key mappings, slot-shape errors, slot-index mismatches and Actor-slot legacy-key mismatches fatal to ready=true.
+- Current Reid identities remain Skill 162 Concentration (archerVolley), Skill 161 Break Arrow (archerArrowStorm), Skill 163 Arrow Rain (archerPiercingShot). Schema remains v1. Universal slots remain 1=Normal, 2=Normal, 3=Ultimate; no slot architecture or plugin order changes.
+- Source regression harness: six valid definitions, six of six legacy mappings, five of five configured assignments, plus negative readiness / API / duplicate / mismatch / slot-shape fixtures. JavaScript syntax validation passed. Actual RPG Maker MZ 1.8.0 recheck remains pending.
+- See docs/CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md and docs/PLAYTEST_SKILL_PLUGIN_ALIGNMENT_0.2.1.md.
