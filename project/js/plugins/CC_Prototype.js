@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.81 FIFO skill queue display refinement with slot-based Actor animations (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.82 recoverable FIFO skill queue with click removal and reliable activation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.82 - QUEUE TARGET RECOVERY, CLICK REMOVAL + ACTIVATION RETRY
+ * - Auto-mode commands acquire a replacement nearest valid enemy when their target dies; manual-focus commands remain locked and cancel if that target dies.
+ * - Permit repeated Actor / slot commands; clicking an occupied queue segment removes that exact entry.
+ * - Preserve FIFO execution and the six-command cap.
+ * - Validate the queued locked target independently from a later manual-focus candidate, fixing a false activation rejection.
+ * - Retry a READY command briefly after an unexpected activation rejection instead of dropping it immediately.
+ * - Preserve v0.9.9.81 queue position / opacity and all skill-slot / animation contracts.
+ *
  * VERSION 0.9.9.81 - SKILL QUEUE DISPLAY REFINEMENT
  * - Move the queue strip from y=94 to y=84, keeping it in the unused band above the battlefield.
  * - Explicitly enforce full bitmap paint opacity and full sprite opacity for a solid, readable panel.
@@ -2421,7 +2429,9 @@
                 const state = index === 0 ? String(command.state || "QUEUED").toUpperCase() : "NEXT";
                 const label = (index + 1) + " " + actorName + " · " + skillName + " [" + state + "]";
                 bitmap.textColor = index === 0 ? "#ffe6a6" : "#c4d5e0";
-                bitmap.drawText(label, x + 5, 2, segmentWidth - 10, 17, "left");
+                bitmap.drawText(label, x + 5, 2, segmentWidth - 23, 17, "left");
+                bitmap.textColor = index === 0 ? "#ffb8a8" : "#92a8b8";
+                bitmap.drawText("×", x + segmentWidth - 17, 2, 12, 17, "center");
             }
         }
 
@@ -2449,23 +2459,54 @@
             if (!command || !command.unit || !config) return "INVALID";
             const unit = command.unit;
             const needsEnemyTarget = config.targetType !== "self" && config.targetType !== "allAllies";
-            if (needsEnemyTarget && !command.targetLocked) {
-                const candidate = this.currentSkillTarget(unit, config);
-                if (candidate && !Array.isArray(candidate) &&
-                    Array.isArray(this._enemies) && this._enemies.includes(candidate)) {
-                    command.target = candidate;
-                    command.targetLocked = true;
+            if (needsEnemyTarget) {
+                const target = command.targetLocked ? command.target : null;
+                const targetStillExists = !!(target && Array.isArray(this._enemies) &&
+                    this._enemies.includes(target) && target.active && target.alive && !target.isEntering);
+
+                if (command.targetLocked && !targetStillExists) {
+                    // An automatic target is replaceable. An explicit manual
+                    // focus is a promise to keep that exact target, so its loss
+                    // cancels the command instead of silently changing intent.
+                    if (command.targetMode === "manual") return "LOST";
+                    command.target = null;
+                    command.targetLocked = false;
                 }
-            }
-            if (needsEnemyTarget && command.targetLocked) {
-                const target = command.target;
-                if (!target || !this._enemies.includes(target) ||
-                    !target.active || !target.alive || target.isEntering) return "LOST";
+
+                if (!command.targetLocked) {
+                    const manualFocus = unit.manualTargetEnemy || null;
+                    const manualCandidates = manualFocus && typeof this.enemiesInPlayerRange === "function"
+                        ? this.enemiesInPlayerRange(unit) : [];
+                    const manualCandidate = manualFocus && manualCandidates.includes(manualFocus)
+                        ? manualFocus : null;
+                    const autoCandidate = typeof this.enemiesInPlayerRange === "function"
+                        ? (this.enemiesInPlayerRange(unit, true)[0] || null)
+                        : this.currentSkillTarget(unit, config);
+                    const candidate = manualCandidate || autoCandidate ||
+                        this.currentSkillTarget(unit, config);
+                    if (candidate && !Array.isArray(candidate) &&
+                        Array.isArray(this._enemies) && this._enemies.includes(candidate) &&
+                        candidate.active && candidate.alive && !candidate.isEntering) {
+                        command.target = candidate;
+                        command.targetLocked = true;
+                        command.targetMode = candidate === manualCandidate ? "manual" : "auto";
+                        command.activationRetryCount = 0;
+                    } else {
+                        command.target = null;
+                        command.targetLocked = false;
+                        return "TARGET";
+                    }
+                }
+
+                const lockedTarget = command.target;
+                if (!lockedTarget || !Array.isArray(this._enemies) ||
+                    !this._enemies.includes(lockedTarget) || !lockedTarget.active ||
+                    !lockedTarget.alive || lockedTarget.isEntering) {
+                    return command.targetMode === "manual" ? "LOST" : "TARGET";
+                }
                 const legalTargets = typeof this.enemiesInPlayerRange === "function"
                     ? this.enemiesInPlayerRange(unit, true) : [];
-                if (!legalTargets.includes(target)) return "RANGE";
-            } else if (needsEnemyTarget && !command.targetLocked) {
-                return "TARGET";
+                if (!legalTargets.includes(lockedTarget)) return "RANGE";
             }
             if (this.isPlayerMoving(unit)) return "MOVE";
             if (this.isPlayerActionLocked(unit)) return "ACTION";
@@ -2488,6 +2529,57 @@
             return true;
         }
 
+
+        setQueuedSkillManualTarget(unit, target) {
+            if (!unit || !target || !Array.isArray(this._skillCommandQueue)) return 0;
+            let updated = 0;
+            for (const command of this._skillCommandQueue) {
+                if (!command || command.unit !== unit) continue;
+                const config = this.getSkillSlotConfig(unit, command.slotIndex);
+                if (!config || config.targetType === "self" || config.targetType === "allAllies") continue;
+                command.target = target;
+                command.targetLocked = true;
+                command.targetMode = "manual";
+                command.activationRetryCount = 0;
+                command.state = "RANGE";
+                updated++;
+            }
+            if (updated > 0) {
+                this._skillQueueSignature = "";
+                this.refreshSkillQueueDisplay(true);
+            }
+            return updated;
+        }
+
+        updateSkillQueuePointerInput() {
+            if (!TouchInput.isTriggered() || !this._skillQueueSprite || !this._skillQueueBitmap) return false;
+            const localX = TouchInput.x - this._skillQueueSprite.x;
+            const localY = TouchInput.y - this._skillQueueSprite.y;
+            const bitmap = this._skillQueueBitmap;
+            if (localX < 0 || localY < 0 || localX >= bitmap.width || localY >= bitmap.height) return false;
+
+            // The title occupies the first 98 px. Six equal command segments
+            // follow it; clicking any part of an occupied segment removes it.
+            const startX = 98;
+            if (localX >= startX) {
+                const segmentWidth = (bitmap.width - startX - 2) / 6;
+                const index = Math.floor((localX - startX) / segmentWidth);
+                const queue = Array.isArray(this._skillCommandQueue) ? this._skillCommandQueue : [];
+                if (index >= 0 && index < 6 && queue[index]) {
+                    const command = queue[index];
+                    const config = command.unit
+                        ? this.getSkillSlotConfig(command.unit, command.slotIndex) : null;
+                    const label = String(config && config.name || "SKILL");
+                    this.cancelSkillQueueCommand(index,
+                        String(command.unit && command.unit.name || "ALLY") + ": " + label + " REMOVED FROM QUEUE");
+                } else {
+                    this.showStatusMessage("NO SKILL COMMAND IN THAT QUEUE SLOT");
+                }
+            }
+            // Consume clicks anywhere on the strip so they cannot select or
+            // drag battlefield units underneath it.
+            return true;
+        }
         clearSkillCommandQueue(showMessage = false) {
             const count = Array.isArray(this._skillCommandQueue) ? this._skillCommandQueue.length : 0;
             this._skillCommandQueue = [];
@@ -2549,11 +2641,28 @@
             }
             const retryReason = this.skillCommandWaitReason(command, config);
             command.state = retryReason;
-            if (retryReason !== "READY" && retryReason !== "LOST") {
+            if (retryReason === "READY") {
+                // A false activation result can occur during a one-frame
+                // transition (e.g. target / action state updated by a plugin
+                // later in this frame). Keep the command for a few more ticks
+                // instead of silently dropping it on the first rejection.
+                command.activationRetryCount =
+                    Math.max(0, Math.floor(Number(command.activationRetryCount) || 0)) + 1;
+                if (command.activationRetryCount <= 6) {
+                    command.state = "RETRY " + command.activationRetryCount + "/6";
+                    this.syncPendingSkillQueueTarget();
+                    return false;
+                }
+                this.removeSkillCommand(command, "QUEUED SKILL FAILED - CHECK SKILL DEFINITION / TARGET");
+                return false;
+            }
+            if (retryReason !== "LOST" && retryReason !== "INVALID") {
                 this.syncPendingSkillQueueTarget();
                 return false;
             }
-            this.removeSkillCommand(command, "QUEUED SKILL FAILED - COMMAND REMOVED");
+            this.removeSkillCommand(command, retryReason === "LOST"
+                ? "QUEUED SKILL CANCELLED - MANUAL TARGET LOST"
+                : "QUEUED SKILL CANCELLED - INVALID COMMAND");
             return false;
         }
 
@@ -3198,13 +3307,6 @@
                 return false;
             }
             const queue = this._skillCommandQueue;
-            const existingIndex = queue.findIndex(command =>
-                command && command.unit === unit && command.slotIndex === skillSlot);
-            if (existingIndex >= 0) {
-                this.cancelSkillQueueCommand(existingIndex,
-                    String(config.name || "SKILL") + " REMOVED FROM QUEUE");
-                return true;
-            }
             if (queue.length >= 6) {
                 this.showStatusMessage("SKILL QUEUE FULL (MAX 6 COMMANDS)");
                 return false;
@@ -3213,6 +3315,9 @@
             const currentTarget = needsEnemyTarget ? this.currentSkillTarget(unit, config) : null;
             const lockedTarget = currentTarget && !Array.isArray(currentTarget) &&
                 Array.isArray(this._enemies) && this._enemies.includes(currentTarget) ? currentTarget : null;
+            const manualCandidates = needsEnemyTarget && unit.manualTargetEnemy &&
+                typeof this.enemiesInPlayerRange === "function"
+                ? this.enemiesInPlayerRange(unit) : [];
             const command = {
                 id: ++this._skillCommandSequence,
                 unit,
@@ -3221,6 +3326,8 @@
                 skillId: Math.max(0, Math.floor(Number(config.skillId) || 0)),
                 target: lockedTarget,
                 targetLocked: !!lockedTarget,
+                targetMode: lockedTarget && manualCandidates.includes(lockedTarget) ? "manual" : "auto",
+                activationRetryCount: 0,
                 state: "QUEUED"
             };
             queue.push(command);
@@ -3319,8 +3426,17 @@
             const primaryTarget = queuedTarget || (chosenTarget && inRangeEnemies.includes(chosenTarget)
                 ? chosenTarget
                 : (resolvedTarget && !Array.isArray(resolvedTarget) ? resolvedTarget : null));
+            // The queue owns its locked target even when the Actor's manual
+            // focus changes later. Do not revalidate that queued target against
+            // skillEnemyCandidates(), which intentionally filters to the new
+            // manual focus; validate it against the full legal auto range too.
+            const queuedPrimaryValid = !!(queuedTarget && primaryTarget === queuedTarget);
+            const primaryTargetValid = !!(primaryTarget &&
+                (inRangeEnemies.includes(primaryTarget) ||
+                    (queuedPrimaryValid && typeof this.enemiesInPlayerRange === "function" &&
+                        this.enemiesInPlayerRange(unit, true).includes(primaryTarget))));
             if (config.targetType !== "self" && config.targetType !== "allAllies" &&
-                (!primaryTarget || !inRangeEnemies.includes(primaryTarget))) {
+                !primaryTargetValid) {
                 this.showStatusMessage(`${config.name}: WAITING FOR VALID TARGET`);
                 return false;
             }
@@ -3330,7 +3446,7 @@
             const warriorCanSkillWhileMoving =
                 !(unit === this._selectedPlayer && this._isDraggingPlayer) &&
                 unit.className === "WARRIOR" && unit.role === "melee" && primaryTarget &&
-                inRangeEnemies.includes(primaryTarget) &&
+                primaryTargetValid &&
                 this.canPlayerTargetEnemyFromLane(unit, primaryTarget, unit.lane) &&
                 this.playerAttackDistanceToEnemy(primaryTarget, unit) <= this.playerStrikeRangePx(unit);
             if (this.isPlayerMoving(unit) && !warriorCanSkillWhileMoving) return false;
@@ -3538,6 +3654,7 @@
             enemy._cellVisualSignature = null;
         }
         updatePointerInput() {
+            if (this.updateSkillQueuePointerInput()) return;
             if (this.updateSkillButtonPointerInput()) return;
             if (Input.isTriggered("cancel") || TouchInput.isCancelled()) {
                 if (this.cancelSkillTargeting()) return;
@@ -3640,9 +3757,7 @@
                         const pendingCommand = this._skillCommandQueue && this._skillCommandQueue[0];
                         if (pendingCommand && pendingCommand.unit === pendingUnit &&
                             pendingUnit.role === "melee" && this.assignManualTarget(pendingUnit, enemyHit)) {
-                            pendingCommand.target = enemyHit;
-                            pendingCommand.targetLocked = true;
-                            pendingCommand.state = "RANGE";
+                            this.setQueuedSkillManualTarget(pendingUnit, enemyHit);
                             this.syncPendingSkillQueueTarget();
                             this.updateSkillCommandQueue();
                         } else {
@@ -3652,8 +3767,8 @@
                     }
                     if (this._selectedPlayer && !this._isDraggingPlayer) {
                         const selected = this._selectedPlayer;
-                        if (selected.role === "melee") {
-                            this.assignManualTarget(selected, enemyHit);
+                        if (selected.role === "melee" && this.assignManualTarget(selected, enemyHit)) {
+                            this.setQueuedSkillManualTarget(selected, enemyHit);
                             this.clearSelectedPlayer();
                             return;
                         }
