@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.2 Role-gated critical passive effects with DEF rating and safe migration (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.4 Role-gated critical passive effects with DEF rating and safe migration (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.3.2 - LIVE ROLE-GATING HOTFIX
+ * VERSION 0.3.4 - BUFF SKILL LEVEL PROGRESSION
  * - Critical specialization ranks only affect WARRIOR / ARCHER / MAGE.
  * - Ranks are retained when the Actor changes to KNIGHT / another role and
  *   reactivate if the Actor changes back to an eligible role.
@@ -34,11 +34,12 @@
  * CURRENT CUSTOM BATTLE SKILLS
  * - WARRIOR: Power Slash.
  * - KNIGHT: Guard.
- * - ARCHER: Volley, Piercing Shot, Arrow Storm.
+ * - ARCHER: Concentration, Break Arrow, Arrow Rain.
  * - MAGE: Arcane Nova.
  *
  * SKILL UPGRADE EFFECT
  * - Direct-damage skills gain +10% of their base damage per skill level above 1.
+ * - Concentration gains +10% relative potency to both buff magnitudes per level above 1; duration is unchanged.
  * - Guard reduces incoming damage by a further 5 percentage points per skill
  *   level above 1, to a maximum of 70% total Guard reduction at Skill Lv 5.
  *
@@ -80,7 +81,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.3.3";
+    const VERSION = "0.3.4";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -357,13 +358,14 @@
                 level,
                 maxLevel: MAX_SKILL_LEVEL,
                 cost: SKILL_UPGRADE_COST,
-                bonusPercent: skill.kind === "damage"
+                bonusPercent: skill.kind === "damage" || skill.kind === "buff"
                     ? Math.round((level - 1) * SKILL_DAMAGE_PER_LEVEL * 100)
                     : Math.round((level - 1) * GUARD_REDUCTION_PER_LEVEL_PERCENT),
                 bonusPerLevelPercent: Math.round(SKILL_DAMAGE_PER_LEVEL * 100),
                 guardBaseReductionPercent: GUARD_BASE_REDUCTION_PERCENT,
                 guardReductionPerLevelPercent: GUARD_REDUCTION_PER_LEVEL_PERCENT,
-                bonusLabel: skill.kind === "guard" ? "EXTRA GUARD" : "DAMAGE"
+                bonusLabel: skill.kind === "guard" ? "EXTRA GUARD" :
+                    (skill.kind === "buff" ? "BUFF POTENCY" : "DAMAGE")
             };
         });
     }
