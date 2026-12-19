@@ -4,161 +4,6 @@
   "skills": {
     "161": {
       "legacyBattleKey": "archerArrowStorm",
-      "manaCost": 2,
-      "cooldownSeconds": 14,
-      "targeting": {
-        "type": "multipleEnemies",
-        "primaryTarget": {
-          "mode": "nearestValidInActorStrikeRange"
-        },
-        "effectTargets": {
-          "mode": "areaAroundPrimary",
-          "maxDistancePx": 125,
-          "maxRowDistance": 1
-        }
-      },
-      "effects": [
-        {
-          "type": "damage",
-          "targetSelector": "effectTargets",
-          "power": {
-            "mode": "flat",
-            "value": 34
-          },
-          "element": "source"
-        }
-      ],
-      "autoUse": {
-        "enabled": true,
-        "priority": 70,
-        "when": {
-          "all": [
-            {
-              "type": "targetCountAtLeast",
-              "value": 3
-            },
-            {
-              "type": "manaAtLeast",
-              "value": 2
-            },
-            {
-              "any": [
-                {
-                  "type": "autoStrategyIs",
-                  "value": "aggressive"
-                },
-                {
-                  "type": "bossInActorStrikeRange"
-                },
-                {
-                  "type": "targetCountAtLeast",
-                  "value": 4
-                }
-              ]
-            }
-          ]
-        }
-      },
-      "presentation": {
-        "actionCue": "skill"
-      }
-    },
-    "162": {
-      "legacyBattleKey": "archerVolley",
-      "manaCost": 1,
-      "cooldownSeconds": 8,
-      "targeting": {
-        "type": "multipleEnemies",
-        "primaryTarget": {
-          "mode": "nearestValidInActorStrikeRange"
-        },
-        "effectTargets": {
-          "mode": "allValidInActorStrikeRange",
-          "manualFocusPolicy": "restrictToFocusedTargetWhenValid"
-        }
-      },
-      "effects": [
-        {
-          "type": "damage",
-          "targetSelector": "effectTargets",
-          "power": {
-            "mode": "flat",
-            "value": 26
-          },
-          "element": "source"
-        },
-        {
-          "type": "status",
-          "statusKey": "poison",
-          "targetSelector": "effectTargets",
-          "chancePercent": 25,
-          "chanceParameter": {
-            "plugin": "CC_StatusEffects",
-            "name": "ArcherPoisonChance"
-          },
-          "durationSeconds": 5,
-          "durationParameter": {
-            "plugin": "CC_StatusEffects",
-            "name": "PoisonDuration"
-          },
-          "tickIntervalSeconds": 1,
-          "tickIntervalParameter": {
-            "plugin": "CC_StatusEffects",
-            "name": "PoisonTickInterval"
-          },
-          "damageRateMaxHp": 0.03,
-          "damageRateParameter": {
-            "plugin": "CC_StatusEffects",
-            "name": "PoisonDamageRate",
-            "transform": "percentToFraction"
-          },
-          "skipIfBattleResult": true,
-          "rollMode": "independentPerTarget",
-          "enabledParameters": [
-            {
-              "plugin": "CC_StatusEffects",
-              "name": "EnableStatusEffects"
-            }
-          ]
-        }
-      ],
-      "autoUse": {
-        "enabled": true,
-        "priority": 50,
-        "when": {
-          "all": [
-            {
-              "type": "manaAtLeast",
-              "value": 1
-            },
-            {
-              "any": [
-                {
-                  "type": "targetCountAtLeast",
-                  "value": 2
-                },
-                {
-                  "all": [
-                    {
-                      "type": "autoStrategyIs",
-                      "value": "aggressive"
-                    },
-                    {
-                      "type": "bossInActorStrikeRange"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      },
-      "presentation": {
-        "actionCue": "skill"
-      }
-    },
-    "163": {
-      "legacyBattleKey": "archerPiercingShot",
       "manaCost": 1,
       "cooldownSeconds": 10,
       "targeting": {
@@ -209,6 +54,107 @@
                       "type": "bossInActorStrikeRange"
                     }
                   ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    },
+    "162": {
+      "legacyBattleKey": "archerVolley",
+      "manaCost": 1,
+      "cooldownSeconds": 8,
+      "targeting": {
+        "type": "self",
+        "primaryTarget": {
+          "mode": "source"
+        },
+        "effectTargets": {
+          "mode": "primaryTarget"
+        }
+      },
+      "effects": [
+        {
+          "type": "buff",
+          "buffKey": "atk_up",
+          "targetSelector": "source",
+          "percent": 20,
+          "durationSeconds": 5
+        },
+        {
+          "type": "buff",
+          "buffKey": "crit_rate_up",
+          "targetSelector": "source",
+          "percent": 10,
+          "durationSeconds": 5
+        }
+      ],
+      "autoUse": {
+        "enabled": false,
+        "priority": 50,
+        "when": {
+          "type": "manaAtLeast",
+          "value": 1
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    },
+    "163": {
+      "legacyBattleKey": "archerPiercingShot",
+      "manaCost": 2,
+      "cooldownSeconds": 14,
+      "targeting": {
+        "type": "multipleEnemies",
+        "primaryTarget": {
+          "mode": "nearestValidInActorStrikeRange"
+        },
+        "effectTargets": {
+          "mode": "allValidInActorStrikeRange",
+          "manualFocusPolicy": "preserveAllCandidates"
+        }
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "targetSelector": "effectTargets",
+          "power": {
+            "mode": "flat",
+            "value": 34
+          },
+          "element": "source"
+        }
+      ],
+      "autoUse": {
+        "enabled": true,
+        "priority": 70,
+        "when": {
+          "all": [
+            {
+              "type": "targetCountAtLeast",
+              "value": 3
+            },
+            {
+              "type": "manaAtLeast",
+              "value": 2
+            },
+            {
+              "any": [
+                {
+                  "type": "autoStrategyIs",
+                  "value": "aggressive"
+                },
+                {
+                  "type": "bossInActorStrikeRange"
+                },
+                {
+                  "type": "targetCountAtLeast",
+                  "value": 4
                 }
               ]
             }
