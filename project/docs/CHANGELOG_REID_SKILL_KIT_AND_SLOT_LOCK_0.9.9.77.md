@@ -56,11 +56,13 @@ These values translate the requested qualitative "Medium" effects into a startin
 - `CC_Critical.js` v0.7.2
 - `CC_StatusEffects.js` v0.7.3
 - `CC_SkillDatabaseAdapter.js` v0.1.1
-- `CC_SkillProgression.js` v0.3.3
+- `CC_SkillProgression.js` v0.3.4
+- `CC_ProgressionUI.js` v0.2.1
+- `CC_ProgressionMenu.js` v0.7.2
 
 ## Validation
 
-- JavaScript parser checks passed for all eight changed JavaScript files.
+- JavaScript parser checks passed for all ten changed JavaScript files.
 - Tactical definition JSON parses successfully.
 - Existing Actor-sheet plugin already selects the skill sheet by zero-based slot index. No modification to `CC_ActorAnimation.js` was necessary.
 - A focused source-level execution harness and MZ Playtest are required before this candidate is considered runtime-accepted.
