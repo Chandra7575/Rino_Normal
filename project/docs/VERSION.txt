@@ -75,10 +75,19 @@ M4C2 GENERIC SINGLE-TARGET DAMAGE PILOT — COMPLETE / USER-CONFIRMED WORKING IN
 - Source syntax compilation passed for all three changed JavaScript files. Focused extracted-helper harness: 13/13 assertions passed, including progression damage retention, unsupported-definition fallback, target failure, Mana refund, cooldown handling and skill-key status eligibility.
 - User confirmed on 2026-12-19 that the M4C2 pilot worked in the actual RPG Maker MZ 1.8.0 project. No full diagnostics dump or per-test report was supplied; the playtest record preserves that distinction. M4C2 is accepted as the first working generic single-target damage pilot. See docs/CHANGELOG_M4C2_GENERIC_DAMAGE_PILOT.md and docs/PLAYTEST_M4C2_GENERIC_DAMAGE_PILOT.md.
 
+M4C3 GENERIC AREA DAMAGE PILOT — SOURCE PASS / MZ PLAYTEST PENDING
+- CC_Prototype.js v0.9.9.74 retains the M4C2 activation seam and the legacy-safe fallback contract.
+- CC_ActorSkillExecution.js v0.3.0 extends generic flat direct damage to the validated areaAroundPrimary selector as well as the previously confirmed single-target shape.
+- The pilot is Reid / Actor 1 / Break Arrow / Skill ID 161 / archerArrowStorm: nearest valid in-range primary target, 125 px area limit using existing enemyAreaDistance(), and maxRowDistance=1 using existing enemyRowDistance().
+- Area casts spend Mana once, apply the resolved progression-scaled damage to each eligible enemy through damageEnemy(), and set the activated slot cooldown once. If no hit resolves, Mana is refunded and cooldown remains unchanged.
+- Unsupported multi-effect, status, buff, debuff, protection and other unrecognized shapes keep the legacy executor path. Arrow Rain / Skill ID 163 remains on the generic single-target path.
+- Source syntax passed for CC_Prototype.js v0.9.9.74 and CC_ActorSkillExecution.js v0.3.0. Focused extracted-helper harness: 15/15 assertions passed, including exact area bounds, invalid enemy exclusion, Mana/cooldown accounting, single-target compatibility, fallback and failure safety.
+- Actual RPG Maker MZ 1.8.0 Playtest pending. See docs/CHANGELOG_M4C3_GENERIC_AREA_DAMAGE_PILOT.md and docs/PLAYTEST_M4C3_GENERIC_AREA_DAMAGE_PILOT.md.
+
 PLUGIN MANIFEST
 
 Stable eight-plugin order (keep these positions unchanged):
-1. CC_Prototype.js v0.9.9.73 (M4C2 Actor-owned skill execution handoff; source syntax checked; user-confirmed working in actual MZ 1.8.0 on 2026-12-19)
+1. CC_Prototype.js v0.9.9.74 (M4C3 generic single-target + area handoff; source syntax checked; actual MZ Playtest pending; user-confirmed M4C2 baseline v0.9.9.73)
 2. CC_CharacterInfo.js v0.4.27 (RPG Maker Class name + tactical-role display)
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
@@ -138,7 +147,7 @@ Optional add-ons #9–#18:
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
    - Read-only loader only; does not change skill buttons, battle execution, targeting, Mana, cooldowns, damage, effects, Auto Skill, progression, saves or native MZ Game_Action. Existing class-based execution remains active until M4C/M4D.
    - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md.
-18. CC_ActorSkillExecution.js v0.2.0 (M4C2 generic single-target flat-damage pilot; source syntax + 13 focused harness assertions passed; user-confirmed working in actual MZ 1.8.0 on 2026-12-19)
+18. CC_ActorSkillExecution.js v0.3.0 (M4C3 generic single-target + area flat-damage pilot; source syntax + 15 focused harness assertions passed; actual MZ Playtest pending; M4C2 v0.2.0 remains user-confirmed)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
    - Slot data cache is keyed by Actor ID / slot / Skill ID. M4C1.1 was user-confirmed in actual MZ 1.8.0; M4C2 v0.2.0 adds the single-target direct-damage pilot. Other effect families and generic Auto Skill remain later M4 work.
