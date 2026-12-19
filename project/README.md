@@ -22,7 +22,7 @@ Every ally uses the same permanent slot contract: Slot 1 = Normal Skill 1 / `ski
 | Slot | Type | Skill ID | Skill | Effect | Mana / Cooldown |
 |---|---|---:|---|---|---|
 | 1 | Normal | 161 | Break Arrow | 52 Physical damage to one enemy in front | 1 / 10s |
-| 2 | Normal | 162 | Concentration | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s | 1 / 8s |
+| 2 | Normal | 162 | Concentration | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 12s | 1 / 8s |
 | 3 | Ultimate | 163 | Arrow Rain | 34 Physical damage to every enemy in front strike range | 2 / 14s |
 
 These are provisional numeric baselines for the requested Medium effects. Concentration's buff magnitudes scale by +10% relative potency per Skill Level after Level 1. See [the implementation changelog](docs/CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md) and [MZ Playtest checklist](docs/PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md). The native Skill database record supplies display name, description, icon and optional target animation; the Actor sheet itself is selected by slot.
@@ -85,6 +85,8 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #18 | `CC_ActorSkillExecution.js` | 0.4.2 | Ordered damage / timed buff execution plus locked queued-target validation; generic executor 12/12 and queue harness 6/6, MZ Playtest pending |
 
 The v0.9.1.9 Actor Animation candidate prevents a nonlethal incoming hit from replacing an active skill clip. Damage, popup creation and hit-stun timing remain in the existing core pipeline; lethal hits still take priority. The damage-popup layer was inspected and already remains above the queue strip, starts fully opaque, and anchors below the HUD, so no transparency or z-order change was necessary. See [the skill-animation priority changelog](docs/CHANGELOG_SKILL_ANIMATION_PRIORITY_0.9.1.9.md) and [Playtest checklist](docs/PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md).
+
+Concentration (Skill ID 162) now applies its self-targeted +20% Physical ATK and +10 percentage-point Physical Crit Rate buffs for 12 seconds. Both buff records share that duration; Mana cost (1), Slot 2 cooldown (8 seconds), magnitudes, and +10% per-level relative magnitude scaling are unchanged. Source regression checks: 13/13; actual MZ Playtest pending.
 
 ## Project constraints
 
@@ -167,10 +169,10 @@ The Actor-owned slot order is now authoritative and matches the universal contra
 | Slot | Type | Skill ID | Skill | Mana | Cooldown | Initial effect |
 |---|---|---:|---|---:|---:|---|
 | 1 | Normal | 161 | BREAK ARROW | 1 | 10s | 52 Physical damage to one enemy in front |
-| 2 | Normal | 162 | CONCENTRATION | 1 | 8s | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s |
+| 2 | Normal | 162 | CONCENTRATION | 1 | 8s | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 12s |
 | 3 | Ultimate | 163 | ARROW RAIN | 2 | 14s | 34 Physical damage to all valid enemies in front strike range |
 
-These numerical values are initial tuning baselines for the requested Medium effects, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; its duration remains 5 seconds.
+These numerical values are initial tuning baselines for the requested Medium effects, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; its duration remains 12 seconds.
 
 The remaining classes keep their individual Actor-owned slot assignments. Empty slots remain empty. Whenever a future Actor receives skills, their first two active slots are Normal Skills and their third is the Ultimate, regardless of Class. Auto Skill uses Arrow Rain for groups, Break Arrow in Slot 1 for executions / aggressive boss focus, and refreshes Concentration from Slot 2 when either buff expires.
 
