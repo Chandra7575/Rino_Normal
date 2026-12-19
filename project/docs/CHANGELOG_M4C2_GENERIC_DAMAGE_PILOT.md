@@ -4,7 +4,7 @@
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720 (16:9)  
 **Date:** 2026-12-19  
-**Status:** Source syntax PASS; focused harness PASS (13/13); actual MZ Playtest pending
+**Status:** Source syntax PASS; focused harness PASS (13/13); user-confirmed working in actual MZ 1.8.0 (2026-12-19)
 
 ## Scope
 
@@ -104,6 +104,6 @@ The existing Auto Skill decision logic is still class-oriented. When its existin
 - JavaScript syntax compilation: PASS for all three changed files.
 - Focused extracted-helper harness: **13 / 13 assertions passed**.
 - Verified generic single-target damage, one-time Mana cost, slot-specific cooldown, existing damageEnemy handoff, UI / result refresh, progression-scaled damage retention, unsupported multi-effect and AoE fallback, invalid-target resource safety, failed-damage Mana refund, and skill-key Poison / Burn eligibility.
-- Actual RPG Maker MZ 1.8.0 Playtest: **pending**. Do not treat M4C2 as accepted until the dedicated playtest passes.
+- Actual RPG Maker MZ 1.8.0: **user-confirmed working on 2026-12-19**. The user reported that the M4C2 changes worked in the actual project. No full diagnostics dump or item-by-item checklist results accompanied the confirmation, so this changelog records the user-confirmed outcome without inventing individual measurements.
 
-See [M4C2 Playtest checklist](PLAYTEST_M4C2_GENERIC_DAMAGE_PILOT.md).
+See [M4C2 Playtest record](PLAYTEST_M4C2_GENERIC_DAMAGE_PILOT.md), including the user's 2026-12-19 confirmation.
