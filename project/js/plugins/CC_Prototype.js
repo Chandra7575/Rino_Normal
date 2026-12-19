@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.79 Reid Slot 1 / Slot 2 skill swap with slot-based animation preserved (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.80 FIFO skill command queue with slot-based Actor animations (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.80 - FIFO SKILL COMMAND QUEUE
+ * - Queue up to six manual skill commands while Actors move, attack, perform a skill,
+ *   wait for cooldown, or wait for Mana / a valid target; execute them in FIFO order.
+ * - Keep the original target once acquired; discard the command if that target is defeated.
+ * - Give manual queued commands priority over Auto Skill and expose a compact queue strip.
+ * - Preserve the universal slot contract, slot-based Actor animation, native IDs,
+ *   existing damage / popup / critical / chain wrappers, and plugin order.
+ *
  * VERSION 0.9.9.79 - REID SLOT 1 / SLOT 2 SWAP
  * - Keep the universal contract: slots 1-2 are Normal Skills; slot 3 is Ultimate.
  * - Keep slot-based Actor animation mapping: slot 1 -> skill0, slot 2 -> skill1,
@@ -1009,6 +1017,13 @@
             this._selectedEnemy = null;
             this._pendingSkillUnit = null;
             this._pendingSkillSlot = 0;
+            this._skillCommandQueue = [];
+            this._skillCommandSequence = 0;
+            this._skillQueueBitmap = null;
+            this._skillQueueSprite = null;
+            this._skillQueueSignature = "";
+            this._ccProcessingSkillQueue = false;
+            this._ccQueuedSkillTargetOverride = null;
             this._rangeDisplaySignature = "";
             this._dragStartCell = null;
             this._dragPreviewCell = null;
@@ -1057,6 +1072,7 @@
             this.createPlayers();
             this.createEnemyQueue();
             this.createSkillButtons();
+            this.createSkillQueueDisplay();
             this.refreshHud();
             this.refreshBossHud();
             this.refreshSkillButtons();
@@ -1066,6 +1082,7 @@
         update() {
             super.update();
             if (this._result) {
+                this.clearSkillCommandQueue(false);
                 this.updateResultInput();
                 return;
             }
@@ -1085,15 +1102,8 @@
                 this._rangeDisplaySignature = "";
             }
             if (this._selectedEnemy) this.refreshRangeDisplay();
-            if (this._pendingSkillUnit) {
-                if (!this._pendingSkillUnit.alive) {
-                    this.cancelSkillTargeting("SKILL CANCELLED - UNIT DEFEATED");
-                } else {
-                    // A queued manual skill fires as soon as either an assigned
-                    // focus target or the unit's automatic in-range target exists.
-                    this.tryResolvePendingSkill();
-                }
-            }
+            this.updateSkillCommandQueue();
+            this.refreshSkillQueueDisplay();
             this.updateSprites();
             this.refreshHud();
             this.refreshBossHud();
@@ -2353,6 +2363,199 @@
             this._skillUiSignature = "";
         }
 
+        createSkillQueueDisplay() {
+            const width = Math.max(240, Graphics.width - 96);
+            this._skillQueueBitmap = new Bitmap(width, 22);
+            this._skillQueueSprite = new Sprite(this._skillQueueBitmap);
+            this._skillQueueSprite.x = 48;
+            this._skillQueueSprite.y = 94;
+            this._skillQueueSignature = "";
+            this.addChild(this._skillQueueSprite);
+            this.refreshSkillQueueDisplay(true);
+        }
+
+        refreshSkillQueueDisplay(force = false) {
+            const bitmap = this._skillQueueBitmap;
+            if (!bitmap) return;
+            const queue = Array.isArray(this._skillCommandQueue) ? this._skillCommandQueue : [];
+            const signature = queue.map((command, index) => {
+                const config = command && command.unit ? this.getSkillSlotConfig(command.unit, command.slotIndex) : null;
+                const name = String(command && command.unit && command.unit.name || "UNIT");
+                const skill = String(config && (config.shortName || config.name) || "SKILL");
+                const state = index === 0 ? String(command && command.state || "QUEUED") : "NEXT";
+                return [command && command.id, name, skill, state].join(":");
+            }).join("|");
+            if (!force && signature === this._skillQueueSignature) return;
+            this._skillQueueSignature = signature;
+            bitmap.clear();
+            bitmap.fillRect(0, 0, bitmap.width, bitmap.height, "#08131f");
+            bitmap.fillRect(0, 0, bitmap.width, 1, "#50697d");
+            bitmap.fillRect(0, bitmap.height - 1, bitmap.width, 1, "#263b4d");
+            bitmap.fillRect(0, 0, 1, bitmap.height, "#263b4d");
+            bitmap.fillRect(bitmap.width - 1, 0, 1, bitmap.height, "#263b4d");
+            bitmap.fontSize = 10;
+            bitmap.textColor = "#d4e2ec";
+            bitmap.drawText("SKILL QUEUE", 7, 2, 88, 17, "left");
+            const startX = 98;
+            const segmentWidth = (bitmap.width - startX - 2) / 6;
+            for (let index = 0; index < 6; index++) {
+                const x = startX + index * segmentWidth;
+                bitmap.fillRect(Math.floor(x), 2, 1, bitmap.height - 4, "#263b4d");
+                const command = queue[index];
+                if (!command) {
+                    bitmap.textColor = "#536779";
+                    bitmap.drawText("—", x + 5, 2, segmentWidth - 10, 17, "center");
+                    continue;
+                }
+                const config = command.unit ? this.getSkillSlotConfig(command.unit, command.slotIndex) : null;
+                const actorName = String(command.unit && command.unit.name || "UNIT").toUpperCase();
+                const skillName = String(config && (config.shortName || config.name) || "SKILL").toUpperCase();
+                const state = index === 0 ? String(command.state || "QUEUED").toUpperCase() : "NEXT";
+                const label = (index + 1) + " " + actorName + " · " + skillName + " [" + state + "]";
+                bitmap.textColor = index === 0 ? "#ffe6a6" : "#c4d5e0";
+                bitmap.drawText(label, x + 5, 2, segmentWidth - 10, 17, "left");
+            }
+        }
+
+        syncPendingSkillQueueTarget() {
+            const queue = this._skillCommandQueue;
+            const command = Array.isArray(queue) ? queue[0] : null;
+            const config = command && command.unit ? this.getSkillSlotConfig(command.unit, command.slotIndex) : null;
+            const needsEnemyTarget = !!(config && config.targetType !== "self" && config.targetType !== "allAllies");
+            if (command && needsEnemyTarget && !command.targetLocked) {
+                const changed = this._pendingSkillUnit !== command.unit ||
+                    this._pendingSkillSlot !== command.slotIndex;
+                this._pendingSkillUnit = command.unit;
+                this._pendingSkillSlot = command.slotIndex;
+                if (changed && this._targetBitmap) this.refreshTargetHighlights();
+                return;
+            }
+            const hadPendingTarget = !!this._pendingSkillUnit;
+            this._pendingSkillUnit = null;
+            this._pendingSkillSlot = 0;
+            if (hadPendingTarget && this._targetBitmap) this._targetBitmap.clear();
+            if (this._targetSprite) this._targetSprite.visible = false;
+        }
+
+        skillCommandWaitReason(command, config) {
+            if (!command || !command.unit || !config) return "INVALID";
+            const unit = command.unit;
+            const needsEnemyTarget = config.targetType !== "self" && config.targetType !== "allAllies";
+            if (needsEnemyTarget && !command.targetLocked) {
+                const candidate = this.currentSkillTarget(unit, config);
+                if (candidate && !Array.isArray(candidate) &&
+                    Array.isArray(this._enemies) && this._enemies.includes(candidate)) {
+                    command.target = candidate;
+                    command.targetLocked = true;
+                }
+            }
+            if (needsEnemyTarget && command.targetLocked) {
+                const target = command.target;
+                if (!target || !this._enemies.includes(target) ||
+                    !target.active || !target.alive || target.isEntering) return "LOST";
+                const legalTargets = typeof this.enemiesInPlayerRange === "function"
+                    ? this.enemiesInPlayerRange(unit, true) : [];
+                if (!legalTargets.includes(target)) return "RANGE";
+            } else if (needsEnemyTarget && !command.targetLocked) {
+                return "TARGET";
+            }
+            if (this.isPlayerMoving(unit)) return "MOVE";
+            if (this.isPlayerActionLocked(unit)) return "ACTION";
+            if (unit.className !== "KNIGHT" && this.hasOverlappingAllyBody(unit)) return "POSITION";
+            const cooldown = this.skillCooldownRemaining(unit, command.slotIndex);
+            if (cooldown > 0) return "CD " + (Math.ceil(cooldown * 10) / 10).toFixed(1) + "s";
+            if (this._mana < Math.max(0, Number(config.cost) || 0)) return "MANA";
+            return "READY";
+        }
+
+        removeSkillCommand(command, message = "") {
+            if (!Array.isArray(this._skillCommandQueue)) return false;
+            const index = this._skillCommandQueue.indexOf(command);
+            if (index < 0) return false;
+            this._skillCommandQueue.splice(index, 1);
+            if (index === 0) this.syncPendingSkillQueueTarget();
+            this._skillQueueSignature = "";
+            this.refreshSkillQueueDisplay(true);
+            if (message) this.showStatusMessage(message);
+            return true;
+        }
+
+        clearSkillCommandQueue(showMessage = false) {
+            const count = Array.isArray(this._skillCommandQueue) ? this._skillCommandQueue.length : 0;
+            this._skillCommandQueue = [];
+            this._pendingSkillUnit = null;
+            this._pendingSkillSlot = 0;
+            if (this._targetBitmap) this._targetBitmap.clear();
+            if (this._targetSprite) this._targetSprite.visible = false;
+            this._skillQueueSignature = "";
+            this.refreshSkillQueueDisplay(true);
+            if (showMessage && count > 0) this.showStatusMessage("SKILL QUEUE CLEARED");
+            return count;
+        }
+
+        updateSkillCommandQueue() {
+            if (this._result || !Array.isArray(this._skillCommandQueue) || this._skillCommandQueue.length === 0) {
+                this.syncPendingSkillQueueTarget();
+                return false;
+            }
+            const command = this._skillCommandQueue[0];
+            const unit = command && command.unit;
+            if (!unit || !Array.isArray(this._players) || !this._players.includes(unit) || !unit.alive) {
+                this.removeSkillCommand(command, "QUEUED SKILL CANCELLED - ACTOR UNAVAILABLE");
+                return false;
+            }
+            const config = this.getSkillSlotConfig(unit, command.slotIndex);
+            if (!config || (command.skillId > 0 && Number(config.skillId) !== command.skillId) ||
+                this.isPassiveSkillConfig(config)) {
+                this.removeSkillCommand(command, "QUEUED SKILL CANCELLED - SLOT CHANGED");
+                return false;
+            }
+            const reason = this.skillCommandWaitReason(command, config);
+            command.state = reason;
+            if (reason === "LOST" || reason === "INVALID") {
+                this.removeSkillCommand(command, "QUEUED SKILL CANCELLED - TARGET LOST");
+                return false;
+            }
+            this.syncPendingSkillQueueTarget();
+            if (reason !== "READY") return false;
+
+            const queuedTarget = command.targetLocked ? command.target : null;
+            let activated = false;
+            this._ccProcessingSkillQueue = true;
+            this._ccQueuedSkillTargetOverride = queuedTarget;
+            try {
+                activated = this.activateSkill(unit, queuedTarget, command.slotIndex);
+            } finally {
+                this._ccProcessingSkillQueue = false;
+                this._ccQueuedSkillTargetOverride = null;
+            }
+            if (activated) {
+                this._skillCommandQueue.shift();
+                command.state = "DONE";
+                this._pendingSkillUnit = null;
+                this._pendingSkillSlot = 0;
+                this.syncPendingSkillQueueTarget();
+                this._skillQueueSignature = "";
+                this.refreshSkillQueueDisplay(true);
+                return true;
+            }
+            const retryReason = this.skillCommandWaitReason(command, config);
+            command.state = retryReason;
+            if (retryReason !== "READY" && retryReason !== "LOST") {
+                this.syncPendingSkillQueueTarget();
+                return false;
+            }
+            this.removeSkillCommand(command, "QUEUED SKILL FAILED - COMMAND REMOVED");
+            return false;
+        }
+
+        cancelSkillQueueCommand(commandIndex = 0, message = "SKILL COMMAND CANCELLED") {
+            const queue = this._skillCommandQueue;
+            if (!Array.isArray(queue) || !Number.isInteger(commandIndex) ||
+                commandIndex < 0 || commandIndex >= queue.length) return false;
+            return this.removeSkillCommand(queue[commandIndex], message);
+        }
+
         getSkillSlotConfig(unit, slotIndex) {
             if (!unit || !Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex > 2) return null;
             const slots = Array.isArray(unit.skillSlots) ? unit.skillSlots :
@@ -2944,7 +3147,11 @@
             if (!unit || !config || !unit.alive) return [];
             if (unit.className === "ARCHER") {
                 const candidates = this.skillEnemyCandidates(unit);
-                const primary = chosenTarget && candidates.includes(chosenTarget)
+                const queuedTargetValid = this._ccProcessingSkillQueue &&
+                    this._ccQueuedSkillTargetOverride === chosenTarget && chosenTarget &&
+                    typeof this.enemiesInPlayerRange === "function" &&
+                    this.enemiesInPlayerRange(unit, true).includes(chosenTarget);
+                const primary = chosenTarget && (candidates.includes(chosenTarget) || queuedTargetValid)
                     ? chosenTarget : this.currentSkillTarget(unit, config);
                 if (config.effect === "archerVolley" || config.targetType === "self") return [unit];
                 if (config.effect === "archerArrowStorm") return primary ? [primary] : [];
@@ -2969,78 +3176,61 @@
         }
 
         tryResolvePendingSkill() {
-            const unit = this._pendingSkillUnit;
-            if (!unit || !unit.alive) return false;
-            const skillSlot = Number.isInteger(this._pendingSkillSlot) ? this._pendingSkillSlot : 0;
-            const config = this.getSkillSlotConfig(unit, skillSlot);
-            const target = this.currentSkillTarget(unit, config);
-            if (!target || Array.isArray(target)) return false;
-            const activated = this.activateSkill(unit, target, skillSlot);
-            if (!activated) return false;
-            this._pendingSkillUnit = null;
-            this._pendingSkillSlot = 0;
-            if (this._targetBitmap) this._targetBitmap.clear();
-            if (this._targetSprite) this._targetSprite.visible = false;
-            return true;
+            return this.updateSkillCommandQueue();
         }
 
         beginSkillTargeting(unit, skillSlot = 0) {
-            if (this._result || !unit || !unit.alive) return false;
-            if (this._pendingSkillUnit === unit && this._pendingSkillSlot === skillSlot) {
-                this.cancelSkillTargeting();
-                return true;
-            }
-            if (this.isPlayerMoving(unit)) {
-                this.showStatusMessage(`${unit.name}: WAIT UNTIL MOVEMENT STOPS TO USE A SKILL`);
-                return false;
-            }
-            if (this.isPlayerActionLocked(unit)) {
-                this.showStatusMessage(`${unit.name}: FINISH THE CURRENT ACTION FIRST`);
-                return false;
-            }
+            if (this._result || !unit || !unit.alive ||
+                !Array.isArray(this._players) || !this._players.includes(unit)) return false;
+            if (!Number.isInteger(skillSlot) || skillSlot < 0 || skillSlot > 2) return false;
             const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config) return false;
             if (this.isPassiveSkillConfig(config)) {
                 this.showStatusMessage("PASSIVE SKILLS CANNOT BE ACTIVATED MANUALLY");
                 return false;
             }
-            if (this.skillCooldownRemaining(unit, skillSlot) > 0) {
-                this.showStatusMessage(`${unit.name}: SKILL ON COOLDOWN`);
+            const queue = this._skillCommandQueue;
+            const existingIndex = queue.findIndex(command =>
+                command && command.unit === unit && command.slotIndex === skillSlot);
+            if (existingIndex >= 0) {
+                this.cancelSkillQueueCommand(existingIndex,
+                    String(config.name || "SKILL") + " REMOVED FROM QUEUE");
+                return true;
+            }
+            if (queue.length >= 6) {
+                this.showStatusMessage("SKILL QUEUE FULL (MAX 6 COMMANDS)");
                 return false;
             }
-            if (this._mana < config.cost) {
-                this.showStatusMessage(`NOT ENOUGH MANA (${this._mana}/${this._manaMax})`);
-                return false;
-            }
-            if (this._pendingSkillUnit) this.cancelSkillTargeting("PREVIOUS SKILL CANCELLED");
-            if (config.targetType === "self" || config.targetType === "allAllies") {
-                return this.activateSkill(unit, null, skillSlot);
-            }
-
-            const currentTarget = this.currentSkillTarget(unit, config);
-            if (currentTarget && !Array.isArray(currentTarget)) {
-                return this.activateSkill(unit, currentTarget, skillSlot);
-            }
-
-            // Do not spend mana or start cooldown yet. Keep the command queued
-            // until a manual focus order or automatic target becomes available.
-            this._pendingSkillUnit = unit;
-            this._pendingSkillSlot = skillSlot;
-            this._skillUiSignature = "";
-            this._selectedPlayer = null;
-            this._selectedEnemy = null;
-            this._rangeDisplaySignature = "";
-            if (this._targetBitmap) this._targetBitmap.clear();
-            if (this._targetSprite) this._targetSprite.visible = false;
-            this.showStatusMessage(`${unit.name}: ${config.name} WAITING FOR TARGET`);
+            const needsEnemyTarget = config.targetType !== "self" && config.targetType !== "allAllies";
+            const currentTarget = needsEnemyTarget ? this.currentSkillTarget(unit, config) : null;
+            const lockedTarget = currentTarget && !Array.isArray(currentTarget) &&
+                Array.isArray(this._enemies) && this._enemies.includes(currentTarget) ? currentTarget : null;
+            const command = {
+                id: ++this._skillCommandSequence,
+                unit,
+                actorId: Math.max(0, Math.floor(Number(unit.databaseActorId) || 0)),
+                slotIndex: skillSlot,
+                skillId: Math.max(0, Math.floor(Number(config.skillId) || 0)),
+                target: lockedTarget,
+                targetLocked: !!lockedTarget,
+                state: "QUEUED"
+            };
+            queue.push(command);
+            this.syncPendingSkillQueueTarget();
+            this._skillQueueSignature = "";
+            this.refreshSkillQueueDisplay(true);
+            this.showStatusMessage(String(unit.name || "ALLY") + ": " +
+                String(config.name || "SKILL") + " QUEUED");
             return true;
         }
 
-        cancelSkillTargeting(message = "SKILL TARGETING CANCELLED") {
+        cancelSkillTargeting(message = "SKILL COMMAND CANCELLED") {
+            if (Array.isArray(this._skillCommandQueue) && this._skillCommandQueue.length > 0) {
+                return this.cancelSkillQueueCommand(0, message);
+            }
             if (!this._pendingSkillUnit) return false;
             this._pendingSkillUnit = null;
             this._pendingSkillSlot = 0;
-            this._skillUiSignature = "";
             if (this._targetBitmap) this._targetBitmap.clear();
             if (this._targetSprite) this._targetSprite.visible = false;
             this.showStatusMessage(message);
@@ -3067,26 +3257,30 @@
         }
 
         resolvePendingSkillTarget(target) {
-            const unit = this._pendingSkillUnit;
-            if (!unit) return false;
-            const skillSlot = Number.isInteger(this._pendingSkillSlot) ? this._pendingSkillSlot : 0;
-            const config = this.getSkillSlotConfig(unit, skillSlot);
-            const valid = this.skillTargets(unit, config).includes(target);
-            if (!valid) {
-                this.showStatusMessage("INVALID TARGET - CHOOSE A HIGHLIGHTED TARGET");
+            const command = Array.isArray(this._skillCommandQueue) ? this._skillCommandQueue[0] : null;
+            if (!command || command.unit !== this._pendingSkillUnit) return false;
+            const unit = command.unit;
+            const config = this.getSkillSlotConfig(unit, command.slotIndex);
+            if (!config || !Array.isArray(this._enemies) || !this._enemies.includes(target) ||
+                !target.active || !target.alive || target.isEntering) {
+                this.showStatusMessage("INVALID TARGET - CHOOSE A VALID ENEMY");
                 return true;
             }
-            this._pendingSkillUnit = null;
-            this._pendingSkillSlot = 0;
-            if (this._targetBitmap) this._targetBitmap.clear();
-            if (this._targetSprite) this._targetSprite.visible = false;
-            this.activateSkill(unit, target, skillSlot);
+            command.target = target;
+            command.targetLocked = true;
+            command.state = "RANGE";
+            this.syncPendingSkillQueueTarget();
+            this.updateSkillCommandQueue();
+            this._skillQueueSignature = "";
+            this.refreshSkillQueueDisplay(true);
             return true;
         }
 
         activateSkill(unit, chosenTarget = null, skillSlot = 0) {
             if (this._result || !unit || !unit.alive) return false;
             if (!Number.isInteger(skillSlot) || skillSlot < 0 || skillSlot > 2) return false;
+            if (!this._ccProcessingSkillQueue && Array.isArray(this._skillCommandQueue) &&
+                this._skillCommandQueue.some(command => command && command.unit === unit && command.slotIndex === skillSlot)) return false;
             if (this.isPlayerActionLocked(unit)) return false;
             const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config || this.isPassiveSkillConfig(config)) return false;
@@ -3109,9 +3303,14 @@
             // focus target wins; otherwise use the nearest automatic in-range target.
             const inRangeEnemies = this.skillEnemyCandidates(unit);
             const resolvedTarget = this.currentSkillTarget(unit, config);
-            const primaryTarget = chosenTarget && inRangeEnemies.includes(chosenTarget)
+            const queuedTarget = this._ccProcessingSkillQueue &&
+                this._ccQueuedSkillTargetOverride === chosenTarget && chosenTarget &&
+                typeof this.enemiesInPlayerRange === "function" &&
+                this.enemiesInPlayerRange(unit, true).includes(chosenTarget)
+                ? chosenTarget : null;
+            const primaryTarget = queuedTarget || (chosenTarget && inRangeEnemies.includes(chosenTarget)
                 ? chosenTarget
-                : (resolvedTarget && !Array.isArray(resolvedTarget) ? resolvedTarget : null);
+                : (resolvedTarget && !Array.isArray(resolvedTarget) ? resolvedTarget : null));
             if (config.targetType !== "self" && config.targetType !== "allAllies" &&
                 (!primaryTarget || !inRangeEnemies.includes(primaryTarget))) {
                 this.showStatusMessage(`${config.name}: WAITING FOR VALID TARGET`);
@@ -3429,8 +3628,15 @@
                 });
                 if (enemyHit) {
                     if (this._pendingSkillUnit) {
-                        const pendingUnit = this._pendingSkillUnit;                        if (pendingUnit.role === "melee" && this.assignManualTarget(pendingUnit, enemyHit)) {
-                            this.tryResolvePendingSkill();
+                        const pendingUnit = this._pendingSkillUnit;
+                        const pendingCommand = this._skillCommandQueue && this._skillCommandQueue[0];
+                        if (pendingCommand && pendingCommand.unit === pendingUnit &&
+                            pendingUnit.role === "melee" && this.assignManualTarget(pendingUnit, enemyHit)) {
+                            pendingCommand.target = enemyHit;
+                            pendingCommand.targetLocked = true;
+                            pendingCommand.state = "RANGE";
+                            this.syncPendingSkillQueueTarget();
+                            this.updateSkillCommandQueue();
                         } else {
                             this.showStatusMessage(`${pendingUnit.name}: MANUAL FOCUS IS FOR MELEE ALLIES; WAITING FOR AUTO TARGET`);
                         }
@@ -6375,7 +6581,8 @@
         }
 
         updateAutoSkills(dt) {
-            if (!this._autoSkill || this._mana <= 0 || this._result) return;
+            if (!this._autoSkill || this._mana <= 0 || this._result ||
+                (Array.isArray(this._skillCommandQueue) && this._skillCommandQueue.length > 0)) return;
             this._autoSkillTimer = Math.max(0, this._autoSkillTimer - dt);
             if (this._autoSkillTimer > 0) return;
             this._autoSkillTimer = 0.35;
