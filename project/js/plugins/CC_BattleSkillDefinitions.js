@@ -165,6 +165,18 @@
         if (effectTargets.mode === "areaAroundPrimary") {
             validateAreaShape(effectTargets, skillId, "targeting.effectTargets");
         }
+        if (effectTargets.manualFocusPolicy !== undefined &&
+            !["restrictToFocusedTargetWhenValid", "preserveAllCandidates"].includes(effectTargets.manualFocusPolicy)) {
+            issue("error", "manual-focus-policy-invalid",
+                "manualFocusPolicy is not supported by schema v1.",
+                skillId, "targeting.effectTargets.manualFocusPolicy");
+        }
+        if (effectTargets.manualFocusPolicy !== undefined &&
+            effectTargets.mode !== "allValidInActorStrikeRange") {
+            issue("error", "manual-focus-policy-target-mode-invalid",
+                "manualFocusPolicy is only valid with allValidInActorStrikeRange.",
+                skillId, "targeting.effectTargets.manualFocusPolicy");
+        }
         if (effectTargets.mode === "allAlliesInSameLane" && targeting.type !== "self") {
             issue("error", "ally-lane-target-type-invalid",
                 "allAlliesInSameLane requires self targeting for this schema version.",
