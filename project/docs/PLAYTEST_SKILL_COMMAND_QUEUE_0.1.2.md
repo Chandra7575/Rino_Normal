@@ -42,4 +42,5 @@ Replace only plugin #1, `CC_Prototype.js`, with v0.9.9.83. Keep plugin #18 at v0
 
 - Confirm Reid's Break Arrow / Concentration / Arrow Rain retain their existing effects and slot animations.
 - Confirm popup, critical, Skill Chain, native MZ skill presentation, battle result and enemy defeat behavior remain unchanged.
+- While an Actor's active skill clip is playing, let an enemy hit it. Confirm the skill clip continues without restarting, HP still decreases, the incoming damage popup appears above the queue strip, and any normal hit-stun timer still expires on schedule. See the dedicated [skill-animation priority checklist](PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md).
 - Confirm the queue remains above the battlefield at y=84 with opaque backing and the × marker is visible at each occupied entry.
