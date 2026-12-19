@@ -16,6 +16,7 @@
 | High | Legacy progression ownership | CC_SkillProgression stores levels under legacy effect strings and exposes class-based skill lists. | Keep legacyBattleKey compatibility during M4. M5 migrates saved ranks to Actor-owned Skill IDs with an idempotent mapping and preserves old fields / all SP and passive ranks. |
 | Medium | Class-dependent preview | Core skill preview labels and damage estimates branch by Class and use hardcoded values. | Build preview data from the native Skill identity and validated definition. Keep preview read-only and resource-free. |
 | Medium | Poison behavior differs from documented identity | CC_StatusEffects currently selects Poison for any ARCHER skill activation, even though its own help text specifies Archer Volley. | During migration, attach Poison only to Concentration / Skill ID 162 (archerVolley). Do not keep the old Class-wide wrapper active beside the new handler. |
+| Medium | Volley candidate set is narrowed by manual focus | skillEnemyCandidates() returns only a valid manualTargetEnemy; Archer Volley uses that candidate array as its full effect target list. Without a valid manual focus, it uses all valid enemies in strike range. | Schema v1 records manualFocusPolicy: restrictToFocusedTargetWhenValid so M4C can preserve the current target behavior. Treat widening Volley to all in-range enemies during manual focus as a separate, explicitly approved behavior change. |
 
 ## Safe audit fixes already applied
 
