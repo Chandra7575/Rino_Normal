@@ -3,7 +3,7 @@
 **Plugin:** `CC_DatabaseBridge.js` v0.8.17  
 **Optional dependency:** `CC_CharacterRegistry.js` v0.1.0, plugin #15  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
-**Status:** Awaiting actual MZ 1.8.0 Playtest.
+**Status:** User-confirmed live registry-consumption check passed in actual RPG Maker MZ 1.8.0 on 2026-12-19. The broader gameplay regression list remains a standing check for future execution changes.
 
 ## 1. Installation
 
@@ -111,3 +111,19 @@ Please provide:
 - Results of the canonical compatibility and optional-dependency tests, if performed.
 
 Do not mark M2.1 complete until the actual MZ 1.8.0 Playtest passes. Source syntax and helper tests are not a substitute for this check.
+
+
+## Result — user-confirmed MZ 1.8.0 registry-consumption check (2026-12-19)
+
+The user ran the live battle-unit diagnostic after installing Database Bridge v0.8.17. Results:
+
+| Actor / unit | Tactical archetype | Resolver source | Registry used |
+|---|---|---|---|
+| Actor 1 | ARCHER | `legacy-class-note` | `true` |
+| Unassigned prototype | KNIGHT | `prototype-fallback` | `false` |
+| Actor 4 | MAGE | `legacy-class-note` | `true` |
+| Actor 2 | WARRIOR | `legacy-class-note` | `true` |
+
+**M2.1 integration acceptance: PASS.** The three configured Actors are being resolved by the Character Registry in the live battle scene. The unassigned Knight correctly retains its original prototype fallback and does not require a database Actor. Existing legacy Class Note tags remain intact.
+
+This confirms the intended M2.1 resolver integration. It does not by itself certify every combat subsystem for a future skill-execution rewrite; those checks remain required at M4/M5.
