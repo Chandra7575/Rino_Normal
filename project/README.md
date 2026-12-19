@@ -11,7 +11,7 @@
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
 - **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
 
-Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
+Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. The latest skill metadata / definition validation hardening is recorded in [CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md](docs/CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md). Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
 
 ## Locked skill-slot architecture
 
@@ -73,10 +73,10 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #11 | `CC_SkillProgression.js` | 0.3.4 | Concentration buff levels scale correctly; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 | Distinguishes buff potency from damage upgrades; MZ validation pending |
 | #13 | `CC_ProgressionMenu.js` | 0.7.2 | Updates Reid skill descriptions and buff upgrade preview; MZ validation pending |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.1 | Current Reid labels mapped to legacy keys; MZ validation pending |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge, stable legacy-key labels and database ID integrity checks; source regression passed, MZ recheck pending |
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.0 | Schema v1 validator adds the Physical Crit Rate buff key; updated definitions pending MZ validation |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.1 | Schema v1 loader with fail-closed Actor mapping / slot cross-validation; source regression passed, MZ recheck pending |
 | #18 | `CC_ActorSkillExecution.js` | 0.4.1 | Ordered damage / timed buff execution, self-targeting, slot role metadata and buff progression; 12/12 focused assertions, MZ Playtest pending |
 
 ## Project constraints
