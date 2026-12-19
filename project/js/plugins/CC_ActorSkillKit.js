@@ -63,6 +63,7 @@
     const registry = window.CC_CharacterRegistry || null;
     const adapter = window.CC_SkillDatabaseAdapter || null;
     const actorKits = new Map();
+    let configuredActorEntries = [];
     const issues = [];
     const issueKeys = new Set();
     const legacyKeyBySkillId = new Map();
@@ -233,6 +234,7 @@
         }
 
         actorKits.clear();
+        configuredActorEntries = [];
         issues.length = 0;
         issueKeys.clear();
         legacyMappings.length = 0;
@@ -253,6 +255,27 @@
             }
             if (!actorRecord) continue;
             actorKits.set(index, buildActorKit(index, actorRecord));
+        }
+
+        // Configured prototype slots may provide the established tactical
+        // archetype fallback when an Actor's Class has no valid archetype tag.
+        // Mirror that resolved record so the kit API agrees with Database Bridge.
+        let configured = [];
+        try {
+            configured = registry.getConfiguredActors() || [];
+        } catch (error) {
+            addIssue("warning", "configured-actor-lookup-failed",
+                "Could not read configured Database Bridge Actor IDs.",
+                { field: "configuredActors" });
+        }
+        for (const entry of configured) {
+            const actorId = Number(entry && entry.actorId) || 0;
+            if (!actorId || !entry.actor) continue;
+            actorKits.set(actorId, buildActorKit(actorId, entry.actor));
+            configuredActorEntries.push(Object.freeze({
+                slot: String(entry.slot || ""),
+                actorId
+            }));
         }
 
         ready = true;
@@ -286,17 +309,9 @@
 
     function getConfiguredKits() {
         if (!ensureReady()) return Object.freeze([]);
-        let configured = [];
-        try {
-            configured = registry.getConfiguredActors();
-        } catch (error) {
-            addIssue("warning", "configured-actor-lookup-failed",
-                "Could not read configured Database Bridge Actor IDs.",
-                { field: "configuredActors" });
-        }
-        return Object.freeze((configured || []).map(entry => Object.freeze({
-            slot: String(entry.slot || ""),
-            actorId: Number(entry.actorId) || 0,
+        return Object.freeze(configuredActorEntries.map(entry => Object.freeze({
+            slot: entry.slot,
+            actorId: entry.actorId,
             kit: getActorKit(entry.actorId)
         })));
     }
