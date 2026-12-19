@@ -24,6 +24,33 @@ The Character Data Registry is installed as optional plugin #15, immediately aft
 
 Replace `CC_DatabaseBridge.js` with v0.8.17 from this branch. Keep plugin positions #1–#15 unchanged. See [the v0.8.17 changelog](CHANGELOG_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md) and [the dedicated MZ Playtest checklist](PLAYTEST_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md).
 
+## Actor Skill Kit Resolver v0.1.0 (M3, optional plugin #16)
+
+Copy `CC_ActorSkillKit.js` into `js/plugins/` and enable it immediately after `CC_CharacterRegistry.js` #15. Keep all positions #1–#15 unchanged.
+
+This is a read-only resolver. It exposes the three Actor-owned Skill ID slots as native RPG Maker Skill identity records, but it does not alter the current battle buttons or class-based skill execution. Do not expect the Actor Note assignments to change combat until M4 has been implemented and playtested.
+
+Use F8 after the title screen/database load:
+
+```js
+CC_ActorSkillKit.isReady()
+CC_ActorSkillKit.diagnostics()
+CC_ActorSkillKit.getActorKit(1)
+CC_ActorSkillKit.getActorKit(2)
+CC_ActorSkillKit.getActorKit(4)
+CC_ActorSkillKit.getLegacySkillMappings()
+```
+
+Retrieve Skill IDs from the local database through `getLegacySkillMappings()`. Do not copy example IDs from documentation. Once the six existing key-to-ID mappings are verified, add only the intended occupied slot tags to the Actor Notes:
+
+- Reid / Actor 1: `archerVolley`, `archerPiercingShot`, `archerArrowStorm` in Slots 1–3.
+- Priscilla / Actor 2: `warriorPowerSlash` in Slot 1.
+- Michelle / Actor 4: `mageNova` in Slot 1.
+
+Each tag value must be the actual local RPG Maker Skill ID for that legacy key. Empty slots remain untagged. Do not assign a battle-start passive yet. Restart Playtest after editing Notes because the Character Registry is cached after database loading.
+
+See [the M3 changelog](CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md) and [the M3 Playtest checklist](PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md).
+
 ## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
 
 Replace only `CC_Prototype.js` with v0.9.9.59. Keep the existing plugin order, `CC_ActorAnimation.js` v0.9.1.2, `CC_AnimationProfiles.json` schema v2, and all animation assets unchanged.
