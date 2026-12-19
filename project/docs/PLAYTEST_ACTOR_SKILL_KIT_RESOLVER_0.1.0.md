@@ -3,7 +3,7 @@
 **Plugin:** `CC_ActorSkillKit.js` v0.1.0, optional plugin #16  
 **Dependencies:** `CC_SkillDatabaseAdapter.js` #14 and `CC_CharacterRegistry.js` #15  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
-**Status:** Awaiting actual MZ 1.8.0 Playtest and Actor Note slot assignments.
+**Status:** User supplied the six local legacy Skill ID mappings on 2026-12-19; exact Actor Note assignments are prepared below. Actual MZ 1.8.0 resolver Playtest is pending.
 
 ## 1. Installation
 
@@ -36,7 +36,7 @@ Expected:
 - Existing Actor kits retain three fixed positions.
 - Before the new Actor Note tags are assigned, all three active slots are `null`; this is expected.
 - No battle-start, registry, adapter, or plugin-order error appears.
-- The legacy mapping list contains the current database's unique `CCBattleSkill` key-to-Skill-ID mappings. Do not assume any example ID from project documentation is correct for the local database.
+- The legacy mapping list contains the six local mappings recorded in Section 3. Confirm the returned values match before editing Actor Notes.
 
 If a legacy mapping is missing, inspect:
 
@@ -48,32 +48,39 @@ Resolve missing or duplicate `<CCBattleSkill:...>` tags in the local Skills data
 
 ## 3. Assign the existing individual kits
 
-Use the actual IDs returned by `CC_ActorSkillKit.getLegacySkillMappings()`. Do not guess or copy IDs from an example project.
+The user supplied this local mapping from `CC_ActorSkillKit.getLegacySkillMappings()` on 2026-12-19:
 
-Add these Note tags to the RPG Maker Actor records:
+| Skill ID | Legacy key | Skill |
+|---:|---|---|
+| 164 | `warriorPowerSlash` | Power Slash |
+| 168 | `knightGuard` | Guard |
+| 162 | `archerVolley` | Volley |
+| 163 | `archerPiercingShot` | Piercing Shot |
+| 161 | `archerArrowStorm` | Arrow Storm |
+| 167 | `mageNova` | Arcane Nova |
 
-**Reid / Actor 1**
-- Slot 1 = Skill ID whose legacy key is `archerVolley`.
-- Slot 2 = Skill ID whose legacy key is `archerPiercingShot`.
-- Slot 3 = Skill ID whose legacy key is `archerArrowStorm`.
+Add these exact Note tags to the RPG Maker Actor records:
 
-**Priscilla / Actor 2**
-- Slot 1 = Skill ID whose legacy key is `warriorPowerSlash`.
-- Leave Slots 2 and 3 empty.
-
-**Michelle / Actor 4**
-- Slot 1 = Skill ID whose legacy key is `mageNova`.
-- Leave Slots 2 and 3 empty.
-
-The exact tag format is:
-
+**Reid / Actor 1 — ARCHER**
 ```text
-<CCBattleSkillSlot1:ACTUAL_SKILL_ID>
-<CCBattleSkillSlot2:ACTUAL_SKILL_ID>
-<CCBattleSkillSlot3:ACTUAL_SKILL_ID>
+<CCBattleSkillSlot1:162>
+<CCBattleSkillSlot2:163>
+<CCBattleSkillSlot3:161>
 ```
 
-Only add the occupied slots for each Actor. Do not add `CCBattleBattlePassive`; no Actor-owned battle-start passive has been approved for execution yet.
+**Priscilla / Actor 2 — WARRIOR**
+```text
+<CCBattleSkillSlot1:164>
+```
+
+**Michelle / Actor 4 — MAGE**
+```text
+<CCBattleSkillSlot1:167>
+```
+
+Leave all unlisted slots empty. Skill ID 168 (`knightGuard`) remains unassigned: the KNIGHT prototype currently has no configured database Actor. Do not assign Guard to another Actor just to fill a slot.
+
+Do not add `CCBattleBattlePassive`; no Actor-owned battle-start passive has been approved for execution yet.
 
 Save the database and restart Playtest. The registry caches metadata after database loading.
 
