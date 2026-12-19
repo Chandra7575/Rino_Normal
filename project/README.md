@@ -4,9 +4,9 @@
 
 - **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
-- **Latest user-confirmed queue baseline:** FIFO queue execution was confirmed in MZ 1.8.0 on 2026-12-20 with `CC_Prototype.js` v0.9.9.80 / `CC_ActorSkillExecution.js` v0.4.2. Current core candidate v0.9.9.85 retains the v0.9.9.83 target-recovery, manual-lock, repeat, removal and retry behavior, adds the v0.9.9.84 battlefield refinements, and reduces the bottom Ally Party panel to five positions; the current UI candidate needs MZ Playtest.
-- **Current core candidate:** `CC_Prototype.js` v0.9.9.85 retains the six-entry FIFO queue and y=84 fully opaque strip, including v0.9.9.83 target-recovery behavior and v0.9.9.84 battlefield refinements. It reduces the bottom Ally Party panel from six positions to five, recalculates wider card / skill-button widths, and keeps three skill slots per card. Source syntax and focused layout checks pass; actual MZ validation of the current candidate is pending.
-- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.2 adds queued-target locking to the ordered flat-damage / timed-buff executor while preserving skill-level buff scaling, fixed slot metadata and native MZ skill presentation. All twelve changed JS files pass syntax parsing; the generic execution harness passes 12/12 assertions and the queue harness passes 6/6; actual MZ Playtest remains pending.
+- **Latest user-confirmed queue baseline:** FIFO queue execution was confirmed in MZ 1.8.0 on 2026-12-20 with `CC_Prototype.js` v0.9.9.80 / `CC_ActorSkillExecution.js` v0.4.2. The newer core candidate is v0.9.9.90; it retains the queue / panel work and adds Actor Skill ID-to-slot identity validation plus strict, class-independent Concentration handling. The user’s latest MZ report says Concentration still damages an enemy and appears to put Slot 1 on cooldown; v0.9.9.90 is a source candidate, not yet playtest-confirmed.
+- **Current core candidate:** `CC_Prototype.js` v0.9.9.90 adds a pre-activation guard requiring each configured Actor's runtime Skill ID and config slot to match its Character Registry assignment. Empty Actor slots cannot inherit Class fallback skills. Concentration (Skill ID 162) is identified independently of Combat Archetype and is accepted only in Slot 2 as the validated two-buff self-skill. Unsupported Actor-owned effects fail closed; only the explicit Break Arrow fallback remains. V8 JavaScript syntax parse passed; focused runtime harness and actual MZ 1.8.0 playtest are pending. See the [v0.9.9.90 changelog](docs/CHANGELOG_ACTOR_SKILL_SLOT_IDENTITY_GUARD_0.9.9.90.md) and [playtest checklist](docs/PLAYTEST_ACTOR_SKILL_SLOT_IDENTITY_GUARD_0.9.9.90.md).
+- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.3 supports ordered flat direct-damage and timed ally-buff effects, self-targeting, all-front-strike-range targeting, Skill Level scaling for literal buffs, queued-target validation and progression-aware config caching. The current v0.9.9.90 core change has only received a V8 syntax parse so far; a dedicated runtime harness and actual MZ playtest remain pending.
 - **Current skill architecture:** Slots 1–2 are Normal Skills; Slot 3 is the Ultimate; animation sheets map Slot 1 → `skill0`, Slot 2 → `skill1`, Slot 3 → `skill2`. The architecture is locked except for a documented engine-level emergency.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
 - **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
@@ -73,7 +73,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.84 | Queue target recovery plus quieter grid, occupied-cell accents, stronger selected-cell contrast and top-positioned spawn labels; source / layout checks pass, MZ Playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.90 | Actor Skill ID / slot identity guard, class-independent Concentration validation and fail-closed Actor-owned dispatch; V8 parse passed, runtime harness / MZ playtest pending |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
@@ -90,11 +90,11 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.1 | Schema v1 loader with fail-closed Actor mapping / slot cross-validation; source regression passed, MZ recheck pending |
-| #18 | `CC_ActorSkillExecution.js` | 0.4.2 | Ordered damage / timed buff execution plus locked queued-target validation; generic executor 12/12 and queue harness 6/6, MZ Playtest pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.4.3 | Ordered damage / timed buff execution, self-target buffs, all-front-range targeting and progression-aware config cache; MZ recheck pending |
 
 The v0.9.1.9 Actor Animation candidate prevents a nonlethal incoming hit from replacing an active skill clip. Damage, popup creation and hit-stun timing remain in the existing core pipeline; lethal hits still take priority. The damage-popup layer was inspected and already remains above the queue strip, starts fully opaque, and anchors below the HUD, so no transparency or z-order change was necessary. See [the skill-animation priority changelog](docs/CHANGELOG_SKILL_ANIMATION_PRIORITY_0.9.1.9.md) and [Playtest checklist](docs/PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md).
 
-Concentration (Skill ID 162) now applies its self-targeted +20% Physical ATK and +10 percentage-point Physical Crit Rate buffs for 12 seconds. Both buff records share that duration; Mana cost (1), Slot 2 cooldown (8 seconds), magnitudes, and +10% per-level relative magnitude scaling are unchanged. Source regression checks: 13/13; actual MZ Playtest pending.
+Concentration (Skill ID 162) is defined as a self-targeted +20% Physical ATK and +10 percentage-point Physical Crit Rate buff for 12 seconds (Mana 1, Slot 2 cooldown 8 seconds; buff potency scales +10% relative per Skill Level after Level 1). However, the user's latest MZ report says it still damages an enemy and appears to put Slot 1 on cooldown. Treat runtime execution as unresolved until the v0.9.9.90 playtest passes; do not interpret the definition or historical source-path test as proof of correct in-game behavior.
 
 ## Project constraints
 
