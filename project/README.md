@@ -4,24 +4,36 @@
 
 - **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
-- **Latest user-confirmed core behavior:** `CC_Prototype.js` v0.9.9.73 with `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0. The user confirmed M4C2 / Arrow Rain / Skill ID 163 worked in actual MZ 1.8.0 on 2026-12-19.
-- **Current core candidate:** `CC_Prototype.js` v0.9.9.76 retains native Event Command → Party → Change Party Member integration and displays native Archer skill names in battle feedback; actual MZ validation pending.
-- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.3.1 reads native Skill names, descriptions, icons and animation IDs, and plays the assigned MZ animation on resolved target sprites after successful activation. Both changed JS files pass syntax checks; a focused presentation harness passes 20/20 assertions; actual MZ Playtest pending.
-- **M4C3 area executor:** v0.3.0 generic flat-area damage for Reid's Break Arrow / Skill ID 161 remains source / harness checked; actual MZ Playtest pending.
+- **Latest user-confirmed combat baseline:** `CC_Prototype.js` v0.9.9.73 / `CC_ActorSkillExecution.js` v0.2.0 was confirmed working in MZ 1.8.0 on 2026-12-19. This is an earlier baseline, not the current candidate.
+- **Current core candidate:** `CC_Prototype.js` v0.9.9.77 locks the universal skill-slot contract, corrects Reid's three skill semantics, and retains native MZ party selection; actual MZ validation pending.
+- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.0 adds ordered flat-damage / timed-buff execution, skill-level buff scaling, fixed slot metadata and native MZ skill presentation. All changed JS files pass syntax parsing; focused runtime harness and actual MZ Playtest remain to be completed.
+- **Current skill architecture:** Slots 1–2 are Normal Skills; Slot 3 is the Ultimate; animation sheets map Slot 1 → `skill0`, Slot 2 → `skill1`, Slot 3 → `skill2`. The architecture is locked except for a documented engine-level emergency.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
 - **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
 
 Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
 
-## Native RPG Maker Skill presentation
+## Locked skill-slot architecture
 
-Actor-owned battle slots now take their presentation identity from the native RPG Maker Skill record: name, description, icon and animation. Configure the desired **Animation** on the actual Skill record (for Reid's first slot, Skill ID 162 / Concentration). The native animation appears on affected target sprites after successful activation; Reid's Actor skill atlas clip remains in place. See [the presentation changelog](docs/CHANGELOG_NATIVE_SKILL_PRESENTATION_0.3.1.md) and [MZ Playtest checklist](docs/PLAYTEST_NATIVE_SKILL_PRESENTATION_0.3.1.md). Source syntax and 20/20 focused assertions pass; actual MZ validation is pending.
+Every ally uses the same permanent slot contract: Slot 1 = Normal Skill 1 / `skill0`; Slot 2 = Normal Skill 2 / `skill1`; Slot 3 = Ultimate / `skill2`. Each Actor owns their skill kit; Classes continue to control combat role and positioning, not skill ownership. Redesign is permitted only for a fundamental engine limitation or critical compatibility emergency. See [the locked architecture contract](docs/SKILL_SLOT_ARCHITECTURE_LOCK.md).
+
+## Reid's corrected skill kit
+
+| Slot | Type | Skill ID | Skill | Effect | Mana / Cooldown |
+|---|---|---:|---|---|---|
+| 1 | Normal | 162 | Concentration | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s | 1 / 8s |
+| 2 | Normal | 161 | Break Arrow | 52 Physical damage to one enemy in front | 1 / 10s |
+| 3 | Ultimate | 163 | Arrow Rain | 34 Physical damage to every enemy in front strike range | 2 / 14s |
+
+These are provisional numeric baselines for the requested Medium effects. Concentration's buff magnitudes scale by +10% relative potency per Skill Level after Level 1. See [the implementation changelog](docs/CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md) and [MZ Playtest checklist](docs/PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md). The native Skill database record supplies display name, description, icon and optional target animation; the Actor sheet itself is selected by slot.
 
 ## Native party event integration
 
 The prototype battle roster now follows RPG Maker's active battle party. Use the built-in **Event Command → Party → Change Party Member** Add / Remove actions before `StartPrototypeBattle`. For a Reid-only test, keep Actor 1 and remove Actors 2 and 4. Only Database Bridge-mapped Actors are deployed; an unsupported-only party is rejected. See [the event-party changelog](docs/CHANGELOG_PARTY_EVENT_INTEGRATION_0.9.9.75.md) and [MZ Playtest checklist](docs/PLAYTEST_PARTY_EVENT_INTEGRATION_0.9.9.75.md). This is source-checked and awaiting actual MZ 1.8.0 validation.
 
 ## Character-system architecture
+
+The universal slot meanings and animation mapping are locked by [SKILL_SLOT_ARCHITECTURE_LOCK.md](docs/SKILL_SLOT_ARCHITECTURE_LOCK.md). The current Reid implementation is a reference kit, not a reason to create class-specific slot rules.
 
 The agreed architecture separates four independent dimensions:
 
@@ -36,7 +48,7 @@ The Actor owns their skill kit. RPG Maker Class supplies the Combat Archetype, n
 
 | Actor | Combat Archetype | Slot 1 | Slot 2 | Slot 3 |
 |---|---|---|---|---|
-| Reid / Actor 1 | ARCHER | Concentration (162) | Arrow Rain (163) | Break Arrow (161) |
+| Reid / Actor 1 | ARCHER | Concentration (162) | Break Arrow (161) | Arrow Rain (163) |
 | Priscilla / Actor 2 | WARRIOR | Fire Slash (164) | Empty | Empty |
 | Michelle / Actor 4 | MAGE | Arcane Nova (167) | Empty | Empty |
 
@@ -48,20 +60,20 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.76 | Native MZ party selection + native Archer skill-name feedback; syntax checked, MZ Playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.77 | Universal slot contract + Reid kit / party roster; syntax checked, MZ Playtest pending |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
-| #5 | `CC_Critical.js` | 0.7.1 | Source-checked; MZ validation pending |
-| #6 | `CC_StatusEffects.js` | 0.7.2 | Skill-key Poison / Burn eligibility; included in user-confirmed M4C2 MZ test |
+| #5 | `CC_Critical.js` | 0.7.2 | Includes temporary Physical Crit Rate buffs; syntax checked, MZ Playtest pending |
+| #6 | `CC_StatusEffects.js` | 0.7.3 | Removes legacy Concentration Poison; Mage Burn remains; syntax checked |
 | #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
-| #8 | `CC_BuffDebuff.js` | 0.9.1.3 | Existing ATK / DEF / SPD effects |
+| #8 | `CC_BuffDebuff.js` | 0.9.2.0 | Adds timed Physical Crit Rate UP |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.8 | Current Actor animation integration confirmed in MZ 1.8.0 |
 | #10 | `CC_ArrowProjectile.js` | 0.1.4 | Source-checked; MZ validation pending |
-| #11 | `CC_SkillProgression.js` | 0.3.2 | Source-checked; MZ validation pending |
+| #11 | `CC_SkillProgression.js` | 0.3.3 | Reid skill labels and Concentration buff progression; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.0 | Source-checked; MZ visual validation pending |
 | #13 | `CC_ProgressionMenu.js` | 0.7.1 | Menu layout / selection confirmed in MZ 1.8.0 |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.0 | Source-checked; MZ Note-tag / icon validation pending |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.1 | Current Reid labels mapped to legacy keys; MZ validation pending |
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.1.0 | Loader / schema validation confirmed in MZ; definitions are not all generically executed |
@@ -141,19 +153,19 @@ The Database Bridge defaults on this branch are:
 
 RPG Maker may retain previously saved Plugin Manager parameters. Set `ArcherActorId = 1`, `WarriorActorId = 2`, `KnightActorId = 0`, and `MageActorId = 4` in your local Plugin Manager. This is important when upgrading from the old mapping (`KnightActorId = 2`, `WarriorActorId = 3`); saved values are not automatically replaced by new source defaults. Actor 2 / Saren's name and face portrait continue to come from your MZ database.
 
-## Three Archer skills
+## Reid's three skills
 
-Archer has three real active slots, each with its own cooldown. Choosing a skill does not rotate or cycle the animation; the selected slot determines the skill effect and its matching Rino skill sheet.
+The Actor-owned slot order is now authoritative and matches the universal contract. The old VOLLEY / PIERCING SHOT / ARROW STORM mapping is historical and must not be used for a current install.
 
-| Slot | Skill | Mana | Cooldown | Initial effect |
-|---|---|---:|---:|---|
-| 1 | VOLLEY | 1 | 8s | 26 damage to every enemy in Archer attack range |
-| 2 | PIERCING SHOT | 1 | 10s | 52 damage to one in-range enemy |
-| 3 | ARROW STORM | 2 | 14s | 34 damage to enemies clustered around the primary target |
+| Slot | Type | Skill ID | Skill | Mana | Cooldown | Initial effect |
+|---|---|---:|---|---:|---:|---|
+| 1 | Normal | 162 | CONCENTRATION | 1 | 8s | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s |
+| 2 | Normal | 161 | BREAK ARROW | 1 | 10s | 52 Physical damage to one enemy in front |
+| 3 | Ultimate | 163 | ARROW RAIN | 2 | 14s | 34 Physical damage to all valid enemies in front strike range |
 
-These are initial prototype tuning values introduced with this integration, not final balance values. Arrow Storm currently uses the shared 125px area-distance check and one-row vertical reach. Archer poison is evaluated against the actual targets hit by each selected skill.
+These numerical values are initial tuning baselines for the requested Medium effects, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; its duration remains 5 seconds.
 
-The other battle classes retain their existing slot-1 skills; their slots 2 and 3 remain unassigned until those abilities are designed. Their existing skill effects and class behavior are otherwise intended to remain unchanged. When Auto Skill is enabled, it uses Arrow Storm for dense groups, Piercing Shot against low-HP targets or aggressive boss focus, and Volley as a multi-target fallback. Mage Nova damage-area geometry and its existing burn/slow eligibility rules are preserved.
+The remaining classes keep their individual Actor-owned slot assignments. Empty slots remain empty. Whenever a future Actor receives skills, their first two active slots are Normal Skills and their third is the Ultimate, regardless of Class. Auto Skill uses Arrow Rain for groups, Break Arrow for executions / aggressive boss focus, and refreshes Concentration when either buff expires.
 
 ## Rino normal-attack arrow projectile
 
