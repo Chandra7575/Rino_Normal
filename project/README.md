@@ -1,41 +1,68 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-## Long-term character-system direction
+## Current project status
 
-The M1 design contract is now documented in [CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md](docs/CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md). It defines Actor Note metadata, Class archetype compatibility, Actor-owned Skill ID slots, custom effect definitions, progression/save migration, validation fallbacks, and performance requirements. **M2 source implementation is complete:** optional plugin #15 `CC_CharacterRegistry.js` is available, with actual MZ 1.8.0 Playtest pending. See [M2 changelog](docs/CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [Playtest checklist](docs/PLAYTEST_CHARACTER_REGISTRY_0.1.0.md).
+- **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
+- **Active development branch:** `feature/rpgmaker-class-role-integration`.
+- **Latest user-confirmed core behavior baseline:** `CC_Prototype.js` v0.9.9.72 (Saren / WARRIOR Auto normal-enemy attack and collision-priority fix, confirmed in MZ 1.8.0 on 2026-12-18).
+- **Current M4C2 source candidate:** `CC_Prototype.js` v0.9.9.73, `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0. These add a generic single-target direct-damage pilot for Reid's Arrow Rain / Skill ID 163. Source syntax and a 13-assertion focused harness pass; actual RPG Maker MZ 1.8.0 Playtest is pending.
+- **Last user-confirmed character-system milestone:** M4C1.1. Actor-owned skill slot binding works in actual MZ 1.8.0 for Reid, Priscilla and Michelle, with five of five occupied slots resolved and no diagnostics.
 
-The planned architecture separates each Actor's **Attribute** (Fire, Water, Wind, Light, Dark, Neutral), **Strategic Role** (Attacker, Breaker, Buffer, Debuffer, Booster, Healer, Tank, Jammer), **Combat Archetype** (Warrior, Knight, Archer, Mage), and **individual skill kit**. Strategic Role does not restrict skill choices. The migration is planned before adding another roster Actor. See [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the agreed milestones, data ownership, performance requirements, compatibility rules, and validation gates. The Character Data Registry is implemented as a read-only source plugin; the Actor-owned skill-kit resolver and skill-effect engine are still future milestones.
+Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
 
-This development branch includes Archer Rino / Actor 1 and offensive melee Warrior Saren / Actor 2, with separate animation atlases and an impact-based arrow projectile for Rino.
+## Character-system architecture
 
-**Latest user-confirmed checkpoint:** 0.9.9.43 (Saren / Actor 2 reclassified as WARRIOR; confirmed working in RPG Maker MZ 1.8.0)  
-**Current source candidate:** 0.9.9.59 (Auto Battle WARRIOR pursuit now shares manual-focus routing and keeps its assigned target locked; enemy body separation remains active at normal attack range; MZ runtime validation pending)  
-**Previous behavior baseline:** 0.9.9.42 (enemy pushing is now very rare, but not confirmed completely eliminated)  
-**Target:** RPG Maker MZ 1.8.0  
-**Resolution baseline:** 1280×720 (16:9)  
-**Platforms in scope:** Windows / Android  
-**Active development branch:** `checkpoint/0.9.9.35`  
-**Battle-system baseline:** `feature/actor2-sword-melee`
+The agreed architecture separates four independent dimensions:
 
-The 0.9.9.29 candidate first introduced Saren / Actor 2 under the prototype's then-current KNIGHT role; v0.9.9.43 reclassifies her as WARRIOR. The original Actor 2 / Saren integration was confirmed working in the user's RPG Maker MZ 1.8.0 project. The 0.9.9.30 feature checkpoint adds movement / action synchronization: supported animated actors stop moving during attack and active-skill playback, and attacks wait while actors are physically moving. The user has confirmed this behavior in their MZ project. Rino's original 30 FPS attack timing and 78px arrow release after attack frame 20 remain unchanged. The user has also confirmed that the full damage-reaction movement lock works. Candidate 0.9.9.34 improved initial boss-side approach ordering, while 0.9.9.35 adds continuous spacing and movement coordination to prevent two melee allies from converging when the boss moves near the base-side boundary. The user has now confirmed in RPG Maker MZ 1.8.0 that the intermittent boss melee ally-bumping issue is fixed. Version 0.9.9.42 has been playtested by the user; enemy pushing is now very rare, though not confirmed completely eliminated. The optional `CC_ActorAnimation.js` v0.9.0 add-on with `CC_AnimationProfiles.json` schema v2 passed the user's actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The v0.9.1.1 hotfix preserves that manifest and those actor profile values, and disables the 48 MiB LRU eviction that could repeatedly reload common action atlases. The user has now tested the hotfix in RPG Maker MZ 1.8.0 and reports that the lag is gone. This confirms the reported stutter fix in the current setup; broader quality-preset / device stress testing has not yet been documented.
-Actor Animation add-on v0.9.1.2 consumes the core's one-hit melee stun-immunity marker so the first five immune hits do not start a movement-locking damage-flinch animation; lethal hits still play death. This feature has passed headless validation but needs playtesting in the actual MZ project.
+- **Attribute:** FIRE, WATER, WIND, LIGHT, DARK, NEUTRAL.
+- **Strategic Role:** ATTACKER, BREAKER, BUFFER, DEBUFFER, BOOSTER, HEALER, TANK, JAMMER.
+- **Combat Archetype:** WARRIOR, KNIGHT, ARCHER, MAGE; controls battlefield behavior, movement, strike range and positioning.
+- **Individual Skill Kit:** each Actor owns three active Skill ID slots and an optional battle-start passive.
 
-This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and full game assets remain in the user's local project.
+The Actor owns their skill kit. RPG Maker Class supplies the Combat Archetype, not a shared class-owned skill kit. New roster Actors remain deferred until the reusable execution path and all current-Actor regression gates pass.
 
-## Plugin versions
+## Current configured Actor skills
 
-| Plugin | Version | Purpose |
-|---|---:|---|
-| `CC_Prototype.js` | 0.9.9.59 | Shared manual / Auto WARRIOR pursuit, target-locked obstacle bypass, and enemy attack-range collision separation |
-| `CC_CharacterInfo.js` | 0.4.26 | Character profile and effective attack range |
-| `CC_SkillChain.js` | 0.5.1 | Slot-aware skill chain handling |
-| `CC_DamagePopup.js` | 0.7.2 | Skill popups preserve the selected slot and target |
-| `CC_Critical.js` | 0.6.0 | Critical hit handling |
-| `CC_StatusEffects.js` | 0.7.1 | Archer poison follows the targets hit by each skill |
-| `CC_DatabaseBridge.js` | 0.8.13 | Actor 1 → ARCHER / Rino; Actor 2 → WARRIOR / Saren; KNIGHT database slot reserved |
-| `CC_BuffDebuff.js` | 0.9.1.3 | ATK / DEF / SPD effects and movement indicators |
-| `CC_ActorAnimation.js` | 0.9.1.2 | Idle-first calibration, batched atlas bounds, schema-v2 validation, and melee hit-stun resistance animation support |
-| `CC_ArrowProjectile.js` | 0.1.3 | 78px steel-blue Rino arrow; released after attack frame 20, damage on impact |
+| Actor | Combat Archetype | Slot 1 | Slot 2 | Slot 3 |
+|---|---|---|---|---|
+| Reid / Actor 1 | ARCHER | Concentration (162) | Arrow Rain (163) | Break Arrow (161) |
+| Priscilla / Actor 2 | WARRIOR | Fire Slash (164) | Empty | Empty |
+| Michelle / Actor 4 | MAGE | Arcane Nova (167) | Empty | Empty |
+
+Guard / Skill ID 168 remains defined but unassigned while the KNIGHT prototype has no configured database Actor.
+
+## Plugin manifest
+
+Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
+
+| Position | Plugin | Version | Current validation |
+|---:|---|---:|---|
+| #1 | `CC_Prototype.js` | 0.9.9.73 | M4C2 source candidate; MZ Playtest pending (v0.9.9.72 remains last confirmed core baseline) |
+| #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
+| #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
+| #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
+| #5 | `CC_Critical.js` | 0.7.1 | Source-checked; MZ validation pending |
+| #6 | `CC_StatusEffects.js` | 0.7.2 | Skill-key Poison / Burn candidate; MZ Playtest pending |
+| #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
+| #8 | `CC_BuffDebuff.js` | 0.9.1.3 | Existing ATK / DEF / SPD effects |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.8 | Current Actor animation integration confirmed in MZ 1.8.0 |
+| #10 | `CC_ArrowProjectile.js` | 0.1.4 | Source-checked; MZ validation pending |
+| #11 | `CC_SkillProgression.js` | 0.3.2 | Source-checked; MZ validation pending |
+| #12 | `CC_ProgressionUI.js` | 0.2.0 | Source-checked; MZ visual validation pending |
+| #13 | `CC_ProgressionMenu.js` | 0.7.1 | Menu layout / selection confirmed in MZ 1.8.0 |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.0 | Source-checked; MZ Note-tag / icon validation pending |
+| #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
+| #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.1.0 | Loader / schema validation confirmed in MZ; definitions are not all generically executed |
+| #18 | `CC_ActorSkillExecution.js` | 0.2.0 | M4C2 source / harness pass; actual MZ Playtest pending |
+
+## Project constraints
+
+- Target engine: RPG Maker MZ 1.8.0.
+- Resolution baseline: 1280×720 (16:9).
+- Platforms in scope: Windows / Android.
+- Preserve the single-enemy-per-cell rule, movement / targeting behavior, current Mana and cooldown economy, damage pipeline, animation timing, and save compatibility.
+- This repository is a battle-system source snapshot, not a complete standalone RPG Maker project. The original `Game.rmmzproject`, database JSON files, maps, audio, and complete original game assets remain in the user's local project.
 
 ## Shared WARRIOR pursuit and enemy collision stability — v0.9.9.59
 
