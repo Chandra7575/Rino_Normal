@@ -39,6 +39,26 @@ Expected:
 - Active skill slots remain empty until the Actor-owned Skill Kit milestone.
 - No database-load, registry, or plugin-order error appears.
 
+While the prototype battle is open, run this additional F8 check:
+
+```js
+SceneManager._scene._players.map(unit => ({
+  actorId: unit.databaseActorId,
+  classId: unit.databaseClassId,
+  className: unit.databaseClassName,
+  tacticalArchetype: unit.className,
+  archetypeSource: unit.databaseClassRoleSource,
+  registryUsed: unit.databaseClassRoleRegistryUsed
+}))
+```
+
+Expected for the current database:
+- Actor 1 / Hunter: ARCHER, source `legacy-class-note`, `registryUsed: true`.
+- Actor 2 / Swordsman: WARRIOR, source `legacy-class-note`, `registryUsed: true`.
+- Actor 4 / Sorcerer: MAGE, source `legacy-class-note`, `registryUsed: true`.
+
+This verifies that the live Database Bridge is consuming the registry's normalized result, not merely that plugin #15 initialized.
+
 ## 3. Live battle regression
 
 Start the existing prototype battle and verify:
