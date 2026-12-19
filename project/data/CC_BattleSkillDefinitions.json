@@ -83,14 +83,14 @@
           "buffKey": "atk_up",
           "targetSelector": "source",
           "percent": 20,
-          "durationSeconds": 5
+          "durationSeconds": 12
         },
         {
           "type": "buff",
           "buffKey": "crit_rate_up",
           "targetSelector": "source",
           "percent": 10,
-          "durationSeconds": 5
+          "durationSeconds": 12
         }
       ],
       "autoUse": {
