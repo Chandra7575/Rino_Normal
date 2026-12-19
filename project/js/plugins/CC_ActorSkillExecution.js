@@ -281,9 +281,12 @@
         } else {
             targets = scene._enemies.filter(enemy => {
                 if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
-                if (scene.enemyAreaDistance(enemy, primaryTarget) > areaMaxDistance) return false;
-                if (areaMaxRowDistance !== null &&
-                    scene.enemyRowDistance(enemy, primaryTarget) > areaMaxRowDistance) return false;
+                const areaDistance = Number(scene.enemyAreaDistance(enemy, primaryTarget));
+                if (!Number.isFinite(areaDistance) || areaDistance > areaMaxDistance) return false;
+                if (areaMaxRowDistance !== null) {
+                    const rowDistance = Number(scene.enemyRowDistance(enemy, primaryTarget));
+                    if (!Number.isFinite(rowDistance) || rowDistance > areaMaxRowDistance) return false;
+                }
                 return true;
             });
         }
