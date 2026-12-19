@@ -57,6 +57,7 @@ Keep all other plugin positions exactly as they are.
 - Tactical JSON parses with the six expected Skill IDs.
 - Focused generic executor harness passes 12/12 checks for Concentration, Break Arrow, Arrow Rain, resource accounting, invalid targets, unavailable buffs, unsupported status fallback, and definition effect ordering.
 - Existing Actor Animation code maps slot index directly to `skillSheets[slotIndex]`; no animation plugin source change was needed.
+- The legacy Archer fallback now fails closed if Concentration lacks a supported Actor-owned definition, rather than spending Mana on a zero-damage self-hit.
 
 ## 3. Diagnostics
 
