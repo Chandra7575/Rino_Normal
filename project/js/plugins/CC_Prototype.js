@@ -1,17 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.77 Locked universal skill slots and Reid skill kit (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.78 Locked universal skill slots with safe legacy Concentration fallback (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.77 - UNIVERSAL SKILL SLOT CONTRACT + REID SKILL KIT
+ * VERSION 0.9.9.78 - FAIL-CLOSED LEGACY CONCENTRATION FALLBACK
  * - Lock slots 1-2 as Normal Skills and slot 3 as the Ultimate for every ally.
  * - Zero-based actor animation indices map directly: slot 1 -> skill0,
  *   slot 2 -> skill1, and slot 3 -> skill2.
  * - Rebuild Reid's Archer defaults around Concentration / Break Arrow / Arrow Rain.
  * - Auto Skill uses Arrow Rain for groups, Break Arrow for executions, and
  *   Concentration when its paired self-buffs have expired.
+ * - Prevent unconfigured legacy Archer Concentration from spending Mana on a
+ *   zero-damage self-hit when Actor-owned buff definitions are unavailable.
  * - Preserve native party selection and all movement / collision systems.
  *
  *
@@ -3141,6 +3143,15 @@
                 if (executionResult !== null && executionResult !== undefined) {
                     return executionResult === true;
                 }
+            }
+
+            // Concentration is no longer a legacy Volley damage skill. If this
+            // Actor has no supported Actor-owned buff definition, fail closed:
+            // never spend Mana / start cooldown for a zero-damage self-hit.
+            if (unit.className === "ARCHER" && config.effect === "archerVolley" &&
+                config.targetType === "self") {
+                this.showStatusMessage("CONCENTRATION REQUIRES A VALID ACTOR-OWNED SKILL DEFINITION");
+                return false;
             }
 
             if (!this.spendMana(config.cost)) return false;
