@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-The latest **user-confirmed combat baseline** is still CC_Prototype.js v0.9.9.73 / CC_ActorSkillExecution.js v0.2.0 (M4C2, confirmed in MZ 1.8.0 on 2026-12-19). The current source candidate is **CC_Prototype.js v0.9.9.78** with **CC_ActorSkillExecution.js v0.4.1**. This candidate locks the universal skill-slot contract and corrects Reid's three skill definitions; it also retains native MZ party selection and native skill presentation. Supporting plugins are CC_BattleSkillDefinitions v0.2.0, CC_BuffDebuff v0.9.2.0, CC_Critical v0.7.2, CC_StatusEffects v0.7.3, CC_SkillProgression v0.3.4, CC_ProgressionUI v0.2.1, CC_ProgressionMenu v0.7.2, and CC_SkillDatabaseAdapter v0.1.1. All ten changed JavaScript files pass source syntax parsing; the generic execution harness passes 12/12 focused assertions and the tactical JSON parses. Actual MZ 1.8.0 Playtest is pending. M4C1.1 Actor-owned slot binding and earlier character-system milestones were user-confirmed in MZ; the new semantic reassignment and effect handlers are not yet confirmed. Use [VERSION.txt](VERSION.txt) as the authoritative version / validation manifest and [the locked skill-slot architecture](SKILL_SLOT_ARCHITECTURE_LOCK.md) as the permanent slot contract.
+The latest **user-confirmed combat baseline** is still CC_Prototype.js v0.9.9.73 / CC_ActorSkillExecution.js v0.2.0 (M4C2, confirmed in MZ 1.8.0 on 2026-12-19). The current source candidate is **CC_Prototype.js v0.9.9.78** with **CC_ActorSkillExecution.js v0.4.1**. This candidate locks the universal skill-slot contract and corrects Reid's three skill definitions; it also retains native MZ party selection and native skill presentation. Supporting plugins are CC_BattleSkillDefinitions v0.2.1, CC_BuffDebuff v0.9.2.0, CC_Critical v0.7.2, CC_StatusEffects v0.7.3, CC_SkillProgression v0.3.4, CC_ProgressionUI v0.2.1, CC_ProgressionMenu v0.7.2, and CC_SkillDatabaseAdapter v0.1.2. All ten changed JavaScript files pass source syntax parsing; the generic execution harness passes 12/12 focused assertions and the tactical JSON parses. Actual MZ 1.8.0 Playtest is pending. M4C1.1 Actor-owned slot binding and earlier character-system milestones were user-confirmed in MZ; the new semantic reassignment and effect handlers are not yet confirmed. Use [VERSION.txt](VERSION.txt) as the authoritative version / validation manifest and [the locked skill-slot architecture](SKILL_SLOT_ARCHITECTURE_LOCK.md) as the permanent slot contract.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
@@ -58,11 +58,11 @@ These are numerical starting baselines for the requested Medium descriptions, no
 | #11 | `CC_SkillProgression.js` | 0.3.4 |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 |
 | #13 | `CC_ProgressionMenu.js` | 0.7.2 |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.1 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.0 |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.1 |
 | #18 | `CC_ActorSkillExecution.js` | 0.4.1 |
 
-The M4C4 presentation-only instructions below are superseded by this skill-kit migration. Do not install an older plugin version from a historical section.
+The M4C4 presentation-only instructions below are superseded by this skill-kit migration. Do not install an older plugin version from a historical section. The adapter / loader hardening in v0.1.2 / v0.2.1 is documented in [CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md](CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md); use those versions rather than the historical M4A/B v0.1.0 loader when installing the current candidate.
 
 ## Native RPG Maker party selection (CC_Prototype.js v0.9.9.75) — source pass / MZ Playtest pending
 
@@ -124,7 +124,7 @@ See [the M3 changelog](CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md) and [the M3 
 
 Copy `CC_BattleSkillDefinitions.js` from `project/js/plugins/` into the project's `js/plugins/` folder, and copy `CC_BattleSkillDefinitions.json` from `project/data/` into the project's `data/` folder. Enable optional plugin #17 immediately after `CC_ActorSkillKit.js` #16. Keep plugin positions #1–#16 unchanged.
 
-The user confirmed the expected diagnostics in the actual RPG Maker MZ 1.8.0 project on 2026-12-19: state ready, schemaVersion 1, six definitions, six legacy mappings covered, five configured active slots covered, zero errors, zero warnings and `issues: []`. This accepts the data loader and validator. It does not mean the definitions are executing battle effects yet; existing class-based battle execution was still active during this test.
+The user confirmed the expected diagnostics in the actual RPG Maker MZ 1.8.0 project on 2026-12-19: state ready, schemaVersion 1, six definitions, six legacy mappings covered, five configured active slots covered, zero errors, zero warnings and `issues: []`. This accepted the original v0.1.0 data-loader milestone. It does not mean those definitions were executing battle effects at that time; existing class-based battle execution was still active during that test. The current superseding versions are `CC_SkillDatabaseAdapter.js` v0.1.2 and `CC_BattleSkillDefinitions.js` v0.2.1; the latter now fails closed if Actor mapping / configured-slot validation cannot complete. See [the 2026-12-20 hardening changelog](CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md) and its source-level regression checklist.
 
 See [schema v1](BATTLE_SKILL_DEFINITION_SCHEMA_V1.md), [changelog](CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md), and [MZ Playtest checklist](PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md).
 
