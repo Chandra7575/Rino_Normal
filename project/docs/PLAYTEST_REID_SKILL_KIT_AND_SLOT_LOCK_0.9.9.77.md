@@ -1,6 +1,6 @@
 # Playtest — Universal Skill Slot Lock and Reid Skill Kit
 
-**Candidate:** Core v0.9.9.77 / Actor Skill Execution v0.4.0  
+**Candidate:** Core v0.9.9.78 / Actor Skill Execution v0.4.1  
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
 **Status:** Source syntax / JSON checks and focused execution harness passed; actual in-editor MZ Playtest pending
 
@@ -38,7 +38,7 @@ Replace the ten changed plugins at their existing positions. Copy the tactical J
 
 | Plugin slot | File | Candidate version |
 |---:|---|---:|
-| #1 | `CC_Prototype.js` | 0.9.9.77 |
+| #1 | `CC_Prototype.js` | 0.9.9.78 |
 | #5 | `CC_Critical.js` | 0.7.2 |
 | #6 | `CC_StatusEffects.js` | 0.7.3 |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 |
@@ -47,7 +47,7 @@ Replace the ten changed plugins at their existing positions. Copy the tactical J
 | #13 | `CC_ProgressionMenu.js` | 0.7.2 |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.1 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.0 |
-| #18 | `CC_ActorSkillExecution.js` | 0.4.0 |
+| #18 | `CC_ActorSkillExecution.js` | 0.4.1 |
 
 Keep all other plugin positions exactly as they are.
 
@@ -55,7 +55,7 @@ Keep all other plugin positions exactly as they are.
 
 - All ten changed JavaScript files pass syntax parsing.
 - Tactical JSON parses with the six expected Skill IDs.
-- Focused generic executor harness passes 9/9 checks for Concentration, Break Arrow, Arrow Rain, resource accounting, invalid targets, unavailable buffs, and unsupported status fallback.
+- Focused generic executor harness passes 10/10 checks for Concentration, Break Arrow, Arrow Rain, resource accounting, invalid targets, unavailable buffs, unsupported status fallback, and definition effect ordering.
 - Existing Actor Animation code maps slot index directly to `skillSheets[slotIndex]`; no animation plugin source change was needed.
 
 ## 3. Diagnostics
