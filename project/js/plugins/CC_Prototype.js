@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.87 panel-docked FIFO skill queue with post-attack priority and five-position party panel (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.88 Break Arrow damage fallback, panel-docked FIFO queue and post-attack priority (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.88 - BREAK ARROW DAMAGE RESOLVER FALLBACK
+ * - Keep Actor-owned Break Arrow execution as the primary damage path.
+ * - If that handler declines the one-target archerArrowStorm effect without committing damage, use the already validated core primary target.
+ * - Do not permit the fallback for other Actor-owned skills; a successful generic hit returns immediately and cannot double-hit.
+ * - Preserve Break Arrow's configured / progression-scaled damage, Mana, cooldown, chain, critical and popup wrappers.
+ * - Preserve queue layout / priority, all target rules, FIFO, skill slots and plugin order.
+ *
  * VERSION 0.9.9.87 - PARTY-DOCKED QUEUE + POST-ATTACK EXECUTION PRIORITY
  * - Move the six-card queue ribbon into the unused title row of the bottom Ally Party panel.
  * - Keep the five Ally cards / portraits / skill buttons at their existing coordinates; the queue no longer overlays battlefield sprites.
@@ -3620,9 +3627,17 @@
                 const executionResult = this.executeActorOwnedSkillDefinition(
                     unit, primaryTarget, skillSlot, config
                 );
-                if (executionResult !== null && executionResult !== undefined) {
-                    return executionResult === true;
+                if (executionResult === true) return true;
+                if (executionResult === false &&
+                    !(config.effect === "archerArrowStorm" &&
+                      config.targetType === "singleEnemy")) {
+                    return false;
                 }
+                // Break Arrow has a known, one-target core damage resolver.
+                // If the generic Actor-owned handler declines this exact effect,
+                // use the already validated primary target below. The generic
+                // handler returns false only when no effect committed, so this
+                // fallback cannot duplicate a successful Actor-owned hit.
             }
 
             // Concentration is no longer a legacy Volley damage skill. If this
@@ -3638,7 +3653,22 @@
 
             let affected = 0;
             let message = "";
-            if (config.effect === "warriorPowerSlash" || unit.className === "WARRIOR") {
+            if (config.effect === "archerArrowStorm" && config.targetType === "singleEnemy") {
+                // Break Arrow fallback: use only the primary target validated
+                // above. Do not reacquire or substitute a different enemy here.
+                const target = primaryTarget;
+                const validTarget = !!(target && Array.isArray(this._enemies) &&
+                    this._enemies.includes(target) && target.active && target.alive &&
+                    !target.isEntering);
+                const configuredDamage = Number(config.damage);
+                const damage = Number.isFinite(configuredDamage) && configuredDamage > 0
+                    ? configuredDamage : 52;
+                if (validTarget && this.damageEnemy(target, damage) !== false) {
+                    affected = 1;
+                    message = String(config.name || "BREAK ARROW") + "! " +
+                        String(target.name || "TARGET") + " -" + damage + " HP";
+                }
+            } else if (config.effect === "warriorPowerSlash" || unit.className === "WARRIOR") {
                 const target = primaryTarget;
                 if (target) {
                     const damage = Math.max(0, Number(config.damage) || 52);
