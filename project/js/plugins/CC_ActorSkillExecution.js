@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.0 Actor-owned skills use fixed slot roles and generic damage / buff effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.1 Actor-owned ordered damage / buff effects with fixed slot roles (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
