@@ -4,9 +4,9 @@
 
 - **Repository baseline:** `main` includes the character-system integration and M4C1.1 Actor-owned slot binding, merged through PR #2 on 2026-12-19.
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
-- **Latest user-confirmed core behavior baseline:** `CC_Prototype.js` v0.9.9.72 (Saren / WARRIOR Auto normal-enemy attack and collision-priority fix, confirmed in MZ 1.8.0 on 2026-12-18).
-- **Current M4C2 source candidate:** `CC_Prototype.js` v0.9.9.73, `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0. These add a generic single-target direct-damage pilot for Reid's Arrow Rain / Skill ID 163. Source syntax and a 13-assertion focused harness pass; actual RPG Maker MZ 1.8.0 Playtest is pending.
-- **Last user-confirmed character-system milestone:** M4C1.1. Actor-owned skill slot binding works in actual MZ 1.8.0 for Reid, Priscilla and Michelle, with five of five occupied slots resolved and no diagnostics.
+- **Latest user-confirmed core behavior:** `CC_Prototype.js` v0.9.9.73 with `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0. The user confirmed the M4C2 generic single-target damage pilot for Reid's Arrow Rain / Skill ID 163 worked in actual MZ 1.8.0 on 2026-12-19.
+- **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
+- **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
 
 Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
 
@@ -37,12 +37,12 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.73 | M4C2 source candidate; MZ Playtest pending (v0.9.9.72 remains last confirmed core baseline) |
+| #1 | `CC_Prototype.js` | 0.9.9.73 | M4C2 generic single-target execution handoff; user-confirmed working in MZ 1.8.0 |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
 | #5 | `CC_Critical.js` | 0.7.1 | Source-checked; MZ validation pending |
-| #6 | `CC_StatusEffects.js` | 0.7.2 | Skill-key Poison / Burn candidate; MZ Playtest pending |
+| #6 | `CC_StatusEffects.js` | 0.7.2 | Skill-key Poison / Burn eligibility; included in user-confirmed M4C2 MZ test |
 | #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
 | #8 | `CC_BuffDebuff.js` | 0.9.1.3 | Existing ATK / DEF / SPD effects |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.8 | Current Actor animation integration confirmed in MZ 1.8.0 |
@@ -54,7 +54,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.1.0 | Loader / schema validation confirmed in MZ; definitions are not all generically executed |
-| #18 | `CC_ActorSkillExecution.js` | 0.2.0 | M4C2 source / harness pass; actual MZ Playtest pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.2.0 | Generic single-target flat-damage pilot; user-confirmed working in MZ 1.8.0 |
 
 ## Project constraints
 
