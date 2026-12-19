@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.6 corrects source-facing metadata for movement-aware actors (MZ 1.8.0).
+ * @plugindesc v0.9.1.8 Actor-ID-owned animation profiles independent of tactical Class roles (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,13 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.8.6
+ * CC_ActorAnimation.js v0.9.1.8
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.8 - ACTOR-ID-OWNED ANIMATION PROFILES
+ * - Resolve configured database Actors by Actor ID before tactical role.
+ * - Keep the assigned animation profile when an Actor's RPG Maker Class changes.
+ * - Use tactical-role lookup only for units without a database Actor ID.
+ * - Preserve Rino / Saren assets, pivot, facing, skill sheets and hit timing.
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for the Chain Chronicle-inspired CC_Prototype battle scene.
  * Target engine: RPG Maker MZ 1.8.0.
@@ -32,17 +38,29 @@
  * Keep all atlas PNG filenames unchanged.
  *
  * ATLAS MAPPING (6 columns x 5 rows, 540x640 cells)
- *   Rino / ARCHER (Actor ID 1): idle, run, attack, skill 1-3, damage and
- *     victory use all 30 cells; death uses cells 0-13 and holds cell 13.
- *   Saren / KNIGHT (Actor ID 2): idle, run, attack, skill 1-3, damage, death
- *     and victory use all 30 cells. All supported ally profiles share the same
+ *   Rino profile (database Actor ID 1): idle, run, attack, skill 1-3,
+ *     damage and victory use all 30 cells; death uses cells 0-13 and holds
+ *     cell 13. The profile remains attached to Actor ID 1 even if its
+ *     RPG Maker Class changes its tactical role.
+ *   Saren profile (database Actor ID selected by WarriorActorId): idle,
+ *     run, attack, skill 1-3, damage, death and victory use all 30 cells.
+ *     The profile remains attached to that Actor ID if its RPG Maker Class
+ *     changes its tactical role.
+ *   All supported ally profiles share the same
  *     default-facing setting, enabled by default toward the enemy side; the
  *     visible artwork mirrors during backward horizontal movement.
+ *
+ * v0.9.1.6: successful basic-attack resolver calls trigger the actor's attack
+ * clip directly. The attack-timer transition hook remains as a compatibility
+ * fallback for integrations that bypass the core resolver.
  *
  * The add-on draws the animated figure centered on the actor's battlefield
  * anchor. Ally name, HP, status and skill controls are presented in the bottom
  * party panel; the transparent battlefield anchor preserves movement, collision,
  * targeting, damage popups, buff/debuff indicators and plugin load order.
+ * Pointer selection and dragging accept both the normal battlefield-root hitbox
+ * and robust world/local bounds of the displayed animated artwork. This remains
+ * reliable across frame updates, crop changes, mirroring and sprite scaling.
  * Normal attacks and skills use short one-shot animations; idle and walk loop.
  * Rino's normal-attack animation keeps its original 30 FPS playback; Saren's
  * sword attack also uses the 30 FPS one-shot timing.
@@ -58,14 +76,21 @@
  * Shadows, battlefield anchors, actor UI, damage popups and projectiles are
  * not mirrored by this feature.
  *
- * Saren's attack baseline is calculated from the median bottom anchor of
- * grounded attack frames 0-3, then applied to all 30 attack frames. This
- * normalizes vertical displacement caused only by transparent crop padding;
- * it does not automatically preserve an airborne lift from those margins.
- * Explicit per-frame vertical motion can be configured with
- * frameArtOffsetYByState in the actor profile; this is a code-level setting,
- * not a Plugin Manager parameter. The current KNIGHT profile has no such
- * attack-frame offsets configured. Other Saren actions use the idle reference.
+ * GROUNDING
+ * Each profile declares one fixed source-cell pivot and a shared grounding
+ * configuration with a default mode and optional per-state overrides.
+ * perFrame preserves each frame's authored position relative to the fixed
+ * pivot. idleReference uses the first visible idle frame as the crop reference
+ * for states that need compatibility normalization.
+ * Supported states: idle, walk, attack, skill, damage, death, result.
+ * Per-frame artistic corrections remain in frameArtOffsetYByState.
+ * Omitted art offsets default to neutral (0, 0); visual corrections belong
+ * in profile data and should be small after pivot calibration.
+ *
+ * DEBUG GUIDES
+ * Options > Ground Pivot Guides displays cyan logical-root markers and amber
+ * profile-pivot markers after visual offsets. Guides default OFF and are
+ * persisted in the normal RPG Maker MZ configuration.
  * One-shot action completion is reported after the final frame has been
  * displayed for its full duration.
  * A defeated actor holds the final death frame, then fades out over 1.2 seconds.
@@ -76,16 +101,17 @@
  * Large source PNGs are decoded one at a time and compacted to quality-
  * dependent runtime atlases, then destroyed. Low uses the baseline texture
  * resolution; Medium and High use 1.5x and 2x source-pixel density. Compact
- * atlases are shared by all actors using the same action. Half-scale alpha
- * sampling reduces conversion work; unchanged sprite transforms are skipped.
- * Each character's first loaded atlas establishes that character's display
- * scale; their other action sheets reuse it to prevent zoom changes.
+ * atlases are shared by actors using the same profile and action. One
+ * half-resolution full-atlas alpha readback replaces 30 per-cell reads.
+ * Compact runtime atlases stay cached for the plugin session to avoid repeated
+ * PNG decoding and compaction when an actor returns to a previously used action.
+ * Each character's idle atlas establishes that character's display
+ * scale; action sheets wait for that calibration to prevent zoom changes.
  *
- * ANIMATION QUALITY
- * The normal MZ Options menu includes Animation Quality: Low, Medium, High.
- * Low uses baseline texture resolution, Medium uses 1.5x, and High uses 2x.
- * Display size, animation FPS and frame count remain identical. The selected
- * preset is saved with the normal MZ configuration and defaults to Low.
+ * OPTIONS
+ * Animation Quality provides Low / Medium / High texture presets. Ground Pivot
+ * Guides can be toggled independently for calibration. Both settings are
+ * saved through RPG Maker MZ configuration; guides default OFF.
  *
  * DEATH AND VICTORY
  * The appropriate death atlas plays when an animated unit reaches zero HP,
@@ -93,8 +119,11 @@
  * actor plays its own result atlas.
  *
  * Actor profile assignments are loaded from data/CC_AnimationProfiles.json.
- * The manifest maps database Actor IDs to stable profile IDs; configured IDs
- * from CC_DatabaseBridge override the manifest defaults.
+ * The manifest maps configured database Actor IDs to stable profile IDs.
+ * CC_DatabaseBridge Actor-slot parameters select the database Actor; this
+ * add-on then resolves animation by that Actor ID, independently of its
+ * current RPG Maker Class / tactical role. Tactical-role lookup is retained
+ * only as a compatibility fallback for units without a database Actor ID.
  */
 
 (() => {
@@ -121,13 +150,14 @@
     // Generic display-fit fallback. Per-profile dimensions are stored in the manifest.
     const DEFAULT_DISPLAY_WIDTH = 172;
     const DEFAULT_DISPLAY_HEIGHT = 150;
-    const FALLBACK_ART_OFFSET_X = -20;
-    const FALLBACK_ART_BOTTOM_OFFSET = 90;
+    const FALLBACK_ART_OFFSET_X = 0;
+    const FALLBACK_ART_BOTTOM_OFFSET = 0;
     let DEFAULT_ART_OFFSETS = Object.freeze({ x: FALLBACK_ART_OFFSET_X, bottom: FALLBACK_ART_BOTTOM_OFFSET });
 
     const BACKDROP_WIDTH = 92;
     const BACKDROP_HEIGHT = 112;
     const COMPACT_ATLAS_CACHE = new Map();
+    let COMPACT_ATLAS_CACHE_CLOCK = 0;
     // Large source atlases are decoded serially. All actors waiting for the
     // same action share one load and one compact runtime atlas.
     const PENDING_ATLAS_LOADS = new Map();
@@ -139,12 +169,12 @@
     // Rino and Saren can have different native proportions without changing
     // zoom between that character's idle, run, attack, skill and death poses.
     const FRAME_SCALE_BY_PROFILE = new Map();
-    // Idle remains the default reference for non-idle actions. Saren's normal
-    // sword attack has a separate grounded reference derived from its own atlas.
-    const IDLE_BOTTOM_ANCHOR_BY_PROFILE = new Map();
-    const ATTACK_BOTTOM_ANCHOR_BY_PROFILE = new Map();
+    // The first visible idle frame is cached per profile; state-driven
+    // grounding modes decide which states reuse this reference.
+    const IDLE_REFERENCE_BY_PROFILE = new Map();
 
     const QUALITY_SYMBOL = "ccAnimationQuality";
+    const GROUND_GUIDE_SYMBOL = "ccAnimationGroundGuides";
     const DEFAULT_ANIMATION_QUALITY = "low";
     const QUALITY_PRESETS = Object.freeze({
         low: Object.freeze({ label: "Low", resolutionMultiplier: 1 }),
@@ -158,51 +188,60 @@
         return Object.prototype.hasOwnProperty.call(QUALITY_PRESETS, quality)
             ? quality : DEFAULT_ANIMATION_QUALITY;
     }
-
     function currentAnimationQuality() {
         return typeof ConfigManager !== "undefined"
             ? normalizeAnimationQuality(ConfigManager[QUALITY_SYMBOL])
             : DEFAULT_ANIMATION_QUALITY;
     }
-
+    function groundGuidesEnabled() {
+        return typeof ConfigManager !== "undefined" &&
+            ConfigManager[GROUND_GUIDE_SYMBOL] === true;
+    }
     function animationAtlasKey(bitmapName, quality, generation, profile) {
         const identity = profile && profile.profileId ? profile.profileId : (profile && profile.assetFolder) || "shared";
-        return `${generation}:${quality}:${identity}:${bitmapName}`;
+        return String(generation) + ":" + quality + ":" + identity + ":" + bitmapName;
     }
-
+    // Compact atlases remain cached for the plugin session. Repeatedly evicting
+    // and rebuilding common idle/run/skill sheets can cause visible stutter.
+    function retainCompactAtlasReference(animation, atlasKey, entry) {
+        if (!animation || !entry) return;
+        if (animation.currentAtlasKey !== atlasKey) {
+            const previous = animation.currentAtlasKey
+                ? COMPACT_ATLAS_CACHE.get(animation.currentAtlasKey) : null;
+            if (previous) previous.referenceCount = Math.max(0, (Number(previous.referenceCount) || 0) - 1);
+            animation.currentAtlasKey = atlasKey;
+            entry.referenceCount = Math.max(0, Number(entry.referenceCount) || 0) + 1;
+        }
+        entry.lastUsed = ++COMPACT_ATLAS_CACHE_CLOCK;
+    }
+    function releaseCompactAtlasReference(animation) {
+        if (!animation || !animation.currentAtlasKey) return;
+        const entry = COMPACT_ATLAS_CACHE.get(animation.currentAtlasKey);
+        if (entry) entry.referenceCount = Math.max(0, (Number(entry.referenceCount) || 0) - 1);
+        animation.currentAtlasKey = "";
+    }
     function invalidateCompactAtlasCache() {
         QUALITY_GENERATION += 1;
-        for (const entry of COMPACT_ATLAS_CACHE.values()) {
-            if (entry && entry.bitmap && typeof entry.bitmap.destroy === "function") {
-                entry.bitmap.destroy();
-            }
-        }
-        COMPACT_ATLAS_CACHE.clear();
-
-        // An active source decode cannot be cancelled safely. Let it finish,
-        // but discard its result. Remove all queued requests for the old preset.
         ATLAS_LOAD_QUEUE.length = 0;
         for (const [atlasKey, pending] of PENDING_ATLAS_LOADS) {
             pending.waiters.clear();
             if (!pending.started) PENDING_ATLAS_LOADS.delete(atlasKey);
         }
+        // Textures still displayed by sprites remain pinned until the new
+        // quality atlas is ready and replaces them.
     }
-
     function nextAnimationQuality(value, direction) {
-        const current = normalizeAnimationQuality(value);
-        const index = QUALITY_ORDER.indexOf(current);
+        const index = QUALITY_ORDER.indexOf(normalizeAnimationQuality(value));
         return QUALITY_ORDER[(index + direction + QUALITY_ORDER.length) % QUALITY_ORDER.length];
     }
 
-    // Persist the player's selection in RPG Maker MZ's normal configuration.
+    // Persist quality and pivot-guide visibility in RPG Maker MZ configuration.
     if (typeof ConfigManager !== "undefined") {
         let storedAnimationQuality = DEFAULT_ANIMATION_QUALITY;
+        let storedGroundGuides = false;
         Object.defineProperty(ConfigManager, QUALITY_SYMBOL, {
-            configurable: true,
-            enumerable: true,
-            get() {
-                return storedAnimationQuality;
-            },
+            configurable: true, enumerable: true,
+            get() { return storedAnimationQuality; },
             set(value) {
                 const next = normalizeAnimationQuality(value);
                 if (next !== storedAnimationQuality) {
@@ -211,78 +250,94 @@
                 }
             }
         });
-
+        Object.defineProperty(ConfigManager, GROUND_GUIDE_SYMBOL, {
+            configurable: true, enumerable: true,
+            get() { return storedGroundGuides; },
+            set(value) { storedGroundGuides = value === true; }
+        });
         const originalMakeConfigData = ConfigManager.makeData;
         if (typeof originalMakeConfigData === "function") {
             ConfigManager.makeData = function() {
                 const config = originalMakeConfigData.apply(this, arguments);
                 config[QUALITY_SYMBOL] = this[QUALITY_SYMBOL];
+                config[GROUND_GUIDE_SYMBOL] = this[GROUND_GUIDE_SYMBOL];
                 return config;
             };
         }
-
         const originalApplyConfigData = ConfigManager.applyData;
         if (typeof originalApplyConfigData === "function") {
             ConfigManager.applyData = function(config) {
                 const result = originalApplyConfigData.apply(this, arguments);
                 this[QUALITY_SYMBOL] = config && config[QUALITY_SYMBOL] != null
                     ? config[QUALITY_SYMBOL] : DEFAULT_ANIMATION_QUALITY;
+                this[GROUND_GUIDE_SYMBOL] = !!(config && config[GROUND_GUIDE_SYMBOL] === true);
                 return result;
             };
         }
     }
 
-    // Add a three-way selector to RPG Maker MZ's standard Options screen.
+    // Add texture quality and optional pivot guides to the normal MZ Options screen.
     if (typeof Window_Options !== "undefined" && Window_Options.prototype) {
         const optionsProto = Window_Options.prototype;
         const originalAddGeneralOptions = optionsProto.addGeneralOptions;
         if (typeof originalAddGeneralOptions === "function") {
             optionsProto.addGeneralOptions = function() {
                 originalAddGeneralOptions.apply(this, arguments);
-                if (ENABLED) this.addCommand("Animation Quality", QUALITY_SYMBOL);
+                if (ENABLED) {
+                    this.addCommand("Animation Quality", QUALITY_SYMBOL);
+                    this.addCommand("Ground Pivot Guides", GROUND_GUIDE_SYMBOL);
+                }
             };
         }
-
         const originalStatusText = optionsProto.statusText;
         if (typeof originalStatusText === "function") {
             optionsProto.statusText = function(index) {
-                if (this.commandSymbol(index) === QUALITY_SYMBOL) {
-                    return QUALITY_PRESETS[currentAnimationQuality()].label;
-                }
+                const symbol = this.commandSymbol(index);
+                if (symbol === QUALITY_SYMBOL) return QUALITY_PRESETS[currentAnimationQuality()].label;
+                if (symbol === GROUND_GUIDE_SYMBOL) return groundGuidesEnabled() ? "ON" : "OFF";
                 return originalStatusText.apply(this, arguments);
             };
         }
-
         const originalProcessOk = optionsProto.processOk;
         if (typeof originalProcessOk === "function") {
             optionsProto.processOk = function() {
-                if (this.commandSymbol(this.index()) === QUALITY_SYMBOL) {
-                    this.changeValue(QUALITY_SYMBOL,
-                        nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], 1));
+                const symbol = this.commandSymbol(this.index());
+                if (symbol === QUALITY_SYMBOL) {
+                    this.changeValue(QUALITY_SYMBOL, nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], 1));
+                    return;
+                }
+                if (symbol === GROUND_GUIDE_SYMBOL) {
+                    this.changeValue(GROUND_GUIDE_SYMBOL, !groundGuidesEnabled());
                     return;
                 }
                 return originalProcessOk.apply(this, arguments);
             };
         }
-
         const originalCursorRight = optionsProto.cursorRight;
         if (typeof originalCursorRight === "function") {
             optionsProto.cursorRight = function(wrap) {
-                if (this.commandSymbol(this.index()) === QUALITY_SYMBOL) {
-                    this.changeValue(QUALITY_SYMBOL,
-                        nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], 1));
+                const symbol = this.commandSymbol(this.index());
+                if (symbol === QUALITY_SYMBOL) {
+                    this.changeValue(QUALITY_SYMBOL, nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], 1));
+                    return;
+                }
+                if (symbol === GROUND_GUIDE_SYMBOL) {
+                    this.changeValue(GROUND_GUIDE_SYMBOL, true);
                     return;
                 }
                 return originalCursorRight.apply(this, arguments);
             };
         }
-
         const originalCursorLeft = optionsProto.cursorLeft;
         if (typeof originalCursorLeft === "function") {
             optionsProto.cursorLeft = function(wrap) {
-                if (this.commandSymbol(this.index()) === QUALITY_SYMBOL) {
-                    this.changeValue(QUALITY_SYMBOL,
-                        nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], -1));
+                const symbol = this.commandSymbol(this.index());
+                if (symbol === QUALITY_SYMBOL) {
+                    this.changeValue(QUALITY_SYMBOL, nextAnimationQuality(ConfigManager[QUALITY_SYMBOL], -1));
+                    return;
+                }
+                if (symbol === GROUND_GUIDE_SYMBOL) {
+                    this.changeValue(GROUND_GUIDE_SYMBOL, false);
                     return;
                 }
                 return originalCursorLeft.apply(this, arguments);
@@ -294,11 +349,13 @@
     // roughly 345 KB per cell instead of 1.38 MB at the source resolution.
     const BOUNDS_SAMPLE_WIDTH = Math.ceil(FRAME_WIDTH / 2);
     const BOUNDS_SAMPLE_HEIGHT = Math.ceil(FRAME_HEIGHT / 2);
+    const ATLAS_BOUNDS_SAMPLE_WIDTH = BOUNDS_SAMPLE_WIDTH * FRAME_COLUMNS;
+    const ATLAS_BOUNDS_SAMPLE_HEIGHT = BOUNDS_SAMPLE_HEIGHT * FRAME_ROWS;
     const FRAME_BOUNDS_CANVAS = typeof document !== "undefined"
         ? document.createElement("canvas") : null;
     if (FRAME_BOUNDS_CANVAS) {
-        FRAME_BOUNDS_CANVAS.width = BOUNDS_SAMPLE_WIDTH;
-        FRAME_BOUNDS_CANVAS.height = BOUNDS_SAMPLE_HEIGHT;
+        FRAME_BOUNDS_CANVAS.width = ATLAS_BOUNDS_SAMPLE_WIDTH;
+        FRAME_BOUNDS_CANVAS.height = ATLAS_BOUNDS_SAMPLE_HEIGHT;
     }
     const FRAME_BOUNDS_CONTEXT = FRAME_BOUNDS_CANVAS
         ? FRAME_BOUNDS_CANVAS.getContext("2d") : null;
@@ -341,33 +398,106 @@
         if (!Number.isFinite(fps) || fps <= 0 || fps > 120) throw new Error("Invalid FPS for " + label + " clip.");
         return Object.freeze({ base: normalizeSheetName(raw.sheet, label), frames: normalizeFrameList(raw.frames), fps, loop: raw.loop === true });
     }
+
+    const GROUNDING_STATES = Object.freeze(["idle", "walk", "attack", "skill", "damage", "death", "result"]);
+    const GROUNDING_MODES = Object.freeze(["perFrame", "idleReference"]);
+    function normalizeFacing(value, fallback, label) {
+        const facing = value == null ? fallback : String(value).trim().toLowerCase();
+        if (facing !== "left" && facing !== "right") {
+            throw new Error("Invalid facing direction for " + label + ": " + facing);
+        }
+        return facing;
+    }
+
+    function createFrameArtOffsetConfig(raw, profileId) {
+        if (raw == null) return Object.freeze({});
+        if (typeof raw !== "object" || Array.isArray(raw)) {
+            throw new Error("Invalid frameArtOffsetYByState for " + profileId);
+        }
+        const result = {};
+        for (const [state, frameOffsets] of Object.entries(raw)) {
+            if (!GROUNDING_STATES.includes(state) ||
+                !frameOffsets || typeof frameOffsets !== "object" || Array.isArray(frameOffsets)) {
+                throw new Error("Invalid frame art offset state for " + profileId + ": " + state);
+            }
+            const normalizedOffsets = {};
+            for (const [frame, value] of Object.entries(frameOffsets)) {
+                const frameIndex = Number(frame);
+                const offset = Number(value);
+                if (!/^(0|[1-9][0-9]*)$/.test(frame) ||
+                    !Number.isInteger(frameIndex) || frameIndex < 0 || frameIndex >= FRAME_COUNT ||
+                    !Number.isFinite(offset)) {
+                    throw new Error("Invalid frame art offset for " + profileId + " " + state + " frame " + frame);
+                }
+                normalizedOffsets[frameIndex] = offset;
+            }
+            result[state] = Object.freeze(normalizedOffsets);
+        }
+        return Object.freeze(result);
+    }
+
+    function createGroundingConfig(profileData, defaultData, profileId) {
+        const profileConfig = profileData && typeof profileData === "object" ? profileData : {};
+        const defaultsConfig = defaultData && typeof defaultData === "object" ? defaultData : {};
+        const defaultMode = String(profileConfig.defaultMode || defaultsConfig.defaultMode || "idleReference");
+        if (!GROUNDING_MODES.includes(defaultMode)) {
+            throw new Error("Invalid default grounding mode for " + profileId + ": " + defaultMode);
+        }
+        const states = Object.assign({}, defaultsConfig.states || {}, profileConfig.states || {});
+        for (const [state, value] of Object.entries(states)) {
+            const mode = String(value);
+            if (!GROUNDING_STATES.includes(state) || !GROUNDING_MODES.includes(mode)) {
+                throw new Error("Invalid grounding override for " + profileId + ": " + state + " = " + mode);
+            }
+            states[state] = mode;
+        }
+        return Object.freeze({ defaultMode, states: Object.freeze(states) });
+    }
+
     function createActorProfile(profileId, role, actorId, data, defaults) {
         if (!data || typeof data !== "object") throw new Error("Missing profile data: " + profileId);
         const assetFolder = String(data.assetRoot || "");
-        if (!assetFolder.startsWith("img/actor-animations/") || !assetFolder.endsWith("/")) throw new Error("Invalid assetRoot for " + profileId);
-        const sourceFacing = data.sourceFacing === "left" ? "left" : "right";
-        const walkSourceFacing = data.walkSourceFacing === "left" ? "left" :
-            data.walkSourceFacing === "right" ? "right" : sourceFacing;
-        const idleSourceFacing = data.idleSourceFacing === "left" ? "left" :
-            data.idleSourceFacing === "right" ? "right" : sourceFacing;
-        const idleFacing = data.idleFacing == null ? "left" : String(data.idleFacing).toLowerCase();
-        if (idleFacing !== "left" && idleFacing !== "right") throw new Error("Invalid idleFacing for " + profileId + ": " + idleFacing);
-        const defaultFacing = data.defaultFacing == null ? "left" : String(data.defaultFacing).toLowerCase();
-        if (defaultFacing !== "left" && defaultFacing !== "right") throw new Error("Invalid defaultFacing for " + profileId + ": " + defaultFacing);
+        if (!/^img\/actor-animations\/[A-Za-z0-9_-]+\/$/.test(assetFolder)) {
+            throw new Error("Invalid assetRoot for " + profileId);
+        }
+        const sourceFacing = normalizeFacing(data.sourceFacing, "right", profileId + " sourceFacing");
+        const walkSourceFacing = normalizeFacing(data.walkSourceFacing, sourceFacing, profileId + " walkSourceFacing");
+        const idleSourceFacing = normalizeFacing(data.idleSourceFacing, sourceFacing, profileId + " idleSourceFacing");
+        const idleFacing = normalizeFacing(data.idleFacing, "left", profileId + " idleFacing");
+        const defaultFacing = normalizeFacing(data.defaultFacing, "left", profileId + " defaultFacing");
         const anchor = data.anchor;
-        if (!anchor || typeof anchor !== "object") throw new Error("Missing anchor for " + profileId);
+        if (!anchor || typeof anchor !== "object" || Array.isArray(anchor)) throw new Error("Missing or invalid anchor for " + profileId);
+        const anchorType = String(anchor.type || "ground").toLowerCase();
         const nx = Number(anchor.x), ny = Number(anchor.y);
-        if (!Number.isFinite(nx) || !Number.isFinite(ny) || nx < 0 || nx > 1 || ny < 0 || ny > 1) throw new Error("Invalid normalized anchor for " + profileId);
-        const artOffset = data.artOffset || defaults.artOffset || {};
-        const displayBounds = data.displayBounds || defaults.displayBounds || {};
+        if (!["ground", "shadow"].includes(anchorType) ||
+            !Number.isFinite(nx) || !Number.isFinite(ny) || nx < 0 || nx > 1 || ny < 0 || ny > 1) {
+            throw new Error("Invalid normalized anchor for " + profileId);
+        }
+        const rawArtOffset = data.artOffset == null ? (defaults.artOffset || {}) : data.artOffset;
+        if (!rawArtOffset || typeof rawArtOffset !== "object" || Array.isArray(rawArtOffset)) {
+            throw new Error("Invalid visual art offsets for " + profileId);
+        }
+        const artOffsetX = rawArtOffset.x == null ? 0 : Number(rawArtOffset.x);
+        const artOffsetBottom = rawArtOffset.bottom == null ? 0 : Number(rawArtOffset.bottom);
+        if (!Number.isFinite(artOffsetX) || !Number.isFinite(artOffsetBottom)) {
+            throw new Error("Invalid visual art offsets for " + profileId);
+        }
+        const grounding = createGroundingConfig(data.grounding, defaults.grounding, profileId);
+        const displayBounds = data.displayBounds == null ? (defaults.displayBounds || {}) : data.displayBounds;
+        if (!displayBounds || typeof displayBounds !== "object" || Array.isArray(displayBounds)) {
+            throw new Error("Invalid displayBounds for " + profileId);
+        }
         const displayWidth = Number(displayBounds.width), displayHeight = Number(displayBounds.height);
-        if (!(displayWidth > 0) || !(displayHeight > 0)) throw new Error("Invalid displayBounds for " + profileId);
+        if (!Number.isFinite(displayWidth) || !Number.isFinite(displayHeight) ||
+            !(displayWidth > 0) || !(displayHeight > 0)) {
+            throw new Error("Invalid displayBounds for " + profileId);
+        }
         const clips = data.clips || {};
         const idle = createClipDefinition(clips.idle, profileId + " idle");
         const walk = createClipDefinition(clips.walk, profileId + " walk");
         const attack = createClipDefinition(clips.attack, profileId + " attack");
         const skillData = clips.skill;
-        if (!skillData || !Array.isArray(skillData.sheets) || skillData.sheets.length < 3) throw new Error("Three skill sheets required for " + profileId);
+        if (!skillData || !Array.isArray(skillData.sheets) || skillData.sheets.length !== 3) throw new Error("Exactly three skill sheets required for " + profileId);
         const skillSheets = Object.freeze(skillData.sheets.map((sheet, i) => normalizeSheetName(sheet, profileId + " skill " + (i + 1))));
         const skillFps = Number(skillData.fps);
         if (!Number.isFinite(skillFps) || skillFps <= 0 || skillFps > 120) throw new Error("Invalid skill FPS for " + profileId);
@@ -375,21 +505,27 @@
         const damage = createClipDefinition(clips.damage, profileId + " damage");
         const death = createClipDefinition(clips.death, profileId + " death");
         const result = createClipDefinition(clips.result, profileId + " result");
-        const refs = Array.isArray(data.attackGroundReferenceFrames) ? data.attackGroundReferenceFrames.map(Number) : [];
-        if (refs.some(i => !Number.isInteger(i) || i < 0 || i >= FRAME_COUNT)) throw new Error("Invalid attack reference frames for " + profileId);
-        const offsets = data.frameArtOffsetYByState && typeof data.frameArtOffsetYByState === "object" ? Object.freeze({ ...data.frameArtOffsetYByState }) : Object.freeze({});
+        const offsets = createFrameArtOffsetConfig(data.frameArtOffsetYByState, profileId);
+        const attackHitFrame = data.attackHitFrame == null ? 0 : Number(data.attackHitFrame);
+        const attackAdvanceX = data.attackAdvanceX == null ? 0 : Number(data.attackAdvanceX);
+        if (!Number.isInteger(attackHitFrame) || attackHitFrame < 0 ||
+            attackHitFrame > FRAME_COUNT || !Number.isFinite(attackAdvanceX) ||
+            attackAdvanceX < 0 || attackAdvanceX > 80) {
+            throw new Error("Invalid attack timing / visual advance for " + profileId);
+        }
         return Object.freeze({
             profileId, actorClass: role, actorId, archetype: String(data.archetype || "custom"),
             sourceFacing, walkSourceFacing, idleSourceFacing, idleFacing, defaultFacing, assetFolder,
             idleFacingFlip: idleSourceFacing !== idleFacing,
             defaultFacingFlip: sourceFacing !== defaultFacing,
             allowMovementFlip: data.allowMovementFlip !== false,
-            pivot: Object.freeze({ type: String(anchor.type || "ground"), x: nx * FRAME_WIDTH, y: ny * FRAME_HEIGHT, normalizedX: nx, normalizedY: ny }),
+            pivot: Object.freeze({ type: anchorType, x: nx * FRAME_WIDTH, y: ny * FRAME_HEIGHT, normalizedX: nx, normalizedY: ny }),
             displayWidth, displayHeight,
-            artOffsetX: Number.isFinite(Number(artOffset.x)) ? Number(artOffset.x) : 0,
-            artBottomOffset: Number.isFinite(Number(artOffset.bottom)) ? Number(artOffset.bottom) : 0,
-            preserveFrameBottomAnchor: data.preserveFrameBottomAnchor === true,
-            attackGroundReferenceFrames: Object.freeze(refs), frameArtOffsetYByState: offsets, skillSheets,
+            artOffsetX,
+            artBottomOffset: artOffsetBottom,
+            grounding,
+            attackHitFrame, attackAdvanceX,
+            frameArtOffsetYByState: offsets, skillSheets,
             animations: Object.freeze({ idle, walk, attack, skill, damage, death, result })
         });
     }
@@ -399,16 +535,27 @@
     let PROFILE_MANIFEST_STATE = "loading";
     let PROFILE_MANIFEST_ERROR = "";
     function installAnimationManifest(manifest) {
-        if (!manifest || Number(manifest.schemaVersion) !== 1 || !manifest.profiles || !Array.isArray(manifest.actorMappings) || !manifest.actorMappings.length) throw new Error("Unsupported or incomplete CC_AnimationProfiles.json (schemaVersion 1 required).");
+        if (!manifest || Number(manifest.schemaVersion) !== 2 || !manifest.profiles || !Array.isArray(manifest.actorMappings) || !manifest.actorMappings.length) throw new Error("Unsupported or incomplete CC_AnimationProfiles.json (schemaVersion 2 required).");
         const defaults = manifest.defaults || {}, roleProfiles = {}, idProfiles = new Map(), roleMap = new Map();
         const bridgeIds = window.CC_DatabaseBridge && window.CC_DatabaseBridge.actorIds ? window.CC_DatabaseBridge.actorIds : {};
         for (const mapping of manifest.actorMappings) {
             const role = String(mapping.role || "").trim().toUpperCase(), profileId = String(mapping.profileId || "").trim(), defaultId = Number(mapping.defaultDatabaseId);
-            if (!/^[A-Z0-9_]+$/.test(role) || !/^[a-z0-9_-]+$/.test(profileId) || !Number.isInteger(defaultId) || defaultId <= 0) throw new Error("Invalid actorMappings entry.");
+            if (!/^[A-Z0-9_]+$/.test(role) || !/^[a-z0-9_-]+$/.test(profileId) || !Number.isInteger(defaultId) || defaultId < 0) throw new Error("Invalid actorMappings entry.");
             if (!Object.prototype.hasOwnProperty.call(manifest.profiles, profileId)) throw new Error("Missing mapped profile: " + profileId);
             const configuredId = Number(bridgeIds[role]), effectiveId = Number.isInteger(configuredId) && configuredId > 0 ? configuredId : defaultId;
-            if (idProfiles.has(effectiveId) || roleMap.has(role)) throw new Error("Duplicate actor mapping for " + role + " / ID " + effectiveId);
-            const profile = createActorProfile(profileId, role, effectiveId, manifest.profiles[profileId], defaults);
+            // A zero default means this role is opt-in and requires an explicit
+            // DatabaseBridge Actor ID. This keeps an unassigned KNIGHT from
+            // silently taking the WARRIOR actor's database identity.
+            if (!Number.isInteger(effectiveId) || effectiveId <= 0) continue;
+            if (roleMap.has(role)) throw new Error("Duplicate actor role mapping: " + role);
+            const existingProfile = idProfiles.get(effectiveId);
+            if (existingProfile && existingProfile.profileId !== profileId) {
+                throw new Error("Conflicting animation profiles for Actor ID " + effectiveId);
+            }
+            // Multiple battle roles may intentionally use one Actor ID and one
+            // profile. Reuse the same object instead of treating that alias as a
+            // duplicate; separately configured IDs get separate profile objects.
+            const profile = existingProfile || createActorProfile(profileId, role, effectiveId, manifest.profiles[profileId], defaults);
             idProfiles.set(effectiveId, profile); roleMap.set(role, profile); roleProfiles[role] = profile;
         }
         if (!Object.keys(roleProfiles).length) throw new Error("No valid actor profiles in manifest.");
@@ -454,8 +601,15 @@
 
     function actorProfileForUnit(unit) {
         if (!unit || PROFILE_MANIFEST_STATE !== "ready") return null;
+        // A real database Actor owns its animation profile independently of
+        // the tactical role derived from its RPG Maker Class. This lets (for
+        // example) Actor 1 keep Rino's animation after becoming WARRIOR or MAGE.
         const databaseActorId = Number(unit.databaseActorId) || 0;
-        if (databaseActorId > 0) return ACTOR_PROFILES_BY_ID.get(databaseActorId) || null;
+        if (databaseActorId > 0) {
+            return ACTOR_PROFILES_BY_ID.get(databaseActorId) || null;
+        }
+        // Prototype-only units without a database Actor retain the legacy
+        // tactical-role lookup as a compatibility fallback.
         const role = String(unit.className || "").trim().toUpperCase();
         return ACTOR_PROFILES_BY_ROLE.get(role) || null;
     }
@@ -488,74 +642,83 @@
         };
     }
 
-    function getFrameBounds(source, frameIndex) {
-        const origin = atlasCellOrigin(frameIndex);
-        const fallback = { x: 0, y: 0, width: FRAME_WIDTH, height: FRAME_HEIGHT,
-            cellX: origin.x, cellY: origin.y };
-        if (!source || !(source.width > 0) || !(source.height > 0)) return fallback;
-        try {
-            let pixels;
-            let sampleWidth;
-            let sampleHeight;
-            let scaleX;
-            let scaleY;
-
-            // Accessing context ensures MZ has materialized the source canvas.
-            const sourceContext = source.context || source._context;
-            const sourceCanvas = source.canvas || source._canvas;
-            if (FRAME_BOUNDS_CONTEXT && sourceCanvas) {
-                FRAME_BOUNDS_CONTEXT.clearRect(0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT);
-                FRAME_BOUNDS_CONTEXT.drawImage(
-                    sourceCanvas,
-                    origin.x, origin.y, FRAME_WIDTH, FRAME_HEIGHT,
-                    0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT
-                );
-                pixels = FRAME_BOUNDS_CONTEXT.getImageData(
-                    0, 0, BOUNDS_SAMPLE_WIDTH, BOUNDS_SAMPLE_HEIGHT
-                ).data;
-                sampleWidth = BOUNDS_SAMPLE_WIDTH;
-                sampleHeight = BOUNDS_SAMPLE_HEIGHT;
-                scaleX = FRAME_WIDTH / sampleWidth;
-                scaleY = FRAME_HEIGHT / sampleHeight;
-            } else {
-                if (!sourceContext || typeof sourceContext.getImageData !== "function") return fallback;
-                pixels = sourceContext.getImageData(
-                    origin.x, origin.y, FRAME_WIDTH, FRAME_HEIGHT
-                ).data;
-                sampleWidth = FRAME_WIDTH;
-                sampleHeight = FRAME_HEIGHT;
-                scaleX = 1;
-                scaleY = 1;
-            }
-
-            let minX = sampleWidth, minY = sampleHeight, maxX = -1, maxY = -1;
-            for (let y = 0; y < sampleHeight; y++) {
-                for (let x = 0; x < sampleWidth; x++) {
-                    if (pixels[(y * sampleWidth + x) * 4 + 3] > 8) {
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
-                }
-            }
-            if (maxX < minX || maxY < minY) {
-                return { ...fallback, empty: true };
-            }
-
-            // Convert sampled bounds to source pixels and preserve fine edges.
-            const padding = 6;
-            minX = Math.max(0, Math.floor(minX * scaleX) - padding);
-            minY = Math.max(0, Math.floor(minY * scaleY) - padding);
-            maxX = Math.min(FRAME_WIDTH - 1, Math.ceil((maxX + 1) * scaleX) - 1 + padding);
-            maxY = Math.min(FRAME_HEIGHT - 1, Math.ceil((maxY + 1) * scaleY) - 1 + padding);
+    function getAtlasFrameBounds(source) {
+        const fallbackBounds = Array.from({ length: FRAME_COUNT }, (_, frameIndex) => {
+            const origin = atlasCellOrigin(frameIndex);
             return {
-                x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1,
+                x: 0, y: 0, width: FRAME_WIDTH, height: FRAME_HEIGHT,
                 cellX: origin.x, cellY: origin.y
             };
+        });
+        const sourceCanvas = source && (source.canvas || source._canvas);
+        if (!FRAME_BOUNDS_CONTEXT || !sourceCanvas ||
+            sourceCanvas.width < FRAME_COLUMNS * FRAME_WIDTH ||
+            sourceCanvas.height < FRAME_ROWS * FRAME_HEIGHT) {
+            return fallbackBounds;
+        }
+
+        try {
+            // One half-resolution draw and one readback replace 30 per-cell
+            // canvas readbacks. The sampled pixels are then partitioned in JS.
+            FRAME_BOUNDS_CONTEXT.clearRect(
+                0, 0, ATLAS_BOUNDS_SAMPLE_WIDTH, ATLAS_BOUNDS_SAMPLE_HEIGHT
+            );
+            FRAME_BOUNDS_CONTEXT.drawImage(
+                sourceCanvas,
+                0, 0, FRAME_COLUMNS * FRAME_WIDTH, FRAME_ROWS * FRAME_HEIGHT,
+                0, 0, ATLAS_BOUNDS_SAMPLE_WIDTH, ATLAS_BOUNDS_SAMPLE_HEIGHT
+            );
+            const pixels = FRAME_BOUNDS_CONTEXT.getImageData(
+                0, 0, ATLAS_BOUNDS_SAMPLE_WIDTH, ATLAS_BOUNDS_SAMPLE_HEIGHT
+            ).data;
+            const scaleX = FRAME_WIDTH / BOUNDS_SAMPLE_WIDTH;
+            const scaleY = FRAME_HEIGHT / BOUNDS_SAMPLE_HEIGHT;
+            const results = new Array(FRAME_COUNT);
+
+            for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
+                const origin = atlasCellOrigin(frameIndex);
+                const col = frameIndex % FRAME_COLUMNS;
+                const row = Math.floor(frameIndex / FRAME_COLUMNS);
+                const sampleX = col * BOUNDS_SAMPLE_WIDTH;
+                const sampleY = row * BOUNDS_SAMPLE_HEIGHT;
+                let minX = BOUNDS_SAMPLE_WIDTH;
+                let minY = BOUNDS_SAMPLE_HEIGHT;
+                let maxX = -1;
+                let maxY = -1;
+
+                for (let y = 0; y < BOUNDS_SAMPLE_HEIGHT; y++) {
+                    const rowOffset = ((sampleY + y) * ATLAS_BOUNDS_SAMPLE_WIDTH + sampleX) * 4 + 3;
+                    for (let x = 0; x < BOUNDS_SAMPLE_WIDTH; x++) {
+                        if (pixels[rowOffset + x * 4] > 8) {
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+
+                if (maxX < minX || maxY < minY) {
+                    results[frameIndex] = { ...fallbackBounds[frameIndex], empty: true };
+                    continue;
+                }
+
+                const padding = 6;
+                minX = Math.max(0, Math.floor(minX * scaleX) - padding);
+                minY = Math.max(0, Math.floor(minY * scaleY) - padding);
+                maxX = Math.min(FRAME_WIDTH - 1, Math.ceil((maxX + 1) * scaleX) - 1 + padding);
+                maxY = Math.min(FRAME_HEIGHT - 1, Math.ceil((maxY + 1) * scaleY) - 1 + padding);
+                results[frameIndex] = {
+                    x: minX, y: minY,
+                    width: maxX - minX + 1,
+                    height: maxY - minY + 1,
+                    cellX: origin.x, cellY: origin.y
+                };
+            }
+            return results;
         } catch (error) {
-            console.warn(`[${PLUGIN_NAME}] Could not inspect cell transparency; using the full frame.`, error);
-            return fallback;
+            console.warn(`[${PLUGIN_NAME}] Could not inspect atlas transparency; using full frame bounds.`, error);
+            return fallbackBounds;
         }
     }
 
@@ -565,15 +728,14 @@
     // wider attack pose cannot be clipped when it exceeds the reference pose.
     // Cropped frame bounds and center-bottom anchor compensation are preserved.
     function buildCompactAtlas(source, bitmapName, quality, profile) {
-        const frameBounds = new Array(FRAME_COUNT);
+        const frameBounds = getAtlasFrameBounds(source);
         let maxFrameWidth = 0;
         let maxFrameHeight = 0;
 
         // Inspect all 30 cells before drawing so one frame cannot receive a
         // different zoom factor from another frame in the same atlas.
         for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
-            const bounds = getFrameBounds(source, frameIndex);
-            frameBounds[frameIndex] = bounds;
+            const bounds = frameBounds[frameIndex];
             if (!bounds.empty) {
                 maxFrameWidth = Math.max(maxFrameWidth, bounds.width);
                 maxFrameHeight = Math.max(maxFrameHeight, bounds.height);
@@ -589,14 +751,11 @@
         const profileKey = profile && profile.profileId
             ? profile.profileId : "DEFAULT";
         let displayScale = FRAME_SCALE_BY_PROFILE.get(profileKey) || 0;
-        if (!(displayScale > 0)) {
+        const establishesDisplayScale = !(displayScale > 0);
+        if (establishesDisplayScale) {
             displayScale = Math.min(
                 (profile && profile.displayWidth || DEFAULT_DISPLAY_WIDTH) / maxFrameWidth,
                 (profile && profile.displayHeight || DEFAULT_DISPLAY_HEIGHT) / maxFrameHeight
-            );
-            FRAME_SCALE_BY_PROFILE.set(profileKey, displayScale);
-            console.info(
-                `[${PLUGIN_NAME}] ${profileKey} frame scale established from ${bitmapName || "first-loaded-atlas"}: ${displayScale.toFixed(4)}.`
             );
         }
 
@@ -673,6 +832,13 @@
                 );
             }
 
+            if (establishesDisplayScale) {
+                FRAME_SCALE_BY_PROFILE.set(profileKey, displayScale);
+                console.info(
+                    `[${PLUGIN_NAME}] ${profileKey} frame scale established from ${bitmapName || "first-loaded-atlas"}: ${displayScale.toFixed(4)}.`
+                );
+            }
+
             // Keep the first visible idle pose as the default reference for
             // other actions, preserving the previously tuned idle placement.
             if (profile && profile.animations &&
@@ -681,30 +847,7 @@
                 const referenceAnchor = referenceFrameIndex >= 0
                     ? anchors[referenceFrameIndex] : null;
                 if (referenceAnchor && Number.isFinite(Number(referenceAnchor.bottomY))) {
-                    IDLE_BOTTOM_ANCHOR_BY_PROFILE.set(profileKey, Number(referenceAnchor.bottomY));
-                }
-            }
-
-            // Optional profile-authored grounded reference frames establish an
-            // attack baseline without character-name conditionals.
-            if (profile && profile.attackGroundReferenceFrames.length > 0 &&
-                profile.animations && bitmapName === profile.animations.attack.base) {
-                const groundedBottomAnchors = [];
-                for (const frameIndex of profile.attackGroundReferenceFrames) {
-                    const bounds = frameBounds[frameIndex];
-                    const anchor = anchors[frameIndex];
-                    if (bounds && !bounds.empty && anchor &&
-                        Number.isFinite(Number(anchor.bottomY))) {
-                        groundedBottomAnchors.push(Number(anchor.bottomY));
-                    }
-                }
-                groundedBottomAnchors.sort((a, b) => a - b);
-                if (groundedBottomAnchors.length > 0) {
-                    const middle = Math.floor(groundedBottomAnchors.length / 2);
-                    const median = groundedBottomAnchors.length % 2 === 1
-                        ? groundedBottomAnchors[middle]
-                        : (groundedBottomAnchors[middle - 1] + groundedBottomAnchors[middle]) / 2;
-                    ATTACK_BOTTOM_ANCHOR_BY_PROFILE.set(profileKey, median);
+                    IDLE_REFERENCE_BY_PROFILE.set(profileKey, Number(referenceAnchor.bottomY));
                 }
             }
 
@@ -754,7 +897,7 @@
             const atlasKey = ATLAS_LOAD_QUEUE.shift();
             const pending = PENDING_ATLAS_LOADS.get(atlasKey);
             if (!pending || pending.started) continue;
-            if (pending.waiters.size === 0) {
+            if (pending.waiters.size === 0 && !pending.isProfileCalibration) {
                 PENDING_ATLAS_LOADS.delete(atlasKey);
                 continue;
             }
@@ -795,10 +938,14 @@
                 animation.pendingAtlasKey === atlasKey &&
                 animation.pendingSheetName === pending.bitmapName
             );
+        const needsProfileCalibration = generationIsCurrent &&
+            pending.isProfileCalibration && !profileCalibrationReady(pending.profile);
 
         try {
-            if (hasCurrentWaiter) {
+            if (hasCurrentWaiter || needsProfileCalibration) {
                 compact = buildCompactAtlas(source, pending.bitmapName, pending.quality, pending.profile);
+                compact.referenceCount = 0;
+                compact.lastUsed = ++COMPACT_ATLAS_CACHE_CLOCK;
                 COMPACT_ATLAS_CACHE.set(atlasKey, compact);
             }
         } catch (error) {
@@ -837,27 +984,77 @@
         startNextCompactAtlasLoad();
     }
 
+    function profileCalibrationReady(profile) {
+        const profileKey = profile && profile.profileId ? profile.profileId : "DEFAULT";
+        return (Number(FRAME_SCALE_BY_PROFILE.get(profileKey)) || 0) > 0 &&
+            IDLE_REFERENCE_BY_PROFILE.has(profileKey);
+    }
+    function ensureProfileIdleCalibration(profile, quality) {
+        if (!profile || profileCalibrationReady(profile)) return;
+        const idleName = profile.animations.idle.base;
+        const idleKey = animationAtlasKey(idleName, quality, QUALITY_GENERATION, profile);
+        if (COMPACT_ATLAS_CACHE.has(idleKey)) return;
+        let pending = PENDING_ATLAS_LOADS.get(idleKey);
+        if (pending) {
+            pending.isProfileCalibration = true;
+            if (!pending.started) {
+                const queuedIndex = ATLAS_LOAD_QUEUE.indexOf(idleKey);
+                if (queuedIndex > 0) {
+                    ATLAS_LOAD_QUEUE.splice(queuedIndex, 1);
+                    ATLAS_LOAD_QUEUE.unshift(idleKey);
+                }
+            }
+            return;
+        }
+        pending = {
+            bitmapName: idleName,
+            assetFolder: profile.assetFolder,
+            profile,
+            quality,
+            qualityGeneration: QUALITY_GENERATION,
+            source: null,
+            started: false,
+            isProfileCalibration: true,
+            waiters: new Map()
+        };
+        PENDING_ATLAS_LOADS.set(idleKey, pending);
+        ATLAS_LOAD_QUEUE.unshift(idleKey);
+        startNextCompactAtlasLoad();
+    }
+
     function requestCompactAtlas(unit, animation, bitmapName, quality, atlasKey) {
+        const profile = animation.profile;
+        const idleName = profile.animations.idle.base;
+        // The idle atlas establishes scale and idle-reference grounding. Load it
+        // first even if the actor changes state before the first image is ready.
+        if (bitmapName !== idleName && !profileCalibrationReady(profile)) {
+            ensureProfileIdleCalibration(profile, quality);
+        }
+
+        removePendingAtlasWaiter(animation, atlasKey);
         animation.pendingSheetName = bitmapName;
         animation.pendingAtlasKey = atlasKey;
         let pending = PENDING_ATLAS_LOADS.get(atlasKey);
         if (pending) {
             pending.waiters.set(animation, unit);
+            if (bitmapName === idleName) pending.isProfileCalibration = true;
             return;
         }
 
         pending = {
             bitmapName,
-            assetFolder: animation.profile.assetFolder,
-            profile: animation.profile,
+            assetFolder: profile.assetFolder,
+            profile,
             quality,
             qualityGeneration: QUALITY_GENERATION,
             source: null,
             started: false,
+            isProfileCalibration: bitmapName === idleName,
             waiters: new Map([[animation, unit]])
         };
         PENDING_ATLAS_LOADS.set(atlasKey, pending);
-        ATLAS_LOAD_QUEUE.push(atlasKey);
+        if (pending.isProfileCalibration) ATLAS_LOAD_QUEUE.unshift(atlasKey);
+        else ATLAS_LOAD_QUEUE.push(atlasKey);
         startNextCompactAtlasLoad();
     }
 
@@ -878,10 +1075,20 @@
         }
     }
 
-    function removePendingAtlasWaiter(animation) {
+    function removePendingAtlasWaiter(animation, keepAtlasKey = "", cancelCalibrationIfUnused = false) {
         if (!animation) return;
-        for (const pending of PENDING_ATLAS_LOADS.values()) {
+        for (const [atlasKey, pending] of PENDING_ATLAS_LOADS) {
+            if (atlasKey === keepAtlasKey) continue;
             pending.waiters.delete(animation);
+            if (pending.waiters.size !== 0) continue;
+            if (cancelCalibrationIfUnused && pending.isProfileCalibration) {
+                pending.isProfileCalibration = false;
+            }
+            if (!pending.started && !pending.isProfileCalibration) {
+                PENDING_ATLAS_LOADS.delete(atlasKey);
+                const queueIndex = ATLAS_LOAD_QUEUE.indexOf(atlasKey);
+                if (queueIndex >= 0) ATLAS_LOAD_QUEUE.splice(queueIndex, 1);
+            }
         }
     }
 
@@ -896,11 +1103,22 @@
 
         removeChildIfAttached(scene, animation.backdrop);
         removeChildIfAttached(scene, animation.art);
+        const guides = animation.groundGuides;
+        if (guides) {
+            removeChildIfAttached(scene, guides.root);
+            removeChildIfAttached(scene, guides.pivot);
+        }
         let cardIndex = scene.children.indexOf(card);
         if (cardIndex < 0) return;
         scene.addChildAt(animation.backdrop, Math.min(cardIndex + 1, scene.children.length));
         cardIndex = scene.children.indexOf(card);
         scene.addChildAt(animation.art, Math.min(cardIndex + 2, scene.children.length));
+        if (guides) {
+            let artIndex = scene.children.indexOf(animation.art);
+            scene.addChildAt(guides.root, Math.min(artIndex + 1, scene.children.length));
+            artIndex = scene.children.indexOf(guides.root);
+            scene.addChildAt(guides.pivot, Math.min(artIndex + 1, scene.children.length));
+        }
     }
 
     function createAnimation(scene, unit) {
@@ -938,10 +1156,13 @@
             profile,
             backdrop,
             art,
+            groundGuides: null,
             state: "idle",
             sheetName: profile.animations.idle.base,
             frames: profile.animations.idle.frames,
             skillSlot: 0,
+            pendingBasicAttack: null,
+            attackAdvanceDirection: 0,
             pendingSheetName: "",
             pendingAtlasKey: "",
             frame: 0,
@@ -956,10 +1177,12 @@
             lastCardOpacity: null,
             lastAliveState: null,
             currentFrameAnchor: null,
+            currentAtlasKey: "",
             lastSyncedFrameAnchor: null,
             lastSyncedFacingFlip: null,
+            lastSyncedAttackAdvanceX: null,
             facingFlip: profile.idleFacingFlip,
-            lastSyncedActionBottomAnchor: undefined,
+            lastSyncedGroundingMode: null,
             lastSyncedFrameArtOffsetY: null,
             syncedFrameBounds: null,
             hasSyncedPosition: false,
@@ -974,45 +1197,117 @@
         return animation;
     }
 
+    function createGroundGuideMarker(color, size) {
+        const bitmap = new Bitmap(size, size);
+        const center = Math.floor(size / 2);
+        const stroke = Math.max(1, Math.floor(size / 12));
+        const dot = Math.max(4, Math.floor(size / 3));
+        const inner = Math.max(2, Math.floor(dot / 2));
+        bitmap.fillRect(center - Math.floor(stroke / 2), 0, stroke, size, color);
+        bitmap.fillRect(0, center - Math.floor(stroke / 2), size, stroke, color);
+        bitmap.fillRect(center - Math.floor(dot / 2), center - Math.floor(dot / 2), dot, dot, "#FFFFFF");
+        bitmap.fillRect(center - Math.floor(inner / 2), center - Math.floor(inner / 2), inner, inner, color);
+        const marker = new Sprite(bitmap);
+        if (marker.anchor && typeof marker.anchor.set === "function") marker.anchor.set(0.5, 0.5);
+        marker.visible = false;
+        marker._ccActorAnimationGroundGuide = true;
+        return marker;
+    }
+
+    function ensureGroundGuides(animation) {
+        if (!animation || !animation.ownerScene) return null;
+        if (animation.groundGuides) return animation.groundGuides;
+        const scene = animation.ownerScene;
+        if (typeof scene.addChild !== "function") return null;
+        const root = createGroundGuideMarker("#00DFFF", 24);
+        const pivot = createGroundGuideMarker("#FFB52E", 18);
+        if (Array.isArray(scene.children) && typeof scene.addChildAt === "function") {
+            const artIndex = scene.children.indexOf(animation.art);
+            if (artIndex >= 0) {
+                scene.addChildAt(root, Math.min(artIndex + 1, scene.children.length));
+                const rootIndex = scene.children.indexOf(root);
+                scene.addChildAt(pivot, Math.min(rootIndex + 1, scene.children.length));
+            } else {
+                scene.addChild(root);
+                scene.addChild(pivot);
+            }
+        } else {
+            scene.addChild(root);
+            scene.addChild(pivot);
+        }
+        animation.groundGuides = { root, pivot };
+        return animation.groundGuides;
+    }
+
+    function syncGroundGuides(animation, rootX, rootY, offsetX, offsetBottom, frameOffsetY, opacity, alive) {
+        const existing = animation && animation.groundGuides;
+        if (!groundGuidesEnabled() || !alive) {
+            if (existing) {
+                existing.root.visible = false;
+                existing.pivot.visible = false;
+            }
+            return;
+        }
+        const guides = ensureGroundGuides(animation);
+        if (!guides) return;
+        guides.root.x = rootX;
+        guides.root.y = rootY;
+        guides.root.opacity = opacity;
+        guides.root.visible = true;
+        guides.pivot.x = rootX + offsetX;
+        guides.pivot.y = rootY + offsetBottom + frameOffsetY;
+        guides.pivot.opacity = opacity;
+        guides.pivot.visible = true;
+    }
+
     function syncAnimationPosition(unit, animation) {
         if (!animation) return;
         const card = unit && unit.sprite;
         const cardX = card ? (Number(card.x) || 0) : animation.lastX;
         const cardY = card ? (Number(card.y) || 0) : animation.lastY;
-        const opacity = card && Number.isFinite(Number(card.opacity))
-            ? Number(card.opacity) : 255;
+        const opacity = card && Number.isFinite(Number(card.opacity)) ? Number(card.opacity) : 255;
         const alive = !!(unit && unit.alive);
         const frameAnchor = animation.currentFrameAnchor || null;
         const profile = animation.profile;
-        const idleBottomAnchor = profile && IDLE_BOTTOM_ANCHOR_BY_PROFILE.has(profile.profileId)
-            ? IDLE_BOTTOM_ANCHOR_BY_PROFILE.get(profile.profileId) : null;
-        const attackBottomAnchor = profile && animation.state === "attack" &&
-            ATTACK_BOTTOM_ANCHOR_BY_PROFILE.has(profile.profileId)
-            ? ATTACK_BOTTOM_ANCHOR_BY_PROFILE.get(profile.profileId) : null;
-        const actionBottomAnchor = profile && !profile.preserveFrameBottomAnchor &&
-            animation.state !== "idle"
-            ? Number.isFinite(attackBottomAnchor)
-                ? attackBottomAnchor
-                : Number.isFinite(idleBottomAnchor) ? idleBottomAnchor : null
-            : null;
-        const frameIndex = Array.isArray(animation.frames)
-            ? animation.frames[animation.frame] : animation.frame;
+        const idleReferenceAnchor = profile && IDLE_REFERENCE_BY_PROFILE.has(profile.profileId)
+            ? IDLE_REFERENCE_BY_PROFILE.get(profile.profileId) : null;
+        const groundingMode = profile && profile.grounding
+            ? (profile.grounding.states[animation.state] || profile.grounding.defaultMode)
+            : "perFrame";
+        const frameIndex = Array.isArray(animation.frames) ? animation.frames[animation.frame] : animation.frame;
         const offsetsForState = profile && profile.frameArtOffsetYByState
             ? profile.frameArtOffsetYByState[animation.state] : null;
         const frameArtOffsetY = offsetsForState && Number.isFinite(Number(offsetsForState[frameIndex]))
             ? Number(offsetsForState[frameIndex]) : 0;
-
-        const positionChanged = !animation.hasSyncedPosition ||
-            cardX !== animation.lastX || cardY !== animation.lastY;
-        const frameChanged = frameAnchor !== animation.lastSyncedFrameAnchor;
-        const anchorReferenceChanged = actionBottomAnchor !== animation.lastSyncedActionBottomAnchor;
-        const frameArtOffsetChanged = frameArtOffsetY !== animation.lastSyncedFrameArtOffsetY;
+        const artOffsetX = profile && Number.isFinite(Number(profile.artOffsetX))
+            ? Number(profile.artOffsetX) : FALLBACK_ART_OFFSET_X;
+        const artBottomOffset = profile && Number.isFinite(Number(profile.artBottomOffset))
+            ? Number(profile.artBottomOffset) : FALLBACK_ART_BOTTOM_OFFSET;
         const flipHorizontally = !!animation.facingFlip;
+        const attackAdvanceMagnitude = animation.state === "attack" && profile
+            ? Math.max(0, Number(profile.attackAdvanceX) || 0) : 0;
+        const attackAdvanceDirection = animation.attackAdvanceDirection === -1 ||
+            animation.attackAdvanceDirection === 1
+            ? animation.attackAdvanceDirection
+            : (flipHorizontally ? -1 : 1);
+        const attackAdvanceX = attackAdvanceMagnitude * attackAdvanceDirection;
+        const rootX = cardX + ART_OFFSET_X;
+        const rootY = cardY;
+
+        syncGroundGuides(animation, rootX, rootY, artOffsetX + attackAdvanceX, artBottomOffset,
+            frameArtOffsetY, opacity, alive);
+
+        const positionChanged = !animation.hasSyncedPosition || cardX !== animation.lastX || cardY !== animation.lastY;
+        const frameChanged = frameAnchor !== animation.lastSyncedFrameAnchor;
+        const groundingModeChanged = groundingMode !== animation.lastSyncedGroundingMode;
+        const frameArtOffsetChanged = frameArtOffsetY !== animation.lastSyncedFrameArtOffsetY;
         const facingChanged = flipHorizontally !== animation.lastSyncedFacingFlip;
+        const attackAdvanceChanged = attackAdvanceX !== animation.lastSyncedAttackAdvanceX;
         const opacityChanged = opacity !== animation.lastCardOpacity;
         const lifeStateChanged = alive !== animation.lastAliveState;
-        if (!positionChanged && !frameChanged && !anchorReferenceChanged &&
-            !frameArtOffsetChanged && !facingChanged && !opacityChanged && !lifeStateChanged) return;
+        if (!positionChanged && !frameChanged && !groundingModeChanged &&
+            !frameArtOffsetChanged && !facingChanged && !attackAdvanceChanged &&
+            !opacityChanged && !lifeStateChanged) return;
 
         animation.lastX = cardX;
         animation.lastY = cardY;
@@ -1020,30 +1315,23 @@
         animation.lastAliveState = alive;
         animation.lastSyncedFrameAnchor = frameAnchor;
         animation.lastSyncedFacingFlip = flipHorizontally;
-        animation.lastSyncedActionBottomAnchor = actionBottomAnchor;
+        animation.lastSyncedAttackAdvanceX = attackAdvanceX;
+        animation.lastSyncedGroundingMode = groundingMode;
         animation.lastSyncedFrameArtOffsetY = frameArtOffsetY;
         animation.hasSyncedPosition = true;
 
-        const x = cardX + ART_OFFSET_X;
-        const y = cardY;
         const anchorX = frameAnchor ? frameAnchor.centerX : 0;
         const frameBottomAnchor = frameAnchor && Number.isFinite(Number(frameAnchor.bottomY))
             ? Number(frameAnchor.bottomY) : 0;
-        const anchorY = profile && profile.preserveFrameBottomAnchor
-            ? frameBottomAnchor
-            : actionBottomAnchor !== null ? actionBottomAnchor : frameBottomAnchor;
-        // Crop offsets are already relative to the profile pivot. That pivot
-        // therefore lands at cardX + artOffsetX / cardY + artBottomOffset.
-        animation.backdrop.x = x;
-        animation.backdrop.y = y;
+        const anchorY = groundingMode === "idleReference" && Number.isFinite(idleReferenceAnchor)
+            ? idleReferenceAnchor : frameBottomAnchor;
+
+        animation.backdrop.x = rootX;
+        animation.backdrop.y = rootY;
         animation.backdrop.opacity = alive ? opacity : 0;
-        const artOffsetX = animation.profile && Number.isFinite(Number(animation.profile.artOffsetX))
-            ? Number(animation.profile.artOffsetX) : FALLBACK_ART_OFFSET_X;
-        animation.art.x = x + artOffsetX +
+        animation.art.x = rootX + artOffsetX + attackAdvanceX +
             (flipHorizontally ? -anchorX : anchorX);
-        const artBottomOffset = animation.profile && Number.isFinite(Number(animation.profile.artBottomOffset))
-            ? Number(animation.profile.artBottomOffset) : FALLBACK_ART_BOTTOM_OFFSET;
-        animation.art.y = y + artBottomOffset + anchorY + frameArtOffsetY;
+        animation.art.y = rootY + artBottomOffset + anchorY + frameArtOffsetY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
         animation.art.scale.x = (flipHorizontally ? -1 : 1) / qualityMultiplier;
         animation.art.scale.y = 1 / qualityMultiplier;
@@ -1070,6 +1358,7 @@
             frameBitmapName(current.state, current) !== bitmapName ||
             current.frames[current.frame] !== frameIndex) return;
 
+        retainCompactAtlasReference(animation, atlasKey, compactEntry);
         if (animation.art.bitmap !== compactEntry.bitmap) {
             animation.art.bitmap = compactEntry.bitmap;
         }
@@ -1100,6 +1389,10 @@
             animation.facingFlip = profile.idleFacingFlip;
         } else if (state === "attack" || state === "skill") {
             animation.facingFlip = profile.defaultFacingFlip;
+        }
+        if (animation.state === "attack" && state !== "attack") {
+            animation.pendingBasicAttack = null;
+            animation.attackAdvanceDirection = 0;
         }
         if (animation.state === "attack" && state !== "attack" &&
             animation.ownerScene &&
@@ -1212,6 +1505,19 @@
             scene.onActorAnimationFrameComplete(unit, "attack", 20);
         }
         animation.frame += 1;
+        const attackHitFrame = Number(animation.profile && animation.profile.attackHitFrame) || 0;
+        if (animation.state === "attack" && attackHitFrame > 0 &&
+            animation.frame === attackHitFrame - 1) {
+            const pending = animation.pendingBasicAttack;
+            animation.pendingBasicAttack = null;
+            if (pending && unit.alive && pending.target &&
+                pending.target.active && pending.target.alive && !pending.target.isEntering) {
+                // Applying the real HP change here also creates CC_DamagePopup's
+                // number in the same update that makes the configured hit frame visible.
+                originalPerformPlayerBasicAttack.call(scene, unit,
+                    pending.target, pending.amount);
+            }
+        }
         const frameCount = Array.isArray(animation.frames) ? animation.frames.length : 0;
         if (animation.frame >= frameCount) {
             if (animation.loop) {
@@ -1301,18 +1607,51 @@
         };
     }
 
+    // Start the animation at the successful basic-attack resolver, rather
+    // than relying only on an inferred cooldown-timer transition. Buffs,
+    // debuffs and timer normalization may alter that transition without
+    // changing whether an attack actually resolved.
+    const originalPerformPlayerBasicAttack = proto.performPlayerBasicAttack;
+    if (typeof originalPerformPlayerBasicAttack === "function") {
+        proto.performPlayerBasicAttack = function(unit, enemy, amount) {
+            const profile = ENABLED ? actorProfileForUnit(unit) : null;
+            const validTarget = !!(enemy && enemy.active && enemy.alive && !enemy.isEntering);
+            if (profile && profile.attackHitFrame > 0 && validTarget) {
+                const animation = unit._ccActorAnimation || createAnimation(this, unit);
+                if (animation) {
+                    animation.pendingBasicAttack = { target: enemy, amount };
+                    animation.attackAdvanceDirection =
+                        Number.isFinite(Number(enemy.x)) && Number.isFinite(Number(unit.x))
+                            ? (Number(enemy.x) < Number(unit.x) ? -1 : 1)
+                            : (animation.facingFlip ? -1 : 1);
+                    playAction(unit, "attack");
+                    if (animation.state === "attack") return true;
+                    animation.pendingBasicAttack = null;
+                    animation.attackAdvanceDirection = 0;
+                }
+            }
+            const result = originalPerformPlayerBasicAttack.apply(this, arguments);
+            if (result === true && isTargetActor(unit)) {
+                playAction(unit, "attack");
+            }
+            return result;
+        };
+    }
+
     const originalUpdatePlayerAttacks = proto.updatePlayerAttacks;
     if (typeof originalUpdatePlayerAttacks === "function") {
         proto.updatePlayerAttacks = function(dt) {
-            const before = new Map();
             for (const unit of this._players || []) {
-                before.set(unit, Number(unit.attackTimer) || 0);
+                const animation = unit && unit._ccActorAnimation;
+                if (animation) animation.attackTimerBeforeUpdate = Number(unit.attackTimer) || 0;
             }
             const result = originalUpdatePlayerAttacks.apply(this, arguments);
             const delta = Math.max(0, Number(dt) || 0);
             for (const unit of this._players || []) {
+                const animation = unit && unit._ccActorAnimation;
+                const oldTimer = animation ? Number(animation.attackTimerBeforeUpdate) : NaN;
+                if (animation) delete animation.attackTimerBeforeUpdate;
                 if (!unit.alive || !isTargetActor(unit)) continue;
-                const oldTimer = before.get(unit);
                 const newTimer = Number(unit.attackTimer) || 0;
                 const interval = Math.max(0, Number(unit.interval) || 0);
                 const attackResolved = Number.isFinite(oldTimer) &&
@@ -1343,10 +1682,17 @@
             const hpAfter = unit ? Number(unit.hp) : NaN;
             const tookDamage = unit && Number.isFinite(oldHp) &&
                 Number.isFinite(hpAfter) && hpAfter < oldHp;
+            const skipDamageFlinch = !!(unit && unit._ccSkipDamageAnimationOnce);
+            if (unit) unit._ccSkipDamageAnimationOnce = false;
             if (wasAlive && tookDamage && isTargetActor(unit)) {
-                if (!unit._ccActorAnimation) createAnimation(this, unit);
-                if (isDeadUnit(unit)) unit.deathCellReserved = true;
-                playAction(unit, isDeadUnit(unit) ? "death" : "damage");
+                if (isDeadUnit(unit)) {
+                    if (!unit._ccActorAnimation) createAnimation(this, unit);
+                    unit.deathCellReserved = true;
+                    playAction(unit, "death");
+                } else if (!skipDamageFlinch) {
+                    if (!unit._ccActorAnimation) createAnimation(this, unit);
+                    playAction(unit, "damage");
+                }
             }
             return result;
         };
@@ -1380,10 +1726,20 @@
             for (const unit of this._players || []) {
                 const animation = unit && unit._ccActorAnimation;
                 if (!animation) continue;
-                removePendingAtlasWaiter(animation);
+                removePendingAtlasWaiter(animation, "", true);
+                if (animation.art) animation.art.bitmap = null;
+                releaseCompactAtlasReference(animation);
                 removeChildIfAttached(this, animation.backdrop);
                 removeChildIfAttached(this, animation.art);
-                animation.art.bitmap = null;
+                if (animation.groundGuides) {
+                    for (const marker of [animation.groundGuides.root, animation.groundGuides.pivot]) {
+                        removeChildIfAttached(this, marker);
+                        if (marker && marker.bitmap && typeof marker.bitmap.destroy === "function") {
+                            marker.bitmap.destroy();
+                        }
+                    }
+                    animation.groundGuides = null;
+                }
                 delete unit._ccActorAnimation;
             }
             return originalTerminate.apply(this, arguments);
@@ -1392,12 +1748,18 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.8.6",
+        version: "0.9.1.8",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
         get actorPivots() { return mappedRoleValues(profile => profile.pivot); },
-        get actorFrameBottomAnchoring() { return mappedRoleValues(profile => profile.preserveFrameBottomAnchor ? "fixed-pivot-preserve-authored-frame-motion" : profile.attackGroundReferenceFrames.length ? "fixed-pivot-with-profile-attack-reference" : "fixed-pivot"); },
+        get actorGroundingModes() {
+            return mappedRoleValues(profile => Object.freeze({
+                defaultMode: profile.grounding.defaultMode,
+                states: profile.grounding.states
+            }));
+        },
+        get groundGuidesEnabled() { return groundGuidesEnabled(); },
         get actorFrameArtYOffsetByState() { return mappedRoleValues(profile => profile.frameArtOffsetYByState); },
         get actorId() { return ACTOR_PROFILES.ARCHER ? ACTOR_PROFILES.ARCHER.actorId : 0; },
         actorClass: "ARCHER",
@@ -1409,9 +1771,70 @@
         get allyDefaultFacingFlipped() { return !!(ACTOR_PROFILES.ARCHER && ACTOR_PROFILES.ARCHER.defaultFacingFlip); },
         get allyDefaultFacing() { return ACTOR_PROFILES.ARCHER ? ACTOR_PROFILES.ARCHER.defaultFacing : "left"; },
         supportsUnit(unit) { return ENABLED && !!actorProfileForUnit(unit); },
+        containsPoint(unit, x, y) {
+            const animation = unit && unit._ccActorAnimation;
+            const art = animation && animation.art;
+            const px = Number(x);
+            const py = Number(y);
+            if (!art || art.visible === false ||
+                !Number.isFinite(px) || !Number.isFinite(py)) return false;
+
+            // Prefer PIXI's world-space bounds. This works with the actual
+            // rendered sprite position, anchor, crop, flip and scale.
+            if (typeof art.getBounds === "function") {
+                try {
+                    const bounds = art.getBounds();
+                    const left = Number(bounds && bounds.x);
+                    const top = Number(bounds && bounds.y);
+                    const width = Number(bounds && bounds.width);
+                    const height = Number(bounds && bounds.height);
+                    if ([left, top, width, height].every(Number.isFinite) &&
+                        width > 0 && height > 0 &&
+                        px >= left - 6 && px <= left + width + 6 &&
+                        py >= top - 6 && py <= top + height + 6) return true;
+                } catch (error) {
+                    // Try the local-space and direct-sprite fallbacks below.
+                }
+            }
+
+            // Some MZ / PIXI builds update world bounds later in the frame.
+            // Convert the pointer to the sprite's local space as a second test.
+            if (typeof art.toLocal === "function" &&
+                typeof art.getLocalBounds === "function" &&
+                typeof PIXI !== "undefined" && typeof PIXI.Point === "function") {
+                try {
+                    const localPoint = art.toLocal(new PIXI.Point(px, py));
+                    const localBounds = art.getLocalBounds();
+                    const left = Number(localBounds && localBounds.x);
+                    const top = Number(localBounds && localBounds.y);
+                    const width = Number(localBounds && localBounds.width);
+                    const height = Number(localBounds && localBounds.height);
+                    if ([localPoint.x, localPoint.y, left, top, width, height].every(Number.isFinite) &&
+                        width > 0 && height > 0 &&
+                        localPoint.x >= left - 6 && localPoint.x <= left + width + 6 &&
+                        localPoint.y >= top - 6 && localPoint.y <= top + height + 6) return true;
+                } catch (error) {
+                    // Fall through to the sprite's own displayed rectangle.
+                }
+            }
+
+            // Final fallback for lightweight PIXI stubs / early sprite frames:
+            // Sprite x/y is its anchor location in the scene; width/height are
+            // display-sized, and remain valid when the artwork is horizontally flipped.
+            const width = Math.abs(Number(art.width));
+            const height = Math.abs(Number(art.height));
+            const anchorX = art.anchor ? Number(art.anchor.x) : 0.5;
+            const anchorY = art.anchor ? Number(art.anchor.y) : 1;
+            const left = Number(art.x) - width * (Number.isFinite(anchorX) ? anchorX : 0.5);
+            const top = Number(art.y) - height * (Number.isFinite(anchorY) ? anchorY : 1);
+            return [left, top, width, height].every(Number.isFinite) &&
+                width > 0 && height > 0 &&
+                px >= left - 6 && px <= left + width + 6 &&
+                py >= top - 6 && py <= top + height + 6;
+        },
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
-        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, allowMovementFlip: profile.allowMovementFlip }) : null; }
+        profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.8.6. Loading data/CC_AnimationProfiles.json; normal ally facing is defined per profile; movement-facing flip enabled per profile.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.8. Configured database Actor IDs own their animation profiles independently of tactical Class roles; Saren's frame-12 hit timing is preserved.");
     loadAnimationManifest();
 })();

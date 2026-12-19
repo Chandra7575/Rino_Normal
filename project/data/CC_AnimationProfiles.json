@@ -1,13 +1,19 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "defaults": {
     "artOffset": {
-      "x": -20,
-      "bottom": 90
+      "x": 0,
+      "bottom": 0
     },
     "displayBounds": {
       "width": 172,
       "height": 150
+    },
+    "grounding": {
+      "defaultMode": "idleReference",
+      "states": {
+        "idle": "perFrame"
+      }
     }
   },
   "actorMappings": [
@@ -17,7 +23,7 @@
       "profileId": "rino"
     },
     {
-      "role": "KNIGHT",
+      "role": "WARRIOR",
       "defaultDatabaseId": 2,
       "profileId": "saren"
     }
@@ -42,8 +48,6 @@
         "width": 172,
         "height": 150
       },
-      "preserveFrameBottomAnchor": true,
-      "attackGroundReferenceFrames": [],
       "frameArtOffsetYByState": {},
       "clips": {
         "idle": {
@@ -110,7 +114,11 @@
       },
       "idleSourceFacing": "right",
       "idleFacing": "left",
-      "walkSourceFacing": "right"
+      "walkSourceFacing": "right",
+      "grounding": {
+        "defaultMode": "perFrame",
+        "states": {}
+      }
     },
     "saren": {
       "archetype": "humanoid_melee",
@@ -121,23 +129,18 @@
       "anchor": {
         "type": "ground",
         "x": 0.5,
-        "y": 1
+        "y": 0.59375
       },
       "artOffset": {
         "x": -20,
-        "bottom": 90
+        "bottom": 30
       },
       "displayBounds": {
         "width": 172,
         "height": 150
       },
-      "preserveFrameBottomAnchor": false,
-      "attackGroundReferenceFrames": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "attackHitFrame": 12,
+      "attackAdvanceX": 18,
       "frameArtOffsetYByState": {},
       "clips": {
         "idle": {
@@ -189,7 +192,11 @@
       },
       "idleSourceFacing": "right",
       "idleFacing": "left",
-      "walkSourceFacing": "right"
+      "walkSourceFacing": "right",
+      "grounding": {
+        "defaultMode": "perFrame",
+        "states": {}
+      }
     }
   }
 }

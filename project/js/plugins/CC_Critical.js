@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.0 Configurable critical hits for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.1 Critical passives follow the Actor tactical role at hit time (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableCriticalHits
@@ -30,7 +30,7 @@
  * @help
  * CC_Critical.js
  * ---------------------------------------------------------------------------
- * VERSION 0.6.0 - CRITICAL HIT SYSTEM
+ * VERSION 0.7.1 - ROLE-AWARE CRITICAL PASSIVE LOOKUP
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Intended resolution: 1280x720 (16:9).
  *
@@ -46,6 +46,11 @@
  * - Each enemy hit by an offensive skill also rolls independently. Volley
  *   and Arcane Nova can therefore critically hit some targets but not others.
  * - Default critical chance is 10% and default damage is x1.50.
+ * - WARRIOR / ARCHER / MAGE passive ranks add +1 percentage point of chance
+ *   and +0.02x critical multiplier per rank. At Rank 5 defaults become 15% / x1.60.
+ * - Critical bonuses are read from the attacking Database Actor at each hit.
+ *   Rino's arrow carries its Actor context until the projectile impacts.
+ * - The passive-adjusted multiplier is capped at x3.50.
  * - Critical damage stacks multiplicatively with the active Skill Chain bonus.
  *   For example, a Chain 2 critical applies x1.20 * x1.50 to base skill damage.
  * - Damage is rounded to an integer before being applied. The damage popup
@@ -80,6 +85,21 @@
     const ENABLED = boolParam(params.EnableCriticalHits, true);
     const CRITICAL_CHANCE = numberParam(params.CriticalChance, 0, 100, 10);
     const CRITICAL_MULTIPLIER = numberParam(params.CriticalMultiplier, 1, 3, 1.5);
+    const MAX_CRITICAL_MULTIPLIER_WITH_PASSIVES = 3.5;
+
+    function attackerForDamage(scene) {
+        return scene && (scene._ccCriticalCurrentAttacker ||
+            scene._ccBuffDebuffCurrentAttacker || null);
+    }
+
+    function passiveRankForAttacker(attacker, key) {
+        const actorId = Math.floor(Number(attacker && attacker.databaseActorId) || 0);
+        const progression = window.CC_SkillProgression;
+        if (!actorId || !progression ||
+            typeof progression.getPassiveRank !== "function") return 0;
+        const rank = Number(progression.getPassiveRank(actorId, key, String(attacker.className || "").toUpperCase()));
+        return Number.isFinite(rank) ? Math.max(0, Math.min(5, Math.floor(rank))) : 0;
+    }
 
     const SceneClass = window.Scene_CCPrototype;
     if (!SceneClass || !SceneClass.prototype) {
@@ -97,27 +117,33 @@
 
     const originalDamageEnemy = proto.damageEnemy;
     proto.damageEnemy = function(enemy, amount) {
-        // Leave invalid/zero-damage requests untouched and avoid consuming RNG
-        // for hits that the core engine will reject.
         const numericAmount = Number(amount);
         const validTarget = enemy && enemy.active && enemy.alive && !enemy.isEntering;
-        if (!ENABLED || CRITICAL_CHANCE <= 0 || !validTarget ||
+        if (!ENABLED || !validTarget ||
             !Number.isFinite(numericAmount) || numericAmount <= 0) {
             return originalDamageEnemy.call(this, enemy, amount);
         }
 
-        // Typed status/critical damage is deliberately excluded. This prevents
-        // future Poison/Burn ticks or explicitly critical damage calls from
-        // being rerolled as another critical hit.
+        // Status ticks and already-typed critical hits are never rerolled.
         const popupType = this._ccDamagePopupContext && this._ccDamagePopupContext.type;
         if (popupType === "status" || popupType === "critical") {
             return originalDamageEnemy.call(this, enemy, amount);
         }
 
-        const isCritical = CRITICAL_CHANCE >= 100 || Math.random() * 100 < CRITICAL_CHANCE;
-        if (!isCritical) return originalDamageEnemy.call(this, enemy, amount);
+        const attacker = attackerForDamage(this);
+        const critRateRank = passiveRankForAttacker(attacker, "critRate");
+        const critDamageRank = passiveRankForAttacker(attacker, "critDamage");
+        const effectiveChance = Math.max(0, Math.min(100, CRITICAL_CHANCE + critRateRank));
+        const effectiveMultiplier = Math.max(1, Math.min(
+            MAX_CRITICAL_MULTIPLIER_WITH_PASSIVES,
+            CRITICAL_MULTIPLIER + critDamageRank * 0.02
+        ));
+        if (effectiveChance <= 0 ||
+            (effectiveChance < 100 && Math.random() * 100 >= effectiveChance)) {
+            return originalDamageEnemy.call(this, enemy, amount);
+        }
 
-        const scaledCriticalAmount = numericAmount * CRITICAL_MULTIPLIER;
+        const scaledCriticalAmount = numericAmount * effectiveMultiplier;
         // When a skill chain is active, leave the value unrounded so the chain
         // wrapper can apply its multiplier and round the combined result once.
         // Basic attacks have no chain wrapper adjustment, so round them here.
@@ -134,12 +160,43 @@
         return applyCriticalDamage();
     };
 
+    // Basic attacks need Actor context so their role-specialized bonuses can
+    // be read when damageEnemy is called.
+    const originalBasicAttack = proto.performPlayerBasicAttack;
+    if (typeof originalBasicAttack === "function") {
+        proto.performPlayerBasicAttack = function(player, enemy, amount) {
+            const previous = this._ccCriticalCurrentAttacker;
+            this._ccCriticalCurrentAttacker = player || null;
+            try {
+                return originalBasicAttack.call(this, player, enemy, amount);
+            } finally {
+                this._ccCriticalCurrentAttacker = previous || null;
+            }
+        };
+    }
+
+    // Skill damage is normally resolved synchronously during activateSkill.
+    // This wrapper also provides context if the Buff/Debuff add-on is disabled.
+    const originalActivateSkill = proto.activateSkill;
+    if (typeof originalActivateSkill === "function") {
+        proto.activateSkill = function(unit) {
+            const previous = this._ccCriticalCurrentAttacker;
+            this._ccCriticalCurrentAttacker = unit || null;
+            try {
+                return originalActivateSkill.apply(this, arguments);
+            } finally {
+                this._ccCriticalCurrentAttacker = previous || null;
+            }
+        };
+    }
+
     window.CC_Critical = Object.freeze({
-        version: "0.6.0",
+        version: "0.7.1",
         enabled: ENABLED,
         chance: CRITICAL_CHANCE,
-        multiplier: CRITICAL_MULTIPLIER
+        multiplier: CRITICAL_MULTIPLIER,
+        maxMultiplierWithPassives: MAX_CRITICAL_MULTIPLIER_WITH_PASSIVES
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed. Enabled=${ENABLED}, chance=${CRITICAL_CHANCE}%, multiplier=x${CRITICAL_MULTIPLIER.toFixed(2)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.7.1. Base chance=${CRITICAL_CHANCE}%, base multiplier=x${CRITICAL_MULTIPLIER.toFixed(2)}; progression adds +1pp chance and +0.02x damage per rank.`);
 })();

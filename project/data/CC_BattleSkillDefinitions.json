@@ -1,0 +1,519 @@
+{
+  "schemaVersion": 1,
+  "definitionSet": "cc-battle-skill-definitions",
+  "skills": {
+    "161": {
+      "legacyBattleKey": "archerArrowStorm",
+      "manaCost": 2,
+      "cooldownSeconds": 14,
+      "targeting": {
+        "type": "multipleEnemies",
+        "primaryTarget": {
+          "mode": "nearestValidInActorStrikeRange"
+        },
+        "effectTargets": {
+          "mode": "areaAroundPrimary",
+          "maxDistancePx": 125,
+          "maxRowDistance": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "targetSelector": "effectTargets",
+          "power": {
+            "mode": "flat",
+            "value": 34
+          },
+          "element": "source"
+        }
+      ],
+      "autoUse": {
+        "enabled": true,
+        "priority": 70,
+        "when": {
+          "all": [
+            {
+              "type": "targetCountAtLeast",
+              "value": 3
+            },
+            {
+              "type": "manaAtLeast",
+              "value": 2
+            },
+            {
+              "any": [
+                {
+                  "type": "autoStrategyIs",
+                  "value": "aggressive"
+                },
+                {
+                  "type": "bossInActorStrikeRange"
+                },
+                {
+                  "type": "targetCountAtLeast",
+                  "value": 4
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    },
+    "162": {
+      "legacyBattleKey": "archerVolley",
+      "manaCost": 1,
+      "cooldownSeconds": 8,
+      "targeting": {
+        "type": "multipleEnemies",
+        "primaryTarget": {
+          "mode": "nearestValidInActorStrikeRange"
+        },
+        "effectTargets": {
+          "mode": "allValidInActorStrikeRange",
+          "manualFocusPolicy": "restrictToFocusedTargetWhenValid"
+        }
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "targetSelector": "effectTargets",
+          "power": {
+            "mode": "flat",
+            "value": 26
+          },
+          "element": "source"
+        },
+        {
+          "type": "status",
+          "statusKey": "poison",
+          "targetSelector": "effectTargets",
+          "chancePercent": 25,
+          "chanceParameter": {
+            "plugin": "CC_StatusEffects",
+            "name": "ArcherPoisonChance"
+          },
+          "durationSeconds": 5,
+          "durationParameter": {
+            "plugin": "CC_StatusEffects",
+            "name": "PoisonDuration"
+          },
+          "tickIntervalSeconds": 1,
+          "tickIntervalParameter": {
+            "plugin": "CC_StatusEffects",
+            "name": "PoisonTickInterval"
+          },
+          "damageRateMaxHp": 0.03,
+          "damageRateParameter": {
+            "plugin": "CC_StatusEffects",
+            "name": "PoisonDamageRate",
+            "transform": "percentToFraction"
+          },
+          "skipIfBattleResult": true,
+          "rollMode": "independentPerTarget",
+          "enabledParameters": [
+            {
+              "plugin": "CC_StatusEffects",
+              "name": "EnableStatusEffects"
+            }
+          ]
+        }
+      ],
+      "autoUse": {
+        "enabled": true,
+        "priority": 50,
+        "when": {
+          "all": [
+            {
+              "type": "manaAtLeast",
+              "value": 1
+            },
+            {
+              "any": [
+                {
+                  "type": "targetCountAtLeast",
+                  "value": 2
+                },
+                {
+                  "all": [
+                    {
+                      "type": "autoStrategyIs",
+                      "value": "aggressive"
+                    },
+                    {
+                      "type": "bossInActorStrikeRange"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    },
+    "163": {
+      "legacyBattleKey": "archerPiercingShot",
+      "manaCost": 1,
+      "cooldownSeconds": 10,
+      "targeting": {
+        "type": "singleEnemy",
+        "primaryTarget": {
+          "mode": "nearestValidInActorStrikeRange"
+        },
+        "effectTargets": {
+          "mode": "primaryTarget"
+        }
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "targetSelector": "primaryTarget",
+          "power": {
+            "mode": "flat",
+            "value": 52
+          },
+          "element": "source"
+        }
+      ],
+      "autoUse": {
+        "enabled": true,
+        "priority": 60,
+        "when": {
+          "all": [
+            {
+              "type": "hasPrimaryTarget"
+            },
+            {
+              "type": "manaAtLeast",
+              "value": 1
+            },
+            {
+              "any": [
+                {
+                  "type": "targetHpAtMost",
+                  "value": 52
+                },
+                {
+                  "all": [
+                    {
+                      "type": "autoStrategyIs",
+                      "value": "aggressive"
+                    },
+                    {
+                      "type": "bossInActorStrikeRange"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    },
+    "164": {
+      "legacyBattleKey": "warriorPowerSlash",
+      "manaCost": 1,
+      "cooldownSeconds": 7,
+      "targeting": {
+        "type": "singleEnemy",
+        "primaryTarget": {
+          "mode": "nearestValidInActorStrikeRange"
+        },
+        "effectTargets": {
+          "mode": "primaryTarget"
+        }
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "targetSelector": "primaryTarget",
+          "power": {
+            "mode": "flat",
+            "value": 52
+          },
+          "element": "source"
+        },
+        {
+          "type": "buff",
+          "buffKey": "atk_up",
+          "targetSelector": "source",
+          "percent": 20,
+          "percentParameter": {
+            "plugin": "CC_BuffDebuff",
+            "name": "WarriorSkillAtkUpPercent"
+          },
+          "durationSeconds": 4,
+          "durationParameter": {
+            "plugin": "CC_BuffDebuff",
+            "name": "WarriorSkillBuffDuration"
+          },
+          "skipIfBattleResult": true,
+          "enabledParameters": [
+            {
+              "plugin": "CC_BuffDebuff",
+              "name": "EnableWarriorSkillBuff"
+            }
+          ]
+        }
+      ],
+      "autoUse": {
+        "enabled": true,
+        "priority": 40,
+        "when": {
+          "all": [
+            {
+              "type": "hasPrimaryTarget"
+            },
+            {
+              "any": [
+                {
+                  "type": "targetHpAtMost",
+                  "value": 52
+                },
+                {
+                  "type": "targetWithinBaseDistancePx",
+                  "value": 190
+                },
+                {
+                  "all": [
+                    {
+                      "type": "autoStrategyIs",
+                      "value": "aggressive"
+                    },
+                    {
+                      "any": [
+                        {
+                          "type": "bossInActorStrikeRange"
+                        },
+                        {
+                          "type": "targetHpFractionAtMost",
+                          "value": 0.28
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    },
+    "167": {
+      "legacyBattleKey": "mageNova",
+      "manaCost": 1,
+      "cooldownSeconds": 10,
+      "targeting": {
+        "type": "multipleEnemies",
+        "primaryTarget": {
+          "mode": "nearestValidInActorStrikeRange"
+        },
+        "effectTargets": {
+          "mode": "areaAroundPrimary",
+          "maxDistancePx": 125
+        }
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "targetSelector": "effectTargets",
+          "power": {
+            "mode": "flat",
+            "value": 38
+          },
+          "element": "source"
+        },
+        {
+          "type": "status",
+          "statusKey": "burn",
+          "targetSelector": "statusAreaAroundPrimary",
+          "targetShape": {
+            "mode": "areaAroundPrimary",
+            "maxDistancePx": 125,
+            "maxRowDistance": 1
+          },
+          "chancePercent": 25,
+          "chanceParameter": {
+            "plugin": "CC_StatusEffects",
+            "name": "MageBurnChance"
+          },
+          "durationSeconds": 4,
+          "durationParameter": {
+            "plugin": "CC_StatusEffects",
+            "name": "BurnDuration"
+          },
+          "tickIntervalSeconds": 1,
+          "tickIntervalParameter": {
+            "plugin": "CC_StatusEffects",
+            "name": "BurnTickInterval"
+          },
+          "damageRateMaxHp": 0.04,
+          "damageRateParameter": {
+            "plugin": "CC_StatusEffects",
+            "name": "BurnDamageRate",
+            "transform": "percentToFraction"
+          },
+          "skipIfBattleResult": true,
+          "rollMode": "independentPerTarget",
+          "enabledParameters": [
+            {
+              "plugin": "CC_StatusEffects",
+              "name": "EnableStatusEffects"
+            }
+          ]
+        },
+        {
+          "type": "debuff",
+          "debuffKey": "spd_down",
+          "targetSelector": "statusAreaAroundPrimary",
+          "targetShape": {
+            "mode": "areaAroundPrimary",
+            "maxDistancePx": 125,
+            "maxRowDistance": 1
+          },
+          "chancePercent": 25,
+          "chanceParameter": {
+            "plugin": "CC_BuffDebuff",
+            "name": "MageSkillSlowChance"
+          },
+          "percent": 20,
+          "percentParameter": {
+            "plugin": "CC_BuffDebuff",
+            "name": "MageSkillSlowPercent"
+          },
+          "durationSeconds": 4,
+          "durationParameter": {
+            "plugin": "CC_BuffDebuff",
+            "name": "MageSkillSlowDuration"
+          },
+          "skipIfBattleResult": true,
+          "rollMode": "independentPerTarget",
+          "enabledParameters": [
+            {
+              "plugin": "CC_BuffDebuff",
+              "name": "EnableMageSkillSlow"
+            }
+          ]
+        }
+      ],
+      "autoUse": {
+        "enabled": true,
+        "priority": 80,
+        "when": {
+          "all": [
+            {
+              "type": "manaAtLeast",
+              "value": 1
+            },
+            {
+              "any": [
+                {
+                  "type": "targetCountAtLeast",
+                  "value": 2
+                },
+                {
+                  "all": [
+                    {
+                      "type": "autoStrategyIs",
+                      "value": "aggressive"
+                    },
+                    {
+                      "type": "bossInActorStrikeRange"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    },
+    "168": {
+      "legacyBattleKey": "knightGuard",
+      "manaCost": 1,
+      "cooldownSeconds": 12,
+      "targeting": {
+        "type": "self",
+        "primaryTarget": {
+          "mode": "source"
+        },
+        "effectTargets": {
+          "mode": "allAlliesInSameLane"
+        }
+      },
+      "effects": [
+        {
+          "type": "protection",
+          "protectionKey": "guard",
+          "targetSelector": "allAlliesInSameLane",
+          "damageReductionPercent": 50,
+          "durationSeconds": 5,
+          "chainDuration": {
+            "baseDurationSeconds": 5,
+            "secondsPerChainStep": 0.5,
+            "secondsPerChainStepParameter": {
+              "plugin": "CC_SkillChain",
+              "name": "GuardDurationStep"
+            }
+          }
+        }
+      ],
+      "autoUse": {
+        "enabled": true,
+        "priority": 100,
+        "when": {
+          "all": [
+            {
+              "type": "manaAtLeast",
+              "value": 1
+            },
+            {
+              "any": [
+                {
+                  "all": [
+                    {
+                      "type": "pendingTelegraphThreatensSourceLane"
+                    },
+                    {
+                      "type": "threatenedAllyGuardRemainingAtMostSeconds",
+                      "value": 1
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "type": "enemyThreatensSourceLane"
+                    },
+                    {
+                      "type": "allyGuardRemainingAtMostSeconds",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    }
+  }
+}

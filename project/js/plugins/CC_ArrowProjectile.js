@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.3 Rino's impact-based arrow released after attack frame 20 (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.1.4 Rino's impact-based arrow preserves Actor context for critical passives (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.1.3
+ * CC_ArrowProjectile.js v0.1.4
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -21,6 +21,8 @@
  * - Rino's normal ARCHER attack queues an arrow until attack frame 20 has
  *   remained visible for its full duration, then launches it at the target.
  * - Damage is applied only when that arrow reaches its target.
+ * - The projectile preserves its originating Actor context through impact so
+ *   the Archer's CRIT RATE / CRIT DAMAGE passive ranks apply at hit time.
  * - The arrow follows its chosen target while it moves.
  * - If the target dies, breaches, or otherwise becomes invalid before impact,
  *   the arrow is removed without dealing damage.
@@ -73,6 +75,16 @@
 
     function isValidTarget(enemy) {
         return !!enemy && enemy.active && enemy.alive && !enemy.isEntering;
+    }
+
+    function damageFromProjectile(scene, projectile, enemy) {
+        const previous = scene._ccCriticalCurrentAttacker;
+        scene._ccCriticalCurrentAttacker = projectile && projectile.player || null;
+        try {
+            return scene.damageEnemy(enemy, projectile.amount);
+        } finally {
+            scene._ccCriticalCurrentAttacker = previous || null;
+        }
     }
 
     function removeProjectile(scene, projectile) {
@@ -233,7 +245,7 @@
                 projectile.y = targetY;
                 projectile.sprite.x = targetX;
                 projectile.sprite.y = targetY;
-                const applied = this.damageEnemy(enemy, projectile.amount);
+                const applied = damageFromProjectile(this, projectile, enemy);
                 removeProjectile(this, projectile);
                 if (applied && typeof this.checkBattleResult === "function") {
                     this.checkBattleResult();
@@ -263,7 +275,7 @@
                 projectile.y = targetY;
                 projectile.sprite.x = targetX;
                 projectile.sprite.y = targetY;
-                const applied = this.damageEnemy(enemy, projectile.amount);
+                const applied = damageFromProjectile(this, projectile, enemy);
                 removeProjectile(this, projectile);
                 if (applied && typeof this.checkBattleResult === "function") {
                     this.checkBattleResult();
@@ -371,12 +383,12 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.1.3",
+        version: "0.1.4",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         damageOnImpact: true
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.1.3. Archer arrows release after attack frame 20 and deal damage on impact.`
+        `[${PLUGIN_NAME}] Installed v0.1.4. Archer arrows retain Actor context for critical passives and deal damage on impact.`
     );
 })();

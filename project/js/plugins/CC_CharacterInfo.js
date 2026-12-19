@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.26 Character showcase displays base, equipment, and effective attack range (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.27 Character showcase displays RPG Maker Class and tactical role (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param FinnPortrait
@@ -29,6 +29,11 @@
  * @help
  * CC_CharacterInfo.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.4.27 - RPG MAKER CLASS DISPLAY
+ * - Display the database RPG Maker Class name in the character showcase badge.
+ * - Keep the tactical role and melee / ranged behavior visible as secondary text.
+ * - Preserve role-based badge colors, combat information and skill selection.
+ * - Include Class identity in the panel refresh signature.
  * Requires CC_Prototype.js v0.9.9.0 or later to be loaded ABOVE this plugin in
  * Plugin Manager. Target engine: RPG Maker MZ 1.8.0.
  *
@@ -40,8 +45,9 @@
  * - Shows a large illustrated character showcase at the top of the panel.
  * - Portrait assets are optional and loaded from img/cc/portraits/. If an asset
  *   is not configured or available, a class-themed placeholder is displayed.
- * - Shows live HP, ATK, base / equipment / effective maximum horizontal
- *   attack range, attack interval, skill, mana,
+ * - Shows the RPG Maker Class name with its derived tactical role, plus live
+ *   HP, ATK, base / equipment / effective maximum horizontal attack range,
+ *   attack interval, skill, mana,
  *   cooldown, current target, formation/combat position, and active effects.
  * - No portrait assets are required; class badges are used until production art
  *   is added later.
@@ -206,11 +212,13 @@
             WARRIOR: "#a94c56", KNIGHT: "#a1844e", ARCHER: "#397b9b", MAGE: "#76549c"
         };
         const classColor = unit ? (classColors[unit.className] || "#526777") : "#526777";
-        bitmap.fillRect(18, 12, 94, 24, "rgba(7, 17, 27, 0.82)");
+        const displayClassName = unit
+            ? String(unit.databaseClassName || unit.className || "UNKNOWN") : "ALLY";
+        bitmap.fillRect(18, 12, 136, 24, "rgba(7, 17, 27, 0.82)");
         bitmap.fillRect(18, 12, 3, 24, classColor);
-        bitmap.fontSize = 12;
+        bitmap.fontSize = displayClassName.length > 15 ? 9 : (displayClassName.length > 11 ? 10 : 12);
         bitmap.textColor = "#ffffff";
-        bitmap.drawText(unit ? String(unit.className || "UNKNOWN") : "ALLY", 27, 13, 80, 21, "left");
+        bitmap.drawText(displayClassName, 27, 13, 122, 21, "left");
 
         const close = this._ccInfoCloseLocalRect;
         bitmap.fillRect(close.x, close.y, close.width, close.height, "rgba(7, 17, 27, 0.82)");
@@ -430,7 +438,8 @@
         const target = this.characterInfoTarget(unit);
         const config = this.skillConfig ? this.skillConfig(unit.className) : null;
         return [
-            unit.name, unit.className, this.characterInfoPortraitFile(unit), unit.alive, Math.ceil(unit.hp), unit.maxHp,
+            unit.name, unit.className, unit.databaseClassId, unit.databaseClassName,
+            unit.databaseClassRole, this.characterInfoPortraitFile(unit), unit.alive, Math.ceil(unit.hp), unit.maxHp,
             unit.damage, unit.baseRangeCells, unit.rangeBonusCells,
             unit.range, unit.rangeCells, unit.interval,
             Number(unit.skillCooldown || 0).toFixed(1), Number(unit.guardTimer || 0).toFixed(1),
@@ -634,5 +643,5 @@
         this.keepCharacterInfoPanelOnTop();
     };
 
-    console.log(`[${PLUGIN_NAME}] Installed. Character inspection is isolated from battle targeting.`);
+    console.log(`[${PLUGIN_NAME}] Installed v0.4.27. Character inspection displays the RPG Maker Class and derived tactical role; battle targeting remains unchanged.`);
 })();

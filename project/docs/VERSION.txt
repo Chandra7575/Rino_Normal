@@ -1,51 +1,206 @@
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
 CURRENT USER-CONFIRMED CHECKPOINT
-- Latest user-confirmed feature checkpoint: 0.9.9.30 (movement / action synchronization)
-- Candidate: 0.9.9.30
-- Active development branch: feature/animation-standard-v1
-- Checkpoint commit: eeae749d6626a3568405f32cc7666ad4c1a1ffb2
-- User confirmation: movement / action synchronization works in the user's RPG Maker MZ 1.8.0 project
+- Latest user-confirmed working core: CC_Prototype.js v0.9.9.72.
+- User-confirmed in the actual RPG Maker MZ 1.8.0 project on 2026-12-18: the Saren / WARRIOR Auto Battle failure against normal enemies is fixed.
+- Confirmed root cause: Saren / WARRIOR and Gale / KNIGHT were both marked as pursuit collision anchors while pursuing the same Goblin. Neither was action-locked. The collision solver skipped their overlap, and the basic-attack overlap guard kept Saren's attack queued.
+- v0.9.9.72 restricts the pursuit collision-anchor priority to WARRIOR / Saren, allowing a non-action-locked KNIGHT / Gale to be displaced with a persistent pursuit offset. The attack-overlap guard and true action locks remain intact.
+- Code checkpoint commit: 83831f436899a47f0b8699e35be6978da71cf023 (v0.9.9.72).
+- Active development branch: feature/rpgmaker-class-role-integration
+- Previous core checkpoint: v0.9.9.71 (collision-offset-safe 2D strike-range clamp).
+- See docs/CHANGELOG_0.9.9.72.md and docs/BUG_NOTE_SAREN_AUTO_NORMAL_ENEMY_ATTACK.md for the confirmed fix and investigation.
+
+CURRENT ANIMATION ADD-ON CHECKPOINT
+- CC_ActorAnimation.js v0.9.0 with CC_AnimationProfiles.json schema v2 is confirmed in the actual RPG Maker MZ 1.8.0 playtest, including Ground Pivot Guides. The latest user-confirmed animation add-on is CC_ActorAnimation.js v0.9.1.8. The user confirmed in the actual RPG Maker MZ 1.8.0 Playtest on 2026-12-18 that Saren's target-side sword-art advance and frame-12 damage / popup timing both work. The earlier v0.9.1.1 cache-stutter hotfix was tested in MZ 1.8.0; the user reports that the lag is gone. This confirms the reported stutter fix in the user's current setup, not a full cross-device or all-quality performance benchmark.
+- Current Saren profile: fixed ground pivot (0.5, 0.59375) = (270, 380) within each 540×640 cell; art offset X = -20px / bottom = 30px; perFrame grounding for all seven states; no attack-specific reference frames.
+- Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
+- Rino's animation profile and placement are unchanged.
+- Active development branch: feature/rpgmaker-class-role-integration
 - Target engine: RPG Maker MZ 1.8.0
 - Resolution baseline: 1280x720 (16:9)
 - Platforms in scope: Windows / Android
 - Core ancestry: confirmed 0.9.9.10 baseline
-- Validation note: the user confirmed the candidate works in MZ; this does not imply that every possible edge case has been exhaustively tested.
 
+M2 CHARACTER DATA REGISTRY — USER-CONFIRMED IN MZ 1.8.0
+- CC_CharacterRegistry.js v0.1.0 is optional plugin #15 after CC_SkillDatabaseAdapter #14.
+- JavaScript syntax compilation and 33 focused harness assertions passed, including database-load timing, metadata parsing, fallbacks, duplicate/missing IDs, cache behavior, duplicate configured Actor IDs and disabled-Bridge behavior.
+- User-confirmed in the actual RPG Maker MZ 1.8.0 project on 2026-12-19: registry ready=true, buildError empty, actorCount=8, and configured slots WARRIOR→2 / ARCHER→1 / MAGE→4.
+- The 19 diagnostics were expected fallback warnings: eight missing Attributes, eight unassigned Strategic Roles, and three missing Class archetypes on unconfigured Actors. The user reported the existing battle regression worked.
+- M2 is accepted. The registry remains read-only; live archetype consumption is handled by Database Bridge v0.8.17 below. See docs/CHANGELOG_CHARACTER_REGISTRY_0.1.0.md and docs/PLAYTEST_CHARACTER_REGISTRY_0.1.0.md.
+
+M2.1 DATABASE BRIDGE REGISTRY INTEGRATION — USER-CONFIRMED IN MZ 1.8.0
+- CC_DatabaseBridge.js v0.8.17 remains plugin #7; CC_CharacterRegistry.js remains optional plugin #15.
+- The Bridge consumes the registry's normalized Combat Archetype when the registry is ready.
+- Canonical <CCBattleArchetype:...> takes precedence; legacy <CCBattleRole:...> remains supported.
+- If the registry is missing, disabled, not ready, or fails, the Bridge uses its local canonical-first / legacy-compatible resolver and retains prototype-slot fallback.
+- Full plugin syntax compilation and nine focused resolver cases passed. User-confirmed actual MZ 1.8.0 check on 2026-12-19: Actors 1/2/4 resolved through Registry (`registryUsed: true`), while the unassigned Knight safely retained prototype fallback.
+- See docs/CHANGELOG_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md and docs/PLAYTEST_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md.
+
+M3 ACTOR SKILL KIT RESOLVER — COMPLETE / USER-CONFIRMED IN MZ 1.8.0 (2026-12-19)
+- CC_ActorSkillKit.js v0.1.0 is optional plugin #16, loaded immediately after Character Registry #15.
+- It resolves the Registry's Actor-owned Skill IDs into immutable native Skill identity records, preserves slot positions, and exposes the existing legacy battle-key mappings by actual local Skill ID.
+- It preserves configured prototype-slot fallback and keeps the optional battle-start passive separate from the three active slots.
+- Full plugin syntax compilation and 17 focused resolver assertions passed. Actual MZ 1.8.0 output: ready=true, actorCount=8, actorsWithAssignments=3, assignedSlotCount=5, passiveAssignmentCount=0, legacyMappedSlotCount=5, legacyUnmappedSlotCount=0, issues=[].
+- User-confirmed local kits: Reid / Actor 1 (ARCHER) = Concentration 162 / Arrow Rain 163 / Break Arrow 161; Priscilla / Actor 2 (WARRIOR) = Fire Slash 164; Michelle / Actor 4 (MAGE) = Arcane Nova 167. All five slots map uniquely to their legacy battle keys; all unassigned positions remain null. Guard / Skill ID 168 remains intentionally unassigned while the KNIGHT prototype has no configured database Actor.
+- User confirmed the existing battle regression passes: the prior class-based skill kits and current Mana, cooldown, targeting, Auto Battle, damage, critical, chain, popup, status, animation and progression behavior continue working.
+- The resolver remains read-only and does not connect the resolved kits to live battle execution; M4 owns that runtime migration.
+- See docs/CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md and docs/PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md.
+
+M4A / M4B BATTLE SKILL DEFINITIONS — COMPLETE / USER-CONFIRMED IN MZ 1.8.0 (2026-12-19)
+- project/data/CC_BattleSkillDefinitions.json schema v1 defines six confirmed local RPG Maker Skill IDs (161, 162, 163, 164, 167, 168), including legacyBattleKey, Mana, cooldown, target selection, ordered effects, Auto Skill conditions and presentation cue.
+- CC_BattleSkillDefinitions.js v0.1.0 is optional plugin #17 immediately after CC_ActorSkillKit #16. It loads and validates the JSON, native Skill records, legacy adapter mappings and every occupied configured Actor slot, then exposes immutable definitions.
+- Source syntax and focused harness passed: six definitions, six of six legacy mappings, five of five assigned slots, zero issues. Invalid schema, database records, dependencies, mappings, Auto Skill data and effect policies fail closed. Deferred validation after database readiness passed.
+- User-confirmed actual RPG Maker MZ 1.8.0 diagnostics on 2026-12-19: state=ready, ready=true, schemaVersion=1, definitionCount=6, skillIds=[161,162,163,164,167,168], skillKitChecked=true, legacyMappingCount=6, legacyMappingCoverage=6, configuredAssignmentCount=5, configuredAssignmentCoverage=5, errorCount=0, warningCount=0, issues=[].
+- M4A/B is accepted. This confirms loading / validation only; the definitions were not yet executing battle effects at this checkpoint.
+- Audit fixes align CC_StatusEffects API version to 0.7.1 and CC_BuffDebuff API version to 0.9.1.3. No combat behavior changed in M4A/B.
+- See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md, docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/M4_SOURCE_AUDIT_FINDINGS.md.
+
+M4C1.1 ACTOR-OWNED SKILL SLOT BINDING — COMPLETE / USER-CONFIRMED IN MZ 1.8.0 (2026-12-19)
+- CC_ActorSkillExecution.js v0.1.1 is optional plugin #18, immediately after Battle Skill Definitions #17.
+- v0.1.0 initially targeted native Scene_Battle, but this project uses Scene_CCPrototype. The user's first MZ diagnostics exposed the scene-hook-unavailable issue; v0.1.1 corrects the hook to Scene_CCPrototype.prototype.getSkillSlotConfig.
+- Diagnostics now explicitly report dependenciesReady, sceneHookInstalled and hookTarget; isReady() requires both data dependencies and the actual scene hook to be ready.
+- Uses Database Bridge's unit.databaseActorId to resolve the configured Actor's three ActorSkillKit slots and validated BattleSkillDefinitions records.
+- Occupied slots supply native Skill ID/name/icon/description, Mana cost, cooldown, target type, damage summary and full definition metadata to the existing slot consumer.
+- Explicitly empty slots on configured Actors return null and cannot inherit a Class default. Actors outside configured Database Bridge slots retain the legacy prototype class fallback.
+- The normalized slot config is cached by Actor ID / slot / Skill ID.
+- JavaScript syntax and 16 focused harness assertions passed, covering correct Scene_CCPrototype hook installation, readiness gating, exact 1/2/4 Actor slot assignments, per-definition Mana/cooldown, native Skill identity, empty-slot behavior, unconfigured KNIGHT fallback, missing-host and missing-definition negative cases, and unchanged activateSkill().
+- User-confirmed actual RPG Maker MZ 1.8.0 Playtest on 2026-12-19: version=0.1.1, ready=true, dependenciesReady=true, sceneHookInstalled=true, hookTarget=Scene_CCPrototype.getSkillSlotConfig, configuredActorCount=3, assignedSlotCount=5, resolvedSlotCount=5, issues=[]. All three configured Actors resolved and the user reported the skill slots / battle behavior worked perfectly.
+- M4C1.1 is accepted. This confirms Actor-owned slot binding and the tested UI/battle integration only; generic effect dispatch, targeting migration, Auto Skill, status/buff/debuff, Guard-chain classification and progression migration remain later work. See docs/CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md and docs/PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md.
 PLUGIN MANIFEST
-Stable eight-plugin order:
-1. CC_Prototype.js v0.9.9.28
-2. CC_CharacterInfo.js v0.4.26
+
+Stable eight-plugin order (keep these positions unchanged):
+1. CC_Prototype.js v0.9.9.72 (user-confirmed Saren / WARRIOR Auto normal-enemy attack and WARRIOR-priority collision separation)
+2. CC_CharacterInfo.js v0.4.27 (RPG Maker Class name + tactical-role display)
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
-5. CC_Critical.js v0.6.0
+5. CC_Critical.js v0.7.1 (source-checked critical passives; actual MZ 1.8.0 Playtest pending)
 6. CC_StatusEffects.js v0.7.1
-7. CC_DatabaseBridge.js v0.8.12
+7. CC_DatabaseBridge.js v0.8.17 (Character Registry-driven canonical-first archetype resolution; legacy Class Notes retained)
 8. CC_BuffDebuff.js v0.9.1.3
 
-Optional add-ons:
-9. CC_ActorAnimation.js v0.8.6
-   - ARCHER / Rino uses Database Actor ID 1 and actor_01/ assets.
-   - KNIGHT / Saren uses Database Actor ID 2 and actor_02/ assets.
-   - Actor profiles are loaded from data/CC_AnimationProfiles.json.
-   - Idle, run, and attack / skill artwork declare their source-facing directions separately.
-   - Rino visual offsets: X = 0px, bottom = 35px.
-   - Saren visual offsets: X = -20px, bottom = 90px.
-   - Each character establishes and reuses its own display-scale baseline.
-   - Idle, run, attack, three skill slots, damage, death and victory states are supported.
-   - Animation Quality is Low / Medium / High; Low is the default.
-10. CC_ArrowProjectile.js v0.1.3
-   - Applies only to ARCHER / Rino normal attacks.
-   - Releases the arrow after attack frame 20 has remained visible for its full duration.
-   - Applies damage on impact; invalid targets remove the projectile without damage.
-   - KNIGHT / Saren continues to use the core's direct melee damage path.
+Optional add-ons #9–#18:
+9. CC_ActorAnimation.js v0.9.1.8 (user-confirmed Actor-ID profile ownership across tactical-role change; preserves Saren frame-12 hit / 18px visual advance)
+   - Rino profile: Database Actor ID 1 / actor_01 assets.
+   - Saren profile: Database Actor ID 2 / actor_02 assets.
+   - Profiles use data/CC_AnimationProfiles.json schema v2. The existing profile values and animation behavior are unchanged by this progression work.
+10. CC_ArrowProjectile.js v0.1.4 (source-checked; actual MZ Playtest pending)
+   - Optional Archer-only add-on. Rino arrow still releases after attack frame 20 has remained visible for its full duration and applies damage only on impact.
+   - The projectile now preserves the originating Actor context through impact so critical passive ranks are resolved against Rino at hit time.
+11. CC_SkillProgression.js v0.3.2 (source-checked; actual MZ Playtest pending)
+   - Retains the one-point-per-new-character-level wallet, Actor-owned skill levels, 1-point passive / skill costs, and party-wide Change EXP mirror.
+   - Universal passives: HP, ATK, DEF, DMG RES and SPD.
+   - WARRIOR / ARCHER / MAGE additionally receive CRIT RATE and CRIT DAMAGE. KNIGHT does not.
+   - Existing v0.2.3 legacy passive key def migrates once to dmgRes; new def starts at 0. Existing dmgRes values, points, skill levels and other ranks are preserved.
+   - DEF uses the mapped RPG Maker Actor's final param(3) rating and the diminishing-return factor 1 / (1 + DEF / 300). DMG RES separately reduces direct damage by 1% per rank. Poison / Burn ticks bypass both; Guard remains separate.
+   - Critical specialization ranks are inactive while an Actor's current role is KNIGHT / another ineligible role but remain saved for later role changes.
+12. CC_ProgressionUI.js v0.2.0 (source-checked; actual MZ visual Playtest pending)
+   - Character Info → UPGRADE displays the universal passives plus role-eligible CRIT branches. Compact passive rows reserve space for up to seven branches.
+13. CC_ProgressionMenu.js v0.7.1 (user-confirmed in RPG Maker MZ 1.8.0 on 2026-12-18)
+   - The ACTIVE SKILLS title and four-colour legend are rendered in a fixed header layer; first-row geometry and touch hit-testing reserve the header.
+   - maxPageRows() and overallHeight() are adjusted together so the final branch remains reachable at maximum scroll.
+   - Corrected MZ Window_Base.drawText argument usage for branch labels and section heading. Syntax and 48 layout-boundary simulations passed.
+   - User confirmed the fixed legend, first-row spacing, final-row scrolling and mouse / touch / keyboard node selection all work as intended.
+   - This confirmation covers the out-of-battle menu's v0.7.1 layout and interaction fixes; it does not certify the separate combat / progression add-on effects.
+   - Keeps the six-column scrollable skill / passive tree, effect preview, node selection, keyboard navigation and purchase flow.
+   - Displays five universal passives for KNIGHT and seven total passives for WARRIOR / ARCHER / MAGE.
+   - DEF, DMG RES, CRIT RATE and CRIT DAMAGE details use their correct effect units and labels.
+14. CC_SkillDatabaseAdapter.js v0.1.0 (source-checked; actual MZ Note-tag / visual Playtest pending)
+   - Maps native RPG Maker Skill records to warriorPowerSlash, knightGuard, archerVolley, archerPiercingShot, archerArrowStorm and mageNova via <CCBattleSkill:...> Note tags.
+   - Reads only native Skill ID, name, iconIndex and description. The custom battle config remains authoritative for Mana, cooldown, damage, target, effect, progression and AI.
+   - Draws the native icon in compact skill buttons / long-press preview and displays native full name / description in the preview.
+   - Duplicate keys are rejected; untagged or ambiguous keys fall back to the original custom metadata.
+   - Native MZ MP / TP, damage formula, scope, effects, occasion and learned-skill state are not imported.
+   - Syntax and focused MZ-shaped harness checks passed; actual RPG Maker MZ 1.8.0 testing is pending.
+15. CC_CharacterRegistry.js v0.1.0 (M2 read-only registry; source syntax + 33 focused harness assertions; user-confirmed in actual MZ 1.8.0 on 2026-12-19)
+   - Reads all valid Actor / Class / Skill records after MZ database loading and caches normalized records for the session.
+   - Resolves six Attributes, eight Strategic Roles, four Combat Archetypes, Actor-owned Skill ID slots 1–3, and one optional battle-start passive Skill ID.
+   - Retains legacy Class tag <CCBattleRole:...>; reads canonical <CCBattleArchetype:...> with canonical-over-legacy precedence and prototype-slot fallback.
+   - Defaults missing / invalid Attribute to NEUTRAL and missing / invalid Strategic Role to UNASSIGNED; invalid Skill IDs / duplicate active slots are diagnosed without blocking boot.
+   - Exposes CC_CharacterRegistry.isReady(), getActor(), getConfiguredActors(), and diagnostics().
+   - Read-only metadata source; consumed by Database Bridge v0.8.17 when ready. It does not execute Actor-owned skills or change battle behavior by itself. Actor-owned skill execution remains a later milestone.
+16. CC_ActorSkillKit.js v0.1.0 (M3 read-only Actor-owned Skill Kit resolver; source syntax + 17 focused harness assertions; user-confirmed actual MZ 1.8.0 Playtest passed 2026-12-19)
+   - Resolves the Registry's three Actor-owned Skill IDs to immutable native Skill identity records (ID, name, icon, description).
+   - Preserves fixed slot positions and configured prototype-slot fallback; resolves optional battle-passive identity separately.
+   - Cross-references unique legacy <CCBattleSkill:...> mappings for the later progression migration without hardcoding local Skill IDs.
+   - Read-only only: no skill-button / battle execution / Mana / cooldown / damage / progression / save behavior changes. Existing class-based skill execution remains authoritative until M4; user-confirmed regression passed with no reported battle regressions.
+17. CC_BattleSkillDefinitions.js v0.1.0 (M4A/M4B definitions loader and validator; source syntax + focused harness passed; user-confirmed actual MZ 1.8.0 diagnostics passed 2026-12-19)
+   - Loads data/CC_BattleSkillDefinitions.json schema v1, keyed by actual native RPG Maker Skill IDs.
+   - Validates six definitions, Mana/cooldown fields, target/effect schemas, Auto Skill condition expressions, Plugin Manager parameter references, all six legacy adapter mappings, and all five occupied configured Actor slots.
+   - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
+   - Read-only loader only; does not change skill buttons, battle execution, targeting, Mana, cooldowns, damage, effects, Auto Skill, progression, saves or native MZ Game_Action. Existing class-based execution remains active until M4C/M4D.
+   - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md.
+18. CC_ActorSkillExecution.js v0.1.1 (M4C1.1 corrected Scene_CCPrototype slot hook; source syntax + 16 focused harness assertions passed; user-confirmed actual MZ 1.8.0 Playtest passed 2026-12-19)
+   - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
+   - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
+   - Slot data cache is keyed by Actor ID / slot / Skill ID. User confirmed all tested skill slots and battle behavior work perfectly in MZ 1.8.0; no issue was reported. Full effect dispatch and generic Auto Skill remain later M4 work.
+
+The stable positions remain #1–#8. Optional positions remain #9–#18. Load #16 immediately after #15, #17 immediately after #16, and #18 immediately after #17; do not reorder existing plugins.
+
+RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
+- Database Bridge v0.8.16 reads Actor.classId and resolves the Class Note tag <CCBattleRole:WARRIOR|KNIGHT|ARCHER|MAGE>.
+- User-confirmed database assignments: Reid / Actor 1 / Hunter (Class 7) = ARCHER; Priscilla / Actor 2 / Swordsman (Class 1) = WARRIOR; Michelle / Actor 4 / Sorcerer (Class 2) = MAGE; unassigned Rook retains prototype KNIGHT fallback.
+- Combat behavior for Reid, Priscilla and Michelle was confirmed working in RPG Maker MZ 1.8.0.
+- Actor Animation v0.9.1.8 resolves custom profiles by database Actor ID. User-confirmed test: Reid / Actor 1 temporarily changed to WARRIOR retained the Rino profile; Priscilla / Actor 2 retained Saren; Michelle and Rook had no custom profile.
+- Character Info v0.4.27 now displays the RPG Maker Class name and tactical role separately; the user confirmed the panel works in MZ 1.8.0 at 1280×720.
+- Stages 1–3 Playtest record: docs/PLAYTEST_CONFIRMATION_RPGMAKER_CLASS_ROLE_INTEGRATION.md.
+
+SKILL POINT PROGRESSION — CURRENT SOURCE CANDIDATE v0.3.2
+
+- Current optional plugin order: #11 CC_SkillProgression v0.3.2, #12 CC_ProgressionUI v0.2.0, #13 CC_ProgressionMenu v0.7.1, #14 CC_SkillDatabaseAdapter v0.1.0.
+- Plugin #5 CC_Critical v0.7.1 integrates the CRIT RATE / CRIT DAMAGE passives without changing load order.
+- Optional #10 CC_ArrowProjectile v0.1.4 carries Archer Actor context through delayed arrow impact.
+- Existing MZ-confirmed foundations remain: 1 Skill Point per new character level, Actor-owned skill and passive values, party-wide Change EXP mirror to off-party Database Bridge Actors, and v0.5.0 progression-tree rendering / scrolling.
+- The separate progression / critical / projectile add-on effects and Character Info progression UI remain source-checked but **not yet confirmed in RPG Maker MZ 1.8.0**. The out-of-battle progression menu v0.7.1 layout / selection fix is confirmed on 2026-12-18.
+
+UNIVERSAL PASSIVES (EACH RANK COSTS 1 SP; MAX RANK 5)
+- HP: +1% Max HP per rank.
+- ATK: +1% basic / direct-skill damage per rank.
+- DEF: +1% RPG Maker Actor param(3) DEF rating per rank. Direct-damage defense factor: 1 / (1 + DEF / 300).
+- DMG RES: -1% direct damage taken per rank after DEF.
+- SPD: +1% basic-attack cadence per rank; does not change movement or animation speed.
+
+ROLE SPECIALIZATION
+- WARRIOR / ARCHER / MAGE also receive CRIT RATE (+1 percentage point per rank) and CRIT DAMAGE (+0.02x critical multiplier per rank).
+- Default Critical parameters remain 10% chance / x1.50 multiplier; Rank 5 gives 15% / x1.60.
+- KNIGHT only receives the five universal branches.
+- Critical ranks are saved on the Actor but have no effect while assigned to an ineligible role; they reactivate if the Actor returns to an eligible tactical role. Role access follows current <CCBattleRole:...> Class Note.
+
+SAVE MIGRATION
+- Schema v2 migrates the old v0.2.3 passive key def (direct-damage reduction) to dmgRes once; the new def rating rank starts at 0.
+- If dmgRes already exists, it is preserved. Skill Points, skill levels, other passive ranks and EXP are preserved. No refunds or point charges occur during migration.
+
+DAMAGE BOUNDARIES
+- DEF and DMG RES apply only to direct incoming damage. Poison / Burn ticks bypass both.
+- Guard remains a separate mitigation layer and continues to mitigate status ticks as before.
+- Direct skill level scaling remains +10% configured base damage per level above Lv 1.
+- Guard remains 50% base reduction plus 5 percentage points per skill level above Lv 1, up to 70% at Lv 5.
+
+SOURCE CHECKS COMPLETED
+- All five updated JavaScript plugins passed syntax parsing.
+- MZ-shaped harness verified one-time migration, preservation of existing dmgRes, idempotence and unchanged points.
+- Harness verified seven passive branches for WARRIOR / ARCHER / MAGE and five for KNIGHT, plus purchase rejection for an ineligible role.
+- Harness verified Actor DEF 300 → 303 at DEF Rank 1; 100 direct damage with DEF 303 and DMG RES Rank 4 resolves to 47.7612 before later mitigation; status damage bypasses these passives.
+- Harness verified a Rank 5 eligible critical attacker applies x1.60 to a 100-point basic / skill hit; KNIGHT does not receive the specialization effect; role change disables the effect without deleting the saved rank.
+- Archer projectile source check confirms both impact paths preserve originating Actor context.
+
+DOCUMENTATION
+- Full design / implementation: docs/PASSIVE_STAT_SYSTEM_DESIGN.md
+- Main passive changelog: docs/CHANGELOG_SKILL_PROGRESSION_0.3.2.md
+- Main MZ checklist: docs/PLAYTEST_SKILL_PROGRESSION_0.3.2.md
+- Critical: docs/CHANGELOG_CRITICAL_0.7.1.md
+- Archer projectile: docs/CHANGELOG_ARROW_PROJECTILE_0.1.4.md
+- In-battle progression UI: docs/CHANGELOG_PROGRESSION_UI_0.2.0.md
+- Menu progression: docs/CHANGELOG_PROGRESSION_MENU_0.7.1.md and docs/PLAYTEST_PROGRESSION_MENU_0.7.1.md
+- Skill database metadata: docs/CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md and docs/PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md
+- Earlier point wallet / Change EXP confirmations remain in docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.1.0.md and docs/PLAYTEST_CONFIRMATION_SKILL_PROGRESSION_0.2.2.md.
+- Native MZ skill-learning / learned-state integration remains a separate future step; read-only Skill ID / name / icon / description mapping is implemented by plugin #14.
 
 DATABASE BRIDGE DEFAULTS
-- WarriorActorId = 3
-- KnightActorId = 2
+- WarriorActorId = 2 (Saren / Actor 2)
+- KnightActorId = 0 (unassigned; reserved for a future defensive character)
 - ArcherActorId = 1
 - MageActorId = 4
-- Saved Plugin Manager parameters can override source defaults; verify these values in the local MZ project.
+- Saved Plugin Manager parameters can override source defaults. On an existing project, manually set WarriorActorId = 2 and KnightActorId = 0; the old saved values (3 and 2) are not migrated automatically.
 
 ARCHER ACTIVE SKILLS (initial balancing values)
 - Slot 1: VOLLEY — 1 mana, 8s cooldown, 26 damage to every in-range enemy.
@@ -53,14 +208,15 @@ ARCHER ACTIVE SKILLS (initial balancing values)
 - Slot 3: ARROW STORM — 2 mana, 14s cooldown, 34 damage to enemies clustered near the primary target.
 - Each slot has its own cooldown. Other classes retain their existing slot-1 skill; slots 2 and 3 remain unassigned.
 
-SAREN ATTACK ALIGNMENT
-- The normal sword attack uses an independent baseline calculated from the median bottom anchor of zero-based attack frames 0–3.
-- That single grounded baseline is applied to all 30 attack frames.
-- This prevents transparent crop differences from shifting the attack sequence, but vertical displacement encoded only by transparent padding is normalized.
-- The pose artwork still changes frame by frame. An airborne lift is not automatically preserved by this baseline.
-- Deliberate per-frame vertical motion must be configured explicitly through the profile's frameArtOffsetYByState mapping. The current KNIGHT profile has no attack-frame offsets configured.
-- Other non-idle states use the first visible idle frame as their vertical reference. Rino retains his original per-frame bottom-anchor behavior.
-- These are visual-only adjustments: they do not change melee damage, attack range, targeting, movement or collision.
+SAREN VISUAL PLACEMENT AND DRAG HIT TEST
+- Saren's confirmed visual calibration is X = -20px, bottom = 30px, with a fixed ground pivot at normalized source-cell coordinate (0.5, 0.59375) = (270, 380). The replacement-atlas configuration uses perFrame grounding for all seven states and passed the user's RPG Maker MZ 1.8.0 visual Playtest on 2026-12-14.
+- Manifest schema v2 provides per-state grounding modes (perFrame / idleReference), neutral fallback offsets and optional Ground Pivot Guides in MZ Options.
+- This uses the same source-Y pivot as Rino while retaining Saren's own art offset and logical battlefield root.
+- Core v0.9.9.37 prioritizes visible animated-art hits over enemy inspection hitboxes when no ally is selected.
+- Drag preview and release rows are computed from the moving logical battlefield root, not the pointer position, so grabbing the upper body does not incorrectly move Saren into the top row.
+- Animation add-on v0.9.1 retains robust pointer bounds and the confirmed v0.9.0 grounding behavior while optimizing loading, cache memory and configuration validation.
+- The logical battlefield root, attack range, movement, targeting and collision calculations remain unchanged.
+- Playtest result: the user confirmed the v0.9.0 grounding refactor and Ground Pivot Guides work in the actual RPG Maker MZ 1.8.0 project. The v0.9.1.1 cache-stutter hotfix was tested in the user's actual MZ 1.8.0 project, and the user reports that the lag is gone. Broader quality-preset / device stress testing and the generic enemy adapter remain future work.
 
 ASSET LAYOUT
 - Each actor animation atlas is 3240x3200 pixels, arranged as 6 columns x 5 rows of 540x640 cells.
@@ -74,10 +230,133 @@ MOVEMENT / ACTION SYNCHRONIZATION (0.9.9.30)
 - Active skills are blocked while moving; mana and cooldown are not spent.
 - Auto Battle, melee pursuit, return-to-formation, ally-collision correction, and manual dragging respect the attack / skill movement lock.
 - The previous movement destination / target resumes after the one-shot action completes.
-- Damage reactions are not movement-locked. Rino's attack-frame-20 arrow release timing is unchanged.
+- 0.9.9.32 added a 0.42-second universal hit-stun, but the user's playtest showed that this was shorter than the optional 1.5-second damage animation.
+- 0.9.9.33 candidate extends the movement lock through the full non-looping damage clip when actor animation is enabled; without the add-on, the 0.42-second fallback remains. Rino's attack-frame-20 arrow release timing is unchanged.
 - See docs/CHANGELOG_0.9.9.30.md for behavior details and regression checks.
 
 VALIDATION
 - Candidate 0.9.9.30 is the latest user-confirmed RPG Maker MZ 1.8.0 feature checkpoint; the user confirms that movement / action synchronization works in their MZ project.
-- Source inspection confirms the Actor 1 / ARCHER, Actor 2 / KNIGHT and Actor 3 / WARRIOR mappings, the role-specific animation selection, and the Archer-only projectile hook.
+- Source inspection confirms Actor 1 / ARCHER, Actor 2 / WARRIOR / Saren, the WARRIOR animation profile, the unassigned KNIGHT database slot, and the Archer-only projectile hook.
 - Continue using the regression checklist when changing these systems: simultaneous Rino / Saren deployment, Saren attack alignment and cadence, skill selection, damage / death / victory, animation quality settings, Rino projectile impact, and UI layering.
+
+BOSS MELEE PURSUIT FALLBACK (0.9.9.32 CANDIDATE)
+- Boss melee approach points continue to use animation-aware collision footprints and check ranged / fixed / manual ally reservations.
+- If no specialized collision-free approach is available, the melee unit is no longer incorrectly marked as fully assigned.
+- If already in attack range, it holds its current safe position; otherwise it remains eligible for the general Auto Battle planner to choose a legal fallback cell.
+- The single-enemy-per-cell rule remains unchanged.
+
+TEMPORARY ALLY HIT-STUN (0.9.9.32 CANDIDATE)
+- Every ally receives a 0.42-second hit-stun after actual HP damage.
+- Auto Battle movement, manual pursuit, return-to-formation, manual dragging, collision correction, basic attacks and active skills respect the stun.
+- Additional hits refresh the remaining timer up to the configured duration; timers do not accumulate without limit.
+- After hit-stun expires, the previous movement target / order resumes.
+- Applies even when CC_ActorAnimation.js is disabled; visual damage clips remain optional.
+- Syntax and targeted logic tests passed. Runtime validation in RPG Maker MZ 1.8.0 is pending.
+- See docs/CHANGELOG_0.9.9.32.md.
+
+
+DAMAGE-REACTION MOVEMENT LOCK (0.9.9.33 CANDIDATE)
+- The optional actor profiles use a 30-frame damage clip at 20 FPS (about 1.5 seconds).
+- The core treats an unfinished non-looping damage clip as an action lock, just like attack / skill playback.
+- Auto Battle, manual pursuit, return-to-formation, collision correction, manual dragging and formation reservations therefore hold the ally's battlefield anchor until the damage clip finishes.
+- Basic attacks pause for the full damage reaction.
+- The universal 0.42-second hit-stun remains the fallback when CC_ActorAnimation is disabled.
+- Syntax and targeted source-path checks passed; in-editor runtime validation is pending.
+- See docs/CHANGELOG_0.9.9.33.md.
+
+
+BOSS MELEE APPROACH PATH SEPARATION (0.9.9.34 CANDIDATE)
+- Auto Battle and manual boss focus both keep melee allies on the nearest side of the boss based on their current position rather than assigning a cross-boss approach.
+- Front-side units are assigned rightmost-to-leftmost; rear-side units leftmost-to-rightmost, preserving travel order as they approach. Manual focus reassigns the focused melee group together after each new target assignment and rejects a new order if the clamped target points would overlap.
+- Existing collision-footprint checks still reject overlapping final positions.
+- The change is intended to prevent Rook / Finn from crossing and bunching together in one boss lane even when their final approach points differ.
+- Full damage-reaction movement lock from 0.9.9.33 is retained; its behavior is already confirmed by the user's latest playtest.
+- Syntax and isolated planner checks passed; in-editor boss-fight validation is pending.
+- See docs/CHANGELOG_0.9.9.34.md.
+
+
+ANIMATION GROUNDING CONFIGURATION (v0.9.0)
+- Manifest schema: v2.
+- Profiles use grounding.defaultMode plus optional grounding.states overrides. Modes: perFrame and idleReference; states: idle, walk, attack, skill, damage, death, result.
+- Rino: perFrame for every state; pivot (0.5, 0.59375); offset (0, 35).
+- Saren: perFrame for every state; pivot (0.5, 0.59375); offset (-20, 30); no attack-specific reference.
+- Omitted artOffset values default to neutral (0, 0).
+- Options > Ground Pivot Guides shows cyan logical-root and amber profile-pivot markers; default OFF.
+- Install CC_ActorAnimation.js v0.9.1.2 with the existing CC_AnimationProfiles.json schema v2. It also respects the core's five-hit melee stun resistance, so the first five immune hits do not lock an animated melee ally into a damage-flinch clip.
+
+
+SAREN ATLAS PIVOT VALIDATION (2026-12-14)
+- Reviewed the nine replacement Actor 2 atlases uploaded on 2026-12-13.
+- The ground/shadow contact reference remains centered at approximately source-cell (270, 380) in the 540×640 cells; this matches Saren's existing normalized pivot (0.5, 0.59375).
+- Kept the fixed ground pivot and existing art offsets X = -20px / bottom = 30px.
+- Updated Saren to perFrame grounding for all seven states so vertical poses remain authored relative to the shared fixed pivot.
+- No plugin JavaScript, combat logic, frame mapping, playback FPS, or actor assets were changed in this calibration step.
+- User-confirmed visual Playtest in RPG Maker MZ 1.8.0 on 2026-12-14: idle, run, normal attack, all three skills, damage, death and victory passed with the replacement-atlas pivot and perFrame grounding.
+
+
+SAREN WARRIOR RECLASSIFICATION (0.9.9.43 CANDIDATE)
+- Actor 2 / Saren is assigned to the WARRIOR tactical role and receives the Warrior Power Slash skill.
+- The actor_02 animation profile is now mapped to WARRIOR / Database Actor ID 2; atlas sheets, frame timing, pivot, art offsets, and facing rules are unchanged.
+- WARRIOR retains Saren's enemy-front-edge approach in regular and boss engagements, plus nearest-enemy continuation after a manually focused target dies or breaches.
+- KNIGHT keeps its defensive Guard skill and its database actor mapping is set to 0 until a future defensive character is assigned.
+- Existing MZ Plugin Manager values must be changed manually: WarriorActorId = 2; KnightActorId = 0.
+- See docs/CHANGELOG_SAREN_WARRIOR_RECLASS.md. Runtime playtest of this reclassification is pending.
+
+
+SAREN WARRIOR RECLASSIFICATION — PLAYTEST CONFIRMED (2026-12-14)
+- User-confirmed in RPG Maker MZ 1.8.0: v0.9.9.43 works with Actor 2 / Saren assigned to WARRIOR.
+- Saren's WARRIOR role uses the existing actor_02 animation profile and the offensive Power Slash skill.
+- Enemy-front-edge targeting and nearest-enemy continuation remain assigned to WARRIOR; Knight's defensive Guard behavior remains separate.
+
+SAREN FRONT-EDGE OVERSHOOT GUARD (0.9.9.44 — INSUFFICIENT FOR AUTO PATH CASE; 2026-12-14)
+- Resolve Saren's final front-edge X after persistent regular-melee collision corrections. The corrected position is constrained to the legal interval on the enemy's base-facing side, preventing a negative correction from placing her behind the target.
+- When the enemy's front edge advances beyond the maximum legal approach point, hold Saren's current X rather than moving toward the old clamped point behind the enemy.
+- Apply the guard to manual focus, Auto Battle, regular enemies, and boss approach calculations. Existing target selection, attack cadence, enemy contact calculations, and other melee-role movement remain unchanged.
+- Source inspection and JavaScript syntax validation passed. Runtime playtesting in RPG Maker MZ 1.8.0 is pending.
+- The user reports the reclassification build is working. The rare enemy-contact issue from v0.9.9.42 remains documented as very rare, not fully eliminated.
+
+
+AUTO BATTLE SAREN ENEMY-BODY BYPASS (0.9.9.45 — INSUFFICIENT; 2026-12-14)
+- The user reported that v0.9.9.44 improved manual focus movement but Auto Battle could still route Saren through an enemy. Investigation found the prior check guarded the final destination but not the path between the current position and that destination.
+- Auto Battle now uses a three-stage route when the Warrior's movement segment crosses an enemy's visible vertical body band: move vertically beyond the enemy footprint, cross horizontally on the clear lane, then return to the intended attack lane.
+- If neither bypass lane fits inside the battlefield, the Warrior holds instead of crossing through the enemy. The path is recalculated as the enemy moves, and route state is cleared when the target changes or dies.
+- Manual focus movement is unchanged. Other melee roles retain their existing movement path.
+- JavaScript syntax and targeted headless movement tests passed before commit. RPG Maker MZ 1.8.0 playtesting remains required.
+
+
+AUTO BATTLE SAREN ALL-ENEMY PATH CLEARANCE (0.9.9.46 CANDIDATE — 2026-12-14)
+- The v0.9.9.45 route helper examined only the assigned target enemy and assumed one left-to-right crossing. This left other enemy bodies and reverse-direction paths unprotected.
+- v0.9.9.46 tests the complete proposed movement segment against expanded visible-body rectangles for all active enemies. It routes around the nearest intersecting obstacle using vertical and horizontal waypoints, then re-checks the remaining segment for subsequent blockers.
+- It holds position when no collision-free bypass lane is available. Manual-focus behavior and non-Warrior movement are unchanged.
+- Headless tests exercise the extracted route and Auto Battle methods; actual RPG Maker MZ 1.8.0 playtesting remains required.
+
+
+AUTO BATTLE SAREN STABLE-SIDE BYPASS (0.9.9.47 CANDIDATE — 2026-12-14)
+- The user tested v0.9.9.46 and reported that the problem was not fixed: Saren could still move around an enemy in a circle. Code inspection found that the helper stored an absolute bypass Y and invalidated it whenever a moving enemy shifted its footprint; the next frame could choose the opposite side. Ally collision resolution also runs after movement and can perturb the position used by the next frame's route calculation.
+- v0.9.9.47 stores the chosen above/below side for the active blocker and derives the clearance Y from that enemy's current footprint. It does not switch sides because the enemy moved. It crosses only the nearest blocker edge, then checks the remaining route for the next obstacle. When the selected bypass lane is temporarily obstructed, Saren holds rather than flipping sides.
+- JavaScript syntax and targeted headless tests passed, including a vertically moving blocker with post-movement position nudges, reverse-direction crossing, two blockers cleared sequentially, and a no-legal-lane hold. RPG Maker MZ 1.8.0 runtime playtesting remains required.
+
+
+AUTO BATTLE SAREN DIRECT-PATH INTERCEPTION (0.9.9.48 CANDIDATE — 2026-12-14)
+- The user reported that v0.9.9.47 still failed and Saren could circle around enemies. The preceding detour design treated moving enemies as static path obstacles even though enemies actively pursue Saren; this could make her chase a moving bypass point instead of engaging the enemy in front of her.
+- v0.9.9.48 removes the bypass waypoint algorithm. After the Auto Battle planner has finished, the core tests Saren's direct approach segment against active, living, non-entering enemies other than her assigned target. The nearest enemy intersecting that route becomes her new pursuit target, and she approaches its base-facing/front edge. The current target itself is never considered an obstacle.
+- JavaScript syntax and seven targeted headless tests passed: nearest blocking enemy, assigned-target exclusion, off-path exclusion, nearest-first selection, entering-enemy exclusion, stable target commitment against a moving blocker, and next blocker selection after defeat. The integration-order check confirms the retargeting runs after planning and before movement. RPG Maker MZ 1.8.0 runtime playtesting remains required.
+
+
+CONTINUOUS MELEE PURSUIT AND FIVE-HIT STUN RESISTANCE (0.9.9.49 CANDIDATE — 2026-12-14)
+- The user reported that v0.9.9.48 still showed Saren circling. Inspection found that regular melee movement still snapped an enemy's continuous Y position to the nearest allied lane center. Enemy AI itself moves continuously and may change its target ally, so the lane-derived destination could jump while the same enemy remained the pursuit target. v0.9.9.49 follows the target's actual Y (plus persistent collision offset) and clamps it only to the battlefield's legal vertical bounds.
+- Saren's first enemy interception is now a committed pursuit target. It is kept through periodic Auto Battle replans and moving enemy positions; a new target is selected after the intercepted enemy dies / breaches. Manual focus and AoE evacuation retain priority.
+- All melee-role allies ignore movement hit-stun and the optional animated damage-flinch for their first five successful damaging hits. The sixth successful hit triggers the normal 0.42-second hit-stun and damage animation, then starts another five-hit immunity cycle. Damage and HP loss still apply on all hits. Ranged allies retain the old per-hit stun behavior. Lethal hits always play death.
+- Core and Actor Animation add-on JavaScript syntax checks passed. Ten targeted headless tests passed, including continuous Y across lane boundaries, target commitment during moving blockers, unlock after target defeat, manual/AoE priority, first-five/sixth-hit stun timing, repeated stun cycle, ranged regression, and lethal-hit death behavior. Actual RPG Maker MZ 1.8.0 runtime playtesting remains required.
+
+
+SAREN NORMAL-ATTACK REACH AND FRAME-12 DAMAGE — v0.9.1.7 (PLAYTEST CONFIRMED 2026-12-18)
+- User confirmed in the actual RPG Maker MZ 1.8.0 project that Saren's sword visually reaches the enemy and the normal-attack damage popup appears when attack frame 12 begins.
+- Saren's CC_AnimationProfiles.json configuration: attackAdvanceX = 18px (artwork only), attackHitFrame = 12 (one-based).
+- The animation add-on queues the successful basic hit and resolves it on the frame-step transition that displays source atlas frame index 11 (the 12th visible frame). The real core basic-attack / damageEnemy pipeline is called at that point, so CC_Critical and CC_DamagePopup continue to determine final HP damage and popup style / value.
+- The visual advance affects Saren's rendered artwork and matching Ground Pivot Guide only. Logical battlefield root, collision footprint, enemy placement, front-side rule, 42px strike range, attack cadence and damage formula remain unchanged.
+- Rino / ARCHER and the independent frame-20 arrow release are unchanged.
+- Exact v0.9.1.6 and pre-v0.9.1.7 profile backups are retained in project/backups/.
+- Full start-to-finish investigation, implementation reasoning, validation, and a reusable animation-debug workflow: docs/BUG_NOTE_SAREN_ATTACK_REACH_AND_FRAME12_DAMAGE.md.
+- Playtest record: docs/PLAYTEST_CONFIRMATION_ACTOR_ANIMATION_0.9.1.7.md.
+- Implementation changelog: docs/CHANGELOG_ACTOR_ANIMATION_0.9.1.7.md.

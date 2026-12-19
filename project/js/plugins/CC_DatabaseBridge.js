@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.12 Actor mapping with animated Archer / Knight graphics for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.17 Registry-aware RPG Maker Class archetypes for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -12,26 +12,26 @@
  * @param WarriorActorId
  * @text Warrior Actor ID
  * @type actor
- * @default 3
- * @desc Actor database entry used for the WARRIOR battle role. 0 keeps the prototype unit.
+ * @default 2
+ * @desc Actor assigned to the original WARRIOR prototype slot. Its RPG Maker Class selects the actual tactical role.
  *
  * @param KnightActorId
  * @text Knight Actor ID
  * @type actor
- * @default 2
- * @desc Actor database entry used for the KNIGHT battle role. 0 keeps the prototype unit.
+ * @default 0
+ * @desc Actor assigned to the original KNIGHT prototype slot. Its RPG Maker Class selects the actual tactical role.
  *
  * @param ArcherActorId
  * @text Archer Actor ID
  * @type actor
  * @default 1
- * @desc Actor database entry used for the ARCHER battle role. 0 keeps the prototype unit.
+ * @desc Actor assigned to the original ARCHER prototype slot. Its RPG Maker Class selects the actual tactical role.
  *
  * @param MageActorId
  * @text Mage Actor ID
  * @type actor
  * @default 4
- * @desc Actor database entry used for the MAGE battle role. 0 keeps the prototype unit.
+ * @desc Actor assigned to the original MAGE prototype slot. Its RPG Maker Class selects the actual tactical role.
  *
  * @param RegularEnemyId
  * @text Regular Enemy ID
@@ -78,23 +78,55 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
- * VERSION 0.8.12 - ANIMATED ARCHER RINO + KNIGHT SAREN MAPPING
+ * VERSION 0.8.17 - CHARACTER REGISTRY ARCHETYPE INTEGRATION
+ * - Prefer CC_CharacterRegistry's normalized Combat Archetype when plugin #15
+ *   is enabled and ready.
+ * - Support canonical <CCBattleArchetype:...> and legacy <CCBattleRole:...>
+ *   with canonical precedence and legacy fallback.
+ * - Preserve the original prototype-slot archetype when metadata is missing,
+ *   invalid, or the optional registry is unavailable.
+ * - Keep Actor-ID-owned animation, Class display, and combat behavior intact.
+ *
+ * VERSION 0.8.16 - RPG MAKER CLASS-DRIVEN TACTICAL ROLES
+ * - Resolve the selected Actor's classId through $dataClasses.
+ * - Read <CCBattleRole:...> from Class Notes and assign the tactical role.
+ * - Keep the original prototype slot as the Actor-ID lookup key.
+ * - Preserve the original role safely when Class data or its role tag is invalid.
+ * - Expose the resolved Actor Class through CC_DatabaseBridge diagnostics.
+ *
+ * VERSION 0.8.15 - KNIGHT CHARACTER GRAPHIC DIAGNOSTICS
+ * - Log a specific warning when the KNIGHT Actor ID or Character Image is missing.
+ * - Log a load warning if the configured KNIGHT character PNG is unavailable.
+ * - Keep KNIGHT static database rendering separate from WARRIOR Saren animation.
+ *
+ * VERSION 0.8.14 - WARRIOR CLOSE-RANGE ATTACK NOTE
+ * - Read <CCBattleAttackRange:42> from the configured WARRIOR Actor Notes.
+ * - Keep CCBattleRange / CCBattleRangeCells as the broad engagement and
+ *   pursuit range; the new note controls the body-gap strike reach only.
+ *
+ * VERSION 0.8.13 - ANIMATED ARCHER RINO + WARRIOR SAREN MAPPING
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
  *
  * PURPOSE
  * - Reuse existing RPG Maker Actors and Enemies as the names and visual assets
  *   for the custom real-time battle scene.
- * - Keep the battle engine's existing four tactical roles and balance intact.
+ * - Use each selected Actor's RPG Maker Class Note to choose one of the
+ *   battle engine's existing four tactical roles.
+ * - Keep existing prototype tuning values and combat systems intact.
  * - Do NOT require a new Class list, Troop list, Map per battle, or full database
  *   conversion. Existing maps and event commands continue to start battles.
  * - No new Actors, Classes, Enemies, Troops, or Maps are created by this plugin.
  *
- * DEFAULT MAPPING
- * - Actor 3 -> WARRIOR
- * - Actor 2 -> KNIGHT
- * - Actor 1 -> ARCHER (Rino)
- * - Actor 4 -> MAGE
+ * DEFAULT ACTOR-SLOT MAPPING
+ * - Original WARRIOR slot -> Actor 2 (Saren)
+ * - Original ARCHER slot -> Actor 1 (Rino)
+ * - Original KNIGHT slot -> no Actor assigned (0)
+ * - Original MAGE slot -> Actor 4
+ * These Actor IDs select database identities for the existing prototype slots.
+ * The selected Actor's RPG Maker Class Note now determines its final tactical
+ * role. Add <CCBattleRole:WARRIOR>, <CCBattleRole:KNIGHT>,
+ * <CCBattleRole:ARCHER>, or <CCBattleRole:MAGE> to the corresponding Class.
  * - Enemy 1 -> regular enemy
  * - Enemy 2 -> Scout
  * - Enemy 3 -> Brute
@@ -104,7 +136,8 @@
  * leaves the prototype sample unit in place.
  *
  * WHAT IS READ FROM THE DATABASE
- * - Actor: name, characterName, characterIndex, faceName, faceIndex.
+ * - Actor: name, classId, characterName, characterIndex, faceName, faceIndex.
+ * - Class: name and <CCBattleRole:...> from its Notes field.
  * - Enemy: name, battlerName, battlerHue.
  * - Database enemy battler art is displayed as its own battlefield Sprite,
  *   synchronized to full-size pixel-spaced shared-cell visual anchors.
@@ -119,8 +152,19 @@
  * - Actor Face Image / Face Index are used by the existing right-side character
  *   inspection panel when available. A missing face image falls back to the
  *   existing custom portrait/placeholder behavior.
- * - The actor's RPG Maker class does not replace the prototype's tactical role.
- *   The custom roles still control formation, range, AI, skills and skill buttons.
+ * - The RPG Maker Class Note controls the unit's tactical role. The current
+ *   supported tags are WARRIOR, KNIGHT, ARCHER and MAGE. The existing role
+ *   systems still control movement, range, AI, skills and skill buttons.
+ * - Missing Class data, a missing tag or an unsupported tag logs a warning and
+ *   keeps that unit's original prototype role; battle startup is not blocked.
+ *
+ * CLASS ROLE NOTETAG
+ * Add exactly one supported tag to each RPG Maker Class Notes field:
+ *   <CCBattleRole:WARRIOR>
+ *   <CCBattleRole:KNIGHT>
+ *   <CCBattleRole:ARCHER>
+ *   <CCBattleRole:MAGE>
+ * The tag is case-insensitive. Class names do not determine roles automatically.
  *
  * OPTIONAL CUSTOM BATTLE NOTETAGS
  * Add only the tags you want in an Actor or Enemy Notes field. Untagged values
@@ -132,6 +176,7 @@
  *   <CCBattleInterval:0.95>
  *   <CCBattleRange:360>
  *   <CCBattleRangeCells:5>
+ *   <CCBattleAttackRange:42>
  *
  * Enemy tags:
  *   <CCBattleHP:80>
@@ -140,6 +185,11 @@
  *   <CCBattleAttackInterval:1.1>
  *   <CCBattleAttackRange:120>
  *   <CCBattleAoeDamageRate:0.6>
+ *
+ * For WARRIOR only, CCBattleRange / CCBattleRangeCells remain the broad
+ * engagement and pursuit range. Basic attacks and Power Slash use a separate
+ * body-to-body gap limit: 42px by default, adjustable with CCBattleAttackRange.
+ * The new tag is ignored by other battle roles.
  *
  * Tags are optional overrides for this custom battle mode. Standard MZ
  * database parameters, level curves, equipment, classes, and normal MZ battle
@@ -188,8 +238,8 @@
 
     const ENABLED = boolParam(params.EnableDatabaseBridge, true);
     const ACTOR_IDS = Object.freeze({
-        WARRIOR: idParam(params.WarriorActorId === undefined ? 3 : params.WarriorActorId),
-        KNIGHT: idParam(params.KnightActorId === undefined ? 2 : params.KnightActorId),
+        WARRIOR: idParam(params.WarriorActorId === undefined ? 2 : params.WarriorActorId),
+        KNIGHT: idParam(params.KnightActorId === undefined ? 0 : params.KnightActorId),
         ARCHER: idParam(params.ArcherActorId === undefined ? 1 : params.ArcherActorId),
         MAGE: idParam(params.MageActorId === undefined ? 4 : params.MageActorId)
     });
@@ -219,6 +269,100 @@
         return entry && entry.id === id ? entry : null;
     }
 
+    const CLASS_ROLE_TYPES = Object.freeze({
+        WARRIOR: "melee",
+        KNIGHT: "melee",
+        ARCHER: "ranged",
+        MAGE: "ranged"
+    });
+    const SUPPORTED_CLASS_ROLES = Object.freeze(Object.keys(CLASS_ROLE_TYPES));
+
+    function classRoleFromNote(classData, actorId, fallbackRole) {
+        // Plugin #15 is loaded after this plugin, but all plugin files are
+        // evaluated before the player can start this battle. Use its cached
+        // normalized result when ready; never make the registry mandatory.
+        const registry = window.CC_CharacterRegistry;
+        if (registry && typeof registry.isReady === "function" &&
+            typeof registry.getActor === "function") {
+            try {
+                if (registry.isReady()) {
+                    const record = registry.getActor(actorId, fallbackRole);
+                    if (record) {
+                        const source = String(record.combatArchetypeSource || "");
+                        const role = String(record.combatArchetype || "").trim().toUpperCase();
+                        if (source === "prototype-slot-fallback") {
+                            return {
+                                role: "",
+                                reason: "missing <CCBattleArchetype:...> or legacy <CCBattleRole:...> tag",
+                                source,
+                                registryUsed: true
+                            };
+                        }
+                        if (Object.prototype.hasOwnProperty.call(CLASS_ROLE_TYPES, role)) {
+                            return { role, reason: "", source, registryUsed: true };
+                        }
+                    }
+                }
+            } catch (error) {
+                // A registry error must never block the battle or remove the
+                // legacy Database Bridge fallback path.
+                console.warn(
+                    `[${PLUGIN_NAME}] Character Registry lookup failed for Actor ${actorId}; using local Class Note resolution.`,
+                    error
+                );
+            }
+        }
+
+        // Compatibility path for projects where optional plugin #15 is
+        // disabled, missing, or not ready. It mirrors the registry's rules.
+        const note = classData && typeof classData.note === "string" ? classData.note : "";
+        const parseTag = tagName => {
+            const pattern = new RegExp(`<\\s*${tagName}\\s*:\\s*([^>]*)>`, "gi");
+            const values = [];
+            let match;
+            while ((match = pattern.exec(note)) !== null) {
+                values.push(String(match[1] || "").trim().toUpperCase());
+            }
+            if (values.length === 0) return { state: "missing", value: "" };
+            const distinct = Array.from(new Set(values));
+            if (distinct.length !== 1 || !distinct[0] ||
+                !Object.prototype.hasOwnProperty.call(CLASS_ROLE_TYPES, distinct[0])) {
+                return { state: "invalid", value: "" };
+            }
+            return { state: "valid", value: distinct[0] };
+        };
+
+        const canonical = parseTag("CCBattleArchetype");
+        const legacy = parseTag("CCBattleRole");
+        if (canonical.state === "valid") {
+            return {
+                role: canonical.value,
+                reason: "",
+                source: "canonical-class-note",
+                registryUsed: false
+            };
+        }
+        if (legacy.state === "valid") {
+            return {
+                role: legacy.value,
+                reason: "",
+                source: "legacy-class-note",
+                registryUsed: false
+            };
+        }
+
+        let reason = "missing <CCBattleArchetype:...> or legacy <CCBattleRole:...> tag";
+        if (canonical.state === "invalid" || legacy.state === "invalid") {
+            reason = "Class archetype tags are invalid or conflicting";
+        }
+        return {
+            role: "",
+            reason,
+            source: "prototype-slot-fallback",
+            registryUsed: false
+        };
+    }
+
     function applyActorNoteOverrides(unit, actorData, scene) {
         const note = actorData && actorData.note || "";
         const hp = positiveOverride(note, "CCBattleHP", 1, 999999);
@@ -226,6 +370,7 @@
         const interval = positiveOverride(note, "CCBattleInterval", 0.1, 60);
         const range = positiveOverride(note, "CCBattleRange", 1, 9999);
         const rangeCells = positiveOverride(note, "CCBattleRangeCells", 1, 20);
+        const attackRange = positiveOverride(note, "CCBattleAttackRange", 1, 300);
         if (hp !== null) {
             unit.hp = hp;
             unit.maxHp = hp;
@@ -233,6 +378,9 @@
         if (damage !== null) unit.damage = damage;
         if (interval !== null) unit.interval = interval;
         if (range !== null) unit.range = range;
+        if (attackRange !== null && unit.className === "WARRIOR") {
+            unit.basicAttackRange = attackRange;
+        }
         if (rangeCells !== null) {
             unit.rangeCells = rangeCells;
             unit.range = scene._layout && scene._layout.cellWidth
@@ -259,11 +407,52 @@
         if (aoeRate !== null) enemy.aoeDamageRate = aoeRate;
     }
 
+    function warnKnightGraphicConfiguration(unit, reason) {
+        if (!unit || unit.className !== "KNIGHT") return;
+        const key = String(reason || "unknown");
+        if (unit._ccKnightGraphicWarning === key) return;
+        unit._ccKnightGraphicWarning = key;
+        console.warn(
+            `[${PLUGIN_NAME}] Rook / KNIGHT has no visible database character graphic: ${key}. ` +
+            "Set KnightActorId to Rook's valid RPG Maker Actor ID and assign a Character Image " +
+            "whose PNG exists in img/characters/."
+        );
+    }
+
+    function warnClassRoleConfiguration(unit, classId, reason) {
+        if (!unit) return;
+        const key = `${classId}:${reason}`;
+        if (unit._ccClassRoleWarning === key) return;
+        unit._ccClassRoleWarning = key;
+        console.warn(
+            `[${PLUGIN_NAME}] Actor ${unit.databaseActorId || 0} (${unit.databaseActorName || unit.name}) ` +
+            `has no valid tactical role in RPG Maker Class ${classId || 0}: ${reason}. ` +
+            `Keeping original prototype role ${unit.databaseActorSlotRole || unit.className}. ` +
+            `Add <CCBattleArchetype:...> (preferred) or legacy <CCBattleRole:...> to that Class's Notes: ${SUPPORTED_CLASS_ROLES.join(", ")}.`
+        );
+    }
+
     function bindActor(scene, unit) {
         if (!unit || !ENABLED) return false;
-        const actorId = ACTOR_IDS[unit.className] || 0;
+        // Keep the initial prototype role as the Actor-ID slot. Once the
+        // RPG Maker Class is resolved, className becomes the effective role.
+        if (!unit.databaseActorSlotRole) {
+            unit.databaseActorSlotRole = String(unit.className || "").trim().toUpperCase();
+        }
+        const slotRole = String(unit.databaseActorSlotRole || "").toUpperCase();
+        // Reset to the original role before reading the Class so a repeated
+        // bind or an invalid Class tag cannot leave a stale resolved role.
+        unit.className = slotRole;
+        if (CLASS_ROLE_TYPES[slotRole]) unit.role = CLASS_ROLE_TYPES[slotRole];
+        const actorId = ACTOR_IDS[slotRole] || 0;
         const data = databaseEntry(window.$dataActors, actorId);
-        if (!data) return false;
+        if (!data) {
+            warnKnightGraphicConfiguration(
+                unit,
+                `Actor ID ${actorId} for prototype slot ${slotRole || "UNKNOWN"} is not a valid database Actor`
+            );
+            return false;
+        }
 
         unit.databaseActorId = actorId;
         unit.databaseActorName = String(data.name || unit.name || "");
@@ -271,6 +460,36 @@
         unit.databaseCharacterIndex = Math.max(0, Math.min(7, Number(data.characterIndex) || 0));
         unit.databaseFaceName = String(data.faceName || "");
         unit.databaseFaceIndex = Math.max(0, Math.min(7, Math.floor(Number(data.faceIndex) || 0)));
+
+        const classId = Math.floor(Number(data.classId) || 0);
+        const classData = databaseEntry(window.$dataClasses, classId);
+        unit.databaseClassId = classData ? classId : 0;
+        unit.databaseClassName = classData ? String(classData.name || "") : "";
+        unit.databaseClassRole = "";
+        unit.databaseClassRoleSource = "prototype-slot-fallback";
+        unit.databaseClassRoleRegistryUsed = false;
+        if (!classData) {
+            unit.databaseClassRoleSource = "missing-class";
+            warnClassRoleConfiguration(unit, classId, "Actor classId does not reference a valid RPG Maker Class");
+        } else {
+            const roleResult = classRoleFromNote(classData, actorId, slotRole);
+            unit.databaseClassRoleSource = roleResult.source || "local-class-note";
+            unit.databaseClassRoleRegistryUsed = !!roleResult.registryUsed;
+            if (roleResult.role) {
+                unit.databaseClassRole = roleResult.role;
+                unit.className = roleResult.role;
+                unit.role = CLASS_ROLE_TYPES[roleResult.role];
+            } else {
+                warnClassRoleConfiguration(unit, classId, roleResult.reason);
+            }
+        }
+
+        if (unit.className === "KNIGHT" && !unit.databaseCharacterName) {
+            warnKnightGraphicConfiguration(
+                unit,
+                `database Actor ${actorId} has an empty Character Image field`
+            );
+        }
         if (unit.databaseActorName) unit.name = unit.databaseActorName;
         applyActorNoteOverrides(unit, data, scene);
         return true;
@@ -341,16 +560,30 @@
     }
 
     function drawActorGraphic(sprite, unit) {
+        if (unit && unit.className === "KNIGHT" && !SHOW_ACTOR_GRAPHICS) {
+            warnKnightGraphicConfiguration(unit, "ShowActorCharacterGraphics is disabled");
+        }
+        if (unit && unit.className === "KNIGHT" && !unit.databaseCharacterName) {
+            warnKnightGraphicConfiguration(unit, "database Character Image is empty");
+        }
         const hasAnimatedReplacement = window.CC_ActorAnimation &&
             typeof window.CC_ActorAnimation.supportsUnit === "function" &&
             window.CC_ActorAnimation.supportsUnit(unit);
         if (!SHOW_ACTOR_GRAPHICS || !unit.databaseCharacterName || hasAnimatedReplacement ||
             typeof ImageManager === "undefined" || typeof ImageManager.loadCharacter !== "function") return;
         const source = ImageManager.loadCharacter(unit.databaseCharacterName);
-        if (!source || typeof source.addLoadListener !== "function") return;
+        if (!source || typeof source.addLoadListener !== "function") {
+            warnKnightGraphicConfiguration(unit, `could not start loading img/characters/${unit.databaseCharacterName}.png`);
+            return;
+        }
         source.addLoadListener(() => {
             const dest = sprite && sprite.bitmap;
-            if (!dest || typeof dest.blt !== "function" || !source.width || !source.height) return;
+            if (!dest || typeof dest.blt !== "function" || !source.width || !source.height) {
+                if ((source.isError && source.isError()) || !source.width || !source.height) {
+                    warnKnightGraphicConfiguration(unit, `Character Image ${unit.databaseCharacterName}.png failed to load from img/characters/`);
+                }
+                return;
+            }
             const isBig = typeof ImageManager.isBigCharacter === "function"
                 ? ImageManager.isBigCharacter(unit.databaseCharacterName)
                 : unit.databaseCharacterName.charAt(0) === "$";
@@ -746,13 +979,16 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.12",
+        version: "0.8.17",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
+        actorSlotIds: ACTOR_IDS,
         enemyIds: ENEMY_IDS,
+        supportedClassRoles: SUPPORTED_CLASS_ROLES,
         getActorData(id) { return databaseEntry(window.$dataActors, Number(id)); },
+        getClassData(id) { return databaseEntry(window.$dataClasses, Number(id)); },
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.12. Actors=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.17. Actor slot IDs=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();

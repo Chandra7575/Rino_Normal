@@ -1,17 +1,14 @@
 # Actor animation atlases
 
-The optional `CC_ActorAnimation.js` v0.8.0 add-on currently supports two battle roles. The shared `FlipAllAllyAnimations` setting defaults to **true**, so every supported ally profile is mirrored toward the enemy side. New actor profiles inherit this setting and the default visual offsets of X = -20px / bottom = 90px unless an actor-specific override is supplied. Rino's profile declares a fixed `shadow` pivot at normalized source-cell coordinate **(0.5, 0.59375)** (equivalent to 270×380 pixels in the current atlas cells); alpha trimming stores each crop offset relative to that pivot, and the pivot itself is placed on the battlefield root. Saren remains on his existing placement model: the idle sheet supplies the vertical reference for non-idle actions, while normal sword attack uses the median bottom anchor of grounded frames 0–3.
+**Playtest status:** v0.9.0 with manifest schema v2 is confirmed in the user's RPG Maker MZ 1.8.0 project. The user has also tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone after compact-atlas LRU eviction was removed. Broader quality-preset / device stress testing remains future work.
 
-- **Rino / Actor 1 / ARCHER** — assets in `actor_01/`; fixed shadow pivot at (270, 380), mirrored by the shared ally-animation setting, with existing visual offsets X = 0px / bottom = 35px.
-- **Saren / Actor 2 / KNIGHT** — assets in `actor_02/`; uses the shared default visual offsets X = -20px / bottom = 90px; idle retains its original placement, while normal sword attack uses its own grounded baseline from frames 0–3. Run, skill, damage, death and victory retain the idle-reference alignment.
+The optional CC_ActorAnimation.js v0.9.1.1 add-on uses manifest schema v2 and one shared, data-driven renderer. No actor-specific JavaScript alignment branches are required. New profiles inherit neutral art-offset defaults X = 0px / bottom = 0px; per-character corrections belong in data/CC_AnimationProfiles.json.
 
-Copy the complete `actor_01/` and `actor_02/` folders into your game's `img/actor-animations/` directory. Keep all atlas filenames unchanged.
+- Rino / Actor 1 / ARCHER: shadow pivot (0.5, 0.59375), offset (0, 35), perFrame grounding for every state.
+- Saren / Actor 2 / WARRIOR: ground pivot (0.5, 0.59375) / source-cell (270, 380), offset (-20, 30), perFrame grounding for all states. No attack-specific reference frames.
 
-Both character sets use nine 3240×3200 PNG atlases per actor, arranged as 6 columns × 5 rows with 540×640-pixel cells. The plug-in reads only the atlas required by the current action and compacts it into a runtime atlas. Each character has an independent display-scale baseline, shared by all of that character's action sheets; the two characters do not have to use the same source-to-screen scale.
+Each profile uses grounding.defaultMode and optional grounding.states overrides. Valid modes are perFrame and idleReference. perFrame preserves authored movement relative to the fixed pivot. idleReference uses the first visible idle frame's crop reference for states needing compatibility normalization. Explicit frameArtOffsetYByState data remains available for intentional per-frame corrections.
 
-| Battle role | Folder | Database Actor ID | Profile |
-|---|---|---:|---|
-| ARCHER — Rino | `actor_01/` | 1 | [Actor 1 atlas notes](actor_01/README.md) |
-| KNIGHT — Saren | `actor_02/` | 2 | [Actor 2 atlas notes](actor_02/README.md) |
+Enable CC_ActorAnimation.js as optional plugin 9 after CC_BuffDebuff.js. Keep CC_ArrowProjectile.js as plugin 10 after the animation add-on. The normal MZ Options screen provides Animation Quality and Ground Pivot Guides. Ground Pivot Guides defaults OFF; cyan marks the logical battlefield root and amber marks the profile pivot after visual offsets.
 
-The stable eight-plugin load order is unchanged. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`. Keep `CC_ArrowProjectile.js` as optional plug-in 10, after the animation plug-in.
+Copy the complete actor_01/ and actor_02/ folders into img/actor-animations/. Both actors use nine 3240×3200 PNG atlases arranged as 6×5 cells of 540×640 pixels. Each actor has an independent display-scale baseline shared across its action sheets.

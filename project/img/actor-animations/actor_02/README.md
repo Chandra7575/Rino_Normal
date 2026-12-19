@@ -1,6 +1,6 @@
 # Saren / Actor 2 animation atlases
 
-These nine atlas PNGs are used by the KNIGHT / Saren profile in `CC_ActorAnimation.js` v0.7.0. The Database Bridge default mapping is Actor ID 2 → KNIGHT. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
+These nine atlas PNGs are used by the WARRIOR / Saren profile in `CC_ActorAnimation.js` v0.9.1.1 (manifest schema v2). The Database Bridge default mapping is Actor ID 2 → WARRIOR. Copy this complete folder to your game's `img/actor-animations/actor_02/` directory.
 
 All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each cell is 540×640 pixels. Frame indices are zero-based internally.
 
@@ -8,7 +8,7 @@ All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each ce
 |---|---|---|
 | Idle | `actor_02_idle.png` | All 30 cells, loop at 10 FPS |
 | Run | `actor_02_run.png` | All 30 cells, loop at 20 FPS |
-| Normal sword attack | `actor_02_attack.png` | All 30 cells, one-shot at 30 FPS |
+| Normal sword attack | `actor_02_attack.png` | All 30 cells, one-shot at 30 FPS; damage / popup trigger when frame 12 begins |
 | Skill slot 1 | `actor_02_skill0.png` | All 30 cells, one-shot at 20 FPS |
 | Skill slot 2 | `actor_02_skill1.png` | All 30 cells, one-shot at 20 FPS |
 | Skill slot 3 | `actor_02_skill2.png` | All 30 cells, one-shot at 20 FPS |
@@ -16,19 +16,32 @@ All nine atlases use a 3240×3200 image arranged as 6 columns × 5 rows. Each ce
 | Death / downed | `actor_02_die.png` | All 30 cells, one-shot at 15 FPS; holds the final pose |
 | Victory result | `actor_02_result.png` | All 30 cells, one-shot at 20 FPS; holds the final frame |
 
-Saren's source artwork is mirrored horizontally so he faces the enemy side. This uses the shared `FlipAllAllyAnimations = true` default, which applies to every supported ally actor profile. Saren uses the shared default visual offsets: X = -20px and bottom = 90px. His idle animation keeps its original per-frame crop alignment. Run, skill, damage, death and victory use the first visible idle frame as their vertical reference. Normal sword attack uses a separate baseline calculated from the median bottom anchor of its first four grounded poses (zero-based frames 0–3), and that one baseline is applied to all 30 attack frames. This stabilizes the attack against differences in transparent cropping, but it also normalizes vertical movement encoded only by transparent padding. Therefore, the current code does **not** automatically retain an airborne lift from frames 4–9. The actual pose artwork still changes frame by frame; only crop-derived vertical displacement is normalized. To add deliberate lift or drop, add explicit per-frame values to `frameArtOffsetYByState` in the KNIGHT profile inside `CC_ActorAnimation.js`. This is a code-level setting, not a Plugin Manager parameter; the current KNIGHT profile has no attack-frame offsets configured. Horizontal crop compensation remains active. New actor profiles use idle-reference alignment by default unless configured otherwise. Rino remains the exception: X = 0px / bottom = 35px, with his original per-frame bottom-anchor compensation preserved. None of these visual adjustments moves the battlefield anchor.
+Saren's source artwork is mirrored according to the profile-facing rules. Her current profile uses X = -20px / bottom = 30px and a fixed ground pivot at normalized (0.5, 0.59375), or (270, 380px) in each source cell. The replacement atlas set retains this ground/shadow contact reference. Saren now uses perFrame grounding for all states, preserving each pose's authored vertical placement relative to the same pivot. No attack-specific grounding reference or per-frame Y correction is configured; the v0.9.1.7 `attackAdvanceX` setting is a separate target-side visual lunge. The manifest no longer contains attackGroundReferenceFrames or preserveFrameBottomAnchor. Explicit per-frame artistic corrections remain available in frameArtOffsetYByState. Rino remains X = 0px / bottom = 35px and uses perFrame grounding for every state. Logical battlefield coordinates and selection/drag calculations remain separate from visual profile settings. Core v0.9.9.37 prioritizes visible Saren artwork for selection and computes drag rows from the logical root; animation add-on v0.9.1.1 retains robust world/local sprite-bound checks and idle-first calibration; compact atlases remain cached for the plugin session to avoid repeated reload stutter.
 
-Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. The current KNIGHT slot-1 ability is GUARD, so it uses `actor_02_skill0.png`. Saren's normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
+Skill slots map directly to their corresponding files: slot 1 → `skill0`, slot 2 → `skill1`, and slot 3 → `skill2`. Saren's WARRIOR slot-1 ability is POWER SLASH, so it uses `actor_02_skill0.png`. Her normal sword attack uses the core melee attack logic; it does not use Rino's arrow projectile.
 
-The animation plug-in establishes Saren's display scale from his first loaded atlas (normally idle) and reuses that scale for his other action sheets. Rino has a separate scale baseline, so the two character sets may use different native proportions. Source sheets are loaded on demand, decoded one at a time, compacted to the selected Low / Medium / High texture quality, and released after conversion.
+For v0.9.1.7, Saren's attack artwork advances 18px toward the focused enemy for the normal-attack clip. The visual advance is applied to the artwork and Ground Pivot Guide only; the logical unit root, body collision, formation position, and 42px strike range are unchanged. The normal-attack hit is deferred until the 12th one-based attack frame becomes active, so the actual HP change and CC_DamagePopup number occur on the sword-contact beat. An interrupted attack or invalid target cancels the queued hit. Rino's separate frame-20 arrow release is unchanged. User-confirmed in the actual RPG Maker MZ 1.8.0 Playtest on 2026-12-18: the sword now visually reaches the enemy and the damage popup appears at attack frame 12.
+
+The v0.9.0 add-on and schema-v2 manifest grounding baseline were confirmed in the user's RPG Maker MZ 1.8.0 Playtest. The v0.9.1.1 cache-stutter hotfix has since been tested and the user reports that the lag is gone. The later v0.9.9.43 WARRIOR reclassification has also been confirmed working in the user's RPG Maker MZ 1.8.0 project. The replacement-atlas pivot and updated Saren perFrame grounding configuration are now also visually confirmed in the actual RPG Maker MZ 1.8.0 Playtest (2026-12-14), covering idle, run, normal attack, all three skills, damage, death and victory.
+
+The animation plug-in establishes Saren's display scale from the idle atlas before other sheets are compacted and reuses that scale for his other action sheets. Rino has a separate scale baseline, so the two character sets may use different native proportions. Source sheets are loaded on demand, decoded one at a time, compacted to the selected Low / Medium / High texture quality, and released after conversion.
 
 ## Installation
 
 1. Copy `actor_02/` into your game's `img/actor-animations/` directory.
 2. Keep all nine PNG filenames unchanged.
 3. Enable `CC_ActorAnimation.js` as optional plug-in 9, after `CC_BuffDebuff.js`.
-4. Verify `KnightActorId = 2` in `CC_DatabaseBridge`.
-5. In `CC_ActorAnimation`, keep `Enabled = true` and `FlipAllAllyAnimations = true`. Saren's grounded attack baseline is automatic.
-6. Playtest idle, run, sword attack, skill, damage, death, and victory states in RPG Maker MZ 1.8.0.
+4. Verify `WarriorActorId = 2` and `KnightActorId = 0` in `CC_DatabaseBridge`.
+5. Keep `Enabled = true`. Saren's profile now uses `grounding.defaultMode = perFrame` with no state overrides; no attack-specific reference is needed.
+6. For a fresh installation or regression check, playtest idle, run, sword attack, all three skills, damage, death, and victory states in RPG Maker MZ 1.8.0.
 
-The plug-in does not alter Saren's melee damage, range, attack interval, targeting, collision, formation movement, or skill effects. Only the visual animation layer is added.
+The plug-in does not alter Saren's melee damage formula, strike range, attack interval, targeting, collision rules, formation movement, or skill effects. v0.9.1.7 adds a target-side visual lunge and synchronizes the existing basic hit / damage popup to attack frame 12; both behaviors are user-confirmed in MZ 1.8.0. Options > Ground Pivot Guides displays cyan logical roots and amber profile pivots during calibration.
+
+
+## v0.9.1.7 normal-attack alignment — Playtest confirmed
+
+- Confirmed in the user's RPG Maker MZ 1.8.0 Playtest on 2026-12-18.
+- The 18px artwork-only advance makes Saren's normal sword attack visually reach toward the focused enemy.
+- The normal basic hit and existing damage popup are synchronized to the start of attack frame 12.
+- The visual advance does not alter the logical battlefield root, collision, target position, or 42px strike range. Rino's frame-20 arrow behavior is unchanged.
+- See `project/docs/BUG_NOTE_SAREN_ATTACK_REACH_AND_FRAME12_DAMAGE.md` for the complete resolution process and repeatable workflow.

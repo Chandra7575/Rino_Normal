@@ -1,10 +1,265 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.28 Actor movement/action synchronization (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.72 Warrior-priority pursuit collision separation and strike gating (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.72 - WARRIOR-PRIORITY ALLY COLLISION SEPARATION
+ * - Keep Saren / WARRIOR as the stable collision anchor during melee pursuit.
+ * - Let non-action-locked KNIGHT pursuers be displaced by the collision solver,
+ *   retaining their regular / boss pursuit offsets instead of freezing overlaps.
+ * - Add a small separation margin to avoid floating-point boundary overlap.
+ * - Preserve the basic-attack overlap guard and both classes' target selection.
+ *
+ * VERSION 0.9.9.71 - WARRIOR COLLISION-OFFSET ATTACK RANGE
+ * - Clamp Saren / WARRIOR's final front-side destination to the actual
+ *   strikeable body-gap interval, including persistent ally-collision offsets.
+ * - Include vertical body separation in the 2D strike-range budget so a
+ *   geometrically valid X position cannot still end outside basic-attack range.
+ * - Preserve a minimum no-contact gap and retain the base-facing approach.
+ *
+ * VERSION 0.9.9.70 - WARRIOR ATTACKABLE FRONT APPROACH
+ * - Calculate Saren / WARRIOR's front standoff from the combat body-gap
+ *   footprint, keeping the resulting position inside her basic strike range.
+ * - Retain a safety floor above the minimum body gap and preserve the
+ *   base-facing side restriction for regular enemies and bosses.
+ * - Keep non-Warrior melee approach spacing and the wider engagement range
+ *   unchanged; manual focus and Auto Battle share the same approach helper.
+ *
+ * VERSION 0.9.9.68 - WARRIOR CLOSE-RANGE STRIKES
+ * - Separate WARRIOR's body-gap strike range from its broader engagement /
+ *   pursuit range; keep the existing 185px range available to AI planning.
+ * - Use the same body-gap distance for WARRIOR basic attacks whether the
+ *   target is manually focused, selected by Auto Battle, or acquired freely.
+ * - Apply the close-range strike limit to Power Slash and all basic-attack
+ *   start gates, including boss approach fallback checks.
+ * - Add the optional <CCBattleAttackRange:42> Actor note override.
+ * - Keep KNIGHT, ARCHER and MAGE action ranges, routing and skill behavior
+ *   unchanged; retain WARRIOR front-side and minimum-gap safety checks.
+ *
+ * VERSION 0.9.9.66 - SAREN KNIGHT MELEE AI PARITY
+ * - Extend obstacle-aware manual / Auto pursuit, moving basic attacks, and
+ *   local AoE route-checked evasion to the KNIGHT melee role as well.
+ * - Keep WARRIOR-only front-side interception rules and the KNIGHT Guard
+ *   skill separate; both roles share navigation and valid in-range attacks.
+ * - Preserve the Saren animation profile for a configured KNIGHT Actor ID
+ *   while allowing the same profile to be mapped to Gale's WARRIOR Actor ID.
+ *
+ * VERSION 0.9.9.65 - SAREN AUTO ROUTING, MOVING ATTACKS + EVASION REPLAN
+ * - Restore obstacle-aware waypoints for regular-enemy Auto pursuit while
+ *   keeping the assigned target out of obstacle checks and front-side locked.
+ * - Re-evaluate a saved bypass route when moving enemies block it, selecting
+ *   another reachable vertical clearance lane instead of waiting indefinitely.
+ * - Allow Saren to start a basic attack or offensive skill while moving only
+ *   when her current Warrior target is valid, in range and on the front side.
+ * - Re-plan a local AoE dodge after its saved movement segment becomes blocked;
+ *   retain the current position only when it is already a safe hold point.
+ *
+ * VERSION 0.9.9.64 - SAREN FRONT-ONLY AUTO PURSUIT + ATTACK COLLISION
+ * - Keep WARRIOR / Saren on the enemy's base-facing front side for normal
+ *   enemies and bosses; never turn the boss order into a rear-side approach.
+ * - Do not route around the assigned target or continue pursuing it after it
+ *   passes behind Saren; Auto reselects only a target still ahead of her.
+ * - Include already-pursuing fixed melee allies when assigning Auto approach
+ *   sides, preventing a second ally from taking Saren's front attack slot.
+ * - Block basic/attack-skill starts while ally collision footprints overlap,
+ *   so two action-locked actors cannot begin an attack while stacked.
+ *
+ * VERSION 0.9.9.63 - LOCAL SAREN THREAT EVASION
+ * - Evaluate Saren's actual battlefield cell and pursuit point, not her
+ *   reserved ally formation cell, when checking telegraph danger.
+ * - Dodge to the nearest reachable safe projected cell while preserving
+ *   her assigned enemy, side, offset and forward X position where possible.
+ * - Resume the same pursuit when her current cell and approach point are safe.
+ * - Keep existing grid-based AoE evacuation for other allies.
+ *
+ * VERSION 0.9.9.62 - SHARED SAREN MANUAL / AUTO PURSUIT ORDER
+ * - Let Auto Battle choose Saren's enemy, then use the same canonical
+ *   front-side pursuit order, movement, waypoint, collision and attack lock
+ *   as manual focus targeting.
+ * - Keep an active normal-enemy pursuit target locked across Auto replans.
+ * - Match manual movement speed for normal-enemy Auto pursuit; keep the
+ *   existing Auto speed for bosses and leave boss spacing assignment intact.
+ * - Leave non-Warrior planner behavior unchanged.
+ *
+ * VERSION 0.9.9.61 - STABLE ANIMATED GROUND PIVOT
+ * - Calculate Saren's tactical ground offset from the authored profile pivot
+ *   and intentional per-state frame offsets only.
+ * - Do not feed trimmed-atlas crop-bottom compensation back into battlefield
+ *   movement: CC_ActorAnimation already applies that compensation when it
+ *   positions the visible artwork around the fixed pivot.
+ * - Prevent animation-frame crop changes from nudging Saren's logical root
+ *   and repeatedly blocking her stationary-only basic-attack check.
+ *
+ * VERSION 0.9.9.60 - DATABASE BATTLER GROUND ALIGNMENT
+ * - Align Saren's pursuit and enemy approach Y coordinates to the actual
+ *   rendered bottom of DatabaseBridge's separate RPG Maker battler sprite.
+ * - Account for the visible sprite's Y position, bitmap height, scale and
+ *   anchor instead of measuring the transparent enemy hit-anchor.
+ * - Preserve the previous enemy.sprite-based calculation as a fallback.
+ *
+ * VERSION 0.9.9.59 - SHARED WARRIOR PURSUIT + ENEMY COLLISION STABILITY
+ * - Make Auto Battle WARRIOR pursuit use the same target-point, waypoint,
+ *   movement-step and collision-guard helper as manual focus targeting.
+ * - Remove Auto Battle's separate blocker-interception retargeting layer; the
+ *   assigned target remains locked while the shared route bypasses obstacles.
+ * - Keep collision separation active while enemies are in normal attack range,
+ *   so two enemies cannot freeze in an overlapping attack position.
+ *
+ * VERSION 0.9.9.58 - RUNTIME PROFILE PIVOT + MOVEMENT STEP GUARD
+ * - Read normalized CC_ActorAnimation profile fields: pivot.type,
+ *   artBottomOffset and per-state frame art offsets.
+ * - Add a final swept body collision check to every actual manual / auto
+ *   Warrior movement step, so a waypoint cannot move Saren through an enemy.
+ * - Allow an already-overlapping Saren to increase separation on the same
+ *   side, but never cross horizontally through an enemy's centerline.
+ * - Require full vertical clearance before beginning the horizontal bypass.
+ *
+ * VERSION 0.9.9.57 - PURSUIT BYPASS STATE INITIALIZATION FIX
+ * - Treat an unset Saren bypass Y as unset (not numeric zero), ensuring
+ *   obstacle detours choose a legal top / bottom clearance lane.
+ *
+ * VERSION 0.9.9.56 - SAREN SWEPT PURSUIT + GROUND-LINE ALIGNMENT
+ * - Route Saren around enemy body rectangles with swept-path checks in both
+ *   manual-focus and Auto Battle pursuit, instead of moving through them.
+ * - Align her ground pivot with the rendered bottom of the enemy battler;
+ *   enemy pursuit also targets the matching ground line when attacking her.
+ * - Pause Saren's basic attack while she is physically moving; she attacks
+ *   only after reaching a clear, stationary front-side position.
+ * - Keep the v0.9.9.55 front-side and minimum-gap attack gate.
+ *
+ * VERSION 0.9.9.55 - SAREN FRONT-SIDE ATTACK GAP
+ * - Keep Saren / WARRIOR on the enemy's base-facing side for normal enemies.
+ * - Require a positive 18px minimum body-to-body gap before a Warrior can
+ *   basic-attack a normal enemy; attack range remains the maximum reach.
+ * - Preserve boss-side selection, non-Warrior melee, ranged attacks and the
+ *   existing base-boundary hold when no safe front-side position fits.
+ *
+ * VERSION 0.9.9.54 - SAREN ANIMATION-AWARE FRONT CLEARANCE
+ * - Derive Saren / WARRIOR's collision half-width from her active animation
+ *   profile display width and horizontal art offset (172px / -20px = 106px).
+ * - Match melee enemy movement barriers to the visible 0.44 / 0.40 body
+ *   footprint used by body-gap range checks; ranged SCOUT movement stays as-is.
+ *
+ * VERSION 0.9.9.53 - MELEE ENEMY BODY CONTACT + SAREN SIDE HYSTERESIS
+ * - Measure melee enemy acquisition, movement stopping and attack checks
+ *   using enemy-to-ally body gaps for every melee enemy, not only assigned
+ *   regular-enemy pursuit pairs. Ranged enemy range checks remain unchanged.
+ * - Include the selected ally as a swept movement obstacle for melee enemies
+ *   so an enemy cannot cross through the ally it is approaching.
+ * - Keep Saren on her current approach side until the enemy has cleared both
+ *   collision footprints; then allow the side to change without orbiting.
+ * - Preserve the v0.9.9.52 source in project/backups.
+ *
+ * VERSION 0.9.9.52 - SAREN PURSUIT + COLLISION SOLVER CORRECTIONS
+ * - Fix the candidate-separation variable used by the enemy collision solver.
+ * - Use swept rectangle tests so enemies cannot step across a living ally.
+ * - Re-evaluate Saren's side when a moving target changes sides, with a
+ *   clearance band to prevent front/rear oscillation near contact.
+ * - Never clamp a Warrior's rear approach point across the enemy footprint.
+ *
+ * VERSION 0.9.9.51 - SAREN PURSUIT CONTACT + ENEMY ALLY-COLLISION FIX
+ * - Let Saren perform basic attacks while moving toward her locked target,
+ *   but only after the normal target/range checks succeed.
+ * - Choose the approach side Saren already occupies so her direct pursuit
+ *   path does not cross through the assigned enemy's body.
+ * - Enemy movement treats non-target allies as collision obstacles and
+ *   searches its existing movement candidates for a clear passing path.
+ *
+ * - Regular melee pursuit follows the target enemy's actual continuous Y
+ *   position instead of snapping to the nearest allied lane center.
+ * - Commit Saren to the first enemy intercepting her direct approach until
+ *   it is defeated; do not reselect moving blockers every frame.
+ * - Keep a pursuing WARRIOR aligned with the assigned enemy; ally collision
+ *   resolution moves the other ally instead of permanently displacing Saren.
+ * - A pursuing WARRIOR attacks the same assigned enemy she is moving toward.
+ * - Preserve the five-hit melee stun resistance cycle from v0.9.9.49.
+ *
+ * VERSION 0.9.9.50 - SAREN PURSUIT ALIGNMENT + ATTACK TARGET LOCK
+ * - Keep a pursuing WARRIOR aligned with the assigned enemy; ally collision
+ *   resolution moves the other ally instead of permanently displacing Saren.
+ * - A pursuing WARRIOR attacks the same assigned enemy she is moving toward.
+ *
+ * VERSION 0.9.9.48 - WARRIOR DIRECT-PATH INTERCEPTION
+ * - Remove moving-enemy bypass waypoints, which could make Saren orbit
+ *   blockers that were themselves following her.
+ * - After Auto Battle planning, test Saren's direct approach segment against
+ *   every active enemy other than her assigned target.
+ * - When an enemy blocks that segment, make the nearest blocker her next
+ *   pursuit target and approach its base-facing/front edge.
+ * - Keep the assigned target out of obstacle checks so Saren engages it
+ *   directly instead of navigating around the enemy she is attacking.
+ *
+ * VERSION 0.9.9.47 - STABLE-SIDE AUTO BATTLE BYPASS
+ * - Lock the selected above/below side for the active bypass blocker.
+ * - Derive clearance Y from the moving enemy footprint instead of storing
+ *   a stale absolute Y that invalidates on every enemy movement update.
+ * - Cross only the nearest blocker edge, then inspect the remaining route
+ *   so following enemies are handled one at a time.
+ * - Hold on the saved side if a temporary obstruction blocks the waypoint.
+ *
+ * VERSION 0.9.9.46 - ALL-ENEMY AUTO BATTLE PATH CLEARANCE
+ * - Check the complete Auto Battle movement segment against every active
+ *   enemy's expanded visible-body rectangle, not only the assigned target.
+ * - Detect crossings in either horizontal direction and route around the
+ *   nearest blocking enemy using a vertical bypass followed by a horizontal
+ *   crossing. Re-check the remaining segment for additional enemies.
+ * - Hold if no collision-free bypass lane exists.
+ * - Manual focus movement and non-Warrior roles retain their existing paths.
+ *
+ * VERSION 0.9.9.37 - RELIABLE ANIMATED ALLY SELECTION AND DRAG
+ * - Resolve supported animated-ally artwork hits before enemy hit tests when
+ *   no ally is already selected, so overlapping enemy hitboxes cannot steal
+ *   a click intended to select the visible ally.
+ * - Calculate drag preview and release cells from the moving battlefield root,
+ *   not the pointer position. Grabbing high on a tall sprite no longer shifts
+ *   the committed formation row toward the top.
+ *
+ * VERSION 0.9.9.36 - ANIMATED ALLY POINTER HITBOX AND DRAG ALIGNMENT
+ * - Keep the original battlefield-root hit test, but also accept clicks inside
+ *   the visible bounds of a supported animated ally's artwork. This keeps
+ *   displaced / pivot-calibrated artwork selectable and draggable.
+ * - Does not move the battler root or modify attack range / collision math.
+ *
+ * VERSION 0.9.9.35 - BOSS MELEE ANTI-BUMP PURSUIT SPACING
+ * - Boss melee targets are checked continuously, not only when assigned.
+ * - If base-side clamping squeezes two horizontal approach points together,
+ *   melee allies receive vertically separated attack positions when the
+ *   boss's actual melee vertical reach permits it.
+ * - Allies move vertically first before closing a horizontally overlapping
+ *   boss approach slot, preventing them from converging through one another.
+ * - Collision-resolver sidesteps persist as pursuit offsets instead of being
+ *   immediately cancelled by the next frame's pursuit movement.
+ * - If no collision-free pair of attack positions exists, one ally holds its
+ *   current position until a safe approach becomes available.
+ * - The 0.9.9.34 side-aware approach ordering and 0.9.9.33 damage lock remain.
+ *
+ * VERSION 0.9.9.33 - FULL DAMAGE-REACTION MOVEMENT LOCK
+ * - When CC_ActorAnimation plays a non-looping damage clip, the ally's
+ *   battlefield position is locked until that clip finishes. The previous
+ *   0.42-second timer alone ended before the full damage reaction did.
+ * - Basic attacks also pause for the complete damage clip, not only the
+ *   shorter fallback hit-stun timer.
+ *
+ * VERSION 0.9.9.32 - BOSS PURSUIT FALLBACK AND TEMPORARY ALLY HIT-STUN
+ * - If every collision-free boss approach is occupied, the melee ally is no
+ *   longer incorrectly marked as already assigned; the normal Auto Battle
+ *   planner can choose a legal fallback destination instead.
+ * - Every living ally receives a short 0.42-second hit-stun after taking damage.
+ *   Auto/manual movement, collision correction, dragging, skills, and basic
+ *   attacks respect the stun; the ally resumes its previous orders afterwards.
+ *
+ * VERSION 0.9.9.29 - BOSS MELEE COLLISION-AWARE PURSUIT
+ * - Boss melee approach points are checked against the same animation-aware
+ *   ally collision footprints used by the battlefield collision resolver.
+ * - Ranged firing positions, fixed/manual allies, and other melee approach
+ *   points are reserved before a boss pursuit position is selected.
+ * - Multi-row bosses may be approached from any lane still inside the real
+ *   melee vertical reach; blocked lanes are skipped rather than overlapped.
+ * - If no safe approach is available, the ally keeps its legal formation
+ *   cell instead of being pushed repeatedly into an occupied position.
+
  * VERSION 0.9.9.28 - ACTOR MOVEMENT / ACTION LOCK
  * - Animated actors hold their battlefield position while a basic attack or
  *   active-skill animation is playing. Auto movement, melee pursuit, and
@@ -459,6 +714,8 @@
     const ENEMY_SPAWN_WARNING_DURATION = 1.0;
     const BOSS_ENTRY_SPEED_MIN = 175;
     const BOSS_ENTRY_SPEED_MAX = 210;
+    const PLAYER_HIT_STUN_DURATION = 0.42;
+    const PLAYER_MELEE_HIT_STUN_IMMUNITY_HITS = 5;
 
     const BATTLE_GRID_SYMBOL = "ccBattleGrid";
     const DEFAULT_BATTLE_GRID_VISIBLE = true;
@@ -1155,6 +1412,8 @@
                     if (!unit.alive) continue;
                     unit.autoOverrideTimer = 0;
                     unit.autoEvading = false;
+                    unit._ccAutoEvadeX = null;
+                    unit._ccAutoEvadeY = null;
                     if (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive) {
                         // Explicit player focus orders remain active even when
                         // formation automation is disabled.
@@ -1271,7 +1530,7 @@
                 },
                 {
                     name: "FINN", className: "WARRIOR", row: 1, col: 1,
-                    hp: 105, damage: 17, range: 185, interval: 0.86,
+                    hp: 105, damage: 17, range: 185, basicAttackRange: 42, interval: 0.86,
                     attackTimer: 0.42, role: "melee",
                     skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
                     damageBoost: 1
@@ -1297,6 +1556,9 @@
                     autoRangedTargetEnemy: null,
                     autoOverrideTimer: 0,
                     autoEvading: false,
+                    _ccAutoEvadeX: null,
+                    _ccAutoEvadeY: null,
+                    _ccAutoEvadeBlocked: false,
                     manualTargetEnemy: null,
                     manualTargetOffset: 0,
                     manualTargetSide: null,
@@ -1306,6 +1568,12 @@
                     _ccMovementLastX: this._layout.playerGridXs[startCol],
                     _ccMovementLastY: this._layout.laneYs[data.row],
                     _ccIsMoving: false,
+                    _ccHitStunTimer: 0,
+                    _ccMeleeHitsSinceStun: 0,
+                    _ccSkipDamageAnimationOnce: false,
+                    _ccWarriorInterceptEnemy: null,
+                    _ccBossCollisionOffsetY: 0,
+                    _ccBossPursuitHoldPosition: false,
                     maxHp: data.hp,
                     alive: true,
                     deathCellReserved: false,
@@ -1657,6 +1925,49 @@
             return this.enemyDistanceToPosition(enemy, player.x, player.y);
         }
 
+        isRegularMeleePursuitPair(enemy, player) {
+            if (!enemy || enemy.isBoss || !player || player.role !== "melee") return false;
+            return !!(
+                (player.manualTargetEnemy === enemy &&
+                    player.manualTargetEnemy.active && player.manualTargetEnemy.alive) ||
+                (player.autoPursuitEnemy === enemy &&
+                    player.autoPursuitEnemy.active && player.autoPursuitEnemy.alive)
+            );
+        }
+
+        meleeEnemyBodyGap(enemy, player) {
+            if (!enemy || !player) return Infinity;
+            // All melee enemies use the visible enemy footprint and the ally's
+            // actual collision footprint. This keeps target ranking, approach
+            // stopping and attack eligibility on one shared body-to-body metric.
+            // Enemy artwork occupies 88% of its logical cell width and 80% of
+            // its logical cell height for combat contact purposes.
+            const enemyHalfWidth = this.enemyWidthPx(enemy) * 0.44;
+            const enemyHalfHeight = this.enemyHeightPx(enemy) * 0.40;
+            const playerHalfWidth = this.playerCollisionHalfWidth(player);
+            const playerHalfHeight = this.playerCollisionHalfHeight(player);
+            const horizontalGap = Math.max(0,
+                Math.abs(enemy.x - player.x) - enemyHalfWidth - playerHalfWidth);
+            const verticalGap = Math.max(0,
+                Math.abs(enemy.y - player.y) - enemyHalfHeight - playerHalfHeight);
+            return Math.hypot(horizontalGap, verticalGap);
+        }
+
+        // Compatibility wrapper for the original Saren-vs-normal-enemy checks.
+        regularMeleeBodyGap(enemy, player) {
+            return this.meleeEnemyBodyGap(enemy, player);
+        }
+
+        enemyCombatDistanceToPlayer(enemy, player) {
+            if (!enemy || !player) return Infinity;
+            // SCOUT / ranged enemies retain the established center/edge range
+            // model. Every non-ranged enemy, including a boss, measures the
+            // distance between actual enemy and ally body footprints.
+            return enemy.isRangedEnemy
+                ? this.enemyDistanceToPlayer(enemy, player)
+                : this.meleeEnemyBodyGap(enemy, player);
+        }
+
         rangedAttackVerticalReachPx() {
             // Keep full horizontal reach, but stop ranged attacks from crossing
             // several allied lanes. 0.8 lane heights allows a shot near one
@@ -1714,7 +2025,10 @@
                 return horizontalGap <= allowedHorizontal &&
                     verticalGap <= this.rangedAttackVerticalReachPx();
             }
-            return this.enemyDistanceToPlayer(enemy, player) <= enemy.attackRange;
+            // Share the same body-gap value used by enemy target ranking and
+            // movement stopping. A melee enemy must never use a different
+            // center-distance test when it decides whether to attack.
+            return this.enemyCombatDistanceToPlayer(enemy, player) <= enemy.attackRange;
         }
 
         meleeVerticalReachPx() {
@@ -1723,15 +2037,131 @@
             return 48;
         }
 
+        warriorMinimumAttackGapPx() {
+            const cellWidth = Number(this._layout && this._layout.cellWidth) || 100;
+            return Math.max(18, Math.min(24, cellWidth * 0.18));
+        }
+
+        warriorFrontAttackableXBounds(enemy, unit) {
+            if (!enemy || !unit) return { minimumX: 0, maximumX: -1 };
+
+            const enemyWidth = this.enemyWidthPx(enemy);
+            const enemyHalfWidth = enemyWidth * 0.44;
+            const enemyHalfHeight = this.enemyHeightPx(enemy) * 0.40;
+            const playerHalfWidth = this.playerCollisionHalfWidth(unit);
+            const playerHalfHeight = this.playerCollisionHalfHeight(unit);
+            const targetY = enemy.isBoss
+                ? this.bossPursuitTargetY(
+                    unit, enemy, this.nearestEnemyFootprintRow(enemy, unit.y)
+                )
+                : this.meleePursuitTargetYForUnit(
+                    enemy, unit, this.regularMeleePursuitOffsets(unit, enemy).y
+                );
+
+            const centerVerticalDistance = Math.abs(Number(enemy.y) - Number(targetY));
+            const attackVerticalGap = Math.max(0, centerVerticalDistance - enemyHalfHeight);
+            const bodyVerticalGap = Math.max(
+                0, centerVerticalDistance - enemyHalfHeight - playerHalfHeight
+            );
+            const strikeRange = Math.max(0, this.playerStrikeRangePx(unit) - 3);
+            const verticalReachAllowed = attackVerticalGap <= this.meleeVerticalReachPx();
+            const horizontalReach = verticalReachAllowed
+                ? Math.sqrt(Math.max(0, strikeRange * strikeRange -
+                    bodyVerticalGap * bodyVerticalGap))
+                : 0;
+
+            // Combat uses 44% of the enemy footprint and the real ally collision
+            // half-width. Keep a two-pixel margin beyond the minimum body gap.
+            const bodyBaseX = Number(enemy.x) + enemyHalfWidth + playerHalfWidth;
+            const minimumX = bodyBaseX + this.warriorMinimumAttackGapPx() + 2;
+            const maximumX = bodyBaseX + horizontalReach;
+            return {
+                minimumX,
+                maximumX,
+                targetY,
+                attackVerticalGap,
+                bodyVerticalGap,
+                strikeRange
+            };
+        }
+
+        warriorFrontApproachGapPx(enemy, unit) {
+            const layout = this._layout;
+            const cellWidth = Number(layout && layout.cellWidth) || 100;
+            const enemyWidth = enemy ? this.enemyWidthPx(enemy) : cellWidth;
+            const playerHalfWidth = unit ? this.playerCollisionHalfWidth(unit) : 0;
+            const bounds = this.warriorFrontAttackableXBounds(enemy, unit);
+            const movementBaseX = Number(enemy && enemy.x) +
+                enemyWidth * 0.50 + playerHalfWidth;
+            const preferredGap = Math.max(24, Math.min(28, cellWidth * 0.13));
+
+            // This is the maximum movement standoff after accounting for the
+            // complete 2D body-gap range, not only the horizontal component.
+            const minimumMovementGap = bounds.minimumX - movementBaseX;
+            const maximumMovementGap = bounds.maximumX - movementBaseX;
+
+            // When vertical alignment is still being corrected, the attackable
+            // interval may temporarily be narrower than the safe interval. Hold
+            // the minimum safe horizontal separation while moving toward targetY.
+            return Math.max(
+                minimumMovementGap,
+                Math.min(preferredGap, maximumMovementGap)
+            );
+        }
+
+        playerStrikeRangePx(player) {
+            if (!player) return 0;
+            if (player.className === "WARRIOR" && player.role === "melee") {
+                const configured = Number(player.basicAttackRange);
+                return Number.isFinite(configured) && configured > 0
+                    ? Math.min(300, configured) : 42;
+            }
+            const range = Number(player.range);
+            return Number.isFinite(range) ? Math.max(0, range) : 0;
+        }
+
+        isWarriorOnFrontSideOfEnemy(player, enemy) {
+            return !!(player && enemy &&
+                Number.isFinite(Number(player.x)) && Number.isFinite(Number(enemy.x)) &&
+                Number(player.x) > Number(enemy.x) + 0.5);
+        }
+
+        warriorCanAttackEnemyFromFront(enemy, player) {
+            if (!enemy || !player || player.className !== "WARRIOR") return true;
+            // This applies to bosses as well as regular enemies. Saren's root
+            // must stay on the base-facing side and her visible body must keep
+            // a minimum gap; attack range cannot authorize a rear-side hit.
+            if (!this.isWarriorOnFrontSideOfEnemy(player, enemy)) return false;
+            return this.meleeEnemyBodyGap(enemy, player) >=
+                this.warriorMinimumAttackGapPx();
+        }
+
         playerAttackDistanceToEnemy(enemy, player) {
             if (!enemy || !player) return Infinity;
             if (player.role !== "melee") {
                 return this.playerAttackDistanceToPosition(enemy, player, player.x, player.y);
             }
 
+            if (!this.warriorCanAttackEnemyFromFront(enemy, player)) return Infinity;
+
+            // WARRIOR always measures the remaining gap between the two visible
+            // body footprints. Do not switch to centre distance when no manual /
+            // Auto pursuit order is active; that made the same strike range vary
+            // with target-selection state.
+            if (player.className === "WARRIOR") {
+                const verticalGap = this.enemyVerticalGapToPlayer(enemy, player);
+                if (verticalGap > this.meleeVerticalReachPx()) return Infinity;
+                return this.meleeEnemyBodyGap(enemy, player);
+            }
+
+            // Preserve the previous KNIGHT / other-melee split: assigned regular
+            // pursuit uses the body-gap metric; non-pursuit melee keeps its
+            // established enemy-centre / footprint-edge distance and vertical cap.
+            if (this.isRegularMeleePursuitPair(enemy, player)) {
+                return this.regularMeleeBodyGap(enemy, player);
+            }
             const verticalGap = this.enemyVerticalGapToPlayer(enemy, player);
             if (verticalGap > this.meleeVerticalReachPx()) return Infinity;
-            // Once vertically aligned, melee keeps its full horizontal reach.
             return this.enemyDistanceToX(enemy, player.x);
         }
 
@@ -2313,7 +2743,7 @@
                 .filter(enemy => enemy && enemy.active && enemy.alive && !enemy.isEntering &&
                     this.canPlayerTargetEnemyFromLane(unit, enemy, unit.lane))
                 .map(enemy => ({ enemy, distance: this.playerAttackDistanceToEnemy(enemy, unit) }))
-                .filter(entry => entry.distance <= unit.range)
+                .filter(entry => entry.distance <= this.playerStrikeRangePx(unit))
                 .sort((a, b) => a.distance - b.distance)
                 .map(entry => entry.enemy);
         }
@@ -2333,10 +2763,7 @@
                 enemy.alive = false;
                 for (const player of this._players) {
                     if (player.manualTargetEnemy === enemy) {
-                        player.manualTargetEnemy = null;
-                        player.manualTargetOffset = 0;
-                        player.manualReturnToFormation = true;
-                        if (this._autoBattle) this._autoPlanTimer = 0;
+                        this.handleManualPursuitTargetLoss(player, enemy);
                     }
                 }
                 this._kills++;
@@ -2536,9 +2963,13 @@
         activateSkill(unit, chosenTarget = null, skillSlot = 0) {
             if (this._result || !unit || !unit.alive) return false;
             if (!Number.isInteger(skillSlot) || skillSlot < 0 || skillSlot > 2) return false;
-            if (this.isPlayerMoving(unit) || this.isPlayerActionLocked(unit)) return false;
+            if (this.isPlayerActionLocked(unit)) return false;
             const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config || this.isPassiveSkillConfig(config)) return false;
+            // Offensive skills also start one-shot clips and lock movement.
+            // Do not begin one while this actor's body is already overlapping
+            // another ally; defensive Knight Guard remains available.
+            if (unit.className !== "KNIGHT" && this.hasOverlappingAllyBody(unit)) return false;
 
             const cooldown = this.skillCooldownRemaining(unit, skillSlot);
             if (cooldown > 0) {
@@ -2562,6 +2993,16 @@
                 this.showStatusMessage(`${config.name}: WAITING FOR VALID TARGET`);
                 return false;
             }
+            // A moving Warrior may begin an offensive skill only after the
+            // locked target is already attackable from the legal front side.
+            // The skill's one-shot animation then locks further movement.
+            const warriorCanSkillWhileMoving =
+                !(unit === this._selectedPlayer && this._isDraggingPlayer) &&
+                unit.className === "WARRIOR" && unit.role === "melee" && primaryTarget &&
+                inRangeEnemies.includes(primaryTarget) &&
+                this.canPlayerTargetEnemyFromLane(unit, primaryTarget, unit.lane) &&
+                this.playerAttackDistanceToEnemy(primaryTarget, unit) <= this.playerStrikeRangePx(unit);
+            if (this.isPlayerMoving(unit) && !warriorCanSkillWhileMoving) return false;
             if (!this.spendMana(config.cost)) return false;
 
             let affected = 0;
@@ -2779,6 +3220,54 @@
 
                 if (this._allyPanelRect && this.pointInRect(px, py, this._allyPanelRect)) return;
 
+                const hit = this._players
+                    .filter(unit => {
+                        const halfWidth = Math.max(40, 56 * (unit.sprite ? unit.sprite.scale.x : 1));
+                        const hitsBattlefieldRoot =
+                            Math.abs(px - unit.x) <= halfWidth &&
+                            Math.abs(py - unit.y) <= 40;
+                        // Animated artwork can be deliberately offset from the
+                        // unit's fixed battlefield root during pivot calibration.
+                        // Keep that visual region interactive so the player can
+                        // still select and drag the character by the visible art.
+                        const hitsAnimatedArtwork =
+                            typeof window !== "undefined" &&
+                            window.CC_ActorAnimation &&
+                            typeof window.CC_ActorAnimation.containsPoint === "function" &&
+                            window.CC_ActorAnimation.containsPoint(unit, px, py);
+                        return unit.alive && (hitsBattlefieldRoot || hitsAnimatedArtwork);
+                    })
+                    .sort((a, b) => {
+                        const da = Math.hypot(px - a.x, py - a.y);
+                        const db = Math.hypot(px - b.x, py - b.y);
+                        return da - db;
+                    })[0] || null;
+                // If no ally is currently selected, prefer an ally whose visible
+                // animated artwork was tapped. Its sprite may overlap an enemy's
+                // larger attack / inspection hitbox; the player must still be able
+                // to select and begin dragging that ally directly.
+                if (hit && !this._pendingSkillUnit && this._selectedPlayer !== hit) {
+                    if (this.isPlayerActionLocked(hit)) {
+                        this.showStatusMessage(`${hit.name}: CANNOT MOVE DURING AN ACTION OR HIT REACTION`);
+                        return;
+                    }
+                    this.clearSelectedPlayer();
+                    this._selectedEnemy = null;
+                    this._rangeDisplaySignature = "";
+                    this._selectedPlayer = hit;
+                    this._dragStartCell = { row: hit.row, col: hit.col };
+                    this._dragPreviewCell = { row: hit.row, col: hit.col };
+                    this._pointerDownX = px;
+                    this._pointerDownY = py;
+                    this._isDraggingPlayer = false;
+                    this._dragOffsetX = hit.x - px;
+                    this._dragOffsetY = hit.y - py;
+                    this.refreshUnitSprite(hit, true);
+                    this.refreshRangeDisplay();
+                    this.selectedPlayerSpriteToTop(hit);
+                    return;
+                }
+
                 const enemyHit = this._enemies.slice().reverse().find(enemy => {
                     if (!enemy.active || !enemy.alive || enemy.isEntering) return false;
                     const visualX = enemy.sprite && Number.isFinite(enemy.sprite.x) ? enemy.sprite.x : enemy.x;
@@ -2818,20 +3307,9 @@
                     return;
                 }
 
-                const hit = this._players
-                    .filter(unit => {
-                        const halfWidth = Math.max(40, 56 * (unit.sprite ? unit.sprite.scale.x : 1));
-                        return unit.alive && Math.abs(px - unit.x) <= halfWidth &&
-                            Math.abs(py - unit.y) <= 40;
-                    })
-                    .sort((a, b) => {
-                        const da = Math.hypot(px - a.x, py - a.y);
-                        const db = Math.hypot(px - b.x, py - b.y);
-                        return da - db;
-                    })[0] || null;
                 if (hit) {
                     if (this.isPlayerActionLocked(hit)) {
-                        this.showStatusMessage(`${hit.name}: CANNOT MOVE DURING AN ATTACK OR SKILL`);
+                        this.showStatusMessage(`${hit.name}: CANNOT MOVE DURING AN ACTION OR HIT REACTION`);
                         return;
                     }
                     if (this._pendingSkillUnit) {
@@ -2887,7 +3365,7 @@
                     this._selectedPlayer.x = TouchInput.x + this._dragOffsetX;
                     this._selectedPlayer.y = TouchInput.y + this._dragOffsetY;
                     // Preview range from the cell the unit would occupy if released now.
-                    this._dragPreviewCell = this.cellFromPointer(TouchInput.x, TouchInput.y);
+                    this._dragPreviewCell = this.cellFromPointer(this._selectedPlayer.x, this._selectedPlayer.y);
                     this.selectedPlayerSpriteToTop(this._selectedPlayer);
                     this.positionUnitSprite(this._selectedPlayer);
                     this.refreshRangeDisplay();
@@ -2905,7 +3383,12 @@
                     return;
                 }
 
-                const cell = this.cellFromPointer(TouchInput.x, TouchInput.y);
+                // Apply the final release coordinate before resolving the
+                // destination. TouchInput may move a few pixels between the
+                // previous pressed update and the release event.
+                unit.x = TouchInput.x + this._dragOffsetX;
+                unit.y = TouchInput.y + this._dragOffsetY;
+                const cell = this.cellFromPointer(unit.x, unit.y);
                 const takesAutoReservation = !!cell && this._autoBattle &&
                     this.isAutoCellReserved(cell.row, cell.col, unit);
                 const takesLockedReservation = !!cell && this._autoBattle &&
@@ -2933,8 +3416,11 @@
                     unit.autoPursuitRow = null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
+                    unit._ccWarriorInterceptEnemy = null;
                     unit.autoOverrideTimer = this._autoBattle ? this._autoOverrideDuration : 0;
                     unit.autoEvading = false;
+                    unit._ccAutoEvadeX = null;
+                    unit._ccAutoEvadeY = null;
                     unit.manualReturnToFormation = false;
                     if (this._autoBattle) {
                         // The manually moved ally becomes fixed during its
@@ -2981,27 +3467,111 @@
             }
 
             const previous = unit.manualTargetEnemy;
-            const assignedCount = this._players.filter(player =>
+            const assignedPlayers = this._players.filter(player =>
                 player !== unit && player.alive && player.manualTargetEnemy === enemy
-            ).length;
+            );
+            const assignedBySide = {
+                front: assignedPlayers.filter(player => player.manualTargetSide === "front").length,
+                rear: assignedPlayers.filter(player => player.manualTargetSide === "rear").length
+            };
             const gap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
-            // Two melee allies should approach from opposite sides of the same
-            // target. The old 42px offset was smaller than the actor sprites,
-            // causing them to stack; subtracting half a grid cell also capped
-            // the offset before it could provide useful spacing.
-            const approachSide = assignedCount % 2 === 0 ? "front" : "rear";
-            const spacingIndex = Math.floor(assignedCount / 2);
-            const maxOffset = Math.max(0, unit.range - gap - 8);
+
+            if (enemy.isBoss) {
+                // Re-evaluate the small boss-focus group together so selection
+                // order cannot send one ally through another's approach path.
+                // Refuse a new manual assignment when its own-side positions
+                // cannot remain collision-free; Auto Battle may re-plan later.
+                const focused = this._players.filter(player =>
+                    player && player.alive &&
+                    (player === unit || player.manualTargetEnemy === enemy) &&
+                    player.role === "melee"
+                );
+                const sideFor = player => {
+                    // Saren / WARRIOR fights from the enemy's front edge (base-facing side).
+                    // Keep this side stable as the boss advances.
+                    if (player.className === "WARRIOR") return this.warriorPursuitSideFor(player, enemy);
+                    const frontX = this.meleePursuitTargetX(enemy, 0, player);
+                    const rearX = this.meleePursuitRearTargetX(enemy, 0, player);
+                    return Math.abs(frontX - player.x) <= Math.abs(rearX - player.x)
+                        ? "front" : "rear";
+                };
+                const groups = {
+                    front: focused.filter(player => sideFor(player) === "front")
+                        .sort((a, b) => Number(b.x) - Number(a.x)),
+                    rear: focused.filter(player => sideFor(player) === "rear")
+                        .sort((a, b) => Number(a.x) - Number(b.x))
+                };
+                const planned = [];
+                for (const side of ["front", "rear"]) {
+                    const group = groups[side];
+                    const widest = Math.max(0, ...group.map(player =>
+                        this.playerCollisionHalfWidth(player)
+                    ));
+                    const spacing = Math.max(118, widest * 2 + 16);
+                    group.forEach((player, index) => {
+                        const orderIndex = group.length - 1 - index;
+                        const maxOffset = Math.max(0, player.range - gap - 8);
+                        const offset = Math.min(orderIndex * spacing, maxOffset);
+                        const x = side === "rear"
+                            ? this.meleePursuitRearTargetX(enemy, offset, player)
+                            : this.meleePursuitTargetXForUnit(enemy, offset, player);
+                        const row = this.nearestEnemyFootprintRow(enemy, player.y);
+                        const y = this._layout.laneYs[row];
+                        planned.push({ player, side, offset, x, y });
+                    });
+                }
+
+                for (let i = 0; i < planned.length; i++) {
+                    for (let j = i + 1; j < planned.length; j++) {
+                        const a = planned[i], b = planned[j];
+                        const minX = this.playerCollisionHalfWidth(a.player) +
+                            this.playerCollisionHalfWidth(b.player) + 2;
+                        const minY = this.playerCollisionHalfHeight(a.player) +
+                            this.playerCollisionHalfHeight(b.player) + 2;
+                        if (Math.abs(a.x - b.x) < minX &&
+                            Math.abs(a.y - b.y) < minY) {
+                            this.showStatusMessage(
+                                `${unit.name}: NO CLEAR BOSS APPROACH - KEEPING CURRENT ORDERS`
+                            );
+                            return false;
+                        }
+                    }
+                }
+
+                for (const entry of planned) {
+                    entry.player.manualTargetSide = entry.side;
+                    entry.player.manualTargetOffset = entry.offset;
+                }
+            } else {
+                // Keep Saren / WARRIOR on the enemy's front edge. Other melee allies
+                // take the less-used side so the special WARRIOR preference does
+                // not collapse two attackers onto the same approach point.
+                const approachSide = unit.className === "WARRIOR"
+                    ? this.warriorPursuitSideFor(unit, enemy)
+                    : (assignedBySide.front <= assignedBySide.rear ? "front" : "rear");
+                const spacingIndex = assignedBySide[approachSide];
+                const maxOffset = Math.max(0, unit.range - gap - 8);
+                unit.manualTargetSide = approachSide;
+                unit.manualTargetOffset = Math.min(spacingIndex * 118, maxOffset);
+            }
+
+            if (previous !== enemy) {
+                unit._ccBossCollisionOffsetY = 0;
+                unit._ccRegularPursuitOffsetTarget = null;
+                unit._ccRegularPursuitOffsetX = 0;
+                unit._ccRegularPursuitOffsetY = 0;
+            }
             unit.manualTargetEnemy = enemy;
-            unit.manualTargetSide = approachSide;
-            unit.manualTargetOffset = Math.min(spacingIndex * 118, maxOffset);
             unit.manualReturnToFormation = false;
             unit.autoPursuitEnemy = null;
             unit.autoPursuitX = null;
             unit.autoPursuitRow = null;
             unit.autoPursuitOffset = 0;
+            unit._ccWarriorInterceptEnemy = null;
             unit.autoOverrideTimer = 0;
             unit.autoEvading = false;
+            unit._ccAutoEvadeX = null;
+            unit._ccAutoEvadeY = null;
             // Manual focus changes target selection and movement only. Do not
             // shorten the basic-attack cooldown: manual focus and Auto Battle
             // must share the same attack cadence.
@@ -3019,12 +3589,60 @@
             return true;
         }
 
+        handleManualPursuitTargetLoss(unit, defeatedEnemy) {
+            if (!unit || !defeatedEnemy ||
+                unit.manualTargetEnemy !== defeatedEnemy) return false;
+
+            // Release the defeated focus order first. Saren / WARRIOR is the
+            // only class that chains a manual pursuit to another enemy; other
+            // melee classes keep their existing return-to-formation behavior.
+            unit.manualTargetEnemy = null;
+            unit.manualTargetOffset = 0;
+            unit.manualTargetSide = null;
+            unit._ccWarriorInterceptEnemy = null;
+            unit._ccBossCollisionOffsetY = 0;
+            unit._ccRegularPursuitOffsetTarget = null;
+            unit._ccRegularPursuitOffsetX = 0;
+            unit._ccRegularPursuitOffsetY = 0;
+            unit.manualReturnToFormation = true;
+            if (this._autoBattle) this._autoPlanTimer = 0;
+
+            if (!unit.alive || !this.usesObstacleAwareMeleePursuit(unit)) return false;
+
+            // Pick by actual battlefield distance from Saren's current position,
+            // not formation-cell distance. This lets her continue naturally from
+            // the enemy she just defeated without a full trip back to the grid.
+            const candidates = this._enemies.filter(enemy =>
+                enemy && enemy !== defeatedEnemy && enemy.active &&
+                enemy.alive && !enemy.isEntering
+            ).sort((a, b) =>
+                this.enemyDistanceToPosition(a, unit.x, unit.y) -
+                this.enemyDistanceToPosition(b, unit.x, unit.y)
+            );
+
+            for (const candidate of candidates) {
+                // Reuse normal focus assignment so front-edge approach,
+                // per-side spacing, target markers and boss anti-collision
+                // reservations stay consistent with a player-issued order.
+                if (this.assignManualTarget(unit, candidate)) {
+                    unit.manualReturnToFormation = false;
+                    return true;
+                }
+            }
+
+            // No reachable active target (or no collision-safe boss slot):
+            // leave the normal return-to-formation path in control.
+            return false;
+        }
+
         clearManualTargetOrder(unit, returnToFormation = true) {
             if (!unit || !unit.manualTargetEnemy) return false;
             const previous = unit.manualTargetEnemy;
             unit.manualTargetEnemy = null;
             unit.manualTargetOffset = 0;
             unit.manualTargetSide = null;
+            unit._ccWarriorInterceptEnemy = null;
+            unit._ccBossCollisionOffsetY = 0;
             unit.manualReturnToFormation = !!returnToFormation;
             if (previous.active && previous.alive) this.refreshEnemyTargetMarker(previous);
             if (this._autoBattle) this._autoPlanTimer = 0;
@@ -3053,7 +3671,538 @@
             return this.nearestPlayerLane(enemy.y);
         }
 
+        warriorVisualGroundOffset(unit) {
+            const animation = unit && unit._ccActorAnimation;
+            const profile = animation && animation.profile;
+            // Use the authored tactical pivot, not the current trimmed crop's
+            // bottom edge. CC_ActorAnimation shifts the bottom-anchored artwork
+            // by currentFrameAnchor.bottomY so the authored pivot remains at
+            // rootY + artBottomOffset + frameArtOffsetY. Reusing that crop
+            // compensation here would make this target change with every pose
+            // and move the battlefield root even though the pivot is stable.
+            if (!profile || !profile.pivot || profile.pivot.type !== "ground") return 0;
+            const artBottom = Number(profile.artBottomOffset) || 0;
+            const frames = Array.isArray(animation.frames) ? animation.frames : [];
+            const frameIndex = Number.isInteger(frames[animation.frame])
+                ? frames[animation.frame] : Number(animation.frame) || 0;
+            const stateOffsets = profile.frameArtOffsetYByState &&
+                profile.frameArtOffsetYByState[animation.state];
+            const frameArtOffset = stateOffsets && Number.isFinite(Number(stateOffsets[frameIndex]))
+                ? Number(stateOffsets[frameIndex]) : 0;
+            return artBottom + frameArtOffset;
+        }
+
+        warriorEnemyVisualBottomOffset(enemy) {
+            if (!enemy) return 0;
+            const rootY = Number(enemy.y);
+            if (!Number.isFinite(rootY)) return this.enemyHeightPx(enemy) * 0.39;
+
+            // DatabaseBridge keeps enemy.sprite as a transparent 112x74 hit
+            // anchor and renders the real RPG Maker battler separately. Use
+            // that visible sprite first; its own Y, bitmap height, scale and
+            // anchor describe the rendered bottom relative to the enemy root.
+            const battlerArt = enemy._ccDatabaseBattlerSprite;
+            const artBitmapHeight = Number(
+                battlerArt && battlerArt.bitmap && battlerArt.bitmap.height
+            );
+            const artScaleY = battlerArt && battlerArt.scale &&
+                Number.isFinite(Number(battlerArt.scale.y))
+                ? Math.abs(Number(battlerArt.scale.y)) : 1;
+            const artAnchorY = battlerArt && battlerArt.anchor &&
+                Number.isFinite(Number(battlerArt.anchor.y))
+                ? Number(battlerArt.anchor.y) : 0.5;
+            const artY = Number(battlerArt && battlerArt.y);
+            if (Number.isFinite(artBitmapHeight) && artBitmapHeight > 0 &&
+                Number.isFinite(artY)) {
+                const renderedHeight = artBitmapHeight * artScaleY;
+                const renderedBottom = artY + renderedHeight * (1 - artAnchorY);
+                return renderedBottom - rootY;
+            }
+
+            // Fallback for battles without DatabaseBridge artwork, or while
+            // the external battler bitmap is still loading.
+            const sprite = enemy.sprite;
+            const bitmapHeight = Number(sprite && sprite.bitmap && sprite.bitmap.height);
+            const scaleY = sprite && sprite.scale &&
+                Number.isFinite(Number(sprite.scale.y))
+                ? Math.abs(Number(sprite.scale.y)) : 1;
+            const anchorY = sprite && sprite.anchor &&
+                Number.isFinite(Number(sprite.anchor.y))
+                ? Number(sprite.anchor.y) : 0.5;
+            const spriteY = sprite && Number.isFinite(Number(sprite.y))
+                ? Number(sprite.y) : rootY;
+            if (Number.isFinite(bitmapHeight) && bitmapHeight > 0) {
+                const renderedHeight = bitmapHeight * scaleY;
+                return spriteY + renderedHeight * (1 - anchorY) - rootY;
+            }
+            return this.enemyHeightPx(enemy) * 0.39;
+        }
+
+        // WARRIOR and KNIGHT are both melee pursuers. Keep class-specific
+        // front-side rules elsewhere so Saren can share safe navigation
+        // without converting her KNIGHT role or replacing her Guard skill.
+        usesObstacleAwareMeleePursuit(unit) {
+            return !!(unit && unit.role === "melee" &&
+                (unit.className === "WARRIOR" || unit.className === "KNIGHT"));
+        }
+
+        warriorSegmentEnemyEntry(unit, enemy, fromX, fromY, toX, toY) {
+            if (!unit || !enemy || !Number.isFinite(fromX) || !Number.isFinite(fromY) ||
+                !Number.isFinite(toX) || !Number.isFinite(toY)) return Infinity;
+            const halfX = this.playerCollisionHalfWidth(unit) +
+                this.enemyWidthPx(enemy) * 0.44 + 10;
+            const halfY = this.playerCollisionHalfHeight(unit) +
+                this.enemyHeightPx(enemy) * 0.40 + 10;
+            const startDx = fromX - enemy.x;
+            const startDy = fromY - enemy.y;
+            const endDx = toX - enemy.x;
+            const endDy = toY - enemy.y;
+            const startedInside = Math.abs(startDx) < halfX && Math.abs(startDy) < halfY;
+            if (startedInside) {
+                // Allow an already-overlapping Saren to move only when the
+                // step increases normalized separation. She may escape
+                // vertically or back out on her current X side, but cannot
+                // cross the enemy's horizontal centerline.
+                const crossedX = startDx * endDx < -0.0001 &&
+                    Math.abs(startDy) < halfY && Math.abs(endDy) < halfY;
+                if (crossedX) return 0;
+                const startScore = (startDx / halfX) ** 2 + (startDy / halfY) ** 2;
+                const endScore = (endDx / halfX) ** 2 + (endDy / halfY) ** 2;
+                return endScore > startScore + 0.000001 ? Infinity : 0;
+            }
+            let tMin = 0;
+            let tMax = 1;
+            const axes = [
+                [fromX, toX - fromX, enemy.x - halfX, enemy.x + halfX],
+                [fromY, toY - fromY, enemy.y - halfY, enemy.y + halfY]
+            ];
+            for (const [origin, delta, minimum, maximum] of axes) {
+                if (Math.abs(delta) < 0.000001) {
+                    if (origin <= minimum || origin >= maximum) return Infinity;
+                    continue;
+                }
+                let t1 = (minimum - origin) / delta;
+                let t2 = (maximum - origin) / delta;
+                if (t1 > t2) { const swap = t1; t1 = t2; t2 = swap; }
+                tMin = Math.max(tMin, t1);
+                tMax = Math.min(tMax, t2);
+                if (tMin > tMax) return Infinity;
+            }
+            return tMax > 0 && tMin < 1 ? Math.max(0, tMin) : Infinity;
+        }
+
+        warriorCanMoveAlongSegment(unit, fromX, fromY, toX, toY) {
+            if (!this.usesObstacleAwareMeleePursuit(unit)) return true;
+            for (const enemy of this._enemies || []) {
+                if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) continue;
+                if (Number.isFinite(this.warriorSegmentEnemyEntry(
+                    unit, enemy, fromX, fromY, toX, toY
+                ))) return false;
+            }
+            return true;
+        }
+
+        warriorPursuitWaypoint(unit, enemy, targetX, targetY) {
+            const direct = { x: targetX, y: targetY };
+            if (!this.usesObstacleAwareMeleePursuit(unit) || !enemy || enemy.isBoss ||
+                !Number.isFinite(targetX) || !Number.isFinite(targetY)) return direct;
+            if (unit._ccWarriorPathTarget !== enemy) {
+                unit._ccWarriorPathTarget = enemy;
+                unit._ccWarriorPathBlocker = null;
+                unit._ccWarriorPathSide = 0;
+                unit._ccWarriorPathBypassY = null;
+            }
+
+            // The assigned enemy is the destination, not an obstacle to circle
+            // around. Only unrelated active enemies may become path blockers.
+            const obstacles = (this._enemies || []).filter(other =>
+                other !== enemy && other && other.active && other.alive && !other.isEntering
+            );
+            const minY = this._layout.top + this.playerCollisionHalfHeight(unit) + 2;
+            const maxY = this._layout.bottom - this.playerCollisionHalfHeight(unit) - 2;
+            const resetPath = () => {
+                unit._ccWarriorPathBlocker = null;
+                unit._ccWarriorPathSide = 0;
+                unit._ccWarriorPathBypassY = null;
+            };
+
+            let blocker = unit._ccWarriorPathBlocker;
+            if (blocker && (!blocker.active || !blocker.alive || blocker.isEntering)) {
+                resetPath();
+                blocker = null;
+            }
+
+            // A blocker that has moved clear of the direct segment must not
+            // keep Saren following a stale detour.
+            if (blocker && !Number.isFinite(this.warriorSegmentEnemyEntry(
+                unit, blocker, unit.x, unit.y, targetX, targetY
+            ))) {
+                resetPath();
+                blocker = null;
+            }
+
+            if (!blocker) {
+                const intersections = obstacles.map(other => ({
+                    enemy: other,
+                    entry: this.warriorSegmentEnemyEntry(
+                        unit, other, unit.x, unit.y, targetX, targetY
+                    )
+                })).filter(entry => Number.isFinite(entry.entry))
+                    .sort((a, b) => a.entry - b.entry);
+                if (intersections.length > 0) {
+                    blocker = intersections[0].enemy;
+                    unit._ccWarriorPathBlocker = blocker;
+                    unit._ccWarriorPathSide = Math.sign(targetX - blocker.x) ||
+                        (unit.x >= blocker.x ? 1 : -1);
+                    unit._ccWarriorPathBypassY = null;
+                }
+            }
+            if (!blocker) return direct;
+
+            const gapX = this.playerCollisionHalfWidth(unit) +
+                this.enemyWidthPx(blocker) * 0.44 + 10;
+            const gapY = this.playerCollisionHalfHeight(unit) +
+                this.enemyHeightPx(blocker) * 0.40 + 10;
+            let side = Number(unit._ccWarriorPathSide) >= 0 ? 1 : -1;
+            const desiredSide = Math.sign(targetX - blocker.x) ||
+                (unit.x >= blocker.x ? 1 : -1);
+            if (side !== desiredSide) {
+                side = desiredSide;
+                unit._ccWarriorPathSide = side;
+                unit._ccWarriorPathBypassY = null;
+            }
+            const clearX = blocker.x + side * (gapX + 3);
+            const alreadyClear = (unit.x - blocker.x) * side >= gapX + 2 &&
+                Math.abs(unit.y - blocker.y) >= gapY;
+            if (alreadyClear) {
+                resetPath();
+                return direct;
+            }
+
+            // Do not cross a blocker if doing so would put the destination on
+            // the other side of Saren's assigned target/front-side boundary.
+            if ((side > 0 && targetX < clearX) || (side < 0 && targetX > clearX)) {
+                return { x: unit.x, y: unit.y };
+            }
+
+            // Moving enemies can invalidate a previously selected bypass lane.
+            // Validate both vertical and horizontal legs every update and choose
+            // the other legal lane if the saved route becomes obstructed.
+            const routeIsClear = bypassY => {
+                const verticalBlocked = obstacles.some(other =>
+                    Number.isFinite(this.warriorSegmentEnemyEntry(
+                        unit, other, unit.x, unit.y, unit.x, bypassY
+                    ))
+                );
+                if (verticalBlocked) return false;
+                const horizontalBlocked = obstacles.some(other =>
+                    Number.isFinite(this.warriorSegmentEnemyEntry(
+                        unit, other, unit.x, bypassY, clearX, bypassY
+                    ))
+                );
+                return !horizontalBlocked;
+            };
+
+            const savedBypassY = unit._ccWarriorPathBypassY;
+            let bypassY = savedBypassY !== null && savedBypassY !== undefined &&
+                Number.isFinite(Number(savedBypassY)) ? Number(savedBypassY) : NaN;
+            if (Number.isFinite(bypassY) && !routeIsClear(bypassY)) {
+                bypassY = NaN;
+                unit._ccWarriorPathBypassY = null;
+            }
+
+            if (!Number.isFinite(bypassY)) {
+                const options = [
+                    { y: blocker.y - gapY },
+                    { y: blocker.y + gapY }
+                ].filter(option => option.y >= minY && option.y <= maxY)
+                    .sort((a, b) => Math.abs(a.y - unit.y) - Math.abs(b.y - unit.y));
+                const chosen = options.find(option => routeIsClear(option.y));
+                if (!chosen) {
+                    unit._ccWarriorPathBypassY = null;
+                    return { x: unit.x, y: unit.y };
+                }
+                bypassY = chosen.y;
+                unit._ccWarriorPathBypassY = bypassY;
+            }
+
+            if (Math.abs(unit.y - bypassY) > 0.05) {
+                return { x: unit.x, y: bypassY };
+            }
+            return { x: clearX, y: bypassY };
+        }
+
+        meleePursuitTargetYForUnit(enemy, unit, offsetY = 0) {
+            if (!enemy || !unit || !this._layout) {
+                return unit && Number.isFinite(unit.y) ? unit.y : 0;
+            }
+            const halfHeight = this.playerCollisionHalfHeight(unit);
+            const minY = this._layout.top + halfHeight + 2;
+            const maxY = this._layout.bottom - halfHeight - 2;
+            const animation = unit._ccActorAnimation;
+            const isGroundWarrior = this.usesObstacleAwareMeleePursuit(unit) && !enemy.isBoss &&
+                animation && animation.profile && animation.profile.pivot &&
+                animation.profile.pivot.type === "ground";
+            const desiredY = isGroundWarrior
+                ? Number(enemy.y) + this.warriorEnemyVisualBottomOffset(enemy) -
+                    this.warriorVisualGroundOffset(unit) + (Number(offsetY) || 0)
+                : Number(enemy.y) + (Number(offsetY) || 0);
+            return Math.max(minY, Math.min(maxY, desiredY));
+        }
+
+        regularMeleePursuitTargetFor(unit) {
+            if (!unit || !unit.alive) return null;
+            const manual = unit.manualTargetEnemy;
+            if (manual && manual.active && manual.alive && !manual.isBoss) return manual;
+            const automatic = unit.autoPursuitEnemy;
+            return automatic && automatic.active && automatic.alive && !automatic.isBoss
+                ? automatic : null;
+        }
+
+        regularMeleePursuitOffsets(unit, target = this.regularMeleePursuitTargetFor(unit)) {
+            if (!unit) return { x: 0, y: 0 };
+            if (!target || target.isBoss) {
+                unit._ccRegularPursuitOffsetTarget = null;
+                unit._ccRegularPursuitOffsetX = 0;
+                unit._ccRegularPursuitOffsetY = 0;
+                return { x: 0, y: 0 };
+            }
+            if (unit._ccRegularPursuitOffsetTarget !== target) {
+                unit._ccRegularPursuitOffsetTarget = target;
+                unit._ccRegularPursuitOffsetX = 0;
+                unit._ccRegularPursuitOffsetY = 0;
+            }
+            const offsetX = Number(unit._ccRegularPursuitOffsetX) || 0;
+            if (unit.className === "WARRIOR") {
+                // Saren is the front-edge interceptor. An ally-collision sidestep
+                // must not become a permanent offset that leaves her above/below
+                // the enemy she is pursuing.
+                unit._ccRegularPursuitOffsetY = 0;
+                return { x: offsetX, y: 0 };
+            }
+            return {
+                x: offsetX,
+                y: Number(unit._ccRegularPursuitOffsetY) || 0
+            };
+        }
+
+        bossPursuitTargetFor(unit) {
+            if (!unit || !unit.alive) return null;
+            const manual = unit.manualTargetEnemy;
+            if (manual && manual.active && manual.alive) {
+                return manual.isBoss ? manual : null;
+            }
+            const automatic = unit.autoPursuitEnemy;
+            return automatic && automatic.active && automatic.alive && automatic.isBoss
+                ? automatic : null;
+        }
+
+        bossPursuitTargetRow(unit, boss) {
+            if (unit && unit.manualTargetEnemy === boss) {
+                return this.nearestEnemyFootprintRow(boss, unit.y);
+            }
+            if (unit && unit.autoPursuitEnemy === boss &&
+                Number.isInteger(unit.autoPursuitRow)) {
+                return Math.max(0, Math.min(PLAYER_ROWS - 1, unit.autoPursuitRow));
+            }
+            return this.nearestEnemyFootprintRow(boss, unit ? unit.y : boss.y);
+        }
+
+        bossPursuitTargetY(unit, boss, row = null) {
+            if (!unit || !boss || !this._layout) return unit ? unit.y : 0;
+            const targetRow = Number.isInteger(row)
+                ? Math.max(0, Math.min(PLAYER_ROWS - 1, row))
+                : this.bossPursuitTargetRow(unit, boss);
+            const baseY = this._layout.laneYs[targetRow];
+            const offset = Number(unit._ccBossCollisionOffsetY) || 0;
+            const reach = this.enemyHeightPx(boss) * 0.40 +
+                this.meleeVerticalReachPx() - 2;
+            const halfHeight = this.playerCollisionHalfHeight(unit);
+            const minY = Math.max(
+                this._layout.top + halfHeight + 2,
+                boss.y - reach
+            );
+            const maxY = Math.min(
+                this._layout.bottom - halfHeight - 2,
+                boss.y + reach
+            );
+            if (minY > maxY) return Math.max(
+                this._layout.top + halfHeight + 2,
+                Math.min(this._layout.bottom - halfHeight - 2, baseY + offset)
+            );
+            return Math.max(minY, Math.min(maxY, baseY + offset));
+        }
+
+        bossPursuitTargetPoint(unit, boss) {
+            if (!unit || !boss) return null;
+            const manual = unit.manualTargetEnemy === boss;
+            const side = manual ? unit.manualTargetSide : unit.autoPursuitSide;
+            const offset = manual ? unit.manualTargetOffset : unit.autoPursuitOffset;
+            const x = side === "rear"
+                ? this.meleePursuitRearTargetX(boss, offset, unit)
+                : this.meleePursuitTargetXForUnit(boss, offset, unit);
+            const row = this.bossPursuitTargetRow(unit, boss);
+            const baseY = this._layout.laneYs[row];
+            return {
+                x,
+                y: this.bossPursuitTargetY(unit, boss, row),
+                baseY,
+                row
+            };
+        }
+
+        stabilizeBossMeleePursuitTargets(boss) {
+            if (!boss || !boss.active || !boss.alive || !boss.isBoss) return;
+            const group = this._players.filter(unit =>
+                unit && unit.alive && unit.role === "melee" &&
+                this.bossPursuitTargetFor(unit) === boss
+            );
+            if (group.length < 2) {
+                if (group.length === 1) {
+                    group[0]._ccBossCollisionOffsetY = 0;
+                    group[0]._ccBossPursuitHoldPosition = false;
+                }
+                return;
+            }
+            for (const unit of group) unit._ccBossPursuitHoldPosition = false;
+
+            // Stable order keeps the same ally in the same vertical slot from
+            // frame to frame. This matters when both horizontal approach points
+            // are squeezed by the base-side battlefield clamp.
+            group.sort((a, b) => {
+                const sideA = a.manualTargetEnemy === boss
+                    ? a.manualTargetSide : a.autoPursuitSide;
+                const sideB = b.manualTargetEnemy === boss
+                    ? b.manualTargetSide : b.autoPursuitSide;
+                if (sideA !== sideB) return sideA === "front" ? -1 : 1;
+                return sideA === "rear"
+                    ? Number(a.x) - Number(b.x)
+                    : Number(b.x) - Number(a.x);
+            });
+
+            for (let i = 0; i < group.length; i++) {
+                const a = group[i];
+                for (let j = i + 1; j < group.length; j++) {
+                    const b = group[j];
+                    const pointA = this.bossPursuitTargetPoint(a, boss);
+                    const pointB = this.bossPursuitTargetPoint(b, boss);
+                    const minX = this.playerCollisionHalfWidth(a) +
+                        this.playerCollisionHalfWidth(b) + 2;
+                    const minY = this.playerCollisionHalfHeight(a) +
+                        this.playerCollisionHalfHeight(b) + 2;
+                    // Keep a small horizontal safety margin. A four-pixel
+                    // nominal gap is too fragile when the moving boss reaches
+                    // the base-side clamp and both X targets collapse together.
+                    if (Math.abs(pointA.x - pointB.x) >= minX + 12 ||
+                        Math.abs(pointA.y - pointB.y) >= minY + 2) continue;
+
+                    const separation = minY + 4;
+                    const halfSeparation = separation * 0.5;
+                    const baseReach = this.enemyHeightPx(boss) * 0.40 +
+                        this.meleeVerticalReachPx() - 2;
+                    const tryPairs = [
+                        [boss.y - halfSeparation, boss.y + halfSeparation],
+                        [boss.y + halfSeparation, boss.y - halfSeparation]
+                    ];
+                    let best = null;
+                    for (const pair of tryPairs) {
+                        const yA = pair[0], yB = pair[1];
+                        const minA = this._layout.top + this.playerCollisionHalfHeight(a) + 2;
+                        const maxA = this._layout.bottom - this.playerCollisionHalfHeight(a) - 2;
+                        const minB = this._layout.top + this.playerCollisionHalfHeight(b) + 2;
+                        const maxB = this._layout.bottom - this.playerCollisionHalfHeight(b) - 2;
+                        if (yA < minA || yA > maxA || yB < minB || yB > maxB ||
+                            Math.abs(yA - boss.y) > baseReach ||
+                            Math.abs(yB - boss.y) > baseReach ||
+                            Math.abs(yA - yB) < minY + 2) continue;
+                        const cost = Math.abs(yA - pointA.y) + Math.abs(yB - pointB.y);
+                        if (!best || cost < best.cost) best = { yA, yB, cost };
+                    }
+                    if (best) {
+                        a._ccBossCollisionOffsetY = best.yA - pointA.baseY;
+                        b._ccBossCollisionOffsetY = best.yB - pointB.baseY;
+                    } else {
+                        // The boss is too close to a battlefield edge to fit
+                        // both animated melee footprints inside its legal
+                        // vertical attack band. Let the ally already closest
+                        // to its slot finish; hold the other ally so it cannot
+                        // walk into the occupied approach point.
+                        const aFixed = this.isPlayerActionLocked(a) ||
+                            (a === this._selectedPlayer && this._isDraggingPlayer);
+                        const bFixed = this.isPlayerActionLocked(b) ||
+                            (b === this._selectedPlayer && this._isDraggingPlayer);
+                        const distanceA = Math.hypot(pointA.x - a.x, pointA.y - a.y);
+                        const distanceB = Math.hypot(pointB.x - b.x, pointB.y - b.y);
+                        const holdUnit = aFixed ? b : bFixed ? a :
+                            (distanceA > distanceB ? a : b);
+                        holdUnit._ccBossPursuitHoldPosition = true;
+                    }
+                }
+            }
+        }
+
+        stabilizeActiveBossMeleePursuit() {
+            const activeBosses = new Set();
+            for (const unit of this._players) {
+                const boss = this.bossPursuitTargetFor(unit);
+                if (boss) activeBosses.add(boss);
+                else if (unit) {
+                    unit._ccBossCollisionOffsetY = 0;
+                    unit._ccBossPursuitHoldPosition = false;
+                }
+            }
+            for (const boss of activeBosses) {
+                this.stabilizeBossMeleePursuitTargets(boss);
+            }
+        }
+
+        shouldStageBossPursuitMovement(unit, targetX, targetY) {
+            const boss = this.bossPursuitTargetFor(unit);
+            if (!boss) return false;
+            for (const other of this._players) {
+                if (!other || other === unit || !other.alive ||
+                    this.bossPursuitTargetFor(other) !== boss) continue;
+                const otherPoint = this.bossPursuitTargetPoint(other, boss);
+                if (!otherPoint) continue;
+                const minX = this.playerCollisionHalfWidth(unit) +
+                    this.playerCollisionHalfWidth(other) + 2;
+                const minY = this.playerCollisionHalfHeight(unit) +
+                    this.playerCollisionHalfHeight(other) + 2;
+                if (Math.abs(targetX - otherPoint.x) >= minX + 12 ||
+                    Math.abs(targetY - otherPoint.y) < minY + 2) continue;
+                // Separate vertically before closing the horizontal gap. This
+                // prevents two allies from converging on a clamped boss slot
+                // before the post-move collision resolver gets a chance to act.
+                if (Math.abs(unit.y - other.y) < minY) return true;
+            }
+            return false;
+        }
+
+        isPlayerHitStunned(unit) {
+            return !!(unit && Number(unit._ccHitStunTimer) > 0);
+        }
+
+        updatePlayerHitStunTimers(dt) {
+            const elapsed = Math.max(0, Number(dt) || 0);
+            for (const unit of this._players || []) {
+                if (!unit) continue;
+                const remaining = Math.max(0, Number(unit._ccHitStunTimer) || 0);
+                unit._ccHitStunTimer = Math.max(0, remaining - elapsed);
+            }
+        }
+
+        isPlayerDamageAnimationPlaying(unit) {
+            const animation = unit && unit._ccActorAnimation;
+            return !!(animation && animation.state === "damage" &&
+                !animation.loop && !animation.finished);
+        }
+
         isPlayerActionLocked(unit) {
+            // An animated hit reaction may last much longer than the fallback
+            // 0.42-second gameplay stun. Keep the battlefield anchor stationary
+            // until the full non-looping damage clip has finished.
+            if (this.isPlayerHitStunned(unit) ||
+                this.isPlayerDamageAnimationPlaying(unit)) return true;
             const animation = unit && unit._ccActorAnimation;
             return !!(animation && !animation.loop && !animation.finished &&
                 (animation.state === "attack" || animation.state === "skill"));
@@ -3080,43 +4229,181 @@
             }
         }
 
+        getWarriorPursuitOrder(unit) {
+            if (!this.usesObstacleAwareMeleePursuit(unit)) return null;
+
+            // Manual focus has priority. Auto Battle may acquire a target, but
+            // both sources resolve into this one runtime order before movement
+            // or basic-attack selection.
+            const manualTarget = unit.manualTargetEnemy &&
+                unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive
+                ? unit.manualTargetEnemy : null;
+            const autoTarget = this._autoBattle && unit.autoPursuitEnemy &&
+                unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive
+                ? unit.autoPursuitEnemy : null;
+            const enemy = manualTarget || autoTarget;
+            if (!enemy) {
+                unit._ccWarriorPursuitOrder = null;
+                return null;
+            }
+
+            const source = manualTarget ? "manual" : "auto";
+            const sideKey = source === "manual" ? "manualTargetSide" : "autoPursuitSide";
+            const offsetKey = source === "manual" ? "manualTargetOffset" : "autoPursuitOffset";
+            const requestedSide = unit[sideKey];
+            const requestedOffset = Math.max(0, Number(unit[offsetKey]) || 0);
+            let order = unit._ccWarriorPursuitOrder;
+
+            if (!order || order.enemy !== enemy || order.source !== source ||
+                order.side !== requestedSide ||
+                Math.abs((Number(order.offset) || 0) - requestedOffset) > 0.01) {
+                order = {
+                    enemy,
+                    source,
+                    side: this.warriorPursuitSideFor(unit, enemy, requestedSide),
+                    offset: requestedOffset
+                };
+                unit._ccWarriorPursuitOrder = order;
+            } else {
+                order.side = this.warriorPursuitSideFor(unit, enemy, order.side);
+            }
+
+            // Keep legacy fields synchronized for UI markers and existing
+            // boss-spacing helpers. They are mirrors, not separate orders.
+            unit[sideKey] = order.side;
+            unit[offsetKey] = order.offset;
+            return order;
+        }
+
+        warriorPursuitTargetPoint(unit, enemy, order = null) {
+            const activeOrder = order && order.enemy === enemy
+                ? order : this.getWarriorPursuitOrder(unit);
+            if (!unit || !enemy || !activeOrder || activeOrder.enemy !== enemy) return null;
+
+            const offsets = this.regularMeleePursuitOffsets(unit, enemy);
+            const targetX = activeOrder.side === "rear"
+                ? this.meleePursuitRearTargetX(enemy, activeOrder.offset, unit) + offsets.x
+                : this.meleePursuitTargetXForUnit(enemy, activeOrder.offset, unit, offsets.x);
+            const targetRow = this.nearestEnemyFootprintRow(enemy, unit.y);
+            if (activeOrder.source === "auto") unit.autoPursuitRow = targetRow;
+            const targetY = enemy.isBoss
+                ? this.bossPursuitTargetY(unit, enemy, targetRow)
+                : this.meleePursuitTargetYForUnit(enemy, unit, offsets.y);
+
+            return { x: targetX, y: targetY, row: targetRow, side: activeOrder.side };
+        }
+
+        moveWarriorPursuitStep(unit, enemy, dt, speed) {
+            if (!this.usesObstacleAwareMeleePursuit(unit) || !unit.alive ||
+                !enemy || !enemy.active || !enemy.alive) return false;
+
+            // If the enemy has already crossed to Saren's rear, do not run
+            // around its back or detour above/below it to manufacture a front.
+            // Auto Battle will release and reacquire a valid forward target.
+            if (unit.className === "WARRIOR" && !this.isWarriorOnFrontSideOfEnemy(unit, enemy)) return true;
+
+            const order = this.getWarriorPursuitOrder(unit);
+            const targetPoint = this.warriorPursuitTargetPoint(unit, enemy, order);
+            if (!targetPoint) return false;
+            const targetX = targetPoint.x;
+            const targetY = targetPoint.y;
+            // Manual and Auto use the same obstacle-aware route for regular
+            // enemies. The assigned target is excluded by the waypoint helper,
+            // so Saren bypasses blockers without orbiting her own target.
+            // Bosses retain their dedicated staged approach.
+            const waypoint = enemy.isBoss
+                ? { x: targetX, y: targetY }
+                : this.warriorPursuitWaypoint(unit, enemy, targetX, targetY);
+            const dx = waypoint.x - unit.x;
+            const dy = waypoint.y - unit.y;
+            const step = Math.max(0, Number(speed) || 0) * Math.max(0, Number(dt) || 0);
+            const staged = enemy.isBoss && this.shouldStageBossPursuitMovement(unit, targetX, targetY);
+            let nextX = unit.x;
+            let nextY = unit.y;
+            if (staged) {
+                nextY = Math.abs(dy) <= step || Math.abs(dy) < 0.5
+                    ? targetY : unit.y + Math.sign(dy) * step;
+            } else {
+                const distance = Math.hypot(dx, dy);
+                if (distance <= step || distance < 0.5) {
+                    nextX = waypoint.x;
+                    nextY = waypoint.y;
+                } else if (distance > 0) {
+                    nextX = unit.x + dx / distance * step;
+                    nextY = unit.y + dy / distance * step;
+                }
+            }
+            if (!enemy.isBoss && !this.warriorCanMoveAlongSegment(unit, unit.x, unit.y, nextX, nextY)) {
+                nextX = unit.x;
+                nextY = unit.y;
+            }
+            unit.x = nextX;
+            unit.y = nextY;
+            unit.lane = this.nearestPlayerLane(unit.y);
+            unit.manualReturnToFormation = false;
+            this.positionUnitSprite(unit);
+            return true;
+        }
+
         updateManualTargetOrders(dt) {
             const step = this._manualPursuitSpeed * dt;
+            this.stabilizeActiveBossMeleePursuit();
             for (const unit of this._players) {
                 if (!unit.alive || unit === this._selectedPlayer && this._isDraggingPlayer ||
                     this.isPlayerActionLocked(unit)) continue;
 
                 const target = unit.manualTargetEnemy;
                 if (target && (!target.active || !target.alive)) {
-                    this.clearManualTargetOrder(unit, true);
-                    this.showStatusMessage(`${unit.name}: FOCUS TARGET DEFEATED - RETURNING TO FORMATION`);
+                    const continued = this.handleManualPursuitTargetLoss(unit, target);
+                    if (!continued) {
+                        this.showStatusMessage(`${unit.name}: FOCUS TARGET DEFEATED - RETURNING TO FORMATION`);
+                    }
                 }
 
                 if (unit.manualTargetEnemy) {
+                    if (unit._ccBossPursuitHoldPosition &&
+                        unit.manualTargetEnemy.isBoss) continue;
                     // AoE evacuation is allowed to take over temporarily when
                     // Auto Battle is enabled. The focus order resumes afterwards.
                     if (this._autoBattle && unit.autoEvading) continue;
                     const enemy = unit.manualTargetEnemy;
                     if (!enemy.active || !enemy.alive) continue;
+                    if (this.usesObstacleAwareMeleePursuit(unit)) {
+                        this.moveWarriorPursuitStep(unit, enemy, dt, this._manualPursuitSpeed);
+                        continue;
+                    }
                     const targetRow = this.nearestEnemyFootprintRow(enemy, unit.y);
+                    const offsets = this.regularMeleePursuitOffsets(unit, enemy);
                     const targetX = unit.manualTargetSide === "rear"
-                        ? this.meleePursuitRearTargetX(enemy, unit.manualTargetOffset)
-                        : this.meleePursuitTargetX(enemy, unit.manualTargetOffset);
-                    const targetY = this._layout.laneYs[targetRow];
+                        ? this.meleePursuitRearTargetX(enemy, unit.manualTargetOffset, unit) + offsets.x
+                        : this.meleePursuitTargetXForUnit(
+                            enemy, unit.manualTargetOffset, unit, offsets.x
+                        );
+                    const targetY = enemy.isBoss
+                        ? this.bossPursuitTargetY(unit, enemy, targetRow)
+                        : this.meleePursuitTargetYForUnit(enemy, unit, offsets.y);
                     const dx = targetX - unit.x;
                     const dy = targetY - unit.y;
-                    const distance = Math.sqrt(dx * dx + dy * dy);
-                    if (distance <= step || distance < 0.5) {
-                        unit.x = targetX;
-                        unit.y = targetY;
+                    const staged = enemy.isBoss &&
+                        this.shouldStageBossPursuitMovement(unit, targetX, targetY);
+                    let nextX = unit.x;
+                    let nextY = unit.y;
+                    if (staged) {
+                        nextY = Math.abs(dy) <= step || Math.abs(dy) < 0.5
+                            ? targetY : unit.y + Math.sign(dy) * step;
                     } else {
-                        unit.x += dx / distance * step;
-                        unit.y += dy / distance * step;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        if (distance <= step || distance < 0.5) {
+                            nextX = targetX;
+                            nextY = targetY;
+                        } else {
+                            nextX = unit.x + dx / distance * step;
+                            nextY = unit.y + dy / distance * step;
+                        }
                     }
-                    unit.lane = distance <= step || distance < 0.5
-                        ? targetRow : this.nearestPlayerLane(unit.y);
-                    // Pursuit movement must not reset the attack cooldown each
-                    // frame. updatePlayerAttacks() owns the shared cadence.
+                    unit.x = nextX;
+                    unit.y = nextY;
+                    unit.lane = this.nearestPlayerLane(unit.y);
                     unit.manualReturnToFormation = false;
                     this.positionUnitSprite(unit);
                     continue;
@@ -3147,6 +4434,50 @@
             }
         }
 
+        playerCollisionHalfWidth(unit) {
+            const animation = unit && unit._ccActorAnimation;
+            const animated = !!animation;
+            const scale = unit && unit.sprite && unit.sprite.scale
+                ? Math.abs(Number(unit.sprite.scale.x) || 1) : 1;
+            const baseHalfWidth = animated ? 66 : Math.max(32, 112 * scale * 0.38);
+
+            // Saren's current visual crop is 172px wide and shifted 20px left
+            // of her logical root. The farthest visual edge is therefore 106px
+            // from the root, not the old generic 66px animated-ally footprint.
+            // Derive the extent from the active profile so future pivot/size
+            // calibration automatically stays in sync with collision geometry.
+            const profile = animation && animation.profile;
+            if (this.usesObstacleAwareMeleePursuit(unit) && profile) {
+                const displayWidth = Number(profile.displayWidth);
+                const artOffsetX = Number(profile.artOffsetX) || 0;
+                if (Number.isFinite(displayWidth) && displayWidth > 0) {
+                    return Math.max(baseHalfWidth,
+                        displayWidth * 0.5 + Math.abs(artOffsetX));
+                }
+            }
+            return baseHalfWidth;
+        }
+
+        playerCollisionHalfHeight(unit) {
+            const animated = !!(unit && unit._ccActorAnimation);
+            const scale = unit && unit.sprite && unit.sprite.scale
+                ? Math.abs(Number(unit.sprite.scale.y) || 1) : 1;
+            return animated ? 54 : Math.max(24, 74 * scale * 0.36);
+        }
+
+        hasOverlappingAllyBody(unit) {
+            if (!unit || !Array.isArray(this._players)) return false;
+            const halfWidth = this.playerCollisionHalfWidth(unit);
+            const halfHeight = this.playerCollisionHalfHeight(unit);
+            return this._players.some(other => {
+                if (!other || other === unit || !other.alive) return false;
+                const requiredX = halfWidth + this.playerCollisionHalfWidth(other) + 2;
+                const requiredY = halfHeight + this.playerCollisionHalfHeight(other) + 2;
+                return Math.abs(unit.x - other.x) < requiredX &&
+                    Math.abs(unit.y - other.y) < requiredY;
+            });
+        }
+
         resolveAllyCollisions() {
             if (!Array.isArray(this._players) || this._players.length < 2) return;
 
@@ -3159,18 +4490,14 @@
                 !(unit === this._selectedPlayer && this._isDraggingPlayer));
             if (units.length < 2) return;
 
-            const halfWidth = unit => {
-                const animated = !!unit._ccActorAnimation;
-                const scale = unit.sprite && unit.sprite.scale
-                    ? Math.abs(Number(unit.sprite.scale.x) || 1) : 1;
-                return animated ? 66 : Math.max(32, 112 * scale * 0.38);
-            };
-            const halfHeight = unit => {
-                const animated = !!unit._ccActorAnimation;
-                const scale = unit.sprite && unit.sprite.scale
-                    ? Math.abs(Number(unit.sprite.scale.y) || 1) : 1;
-                return animated ? 54 : Math.max(24, 74 * scale * 0.36);
-            };
+            const halfWidth = unit => this.playerCollisionHalfWidth(unit);
+            const halfHeight = unit => this.playerCollisionHalfHeight(unit);
+            // WARRIOR / Saren owns the front-edge engagement slot. A pursuing
+            // KNIGHT is still movable: its collision correction is persisted as
+            // a pursuit offset below, so it can separate without losing its target.
+            const isWarriorPursuitAnchor = unit => !!(unit &&
+                unit.role === "melee" && unit.className === "WARRIOR" &&
+                (this.regularMeleePursuitTargetFor(unit) || this.bossPursuitTargetFor(unit)));
 
             for (let pass = 0; pass < 3; pass++) {
                 const snapshot = new Map(units.map(unit => [
@@ -3179,6 +4506,16 @@
                 const corrections = new Map(units.map(unit => [
                     unit, { x: 0, y: 0 }
                 ]));
+                const bossOffsetCorrections = new Map(units.map(unit => [unit, 0]));
+                const regularPursuitCorrections = new Map(units.map(unit => [
+                    unit, { x: 0, y: 0 }
+                ]));
+                const recordRegularPursuitCorrection = (unit, dx, dy) => {
+                    if (!this.regularMeleePursuitTargetFor(unit)) return;
+                    const correction = regularPursuitCorrections.get(unit);
+                    correction.x += dx;
+                    correction.y += dy;
+                };
                 let resolvedAny = false;
 
                 for (let i = 0; i < units.length; i++) {
@@ -3195,18 +4532,29 @@
                         const absY = Math.abs(dy);
                         if (absX >= minX || absY >= minY) continue;
 
-                        const overlapX = minX - absX;
-                        const overlapY = minY - absY;
                         const ca = corrections.get(a);
                         const cb = corrections.get(b);
-                        const aActionLocked = this.isPlayerActionLocked(a);
-                        const bActionLocked = this.isPlayerActionLocked(b);
-                        if (aActionLocked && bActionLocked) continue;
+                        const aCollisionAnchor = this.isPlayerActionLocked(a) ||
+                            isWarriorPursuitAnchor(a);
+                        const bCollisionAnchor = this.isPlayerActionLocked(b) ||
+                            isWarriorPursuitAnchor(b);
+                        const sharedBoss = this.bossPursuitTargetFor(a);
+                        const sharesBossPursuit = !!sharedBoss &&
+                            sharedBoss === this.bossPursuitTargetFor(b);
+                        if (aCollisionAnchor && bCollisionAnchor) continue;
+
+                        // The overlap checks use strict "<" comparisons. A small
+                        // extra clearance avoids leaving a pair microscopically
+                        // inside the threshold due to floating-point rounding.
+                        const separationMargin = aCollisionAnchor !== bCollisionAnchor ? 0.5 : 0;
+                        const overlapX = minX - absX + separationMargin;
+                        const overlapY = minY - absY + separationMargin;
 
                         // Prefer a vertical sidestep when possible. Pushing
                         // two crossing allies horizontally can deadlock them at
-                        // the crossing point; a temporary lane offset lets them
-                        // pass, then their own movement returns them to target Y.
+                        // the crossing point. Normal movement may return a unit
+                        // to its target lane after passing; same-boss pursuers
+                        // retain this correction as part of their target offset.
                         const aMinY = this._layout.top + halfHeight(a) + 2;
                         const aMaxY = this._layout.bottom - halfHeight(a) - 2;
                         const bMinY = this._layout.top + halfHeight(b) + 2;
@@ -3224,10 +4572,22 @@
                         const roomB = bDirection < 0 ? pb.y - bMinY : bMaxY - pb.y;
 
                         if (roomA + roomB >= overlapY) {
-                            if (aActionLocked) {
-                                cb.y += bDirection * Math.min(roomB, overlapY);
-                            } else if (bActionLocked) {
-                                ca.y += aDirection * Math.min(roomA, overlapY);
+                            if (aCollisionAnchor) {
+                                const pushB = bDirection * Math.min(roomB, overlapY);
+                                cb.y += pushB;
+                                recordRegularPursuitCorrection(b, 0, pushB);
+                                if (sharesBossPursuit) {
+                                    bossOffsetCorrections.set(b,
+                                        bossOffsetCorrections.get(b) + pushB);
+                                }
+                            } else if (bCollisionAnchor) {
+                                const pushA = aDirection * Math.min(roomA, overlapY);
+                                ca.y += pushA;
+                                recordRegularPursuitCorrection(a, 0, pushA);
+                                if (sharesBossPursuit) {
+                                    bossOffsetCorrections.set(a,
+                                        bossOffsetCorrections.get(a) + pushA);
+                                }
                             } else {
                                 let pushA = Math.min(roomA, overlapY * 0.5);
                                 let pushB = Math.min(roomB, overlapY - pushA);
@@ -3235,21 +4595,39 @@
                                     pushA = Math.min(roomA, overlapY - pushB);
                                     pushB = Math.min(roomB, overlapY - pushA);
                                 }
-                                ca.y += aDirection * pushA;
-                                cb.y += bDirection * pushB;
+                                const deltaA = aDirection * pushA;
+                                const deltaB = bDirection * pushB;
+                                ca.y += deltaA;
+                                cb.y += deltaB;
+                                recordRegularPursuitCorrection(a, 0, deltaA);
+                                recordRegularPursuitCorrection(b, 0, deltaB);
+                                if (sharesBossPursuit) {
+                                    bossOffsetCorrections.set(a,
+                                        bossOffsetCorrections.get(a) + deltaA);
+                                    bossOffsetCorrections.set(b,
+                                        bossOffsetCorrections.get(b) + deltaB);
+                                }
                             }
                         } else {
                             // The battlefield edge leaves too little room for a
                             // vertical sidestep, so use a horizontal separation.
                             const direction = dx === 0 ? (i < j ? -1 : 1) : Math.sign(dx);
-                            if (aActionLocked) {
-                                cb.x -= direction * overlapX;
-                            } else if (bActionLocked) {
-                                ca.x += direction * overlapX;
+                            if (aCollisionAnchor) {
+                                const pushB = -direction * overlapX;
+                                cb.x += pushB;
+                                recordRegularPursuitCorrection(b, pushB, 0);
+                            } else if (bCollisionAnchor) {
+                                const pushA = direction * overlapX;
+                                ca.x += pushA;
+                                recordRegularPursuitCorrection(a, pushA, 0);
                             } else {
                                 const push = overlapX * 0.51;
-                                ca.x += direction * push;
-                                cb.x -= direction * push;
+                                const pushA = direction * push;
+                                const pushB = -direction * push;
+                                ca.x += pushA;
+                                cb.x += pushB;
+                                recordRegularPursuitCorrection(a, pushA, 0);
+                                recordRegularPursuitCorrection(b, pushB, 0);
                             }
                         }
                         resolvedAny = true;
@@ -3268,6 +4646,26 @@
                     unit.y = Math.max(minY, Math.min(maxY, unit.y));
                     unit.lane = this.nearestPlayerLane(unit.y);
                     this.positionUnitSprite(unit);
+                }
+                for (const unit of units) {
+                    const persistentY = bossOffsetCorrections.get(unit) || 0;
+                    if (Math.abs(persistentY) > 0.01) {
+                        unit._ccBossCollisionOffsetY =
+                            (Number(unit._ccBossCollisionOffsetY) || 0) + persistentY;
+                    }
+                    const pursuitCorrection = regularPursuitCorrections.get(unit);
+                    if (pursuitCorrection &&
+                        (Math.abs(pursuitCorrection.x) > 0.01 ||
+                         Math.abs(pursuitCorrection.y) > 0.01)) {
+                        const target = this.regularMeleePursuitTargetFor(unit);
+                        const offsets = this.regularMeleePursuitOffsets(unit, target);
+                        const maxOffsetX = Math.max(72, this.playerCollisionHalfWidth(unit) * 1.5);
+                        const maxOffsetY = Math.max(60, this.playerCollisionHalfHeight(unit) * 1.5);
+                        unit._ccRegularPursuitOffsetX = Math.max(-maxOffsetX,
+                            Math.min(maxOffsetX, offsets.x + pursuitCorrection.x));
+                        unit._ccRegularPursuitOffsetY = Math.max(-maxOffsetY,
+                            Math.min(maxOffsetY, offsets.y + pursuitCorrection.y));
+                    }
                 }
             }
         }
@@ -3408,9 +4806,11 @@
                     this._rangeBitmap.drawText(
                         unit.rangeCells
                             ? `${unit.className} ${unit.rangeCells} CELLS H / 0.8 LANE V`
-                            : (unit.role === "melee"
-                                ? `MELEE ${Math.round(unit.range)} PX | VERTICAL ALIGNMENT`
-                                : `2D RANGE ${Math.round(unit.range)} PX`),
+                            : (unit.className === "WARRIOR"
+                                ? `HIT GAP ${Math.round(this.playerStrikeRangePx(unit))} PX | ENGAGE ${Math.round(unit.range)} PX`
+                                : (unit.role === "melee"
+                                    ? `MELEE ${Math.round(unit.range)} PX | VERTICAL ALIGNMENT`
+                                    : `2D RANGE ${Math.round(unit.range)} PX`)),
                         layout.left + 6, Math.max(layout.top + 2, originY - 20),
                         Math.max(80, rangeLabelWidth), 20, "left"
                     );
@@ -3534,6 +4934,7 @@
             return rearmostRearEdge - minimumEdgeGap - width * 0.5;
         }
         updateBattleLogic(dt) {
+            this.updatePlayerHitStunTimers(dt);
             this._spawnElapsed += dt;
             this.updateWaveProgression(dt);
             // Once the regular wave is cleared, schedule the boss at least one
@@ -3614,24 +5015,82 @@
             this.refreshLaneMoveDisplay();
         }
 
-        meleePursuitTargetX(enemy, offset = 0) {
+        meleePursuitTargetX(enemy, offset = 0, unit = null) {
             // Melee combat movement may cross the divider into the enemy zone,
             // but only as an automatic combat action. The manual placement API
             // remains bounded by cellFromPointer() to the ally-side 3x3 grid.
             const layout = this._layout;
-            const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
+            const gap = unit && unit.className === "WARRIOR"
+                ? this.warriorFrontApproachGapPx(enemy, unit)
+                : Math.max(20, Math.min(34, layout.cellWidth * 0.20));
             const minX = layout.left + layout.cellWidth * 0.55;
             const maxX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
-            const desired = this.enemyFrontEdge(enemy) + gap + Math.max(0, offset || 0);
+            const bodyClearance = unit && unit.role === "melee" &&
+                (!enemy.isBoss || this.usesObstacleAwareMeleePursuit(unit))
+                ? this.playerCollisionHalfWidth(unit) : 0;
+            const desired = this.enemyFrontEdge(enemy) + gap + bodyClearance +
+                Math.max(0, offset || 0);
             return Math.max(minX, Math.min(maxX, desired));
         }
 
-        meleePursuitRearTargetX(enemy, offset = 0) {
+        meleePursuitTargetXForUnit(enemy, offset = 0, unit = null, collisionOffsetX = 0) {
+            const targetX = this.meleePursuitTargetX(enemy, offset, unit);
+            if (!unit || unit.className !== "WARRIOR" || !enemy) {
+                return targetX + (Number(collisionOffsetX) || 0);
+            }
+
+            const layout = this._layout;
+            const attackBounds = this.warriorFrontAttackableXBounds(enemy, unit);
+            const arenaMinimumX = layout.left + layout.cellWidth * 0.55;
+            const arenaMaximumX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
+            const minimumX = Math.max(arenaMinimumX, attackBounds.minimumX);
+
+            // No safe front-side point remains inside the battlefield. Do not
+            // clamp to a point behind the enemy or move through its footprint.
+            if (minimumX > arenaMaximumX) {
+                return Number.isFinite(Number(unit.x)) ? Number(unit.x) : targetX;
+            }
+
+            // Collision separation may persist a positive X correction after
+            // the ally has already cleared another unit. Cap that correction at
+            // the farthest point whose complete 2D body gap remains attackable.
+            // If vertical alignment is still out of range, keep the minimum safe
+            // horizontal gap while the shared pursuit point corrects Y.
+            const attackMaximumX = Math.max(minimumX, attackBounds.maximumX);
+            const maximumX = Math.min(arenaMaximumX, attackMaximumX);
+            const correctedX = targetX + (Number(collisionOffsetX) || 0);
+            return Math.max(minimumX, Math.min(maximumX, correctedX));
+        }
+
+        warriorPursuitSideFor(unit, enemy, preferredSide = null) {
+            if (!unit || !enemy || unit.className !== "WARRIOR") {
+                return preferredSide === "rear" ? "rear" : "front";
+            }
+            // Saren always attacks from the base-facing side. Boss size and
+            // multi-attacker spacing do not authorize a rear-side order.
+            return "front";
+        }
+
+        meleePursuitRearTargetX(enemy, offset = 0, unit = null) {
             const layout = this._layout;
             const gap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
             const minX = layout.left + layout.cellWidth * 0.55;
             const maxX = layout.baseX - Math.max(34, layout.cellWidth * 0.30);
-            const desired = this.enemyRearEdge(enemy) - gap - Math.max(0, offset || 0);
+            const bodyClearance = unit && unit.role === "melee" && !enemy.isBoss
+                ? this.playerCollisionHalfWidth(unit) : 0;
+            const desired = this.enemyRearEdge(enemy) - gap - bodyClearance -
+                Math.max(0, offset || 0);
+            if (unit && unit.className === "WARRIOR") {
+                const safeRearMaximum = this.enemyRearEdge(enemy) - gap - bodyClearance;
+                // If the arena is too narrow to fit behind this enemy, hold
+                // Saren's current legal X. Clamping to minX could put the
+                // destination on the enemy's opposite side and pull her through it.
+                if (safeRearMaximum < minX) {
+                    return Math.max(minX, Math.min(maxX,
+                        Number.isFinite(Number(unit.x)) ? Number(unit.x) : minX));
+                }
+                return Math.max(minX, Math.min(safeRearMaximum, desired));
+            }
             return Math.max(minX, Math.min(maxX, desired));
         }
 
@@ -3664,28 +5123,38 @@
                     : "AUTO CONTROL RESUMED");
             }
 
-            // Follow moving automatic melee targets continuously. If the target dies or
-            // breaches, force a fresh plan instead of walking to an empty spot.
+            // Keep a valid forward target locked. If an enemy crosses behind
+            // Saren, release it instead of sending her around its rear edge.
             let pursuitTargetLost = false;
             for (const unit of this._players) {
                 const target = unit.autoPursuitEnemy;
                 if (!target) continue;
-                if (!target.active || !target.alive) {
+                const targetPassedSaren = unit.className === "WARRIOR" &&
+                    !this.isWarriorOnFrontSideOfEnemy(unit, target);
+                if (!target.active || !target.alive || targetPassedSaren) {
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitX = null;
                     unit.autoPursuitRow = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoPursuitSide = null;
+                    unit._ccBossCollisionOffsetY = 0;
+                    unit._ccRegularPursuitOffsetTarget = null;
+                    unit._ccRegularPursuitOffsetX = 0;
+                    unit._ccRegularPursuitOffsetY = 0;
+                    unit._ccWarriorPathTarget = null;
+                    unit._ccWarriorPathBlocker = null;
+                    unit._ccWarriorPathSide = 0;
+                    unit._ccWarriorPathBypassY = null;
                     pursuitTargetLost = true;
                 } else {
+                    if (unit.className === "WARRIOR") unit.autoPursuitSide =
+                        this.warriorPursuitSideFor(unit, target, unit.autoPursuitSide);
                     unit.autoPursuitX = unit.autoPursuitSide === "rear"
-                        ? this.meleePursuitRearTargetX(target, unit.autoPursuitOffset)
-                        : this.meleePursuitTargetX(target, unit.autoPursuitOffset);
-                    // Preserve the same target while it changes rows. During
-                    // the animation, the nearest origin/destination footprint
-                    // row remains attackable; after completion this resolves to
-                    // the boss's new row and the ally walks there without ever
-                    // clearing pursuit or returning to its home cell.
+                        ? this.meleePursuitRearTargetX(target, unit.autoPursuitOffset, unit)
+                        : this.meleePursuitTargetXForUnit(
+                            target, unit.autoPursuitOffset, unit,
+                            this.regularMeleePursuitOffsets(unit, target).x
+                        );
                     unit.autoPursuitRow = this.nearestEnemyFootprintRow(target, unit.y);
                 }
             }
@@ -3699,16 +5168,60 @@
             if (dangerCells.size > 0) {
                 this.applyAutoTelegraphEvasion(dangerCells);
             } else {
-                for (const unit of this._players) unit.autoEvading = false;
+                for (const unit of this._players) {
+                    unit.autoEvading = false;
+                    unit._ccAutoEvadeX = null;
+                    unit._ccAutoEvadeY = null;
+                    unit._ccAutoEvadeBlocked = false;
+                }
             }
 
             this._autoPlanTimer = Math.max(0, this._autoPlanTimer - dt);
-            const targetXFor = unit => Number.isFinite(unit.autoPursuitX)
-                ? unit.autoPursuitX : this._layout.playerGridXs[unit.autoTargetCol];
-            const targetYFor = unit => this._layout.laneYs[
-                Number.isFinite(unit.autoPursuitX) && Number.isInteger(unit.autoPursuitRow)
-                    ? unit.autoPursuitRow : unit.autoTargetRow
-            ];
+            const targetXFor = unit => {
+                if (unit.autoEvading && Number.isFinite(unit._ccAutoEvadeX) &&
+                    Number.isFinite(unit._ccAutoEvadeY)) return unit._ccAutoEvadeX;
+                const warriorOrder = this.usesObstacleAwareMeleePursuit(unit)
+                    ? this.getWarriorPursuitOrder(unit) : null;
+                if (warriorOrder && warriorOrder.source === "auto" &&
+                    !warriorOrder.enemy.isBoss) {
+                    const point = this.warriorPursuitTargetPoint(
+                        unit, warriorOrder.enemy, warriorOrder
+                    );
+                    if (point) return point.x;
+                }
+                if (!Number.isFinite(unit.autoPursuitX)) {
+                    return this._layout.playerGridXs[unit.autoTargetCol];
+                }
+                const offsets = this.regularMeleePursuitOffsets(unit);
+                return unit.autoPursuitSide === "rear"
+                    ? unit.autoPursuitX + offsets.x
+                    : unit.autoPursuitX;
+            };
+            const targetYFor = unit => {
+                if (unit.autoEvading && Number.isFinite(unit._ccAutoEvadeX) &&
+                    Number.isFinite(unit._ccAutoEvadeY)) return unit._ccAutoEvadeY;
+                const warriorOrder = this.usesObstacleAwareMeleePursuit(unit)
+                    ? this.getWarriorPursuitOrder(unit) : null;
+                if (warriorOrder && warriorOrder.source === "auto" &&
+                    !warriorOrder.enemy.isBoss) {
+                    const point = this.warriorPursuitTargetPoint(
+                        unit, warriorOrder.enemy, warriorOrder
+                    );
+                    if (point) return point.y;
+                }
+                const pursuing = Number.isFinite(unit.autoPursuitX) &&
+                    Number.isInteger(unit.autoPursuitRow) && unit.autoPursuitEnemy;
+                if (pursuing && unit.autoPursuitEnemy.isBoss) {
+                    return this.bossPursuitTargetY(unit, unit.autoPursuitEnemy, unit.autoPursuitRow);
+                }
+                if (pursuing) {
+                    const offsets = this.regularMeleePursuitOffsets(unit);
+                    return this.meleePursuitTargetYForUnit(
+                        unit.autoPursuitEnemy, unit, offsets.y
+                    );
+                }
+                return this._layout.laneYs[unit.autoTargetRow];
+            };
             const moving = this._players.some(unit => unit.alive &&
                 unit.autoOverrideTimer <= 0 && !(unit === this._selectedPlayer && this._isDraggingPlayer) &&
                 !(unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading) &&
@@ -3734,37 +5247,85 @@
             // It runs after both the normal planner and AoE evacuation, so no
             // assignment path can leave two living allies claiming one cell.
             this.enforceUniqueAutoBattleDestinations();
+            this.stabilizeActiveBossMeleePursuit();
 
             const step = this._autoMoveSpeed * dt;
             for (const unit of this._players) {
                 if (!unit.alive || this.isPlayerActionLocked(unit) ||
                     (unit === this._selectedPlayer && this._isDraggingPlayer) || unit.autoOverrideTimer > 0 ||
                     (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading)) continue;
+                if (this.moveAutoEvadingUnit(unit, dt)) continue;
+                if (unit._ccBossPursuitHoldPosition) continue;
                 const targetCol = unit.autoTargetCol;
                 const pursuing = Number.isFinite(unit.autoPursuitX) &&
                     Number.isInteger(unit.autoPursuitRow);
                 const targetRow = pursuing ? unit.autoPursuitRow : unit.autoTargetRow;
+                const warriorOrder = this.usesObstacleAwareMeleePursuit(unit)
+                    ? this.getWarriorPursuitOrder(unit) : null;
+                if (warriorOrder && warriorOrder.source === "auto") {
+                    const pursuitSpeed = warriorOrder.enemy.isBoss
+                        ? this._autoMoveSpeed : this._manualPursuitSpeed;
+                    this.moveWarriorPursuitStep(
+                        unit, warriorOrder.enemy, dt, pursuitSpeed
+                    );
+                    continue;
+                }
                 if (targetRow == null || targetCol == null) continue;
                 const targetX = targetXFor(unit);
-                const targetY = this._layout.laneYs[targetRow];
-                const dx = targetX - unit.x;
-                const dy = targetY - unit.y;
-                const distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance <= step || distance < 0.5) {
-                    unit.x = targetX;
-                    unit.y = targetY;
-                    unit.lane = targetRow;
-                    if (!pursuing) {
-                        // Only a true formation move changes the reserved cell.
-                        // Combat pursuit changes the sprite position / lane but
-                        // keeps row+col as the ally's legal formation reservation.
-                        unit.row = targetRow;
-                        unit.col = targetCol;
-                    }
+                const targetY = pursuing && unit.autoPursuitEnemy
+                    ? (unit.autoPursuitEnemy.isBoss
+                        ? this.bossPursuitTargetY(unit, unit.autoPursuitEnemy, targetRow)
+                        : this.meleePursuitTargetYForUnit(
+                            unit.autoPursuitEnemy, unit,
+                            this.regularMeleePursuitOffsets(unit).y
+                        ))
+                    : this._layout.laneYs[targetRow];
+                const waypoint = pursuing && this.usesObstacleAwareMeleePursuit(unit) &&
+                    unit.autoPursuitEnemy && !unit.autoPursuitEnemy.isBoss
+                    ? this.warriorPursuitWaypoint(
+                        unit, unit.autoPursuitEnemy, targetX, targetY
+                    )
+                    : { x: targetX, y: targetY };
+                const moveTargetX = waypoint.x;
+                const moveTargetY = waypoint.y;
+                const dx = moveTargetX - unit.x;
+                const dy = moveTargetY - unit.y;
+                const staged = pursuing && unit.autoPursuitEnemy &&
+                    unit.autoPursuitEnemy.isBoss &&
+                    this.shouldStageBossPursuitMovement(unit, moveTargetX, moveTargetY);
+                let nextX = unit.x;
+                let nextY = unit.y;
+                let arrivedAtCell = false;
+                if (staged) {
+                    nextY = Math.abs(dy) <= step || Math.abs(dy) < 0.5
+                        ? targetY : unit.y + Math.sign(dy) * step;
                 } else {
-                    unit.x += dx / distance * step;
-                    unit.y += dy / distance * step;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance <= step || distance < 0.5) {
+                        nextX = moveTargetX;
+                        nextY = moveTargetY;
+                        arrivedAtCell = !pursuing;
+                    } else {
+                        nextX = unit.x + dx / distance * step;
+                        nextY = unit.y + dy / distance * step;
+                    }
                 }
+                const guardRegularWarriorMove = this.usesObstacleAwareMeleePursuit(unit) &&
+                    !(pursuing && unit.autoPursuitEnemy && unit.autoPursuitEnemy.isBoss);
+                if (guardRegularWarriorMove && !this.warriorCanMoveAlongSegment(
+                    unit, unit.x, unit.y, nextX, nextY
+                )) {
+                    nextX = unit.x;
+                    nextY = unit.y;
+                    arrivedAtCell = false;
+                }
+                if (arrivedAtCell) {
+                    unit.row = targetRow;
+                    unit.col = targetCol;
+                }
+                unit.x = nextX;
+                unit.y = nextY;
+                unit.lane = this.nearestPlayerLane(unit.y);
                 this.positionUnitSprite(unit);
             }
         }
@@ -3778,12 +5339,18 @@
                 Number.isInteger(row) && row >= 0 && row < PLAYER_ROWS &&
                 Number.isInteger(col) && col < this._playerCols;
             const keyOf = (row, col) => `${row},${col}`;
-            const rolePriority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
+            const rolePriority = { WARRIOR: 0, KNIGHT: 1, ARCHER: 2, MAGE: 3 };
             const isLocked = unit =>
+                this.isPlayerActionLocked(unit) ||
                 (unit === this._selectedPlayer && this._isDraggingPlayer) ||
                 unit.autoOverrideTimer > 0 ||
                 (unit.manualTargetEnemy && unit.manualTargetEnemy.active &&
-                    unit.manualTargetEnemy.alive && !unit.autoEvading);
+                    unit.manualTargetEnemy.alive && !unit.autoEvading) ||
+                (this.usesObstacleAwareMeleePursuit(unit) && unit.autoPursuitEnemy &&
+                    unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive &&
+                    !unit.autoPursuitEnemy.isBoss) ||
+                (this.usesObstacleAwareMeleePursuit(unit) && unit.autoEvading &&
+                    Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY));
 
             const currentOwners = new Map();
             for (const unit of living) {
@@ -4171,45 +5738,213 @@
         assignBossMeleePursuit(boss, livingPlayers, fixedPlayers = []) {
             const assigned = new Set();
             if (!boss || !boss.active || !boss.alive || boss.isEntering) return assigned;
-            const eligible = (livingPlayers || []).filter(unit => unit && unit.alive &&
-                unit.role === "melee" && !fixedPlayers.includes(unit))
-                .sort((a, b) => (a.className === "KNIGHT" ? 0 : 1) - (b.className === "KNIGHT" ? 0 : 1));
+
+            const living = Array.isArray(livingPlayers) ? livingPlayers : [];
+            const fixed = Array.isArray(fixedPlayers) ? fixedPlayers : [];
+            // Keep melee attackers on the side of the boss they are already
+            // approaching from. Sending an ally from the player side to a rear
+            // point makes it cross the boss and the other melee ally's lane.
+            // Within each side, assign outer-to-inner in movement order so two
+            // straight approaches cannot swap places and converge in one cell.
+            const approachSideFor = unit => {
+                // WARRIOR / Saren always attacks from the enemy's front edge
+                // (the base-facing side), including when the boss is moving.
+                if (unit.className === "WARRIOR") return "front";
+                const frontX = this.meleePursuitTargetX(boss, 0, unit);
+                const rearX = this.meleePursuitRearTargetX(boss, 0, unit);
+                return Math.abs(frontX - unit.x) <= Math.abs(rearX - unit.x)
+                    ? "front" : "rear";
+            };
+            const eligible = living.filter(unit => unit && unit.alive &&
+                unit.role === "melee" && !fixed.includes(unit) &&
+                (unit.className !== "WARRIOR" || this.isWarriorOnFrontSideOfEnemy(unit, boss)))
+                .sort((a, b) => {
+                    const sideA = approachSideFor(a);
+                    const sideB = approachSideFor(b);
+                    if (sideA !== sideB) return sideA === "front" ? -1 : 1;
+                    const dx = Number(b.x) - Number(a.x);
+                    if (Math.abs(dx) > 0.5) return sideA === "front" ? dx : -dx;
+                    return (a.className === "WARRIOR" ? 0 : 1) -
+                        (b.className === "WARRIOR" ? 0 : 1);
+                });
             if (eligible.length === 0) return assigned;
-            const baseGap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
-            const spacing = 118;
-            let approachXs = eligible.map((unit, index) =>
-                this.meleePursuitTargetX(boss, index * Math.min(spacing, Math.max(0, unit.range - baseGap - 8)))
+
+            const layout = this._layout;
+            const baseGap = Math.max(20, Math.min(34, layout.cellWidth * 0.20));
+            const blockers = [];
+            const approachPoints = [];
+            const addBlocker = (unit, x, y) => {
+                if (!unit || !Number.isFinite(Number(x)) || !Number.isFinite(Number(y))) return;
+                blockers.push({ unit, x: Number(x), y: Number(y) });
+            };
+
+            // Ranged cells are committed before melee pursuit is planned. Reserve
+            // both the current position of a constrained/moving ally and its
+            // planned destination so a melee attacker never targets the same
+            // physical space as an Archer, Mage, manually held ally, or another
+            // existing pursuit order.
+            for (const other of living) {
+                if (!other || !other.alive || eligible.includes(other)) continue;
+
+                const currentX = Number(other.x);
+                const currentY = Number(other.y);
+                const constrained = fixed.includes(other) ||
+                    (Number(other.autoOverrideTimer) || 0) > 0 ||
+                    (other === this._selectedPlayer && this._isDraggingPlayer) ||
+                    this.isPlayerActionLocked(other);
+                if (constrained || this.isPlayerMoving(other)) {
+                    addBlocker(other, currentX, currentY);
+                }
+
+                let plannedX = NaN;
+                let plannedY = NaN;
+                const manualTarget = other.manualTargetEnemy;
+                if (manualTarget && manualTarget.active && manualTarget.alive) {
+                    const row = this.nearestEnemyFootprintRow(manualTarget, other.y);
+                    plannedX = other.manualTargetSide === "rear"
+                        ? this.meleePursuitRearTargetX(manualTarget, other.manualTargetOffset, other)
+                        : this.meleePursuitTargetXForUnit(
+                            manualTarget,
+                            other.manualTargetOffset,
+                            other,
+                            this.regularMeleePursuitOffsets(other, manualTarget).x
+                        );
+                    plannedY = layout.laneYs[row];
+                } else if (Number.isFinite(other.autoPursuitX) &&
+                    Number.isInteger(other.autoPursuitRow)) {
+                    plannedX = other.autoPursuitX;
+                    plannedY = layout.laneYs[other.autoPursuitRow];
+                } else if (Number.isInteger(other.autoTargetRow) &&
+                    Number.isInteger(other.autoTargetCol)) {
+                    plannedX = layout.playerGridXs[other.autoTargetCol];
+                    plannedY = layout.laneYs[other.autoTargetRow];
+                }
+
+                if (Number.isFinite(plannedX) && Number.isFinite(plannedY)) {
+                    addBlocker(other, plannedX, plannedY);
+                } else if (!constrained && !this.isPlayerMoving(other)) {
+                    addBlocker(other, currentX, currentY);
+                }
+            }
+
+            const overlapsAlly = (unit, x, y, otherPoint) => {
+                const minimumX = this.playerCollisionHalfWidth(unit) +
+                    this.playerCollisionHalfWidth(otherPoint.unit) + 2;
+                const minimumY = this.playerCollisionHalfHeight(unit) +
+                    this.playerCollisionHalfHeight(otherPoint.unit) + 2;
+                return Math.abs(x - otherPoint.x) < minimumX &&
+                    Math.abs(y - otherPoint.y) < minimumY;
+            };
+
+            const largestMeleeHalfWidth = Math.max(
+                0, ...eligible.map(unit => this.playerCollisionHalfWidth(unit))
             );
-            // If the boss is already near the base, the normal front-side
-            // approach may clamp several attackers to the same maxX. Use
-            // distinct rear-side positions instead, still within melee range.
-            const collapsed = approachXs.some((value, index) => index > 0 &&
-                Math.abs(value - approachXs[index - 1]) < 96);
-            const approachSide = collapsed ? "rear" : "front";
-            eligible.forEach((unit, index) => {
-                const targetRow = this.nearestEnemyFootprintRow(boss, unit.y);
-                // Keep each approach point inside the unit's legal attack range.
+
+            for (const unit of eligible) {
+                const preferredRow = this.nearestEnemyFootprintRow(boss, unit.y);
                 const maxOffset = Math.max(0, unit.range - baseGap - 8);
-                const offset = Math.min(index * spacing, maxOffset);
-                const targetX = approachSide === "rear"
-                    ? this.meleePursuitRearTargetX(boss, offset)
-                    : this.meleePursuitTargetX(boss, offset);
-                unit.autoPursuitRow = targetRow;
-                // Keep the legal formation reservation independent from this
-                // combat lane. Pursuit must not overwrite the reserved row or
-                // collide with an Archer / Mage destination.
+                const spacing = Math.max(
+                    118,
+                    this.playerCollisionHalfWidth(unit) + largestMeleeHalfWidth + 16
+                );
+                const offsets = [0];
+                for (let offset = spacing; offset < maxOffset - 0.5; offset += spacing) {
+                    offsets.push(offset);
+                }
+                if (maxOffset > 0.5 &&
+                    Math.abs(offsets[offsets.length - 1] - maxOffset) > 0.5) {
+                    offsets.push(maxOffset);
+                }
+
+                // A multi-row boss can be attacked from more than one allied
+                // lane. Consider every lane that satisfies the same vertical
+                // reach test used by actual melee attacks, then prefer the
+                // closest lane to the boss's current center.
+                const rows = [];
+                for (let row = 0; row < PLAYER_ROWS; row++) {
+                    const y = layout.laneYs[row];
+                    const verticalGap = Math.max(0,
+                        Math.abs(boss.y - y) - this.enemyHeightPx(boss) * 0.40);
+                    if (verticalGap <= this.meleeVerticalReachPx()) {
+                        rows.push({
+                            row,
+                            y,
+                            score: Math.abs(row - preferredRow) * 42 +
+                                Math.abs(y - unit.y) * 0.08 + verticalGap * 0.12
+                        });
+                    }
+                }
+                rows.sort((a, b) => a.score - b.score);
+
+                const candidates = [];
+                const approachSide = approachSideFor(unit);
+                for (const lane of rows) {
+                    for (const offset of offsets) {
+                        const x = approachSide === "rear"
+                            ? this.meleePursuitRearTargetX(boss, offset, unit)
+                            : this.meleePursuitTargetXForUnit(boss, offset, unit);
+                        if (!Number.isFinite(x) ||
+                            this.enemyDistanceToX(boss, x) > unit.range - 4) continue;
+                        if (candidates.some(candidate =>
+                            Math.abs(candidate.x - x) < 0.5 &&
+                            candidate.row === lane.row)) continue;
+
+                        if (blockers.some(blocker =>
+                            overlapsAlly(unit, x, lane.y, blocker)
+                        ) || approachPoints.some(otherPoint =>
+                            overlapsAlly(unit, x, lane.y, otherPoint)
+                        )) continue;
+
+                        const score = Math.hypot(x - unit.x, lane.y - unit.y) +
+                            offset * 0.10 + lane.score;
+                        candidates.push({
+                            x,
+                            row: lane.row,
+                            y: lane.y,
+                            side: approachSide,
+                            offset,
+                            score
+                        });
+                    }
+                }
+
+                candidates.sort((a, b) => a.score - b.score);
+                const best = candidates[0] || null;
+
                 if (!Number.isInteger(unit.autoTargetRow)) unit.autoTargetRow = unit.row;
                 if (!Number.isInteger(unit.autoTargetCol)) unit.autoTargetCol = unit.col;
-                unit.autoPursuitEnemy = boss;
-                unit.autoPursuitOffset = offset;
-                unit.autoPursuitSide = approachSide;
-                unit.autoPursuitX = targetX;
                 unit.autoRangedTargetEnemy = null;
+
+                if (!best) {
+                    // Never force an ally into an occupied boss approach point.
+                    // Remove the specialised pursuit assignment and allow the
+                    // general Auto Battle planner to pick another legal cell.
+                    // Mark as assigned only if the ally is already close enough
+                    // to attack from its current collision-safe position.
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    unit.autoPursuitSide = null;
+                    if (this.playerAttackDistanceToEnemy(boss, unit) <= this.playerStrikeRangePx(unit)) {
+                        assigned.add(unit);
+                    }
+                    continue;
+                }
+
+                if (unit.autoPursuitEnemy !== boss) {
+                    unit._ccBossCollisionOffsetY = 0;
+                }
+                unit.autoPursuitRow = best.row;
+                unit.autoPursuitEnemy = boss;
+                unit.autoPursuitOffset = best.offset;
+                unit.autoPursuitSide = best.side;
+                unit.autoPursuitX = best.x;
+                approachPoints.push({ unit, x: best.x, y: best.y });
                 assigned.add(unit);
-            });
+            }
             return assigned;
         }
-
         planAutoFormation(enemiesForPlanning = null) {
             const aggressive = this._autoStrategy === "aggressive";
             const activeEnemies = enemiesForPlanning || this._enemies.filter(enemy => enemy.active && enemy.alive);
@@ -4219,6 +5954,7 @@
                     unit.autoPursuitRow = null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
+                    unit._ccWarriorInterceptEnemy = null;
                     unit.autoRangedTargetEnemy = null;
                 }
                 return;
@@ -4226,9 +5962,15 @@
 
             const livingPlayers = this._players.filter(unit => unit.alive);
             const fixedPlayers = livingPlayers.filter(unit =>
+                this.isPlayerActionLocked(unit) ||
                 (unit === this._selectedPlayer && this._isDraggingPlayer) ||
                 unit.autoOverrideTimer > 0 ||
-                (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive)
+                (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive) ||
+                (this.usesObstacleAwareMeleePursuit(unit) && unit.autoPursuitEnemy &&
+                    unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive &&
+                    !unit.autoPursuitEnemy.isBoss) ||
+                (this.usesObstacleAwareMeleePursuit(unit) && unit.autoEvading &&
+                    Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY))
             );
             const rowAssigned = [0, 0, 0];
             const cellKey = (row, col) => `${row},${col}`;
@@ -4301,6 +6043,40 @@
                 activeBoss, livingPlayers, fixedPlayers
             );
 
+            // Seed side usage with fixed/manual/current pursuit orders. Without
+            // this, an already-pursuing Saren is omitted from aiPlayers and the
+            // next melee ally incorrectly sees her front slot as vacant.
+            const fixedPursuitSlots = new Map();
+            for (const unit of fixedPlayers) {
+                if (!unit || !unit.alive || unit.role !== "melee") continue;
+                const manualTarget = unit.manualTargetEnemy &&
+                    unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive
+                    ? unit.manualTargetEnemy : null;
+                const autoTarget = unit.autoPursuitEnemy &&
+                    unit.autoPursuitEnemy.active && unit.autoPursuitEnemy.alive
+                    ? unit.autoPursuitEnemy : null;
+                const target = manualTarget || autoTarget;
+                if (!target || target.isBoss) continue;
+                const side = unit.className === "WARRIOR" ? "front" :
+                    ((manualTarget ? unit.manualTargetSide : unit.autoPursuitSide) === "rear"
+                        ? "rear" : "front");
+                const offset = Math.max(0, Number(
+                    manualTarget ? unit.manualTargetOffset : unit.autoPursuitOffset
+                ) || 0);
+                if (!fixedPursuitSlots.has(target)) {
+                    fixedPursuitSlots.set(target, { front: [], rear: [] });
+                }
+                fixedPursuitSlots.get(target)[side].push(offset);
+            }
+            for (const [target, slots] of fixedPursuitSlots) {
+                const used = { front: 0, rear: 0 };
+                for (const side of ["front", "rear"]) {
+                    used[side] = Math.max(slots[side].length, 0,
+                        ...slots[side].map(offset => Math.floor(offset / 118) + 1));
+                }
+                pursuitCounts.set(target, used);
+            }
+
             const rowPressure = [0, 1, 2].map(row => {
                 const rowEnemies = activeEnemies.filter(enemy => enemy.lane === row);
                 if (rowEnemies.length === 0) return -18;
@@ -4314,7 +6090,7 @@
                     bossPressure + specialPressure;
             });
 
-            const priority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
+            const priority = { WARRIOR: 0, KNIGHT: 1, ARCHER: 2, MAGE: 3 };
             const aiPlayers = livingPlayers
                 .filter(unit => !fixedPlayers.includes(unit) && !rangedAssignments.has(unit) &&
                     !bossMeleeAssignments.has(unit))
@@ -4408,31 +6184,39 @@
                         const candidateX = this._layout.playerGridXs[best.col];
                         const candidateY = this._layout.laneYs[best.row];
                         const rowTargets = activeEnemies.filter(enemy => enemy.active && enemy.alive &&
-                            !enemy.isEntering);
+                            !enemy.isEntering &&
+                            (unit.className !== "WARRIOR" ||
+                                this.isWarriorOnFrontSideOfEnemy(unit, enemy)));
                         const target = rowTargets.slice().sort((a, b) =>
                             this.autoMeleeTargetScore(b, unit, candidateX, candidateY) -
                             this.autoMeleeTargetScore(a, unit, candidateX, candidateY)
                         )[0];
                         if (target) {
-                            const used = pursuitCounts.get(target) || 0;
-                            pursuitCounts.set(target, used + 1);
+                            const used = pursuitCounts.get(target) || { front: 0, rear: 0 };
+                            // Saren / WARRIOR owns the enemy front-edge approach.
+                            // Distribute other attackers to the less-used side,
+                            // then add 118px slots within each side as needed.
+                            const approachSide = unit.className === "WARRIOR"
+                                ? this.warriorPursuitSideFor(unit, target)
+                                : (used.front <= used.rear ? "front" : "rear");
+                            const spacingIndex = used[approachSide];
+                            used[approachSide]++;
+                            pursuitCounts.set(target, used);
                             const baseGap = Math.max(20, Math.min(34, this._layout.cellWidth * 0.20));
                             const maxOffset = Math.max(0, unit.range - baseGap - 8);
-                            // Alternate front/rear approaches. A 118px spacing
-                            // step keeps separate allies apart without exceeding
-                            // the unit's melee reach. Using one side for every
-                            // attacker could collapse both positions against the
-                            // base-line clamp.
-                            const approachSide = used % 2 === 0 ? "front" : "rear";
-                            const spacingIndex = Math.floor(used / 2);
                             const offset = Math.min(spacingIndex * 118, maxOffset);
                             unit.autoPursuitEnemy = target;
                             unit.autoPursuitRow = this.nearestEnemyFootprintRow(target, candidateY);
                             unit.autoPursuitOffset = offset;
                             unit.autoPursuitSide = approachSide;
                             unit.autoPursuitX = approachSide === "rear"
-                                ? this.meleePursuitRearTargetX(target, offset)
-                                : this.meleePursuitTargetX(target, offset);
+                                ? this.meleePursuitRearTargetX(target, offset, unit)
+                                : this.meleePursuitTargetXForUnit(
+                                    target,
+                                    offset,
+                                    unit,
+                                    this.regularMeleePursuitOffsets(unit, target).x
+                                );
                         }
                     }
                 } else {
@@ -4534,8 +6318,17 @@
 
         updatePlayerAttacks(dt) {
             for (const player of this._players) {
+                const warriorOrder = this.usesObstacleAwareMeleePursuit(player)
+                    ? this.getWarriorPursuitOrder(player) : null;
+                const warriorTarget = warriorOrder && warriorOrder.enemy;
+                const warriorCanAttackWhileMoving = !!(warriorTarget &&
+                    warriorTarget.active && warriorTarget.alive && !warriorTarget.isEntering &&
+                    this.canPlayerTargetEnemyFromLane(player, warriorTarget, player.lane) &&
+                    this.playerAttackDistanceToEnemy(warriorTarget, player) <= this.playerStrikeRangePx(player));
                 if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
-                    this.isPlayerMoving(player)) continue;
+                    (this.isPlayerMoving(player) && !warriorCanAttackWhileMoving) ||
+                    this.isPlayerHitStunned(player) ||
+                    this.isPlayerDamageAnimationPlaying(player)) continue;
 
                 // Ranged allies must reach their assigned firing cell before
                 // attacking. Keep the lock active during Auto Battle movement
@@ -4585,18 +6378,26 @@
                     continue;
                 }
 
+                // The resolver intentionally leaves two action-locked actors
+                // untouched. Keep a ready basic attack queued until the bodies
+                // separate, preventing a new pair of overlapping attack clips.
+                if (this.hasOverlappingAllyBody(player)) {
+                    player.attackTimer = 0;
+                    continue;
+                }
+
                 let target = null;
-                if (player.manualTargetEnemy) {
-                    const focused = player.manualTargetEnemy;
-                    // Entrance is a protected deployment phase: allies must not
-                    // select, animate an attack against, or consume an attack
-                    // cycle on an enemy until its full entrance movement ends.
-                    if (focused.active && focused.alive && !focused.isEntering &&
+                if (warriorOrder || player.manualTargetEnemy) {
+                    const focused = warriorOrder
+                        ? warriorOrder.enemy : player.manualTargetEnemy;
+                    // Both manual focus and Auto Warrior pursuit attack only the
+                    // enemy stored in the shared order. Neither may silently
+                    // switch to a nearer enemy while Saren is approaching.
+                    if (focused && focused.active && focused.alive && !focused.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, focused, player.lane)) {
                         const distance = this.playerAttackDistanceToEnemy(focused, player);
-                        if (distance <= player.range) target = { enemy: focused, distance };
+                        if (distance <= this.playerStrikeRangePx(player)) target = { enemy: focused, distance };
                     }
-                    // A focus order never silently switches to a different enemy.
                 } else {
                     // Ranged allies retain their assigned enemy identity while it remains
                     // inside horizontal reach and the limited vertical band.
@@ -4605,7 +6406,7 @@
                     if (rangedFocus && rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
                         this.canPlayerTargetEnemyFromLane(player, rangedFocus, player.lane)) {
                         const distance = this.playerAttackDistanceToEnemy(rangedFocus, player);
-                        if (distance <= player.range) {
+                        if (distance <= this.playerStrikeRangePx(player)) {
                             target = { enemy: rangedFocus, distance };
                         }
                     }
@@ -4614,7 +6415,7 @@
                             .filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
                                 this.canPlayerTargetEnemyFromLane(player, enemy, player.lane))
                             .map(enemy => ({ enemy, distance: this.playerAttackDistanceToEnemy(enemy, player) }))
-                            .filter(entry => entry.distance <= player.range)
+                            .filter(entry => entry.distance <= this.playerStrikeRangePx(player))
                             .sort((a, b) => a.distance - b.distance)[0];
                     }
                 }
@@ -4750,6 +6551,33 @@
                 ? Math.max(1, Math.ceil(amount * 0.5)) : amount;
             const before = player.hp;
             player.hp = Math.max(0, player.hp - incomingDamage);
+            const damageDealt = before - player.hp;
+            player._ccSkipDamageAnimationOnce = false;
+            if (damageDealt > 0 && player.hp > 0) {
+                if (player.role === "melee") {
+                    const hitsSinceStun = Math.max(0,
+                        Math.floor(Number(player._ccMeleeHitsSinceStun) || 0));
+                    if (hitsSinceStun < PLAYER_MELEE_HIT_STUN_IMMUNITY_HITS) {
+                        // First five successful hits still reduce HP, but do not
+                        // trigger movement hit-stun or damage-flinch animation.
+                        player._ccMeleeHitsSinceStun = hitsSinceStun + 1;
+                        player._ccSkipDamageAnimationOnce = true;
+                    } else {
+                        // The sixth hit stuns and begins a fresh five-hit cycle.
+                        player._ccMeleeHitsSinceStun = 0;
+                        player._ccHitStunTimer = Math.max(
+                            Number(player._ccHitStunTimer) || 0,
+                            PLAYER_HIT_STUN_DURATION
+                        );
+                    }
+                } else {
+                    // Ranged allies retain their original stun-on-every-hit behavior.
+                    player._ccHitStunTimer = Math.max(
+                        Number(player._ccHitStunTimer) || 0,
+                        PLAYER_HIT_STUN_DURATION
+                    );
+                }
+            }
             this.refreshUnitSprite(player, true);
             if (player.hp <= 0) {
                 player.alive = false;
@@ -4798,37 +6626,121 @@
             if (!this._players.some(player => player.alive)) this.checkBattleResult();
         }
 
+        moveAutoEvadingUnit(unit, dt) {
+            if (!unit || !unit.alive || !unit.autoEvading ||
+                !Number.isFinite(unit._ccAutoEvadeX) ||
+                !Number.isFinite(unit._ccAutoEvadeY)) return false;
+
+            const dx = unit._ccAutoEvadeX - unit.x;
+            const dy = unit._ccAutoEvadeY - unit.y;
+            const distance = Math.hypot(dx, dy);
+            const step = Math.max(0, Number(this._autoMoveSpeed) || 0) *
+                Math.max(0, Number(dt) || 0);
+            let nextX = unit.x;
+            let nextY = unit.y;
+            if (distance <= step || distance < 0.5) {
+                nextX = unit._ccAutoEvadeX;
+                nextY = unit._ccAutoEvadeY;
+            } else if (distance > 0) {
+                nextX += dx / distance * step;
+                nextY += dy / distance * step;
+            }
+
+            // A local dodge must not push Saren through an enemy body. If a
+            // moving enemy blocks the route after the destination was picked,
+            // keep the evasion order and retry on the next update.
+            if (this.usesObstacleAwareMeleePursuit(unit) && distance > 0.5 &&
+                !this.warriorCanMoveAlongSegment(unit, unit.x, unit.y, nextX, nextY)) {
+                unit._ccAutoEvadeBlocked = true;
+                return true;
+            }
+
+            if (this.usesObstacleAwareMeleePursuit(unit)) unit._ccAutoEvadeBlocked = false;
+            unit.x = nextX;
+            unit.y = nextY;
+            unit.lane = this.nearestPlayerLane(unit.y);
+            this.positionUnitSprite(unit);
+            return true;
+        }
+
         applyAutoTelegraphEvasion(dangerCells) {
-            if (!this._autoBattle || dangerCells.size === 0) return;
+            if (!this._autoBattle || !dangerCells || dangerCells.size === 0) return;
             const isDanger = (row, col) => dangerCells.has(`${row},${col}`);
+            const cellAt = (unit, x, y) => this.playerGridCell({
+                row: unit.row,
+                col: unit.col,
+                x,
+                y
+            });
+            const isLocalWarriorEvasion = unit => this.usesObstacleAwareMeleePursuit(unit) &&
+                Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY);
+            const orderFor = unit => this.usesObstacleAwareMeleePursuit(unit) &&
+                unit.role === "melee" && typeof this.getWarriorPursuitOrder === "function"
+                ? this.getWarriorPursuitOrder(unit) : null;
+            const pursuitCellFor = (unit, order) => {
+                if (!order) return null;
+                const point = this.warriorPursuitTargetPoint(unit, order.enemy, order);
+                return point ? cellAt(unit, point.x, point.y) : null;
+            };
+
+            // Clear Saren's local hold as soon as neither her actual cell nor
+            // her intended pursuit point is threatened. A different ally's
+            // unrelated warning should not keep her paused.
+            for (const player of this._players) {
+                if (!player || !this.usesObstacleAwareMeleePursuit(player) || !player.autoEvading ||
+                    !isLocalWarriorEvasion(player)) continue;
+                const current = this.playerGridCell(player);
+                const order = orderFor(player);
+                const pursuitCell = pursuitCellFor(player, order);
+                const stillThreatened = isDanger(current.row, current.col) ||
+                    !!(pursuitCell && isDanger(pursuitCell.row, pursuitCell.col));
+                if (!stillThreatened) {
+                    player.autoEvading = false;
+                    player._ccAutoEvadeX = null;
+                    player._ccAutoEvadeY = null;
+                    player._ccAutoEvadeBlocked = false;
+                }
+            }
+
             const movable = this._players.filter(player => {
-                if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) || player.autoOverrideTimer > 0) return false;
+                if (!player.alive || (player === this._selectedPlayer && this._isDraggingPlayer) ||
+                    player.autoOverrideTimer > 0) return false;
                 const current = this.playerGridCell(player);
                 const currentlyThreatened = isDanger(current.row, current.col);
-                const movingTowardDanger = player.autoTargetRow != null && player.autoTargetCol != null &&
-                    isDanger(player.autoTargetRow, player.autoTargetCol);
-                const targetIsSafe = player.autoEvading && player.autoTargetRow != null &&
-                    player.autoTargetCol != null && !isDanger(player.autoTargetRow, player.autoTargetCol);
-                // Evacuate both allies already in a warning cell and allies whose
-                // existing Auto Battle destination has just become dangerous.
-                // Do not keep changing a safe evacuation destination each frame.
-                return (currentlyThreatened || movingTowardDanger) && !targetIsSafe;
+                const order = orderFor(player);
+                const pursuitCell = pursuitCellFor(player, order);
+                // For a pursuing Warrior, autoTargetRow/Col is only the reserved
+                // ally formation cell. It is not where her combat sprite is or
+                // where an incoming telegraph will resolve.
+                const movingTowardDanger = order
+                    ? !!(pursuitCell && isDanger(pursuitCell.row, pursuitCell.col))
+                    : player.autoTargetRow != null && player.autoTargetCol != null &&
+                        isDanger(player.autoTargetRow, player.autoTargetCol);
+                const localEvasion = isLocalWarriorEvasion(player);
+                const blockedWarriorRoute = this.usesObstacleAwareMeleePursuit(player) &&
+                    player.autoEvading && player._ccAutoEvadeBlocked === true;
+                const evadeCell = localEvasion
+                    ? cellAt(player, player._ccAutoEvadeX, player._ccAutoEvadeY) : null;
+                const targetIsSafe = player.autoEvading && (
+                    localEvasion
+                        ? !!evadeCell && !isDanger(evadeCell.row, evadeCell.col)
+                        : player.autoTargetRow != null && player.autoTargetCol != null &&
+                            !isDanger(player.autoTargetRow, player.autoTargetCol)
+                );
+                return blockedWarriorRoute ||
+                    ((currentlyThreatened || movingTowardDanger) && !targetIsSafe);
             });
             if (movable.length === 0) return;
 
             const movableSet = new Set(movable);
             const reserved = new Set();
 
-            // Formation occupancy is defined by the committed legal row/col,
-            // not by the sprite's nearest visual grid coordinate. Melee allies
-            // can be pursuing enemies outside the formation; playerGridCell()
-            // maps all such sprites toward the edge column and can therefore
-            // hide the actual cells they still reserve.
+            // Formation occupancy remains based on each ally's committed
+            // row/col. A pursuing Saren also keeps her reservation while her
+            // actual combat sprite performs a local dodge outside the grid.
             for (const player of this._players) {
                 if (!player.alive) continue;
                 reserved.add(`${player.row},${player.col}`);
-                // A non-evacuating ally keeps its pending destination reserved.
-                // Movable allies are replanned in priority order below.
                 if (!movableSet.has(player) &&
                     Number.isInteger(player.autoTargetRow) &&
                     Number.isInteger(player.autoTargetCol)) {
@@ -4836,12 +6748,61 @@
                 }
             }
 
-            const priority = { KNIGHT: 0, WARRIOR: 1, ARCHER: 2, MAGE: 3 };
+            const priority = { WARRIOR: 0, KNIGHT: 1, ARCHER: 2, MAGE: 3 };
             movable.sort((a, b) => (priority[a.className] ?? 4) - (priority[b.className] ?? 4));
             let moved = 0;
+
             for (const unit of movable) {
-                // The legal formation reservation remains row/col even while a
-                // melee sprite is pursuing an enemy beyond the allied grid.
+                const order = orderFor(unit);
+                const preservePursuit = !!order ||
+                    (this.usesObstacleAwareMeleePursuit(unit) && isLocalWarriorEvasion(unit));
+
+                if (preservePursuit) {
+                    const xs = this._layout.playerGridXs || [];
+                    let best = null;
+                    let bestDistance = Infinity;
+
+                    // Evaluate the nearest point that projects into each logical
+                    // cell. This lets Saren change lanes at her current forward X;
+                    // a different column is considered only when no safe lane at
+                    // the current X is available.
+                    for (let col = 0; col < xs.length; col++) {
+                        const lower = col > 0 ? (xs[col - 1] + xs[col]) * 0.5 + 2 : -Infinity;
+                        const upper = col < xs.length - 1
+                            ? (xs[col] + xs[col + 1]) * 0.5 - 2 : Infinity;
+                        const candidateX = Math.max(lower, Math.min(upper, unit.x));
+                        for (let row = 0; row < this._layout.laneYs.length; row++) {
+                            const candidateY = this._layout.laneYs[row];
+                            const cell = cellAt(unit, candidateX, candidateY);
+                            if (isDanger(cell.row, cell.col)) continue;
+
+                            const distance = Math.hypot(candidateX - unit.x, candidateY - unit.y);
+                            if (distance > 0.5 && !this.warriorCanMoveAlongSegment(
+                                unit, unit.x, unit.y, candidateX, candidateY
+                            )) continue;
+
+                            if (distance < bestDistance) {
+                                bestDistance = distance;
+                                best = { x: candidateX, y: candidateY };
+                            }
+                        }
+                    }
+
+                    // If every projected cell is warned, or enemies block every
+                    // legal route, hold the current battlefield position rather
+                    // than abandoning the attack and running back to formation.
+                    // The warning will still resolve normally if no safe dodge
+                    // exists under the current 3x3 target-cell model.
+                    unit._ccAutoEvadeX = best ? best.x : unit.x;
+                    unit._ccAutoEvadeY = best ? best.y : unit.y;
+                    unit._ccAutoEvadeBlocked = !best;
+                    unit.autoEvading = true;
+                    moved++;
+                    continue;
+                }
+
+                // Existing formation-based evacuation remains unchanged for
+                // allies whose battlefield behavior is grid-bound.
                 const origin = { row: unit.row, col: unit.col };
                 const ownCurrentKey = `${unit.row},${unit.col}`;
                 let best = null;
@@ -4877,8 +6838,8 @@
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoEvading = true;
-                    // Keep both the ally's committed cell and the new
-                    // evacuation destination unavailable to later evacuees.
+                    unit._ccAutoEvadeX = null;
+                    unit._ccAutoEvadeY = null;
                     reserved.add(`${best.row},${best.col}`);
                     moved++;
                 }
@@ -5196,7 +7157,7 @@
                             // Every enemy can acquire any living ally using continuous 2D
                             // distance. Ranged SCOUT damage still has its separate
                             // vertical-band limit at the actual attack check.
-                            distance: this.enemyDistanceToPlayer(enemy, player),
+                            distance: this.enemyCombatDistanceToPlayer(enemy, player),
                             invading: enemy.isBoss && this.isPlayerInsideEnemyDeployment(player)
                         })).filter(entry => entry.player && Number.isFinite(entry.distance))
                         .sort((a, b) => {
@@ -5226,6 +7187,7 @@
                 const targetDistance = targetPlayer && Number.isFinite(target.distance)
                     ? target.distance : Infinity;
                 enemy.targetPlayer = targetPlayer;
+                let holdingAttackPosition = false;
 
                 if (targetPlayer && this.enemyCanAttackPlayer(enemy, targetPlayer)) {
                     enemy.attackTimer -= dt;
@@ -5254,17 +7216,30 @@
                             }
                         }
                     }
-                    continue;
+                    // Attacking enemies still pass through the body-collision
+                    // solver. Otherwise two enemies that meet inside attack
+                    // range can remain locked together indefinitely.
+                    holdingAttackPosition = true;
                 }
 
-                const moveX = !targetPlayer || targetDistance > enemy.attackRange * 0.78
+                const moveX = !holdingAttackPosition &&
+                    (!targetPlayer || targetDistance > enemy.attackRange * 0.78)
                     ? enemy.speed * dt : 0;
                 const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
                 const moveTowardY = (fromY, toY) => {
                     const delta = Math.max(-verticalStep, Math.min(verticalStep, toY - fromY));
                     return clampY(enemy, fromY + delta);
                 };
-                const normalTargetY = targetPlayer ? targetPlayer.y : enemy.y;
+                const warriorGroundTarget = targetPlayer &&
+                    this.usesObstacleAwareMeleePursuit(targetPlayer) &&
+                    targetPlayer._ccActorAnimation &&
+                    targetPlayer._ccActorAnimation.profile &&
+                    targetPlayer._ccActorAnimation.profile.pivot &&
+                    targetPlayer._ccActorAnimation.profile.pivot.type === "ground";
+                const normalTargetY = warriorGroundTarget
+                    ? targetPlayer.y + this.warriorVisualGroundOffset(targetPlayer) -
+                        this.warriorEnemyVisualBottomOffset(enemy)
+                    : (targetPlayer ? targetPlayer.y : enemy.y);
                 let nextY = moveTowardY(enemy.y, normalTargetY);
                 let nextX = enemy.x + moveX;
 
@@ -5365,24 +7340,84 @@
                     nextY = moveTowardY(enemy.y, avoidanceY);
                 }
 
-                const overlappingAt = (x, y) => this._enemies.filter(other => {
-                    if (!other || other === enemy || !other.active || !other.alive) return false;
-                    const gapX = this.enemyWidthPx(enemy) * 0.38 +
-                        this.enemyWidthPx(other) * 0.38 + 2;
-                    const gapY = this.enemyHeightPx(enemy) * 0.36 +
-                        this.enemyHeightPx(other) * 0.36 + 2;
-                    const position = framePosition(other);
+                // Keep melee enemies from walking through any allied battler,
+                // including the selected target. Body-gap range should stop a
+                // melee enemy before contact; the obstacle is a swept-path
+                // safeguard against tunnelling. Ranged enemies exclude their
+                // selected target so the existing firing standoff is preserved.
+                const otherBodies = [
+                    ...this._enemies.filter(other =>
+                        other && other !== enemy && other.active && other.alive),
+                    ...this._players.filter(other =>
+                        other && other.alive &&
+                        (other !== targetPlayer || !enemy.isRangedEnemy))
+                ];
+                const bodyPosition = other => framePosition(other);
+                const movingEnemyHalfWidth = this.enemyWidthPx(enemy) *
+                    (enemy.isRangedEnemy ? 0.38 : 0.44);
+                const movingEnemyHalfHeight = this.enemyHeightPx(enemy) *
+                    (enemy.isRangedEnemy ? 0.36 : 0.40);
+                const bodyHalfWidth = other => other.isEnemyUnit
+                    ? this.enemyWidthPx(other) * 0.38
+                    : this.playerCollisionHalfWidth(other);
+                const bodyHalfHeight = other => other.isEnemyUnit
+                    ? this.enemyHeightPx(other) * 0.36
+                    : this.playerCollisionHalfHeight(other);
+                const overlappingAt = (x, y) => otherBodies.filter(other => {
+                    const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
+                    const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
+                    const position = bodyPosition(other);
                     return Math.abs(x - position.x) < gapX &&
                         Math.abs(y - position.y) < gapY;
                 });
                 const separationScore = (x, y, other) => {
-                    const gapX = this.enemyWidthPx(enemy) * 0.38 +
-                        this.enemyWidthPx(other) * 0.38 + 2;
-                    const gapY = this.enemyHeightPx(enemy) * 0.36 +
-                        this.enemyHeightPx(other) * 0.36 + 2;
-                    const position = framePosition(other);
+                    const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
+                    const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
+                    const position = bodyPosition(other);
                     return (Math.abs(x - position.x) / gapX) ** 2 +
                         (Math.abs(y - position.y) / gapY) ** 2;
+                };
+                const pathCrossesBody = (toX, toY, other) => {
+                    const position = bodyPosition(other);
+                    const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
+                    const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
+                    const startDx = enemy.x - position.x;
+                    const startDy = enemy.y - position.y;
+                    const endDx = toX - position.x;
+                    const endDy = toY - position.y;
+                    const startedInside = Math.abs(startDx) < gapX && Math.abs(startDy) < gapY;
+                    if (startedInside) {
+                        // Allow an already-overlapping body to separate, but
+                        // never let it emerge on the opposite side of the ally.
+                        const crossedX = startDx * endDx < -0.0001 &&
+                            Math.abs(startDy) < gapY && Math.abs(endDy) < gapY;
+                        const crossedY = startDy * endDy < -0.0001 &&
+                            Math.abs(startDx) < gapX && Math.abs(endDx) < gapX;
+                        return crossedX || crossedY;
+                    }
+                    // Swept point against the obstacle rectangle expanded by
+                    // both collision footprints (slab intersection on X/Y).
+                    let tMin = 0;
+                    let tMax = 1;
+                    const axes = [
+                        [enemy.x, toX - enemy.x, position.x - gapX, position.x + gapX],
+                        [enemy.y, toY - enemy.y, position.y - gapY, position.y + gapY]
+                    ];
+                    for (const [origin, delta, minimum, maximum] of axes) {
+                        if (Math.abs(delta) < 0.000001) {
+                            if (origin <= minimum || origin >= maximum) return false;
+                            continue;
+                        }
+                        let t1 = (minimum - origin) / delta;
+                        let t2 = (maximum - origin) / delta;
+                        if (t1 > t2) {
+                            const swap = t1; t1 = t2; t2 = swap;
+                        }
+                        tMin = Math.max(tMin, t1);
+                        tMax = Math.min(tMax, t2);
+                        if (tMin > tMax) return false;
+                    }
+                    return tMax > 0 && tMin < 1;
                 };
 
                 // Try to keep moving forward while sliding toward the assigned
@@ -5391,9 +7426,7 @@
                 // This avoids the old all-or-nothing destination check that could
                 // leave two touching enemies frozen against each other.
                 const currentOverlaps = overlappingAt(enemy.x, enemy.y);
-                const otherEnemies = this._enemies.filter(other =>
-                    other && other !== enemy && other.active && other.alive);
-                const currentScore = otherEnemies.reduce((sum, other) =>
+                const currentScore = otherBodies.reduce((sum, other) =>
                     sum + separationScore(enemy.x, enemy.y, other), 0);
                 const passingY = avoidanceEnemy && Number.isFinite(enemy.avoidanceTargetY)
                     ? enemy.avoidanceTargetY : normalTargetY;
@@ -5429,11 +7462,14 @@
 
                 for (const candidateX of xCandidates) {
                     for (const candidateY of uniqueY) {
+                        const crossesBody = otherBodies.some(other =>
+                            pathCrossesBody(candidateX, candidateY, other));
+                        if (crossesBody) continue;
                         const overlaps = overlappingAt(candidateX, candidateY);
                         if (overlaps.length > 0) {
                             const introducesOverlap = overlaps.some(other =>
                                 !currentOverlaps.includes(other));
-                            const candidateSeparation = otherEnemies.reduce((sum, other) =>
+                            const candidateSeparation = otherBodies.reduce((sum, other) =>
                                 sum + separationScore(candidateX, candidateY, other), 0);
                             const advancesToPassingLane = avoidanceEnemy &&
                                 Math.abs(candidateY - passingY) <
@@ -5485,10 +7521,7 @@
             enemy.alive = false;
             for (const player of this._players) {
                 if (player.manualTargetEnemy === enemy) {
-                    player.manualTargetEnemy = null;
-                    player.manualTargetOffset = 0;
-                    player.manualReturnToFormation = true;
-                    if (this._autoBattle) this._autoPlanTimer = 0;
+                    this.handleManualPursuitTargetLoss(player, enemy);
                 }
             }
             // Keep active=true after a breach: active also records that this
