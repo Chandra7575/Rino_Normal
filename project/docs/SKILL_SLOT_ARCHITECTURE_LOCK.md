@@ -19,7 +19,7 @@ The internal slot index is zero-based (0, 1, 2); the player-facing slot number i
 
 ## 2. Ownership and combat responsibilities
 
-- Each Actor owns their own Skill ID assignments and three-slot kit.
+- Each Actor owns their own Skill ID assignments and three-slot kit. Individual Actor kits may reorder Normal Skills between Slots 1 and 2 without changing the universal slot meanings or animation-sheet indices.
 - Empty slots remain empty; they do not inherit another class's skill.
 - Class / Combat Archetype controls battlefield role, movement, attack range, and positioning. It does not determine which skill belongs to an Actor.
 - Each skill definition owns targeting, ordered effects, Mana cost, cooldown, Auto Skill policy, and presentation metadata.
@@ -28,19 +28,21 @@ The internal slot index is zero-based (0, 1, 2); the player-facing slot number i
 
 ## 3. Reid / Actor 1 reference kit
 
-| Slot | Type | Native Skill ID | Skill | Tactical behavior |
-|---|---|---:|---|---|
-| 1 | Normal | 162 | Concentration | Self-targeted Physical ATK and Physical Crit Rate buffs |
-| 2 | Normal | 161 | Break Arrow | One valid enemy in front strike range |
-| 3 | Ultimate | 163 | Arrow Rain | All valid enemies in front strike range |
+| Slot | Type | Native Skill ID | Skill | Actor animation | Tactical behavior |
+|---|---|---:|---|---|---|
+| 1 | Normal | 161 | Break Arrow | `skill0` | One valid enemy in front strike range |
+| 2 | Normal | 162 | Concentration | `skill1` | Self-targeted Physical ATK and Physical Crit Rate buffs |
+| 3 | Ultimate | 163 | Arrow Rain | `skill2` | All valid enemies in front strike range |
 
 The local Actor 1 database Note must contain:
 
 ```text
-<CCBattleSkillSlot1:162>
-<CCBattleSkillSlot2:161>
+<CCBattleSkillSlot1:161>
+<CCBattleSkillSlot2:162>
 <CCBattleSkillSlot3:163>
 ```
+
+Animation remains slot-based, not skill-name-based: Break Arrow now uses Slot 1 / `skill0`, Concentration uses Slot 2 / `skill1`, and Arrow Rain remains Slot 3 / `skill2`. Do not change `CC_ActorAnimation.js` or the universal slot contract for this reassignment.
 
 The native RPG Maker Skills database must retain these Skill IDs and use these names / descriptions:
 
