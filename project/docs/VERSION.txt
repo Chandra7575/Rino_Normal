@@ -66,15 +66,24 @@ M4C1.1 ACTOR-OWNED SKILL SLOT BINDING — COMPLETE / USER-CONFIRMED IN MZ 1.8.0 
 - JavaScript syntax and 16 focused harness assertions passed, covering correct Scene_CCPrototype hook installation, readiness gating, exact 1/2/4 Actor slot assignments, per-definition Mana/cooldown, native Skill identity, empty-slot behavior, unconfigured KNIGHT fallback, missing-host and missing-definition negative cases, and unchanged activateSkill().
 - User-confirmed actual RPG Maker MZ 1.8.0 Playtest on 2026-12-19: version=0.1.1, ready=true, dependenciesReady=true, sceneHookInstalled=true, hookTarget=Scene_CCPrototype.getSkillSlotConfig, configuredActorCount=3, assignedSlotCount=5, resolvedSlotCount=5, issues=[]. All three configured Actors resolved and the user reported the skill slots / battle behavior worked perfectly.
 - M4C1.1 is accepted. This confirms Actor-owned slot binding and the tested UI/battle integration only; generic effect dispatch, targeting migration, Auto Skill, status/buff/debuff, Guard-chain classification and progression migration remain later work. See docs/CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md and docs/PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md.
+M4C2 GENERIC SINGLE-TARGET DAMAGE PILOT — SOURCE PASS / MZ PLAYTEST PENDING
+- CC_Prototype.js v0.9.9.73 adds an opt-in handoff inside the existing activateSkill() method after its normal action-lock, movement, target, Mana and cooldown checks. A generic callback result of true/false is authoritative; null/undefined retains the legacy class-based effect branch.
+- CC_ActorSkillExecution.js v0.2.0 implements the first generic effect executor: exactly one flat direct-damage effect targeting a single primary enemy. The current live match is Reid / Actor 1 / Arrow Rain / native Skill ID 163 / legacy key archerPiercingShot.
+- The executor uses Scene_CCPrototype.damageEnemy(), retains the current Actor Skill Progression-resolved damage value, consumes Mana once, sets only the activated slot's cooldown, and refunds Mana if damage resolution fails.
+- Definitions with AoE, multiple effects, status, buff, debuff, protection or unsupported targeting return null and continue through the previous legacy execution path. Existing other Actor skills are not migrated by this slice.
+- CC_StatusEffects.js v0.7.2 selects Poison by archerVolley / Concentration and Burn by mageNova / Arcane Nova rather than applying status effects to every skill used by a matching Class. This prevents Poison from being added to Arrow Rain or Break Arrow.
+- Source syntax compilation passed for all three changed JavaScript files. Focused extracted-helper harness: 13/13 assertions passed, including progression damage retention, unsupported-definition fallback, target failure, Mana refund, cooldown handling and skill-key status eligibility.
+- Actual RPG Maker MZ 1.8.0 Playtest pending. Do not describe generic execution as MZ-confirmed until the dedicated playtest passes. See docs/CHANGELOG_M4C2_GENERIC_DAMAGE_PILOT.md and docs/PLAYTEST_M4C2_GENERIC_DAMAGE_PILOT.md.
+
 PLUGIN MANIFEST
 
 Stable eight-plugin order (keep these positions unchanged):
-1. CC_Prototype.js v0.9.9.72 (user-confirmed Saren / WARRIOR Auto normal-enemy attack and WARRIOR-priority collision separation)
+1. CC_Prototype.js v0.9.9.73 (M4C2 Actor-owned skill execution handoff; source syntax checked; actual MZ Playtest pending; previous user-confirmed core baseline v0.9.9.72)
 2. CC_CharacterInfo.js v0.4.27 (RPG Maker Class name + tactical-role display)
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
 5. CC_Critical.js v0.7.1 (source-checked critical passives; actual MZ 1.8.0 Playtest pending)
-6. CC_StatusEffects.js v0.7.1
+6. CC_StatusEffects.js v0.7.2 (skill-key-owned Poison / Burn eligibility; source syntax checked; actual MZ Playtest pending)
 7. CC_DatabaseBridge.js v0.8.17 (Character Registry-driven canonical-first archetype resolution; legacy Class Notes retained)
 8. CC_BuffDebuff.js v0.9.1.3
 
@@ -129,10 +138,10 @@ Optional add-ons #9–#18:
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
    - Read-only loader only; does not change skill buttons, battle execution, targeting, Mana, cooldowns, damage, effects, Auto Skill, progression, saves or native MZ Game_Action. Existing class-based execution remains active until M4C/M4D.
    - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md.
-18. CC_ActorSkillExecution.js v0.1.1 (M4C1.1 corrected Scene_CCPrototype slot hook; source syntax + 16 focused harness assertions passed; user-confirmed actual MZ 1.8.0 Playtest passed 2026-12-19)
+18. CC_ActorSkillExecution.js v0.2.0 (M4C2 generic single-target flat-damage pilot; source syntax + 13 focused harness assertions passed; actual MZ Playtest pending)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
-   - Slot data cache is keyed by Actor ID / slot / Skill ID. User confirmed all tested skill slots and battle behavior work perfectly in MZ 1.8.0; no issue was reported. Full effect dispatch and generic Auto Skill remain later M4 work.
+   - Slot data cache is keyed by Actor ID / slot / Skill ID. M4C1.1 was user-confirmed in actual MZ 1.8.0; M4C2 v0.2.0 adds the single-target direct-damage pilot. Other effect families and generic Auto Skill remain later M4 work.
 
 The stable positions remain #1–#8. Optional positions remain #9–#18. Load #16 immediately after #15, #17 immediately after #16, and #18 immediately after #17; do not reorder existing plugins.
 
