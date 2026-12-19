@@ -4,7 +4,7 @@
 **Engine target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms:** Windows / Android  
-**Status:** M1 specification v1.0 documented; M2 registry implemented in source as optional plugin #15; MZ Playtest pending  
+**Status:** M1 complete; M2 registry v0.1.0 user-confirmed in MZ 1.8.0; M2.1 Database Bridge integration v0.8.17 source-implemented and awaiting MZ Playtest  
 **Revision:** 2026-12-19
 
 ## 1. Purpose
@@ -17,7 +17,9 @@ This is a design and sequencing document. It does not authorize immediate JavaSc
 
 **M1 completed:** [CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md](CHARACTER_SYSTEM_SPECIFICATION_M1_v1.0.md) now defines the metadata tags, fallbacks, Actor-owned Skill ID slots, custom skill-definition file, effect-handler contract, progression/save migration, diagnostics, performance constraints, and regression gates. It is a design contract only; do not enter its proposed tags into the live database until M2 ships the registry and test instructions.
 
-**M2 source implementation complete:** [CC_CharacterRegistry.js v0.1.0](../js/plugins/CC_CharacterRegistry.js) is implemented as optional plugin #15. It resolves and caches Actor / Class / Skill metadata with safe fallbacks and diagnostics. JavaScript syntax compilation and 33 focused harness assertions passed. The local RPG Maker MZ 1.8.0 Playtest remains pending; see [the M2 changelog](CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [Playtest checklist](PLAYTEST_CHARACTER_REGISTRY_0.1.0.md).
+**M2 complete:** [CC_CharacterRegistry.js v0.1.0](../js/plugins/CC_CharacterRegistry.js) is implemented as optional plugin #15. JavaScript syntax compilation and 33 focused harness assertions passed. On 2026-12-19, the user confirmed in the actual RPG Maker MZ 1.8.0 project that the registry initialized, detected eight Actors, resolved the three configured Actor slots, and did not disrupt the reported battle regression. The 19 diagnostics were expected missing-metadata fallbacks. See [the M2 changelog](CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [Playtest checklist](PLAYTEST_CHARACTER_REGISTRY_0.1.0.md).
+
+**M2.1 source implementation complete:** [CC_DatabaseBridge.js v0.8.17](../js/plugins/CC_DatabaseBridge.js) now consumes the registry's normalized Combat Archetype when plugin #15 is ready. It prefers canonical `<CCBattleArchetype:...>`, retains legacy `<CCBattleRole:...>`, and preserves prototype-slot fallback. The local parser remains available when the optional registry is unavailable. Full plugin syntax compilation and nine focused resolver cases passed; the actual RPG Maker MZ 1.8.0 Playtest is pending. See [the M2.1 changelog](CHANGELOG_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md) and [Playtest checklist](PLAYTEST_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md).
 
 ## 2. Core architecture: four independent character dimensions
 
@@ -249,7 +251,8 @@ The order below is intentional. Do not add another roster Actor before the indiv
 | Milestone | Scope | Exit criteria |
 |---|---|---|
 | **M1 — Character System Specification** | Finalize enums, tag names, data ownership, skill-kit assignment format, effect schema, diagnostics, fallback behavior, and save rules. | A reviewed specification with no conflicting use of Attribute, Strategic Role, or Combat Archetype. |
-| **M2 — Character Data Registry** | Add read-only resolution for Actor Attribute and Strategic Role; preserve existing Class-to-archetype behavior. | **Source implemented:** plugin #15, syntax + 33 focused harness assertions passed. Actual MZ 1.8.0 Playtest pending. |
+| **M2 — Character Data Registry** | Add read-only resolution for Actor Attribute and Strategic Role; preserve existing Class-to-archetype behavior. | **Complete:** plugin #15; syntax + 33 focused harness assertions; user-confirmed MZ 1.8.0 registry and battle regression on 2026-12-19. |
+| **M2.1 — Database Bridge Registry Consumer** | Make the live Database Bridge consume the registry's normalized Combat Archetype; keep canonical/legacy tags and safe local / prototype-slot fallbacks. | **Source implemented:** Bridge v0.8.17; full plugin syntax + nine focused resolver tests passed. Actual MZ 1.8.0 Playtest pending. |
 | **M3 — Actor Skill Kit Resolver** | Resolve each Actor's active Skill IDs and passive assignments into cached, validated data. | Reid/Archer, Priscilla/Warrior, and Michelle/Mage resolve the intended individual kits; no hardcoded database Skill IDs. |
 | **M4 — Reusable Skill Execution** | Introduce effect handlers and route existing six skills through the new execution path. | Existing Mana, cooldown, target selection, damage, Guard, critical, chain, popup, status, and progression behavior remain intact. |
 | **M5 — Existing Actor Migration** | Migrate current Actors one at a time and verify old saves. | All three existing Actors pass actual MZ 1.8.0 regression tests before roster expansion. |
@@ -281,7 +284,7 @@ Every migration stage should include focused source tests and an actual MZ 1.8.0
 
 This roadmap records the staged architecture and implementation boundary. At the time of this revision:
 
-- The current Class Note tag still resolves the four Combat Archetypes in the live Database Bridge. The new read-only registry also understands the canonical CCBattleArchetype tag, but the live Bridge has not yet been migrated to consume it.
+- The live Database Bridge v0.8.17 now consumes the registry's resolved Combat Archetype when plugin #15 is ready. Canonical `<CCBattleArchetype:...>` takes precedence, legacy `<CCBattleRole:...>` remains supported, and local canonical-first resolution remains available when the registry is disabled or unavailable. Actual M2.1 MZ Playtest is pending.
 - The current Skill Database Adapter is a read-only metadata bridge for six predefined custom battle skills.
 - The current skill effects are still substantially class/configuration-driven.
 - The six-Attribute and eight-Strategic-Role registry is implemented in source by optional plugin #15; actual MZ 1.8.0 validation is pending.
