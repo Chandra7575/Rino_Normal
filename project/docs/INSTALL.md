@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration is user-confirmed. The out-of-battle `CC_ProgressionMenu.js` v0.7.1 fixed-header, legend, scroll and node-input layout is now user-confirmed in RPG Maker MZ 1.8.0 (2026-12-18). The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
+This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration and M3 Actor Skill Kit resolver v0.1.0 are user-confirmed in RPG Maker MZ 1.8.0. The out-of-battle `CC_ProgressionMenu.js` v0.7.1 fixed-header, legend, scroll and node-input layout is now user-confirmed in RPG Maker MZ 1.8.0 (2026-12-18). The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
@@ -24,13 +24,25 @@ The Character Data Registry is installed as optional plugin #15, immediately aft
 
 Replace `CC_DatabaseBridge.js` with v0.8.17 from this branch. Keep plugin positions #1–#15 unchanged. See [the v0.8.17 changelog](CHANGELOG_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md) and [the dedicated MZ Playtest checklist](PLAYTEST_DATABASE_BRIDGE_REGISTRY_INTEGRATION_0.8.17.md).
 
-## Actor Skill Kit Resolver v0.1.0 (M3, optional plugin #16)
+## Actor Skill Kit Resolver v0.1.0 (M3, optional plugin #16) — COMPLETE
 
 Copy `CC_ActorSkillKit.js` into `js/plugins/` and enable it immediately after `CC_CharacterRegistry.js` #15. Keep all positions #1–#15 unchanged.
 
-This is a read-only resolver. It exposes the three Actor-owned Skill ID slots as native RPG Maker Skill identity records, but it does not alter the current battle buttons or class-based skill execution. Do not expect the Actor Note assignments to change combat until M4 has been implemented and playtested.
+This is a read-only resolver. It exposes the three Actor-owned Skill ID slots as native RPG Maker Skill identity records; it does not alter the current battle buttons or class-based skill execution. The Actor Note assignments are now confirmed in the user's MZ 1.8.0 project. M4 will connect these Actor-owned assignments to battle execution after the reusable definitions and compatibility path are implemented.
 
-Use F8 after the title screen/database load:
+The confirmed local assignments are:
+
+| Actor | Slot 1 | Slot 2 | Slot 3 |
+|---|---|---|---|
+| Reid / Actor 1 / ARCHER | Concentration (162) | Arrow Rain (163) | Break Arrow (161) |
+| Priscilla / Actor 2 / WARRIOR | Fire Slash (164) | Empty | Empty |
+| Michelle / Actor 4 / MAGE | Arcane Nova (167) | Empty | Empty |
+
+Guard (Skill ID 168 / `knightGuard`) remains unassigned while the KNIGHT prototype has no configured database Actor. No battle-start passive is assigned.
+
+Confirmed F8 diagnostics: `ready: true`, `actorCount: 8`, `actorsWithAssignments: 3`, `assignedSlotCount: 5`, `passiveAssignmentCount: 0`, `legacyMappedSlotCount: 5`, `legacyUnmappedSlotCount: 0`, and `issues: []`. The user also confirmed the existing battle regression passes; current class-based skills and their Mana, cooldown, targeting, Auto Battle, damage, critical, chain, popup, status, animation and progression behavior continue working.
+
+For reference, these are the post-install checks:
 
 ```js
 CC_ActorSkillKit.isReady()
@@ -40,14 +52,6 @@ CC_ActorSkillKit.getActorKit(2)
 CC_ActorSkillKit.getActorKit(4)
 CC_ActorSkillKit.getLegacySkillMappings()
 ```
-
-Retrieve Skill IDs from the local database through `getLegacySkillMappings()`. Do not copy example IDs from documentation. Once the six existing key-to-ID mappings are verified, add only the intended occupied slot tags to the Actor Notes:
-
-- Reid / Actor 1: `archerVolley`, `archerPiercingShot`, `archerArrowStorm` in Slots 1–3.
-- Priscilla / Actor 2: `warriorPowerSlash` in Slot 1.
-- Michelle / Actor 4: `mageNova` in Slot 1.
-
-Each tag value must be the actual local RPG Maker Skill ID for that legacy key. Empty slots remain untagged. Do not assign a battle-start passive yet. Restart Playtest after editing Notes because the Character Registry is cached after database loading.
 
 See [the M3 changelog](CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md) and [the M3 Playtest checklist](PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md).
 
