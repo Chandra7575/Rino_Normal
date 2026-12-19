@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.3 Timed ATK/DEF/SPD buffs and debuffs with movement-tracking battlefield indicators for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.2.0 Timed ATK/DEF/SPD and Physical Crit Rate buffs and debuffs with movement-tracking battlefield indicators for CC_Prototype (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -132,7 +132,7 @@
  * @help
  * CC_BuffDebuff.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.1.3 - UNIT MOVEMENT TRACKING HOTFIX
+ * VERSION 0.9.2.0 - PHYSICAL CRIT RATE BUFF SUPPORT
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
  *
@@ -167,7 +167,6 @@
  * - Mage Arcane Nova has an independent per-target chance (default 25%) to
  *   inflict SPD DOWN (default 20% for 4 seconds). Burn remains separate.
  * - Knight Guard retains its existing 50% mitigation and chain-duration rules.
- * - Archer Volley retains its existing Poison chance and rules.
  *
  * SCRIPT API
  *   scene.applyBuff(unit, "atk", { duration: 5, percent: 25 });
@@ -178,7 +177,7 @@
  *   scene.clearBuffDebuffs(unit);
  *   scene.getBuffDebuffEffects(unit);
  *
- * Supported effect keys: atk_up, atk_down, def_up, def_down, spd_up, spd_down.
+ * Supported effect keys: atk_up, atk_down, def_up, def_down, spd_up, spd_down, crit_rate_up.
  * The percent option is expressed as a whole percentage (20 means 20%).
  * The extension uses existing tactical units and does not create Actors,
  * Classes, Enemies, Troops, Maps or change the default skill/mana data model.
@@ -203,7 +202,8 @@
         def_up: Object.freeze({ stat: "def", direction: "up", percent: numberParam(params.DefUpPercent, 1, 75, 25), color: "#68b9ed", label: "DEF UP" }),
         def_down: Object.freeze({ stat: "def", direction: "down", percent: numberParam(params.DefDownPercent, 1, 200, 25), color: "#e0ae58", label: "DEF DOWN" }),
         spd_up: Object.freeze({ stat: "spd", direction: "up", percent: numberParam(params.SpdUpPercent, 1, 100, 20), color: "#69d6a4", label: "SPD UP" }),
-        spd_down: Object.freeze({ stat: "spd", direction: "down", percent: numberParam(params.SpdDownPercent, 1, 75, 20), color: "#a9b3c1", label: "SPD DOWN" })
+        spd_down: Object.freeze({ stat: "spd", direction: "down", percent: numberParam(params.SpdDownPercent, 1, 75, 20), color: "#a9b3c1", label: "SPD DOWN" }),
+        crit_rate_up: Object.freeze({ stat: "critRate", direction: "up", percent: 10, color: "#e0c86d", label: "PHYSICAL CRIT RATE UP" })
     });
 
     const WARRIOR_SKILL_BUFF = boolParam(params.EnableWarriorSkillBuff, true);
@@ -326,7 +326,7 @@
 
     function shortEffectText(unit) {
         return activeEffects(unit).map(effect => {
-            const shortNames = { atk_up: "ATK↑", atk_down: "ATK↓", def_up: "DEF↑", def_down: "DEF↓", spd_up: "SPD↑", spd_down: "SPD↓" };
+            const shortNames = { atk_up: "ATK↑", atk_down: "ATK↓", def_up: "DEF↑", def_down: "DEF↓", spd_up: "SPD↑", spd_down: "SPD↓", crit_rate_up: "CRIT↑" };
             return `${shortNames[effect.key] || effect.key} ${Math.round(effect.rate * 100)}% ${effect.remaining.toFixed(1)}s`;
         });
     }
@@ -362,10 +362,11 @@
             ? clamp(Number(settings.duration), 0.5, 60) : DEFAULT_DURATION;
         const percent = isFinitePositive(settings.percent)
             ? Number(settings.percent) : definition.percent;
-        const maxPercent = definition.stat === "def" && definition.direction === "down" ? 200 :
+        const maxPercent = definition.stat === "critRate" ? 100 :
+            (definition.stat === "def" && definition.direction === "down" ? 200 :
             (definition.stat === "spd" && definition.direction === "up" ? 100 :
                 (definition.stat === "spd" && definition.direction === "down" ? 75 :
-                    (definition.stat === "def" ? 75 : 80)));
+                    (definition.stat === "def" ? 75 : 80))));
         const rate = clamp(percent, 1, maxPercent) / 100;
 
         target._ccBuffDebuffs = target._ccBuffDebuffs || {};
@@ -399,6 +400,11 @@
             this.refreshCharacterInfoPanel(true);
         }
         return true;
+    };
+
+    proto.canApplyBuffDebuff = function(target, effectType) {
+        const key = normalizeEffectKey(effectType);
+        return !!(ENABLED && unitBelongsToScene(this, target) && DEFINITIONS[key]);
     };
 
     proto.applyBuff = function(target, stat, options = {}) {
@@ -594,7 +600,7 @@
     const INDICATOR_LABELS = Object.freeze({
         atk_up: "ATK↑", atk_down: "ATK↓",
         def_up: "DEF↑", def_down: "DEF↓",
-        spd_up: "SPD↑", spd_down: "SPD↓"
+        spd_up: "SPD↑", spd_down: "SPD↓", crit_rate_up: "CRIT↑"
     });
 
     proto.ensureBuffDebuffIndicatorLayer = function() {
@@ -895,7 +901,7 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.1.3",
+        version: "0.9.2.0",
         enabled: ENABLED,
         types: Object.freeze(Object.keys(DEFINITIONS)),
         defaults: Object.freeze({
@@ -913,5 +919,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.9.1.3. Enabled=${ENABLED}; default duration=${DEFAULT_DURATION}s; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.9.2.0. Enabled=${ENABLED}; default duration=${DEFAULT_DURATION}s; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
 })();
