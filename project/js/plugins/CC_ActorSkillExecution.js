@@ -123,7 +123,7 @@
         }
     }
 
-    function buildDefinitionConfig(actorId, slotIndex, kit, legacyConfig = null) {
+    function buildDefinitionConfig(actorId, slotIndex, kit, legacyConfig = null, cacheResult = true) {
         if (!runtimeReady || !kit || !Array.isArray(kit.activeSlots) ||
             !Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex > 2) return null;
 
@@ -139,7 +139,7 @@
         }
 
         const cacheKey = actorId + ":" + slotIndex + ":" + skillId;
-        if (configCache.has(cacheKey)) return configCache.get(cacheKey);
+        if (cacheResult && configCache.has(cacheKey)) return configCache.get(cacheKey);
 
         const definition = definitionApi.getDefinition(skillId);
         if (!definition) {
@@ -187,7 +187,7 @@
         });
 
         const frozenConfig = Object.freeze(config);
-        configCache.set(cacheKey, frozenConfig);
+        if (cacheResult) configCache.set(cacheKey, frozenConfig);
         return frozenConfig;
     }
 
@@ -195,7 +195,7 @@
         if (!refreshConfiguredKits()) return null;
         const id = positiveId(actorId);
         if (!id || !configuredKits.has(id)) return null;
-        return buildDefinitionConfig(id, slotIndex, configuredKits.get(id));
+        return buildDefinitionConfig(id, slotIndex, configuredKits.get(id), null, false);
     }
 
     if (!proto || typeof proto.getSkillSlotConfig !== "function") {
@@ -250,7 +250,7 @@
                         if (kit && kit.activeSlots[slot]) {
                             actorAssigned++;
                             assignedSlotCount++;
-                            if (buildDefinitionConfig(actorId, slot, kit)) {
+                            if (buildDefinitionConfig(actorId, slot, kit, null, false)) {
                                 actorResolved++;
                                 resolvedSlotCount++;
                             }
