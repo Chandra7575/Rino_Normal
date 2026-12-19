@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.16 RPG Maker Class-driven tactical roles for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.17 Registry-aware RPG Maker Class archetypes for CC_Prototype (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -78,6 +78,15 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.8.17 - CHARACTER REGISTRY ARCHETYPE INTEGRATION
+ * - Prefer CC_CharacterRegistry's normalized Combat Archetype when plugin #15
+ *   is enabled and ready.
+ * - Support canonical <CCBattleArchetype:...> and legacy <CCBattleRole:...>
+ *   with canonical precedence and legacy fallback.
+ * - Preserve the original prototype-slot archetype when metadata is missing,
+ *   invalid, or the optional registry is unavailable.
+ * - Keep Actor-ID-owned animation, Class display, and combat behavior intact.
+ *
  * VERSION 0.8.16 - RPG MAKER CLASS-DRIVEN TACTICAL ROLES
  * - Resolve the selected Actor's classId through $dataClasses.
  * - Read <CCBattleRole:...> from Class Notes and assign the tactical role.
@@ -268,15 +277,90 @@
     });
     const SUPPORTED_CLASS_ROLES = Object.freeze(Object.keys(CLASS_ROLE_TYPES));
 
-    function classRoleFromNote(classData) {
-        const note = classData && typeof classData.note === "string" ? classData.note : "";
-        const match = note.match(/<CCBattleRole\s*:\s*([A-Z0-9_]+)\s*>/i);
-        if (!match) return { role: "", reason: "missing <CCBattleRole:...> tag" };
-        const role = String(match[1] || "").trim().toUpperCase();
-        if (!Object.prototype.hasOwnProperty.call(CLASS_ROLE_TYPES, role)) {
-            return { role: "", reason: `unsupported CCBattleRole value: ${role || "(empty)"}` };
+    function classRoleFromNote(classData, actorId, fallbackRole) {
+        // Plugin #15 is loaded after this plugin, but all plugin files are
+        // evaluated before the player can start this battle. Use its cached
+        // normalized result when ready; never make the registry mandatory.
+        const registry = window.CC_CharacterRegistry;
+        if (registry && typeof registry.isReady === "function" &&
+            typeof registry.getActor === "function") {
+            try {
+                if (registry.isReady()) {
+                    const record = registry.getActor(actorId, fallbackRole);
+                    if (record) {
+                        const source = String(record.combatArchetypeSource || "");
+                        const role = String(record.combatArchetype || "").trim().toUpperCase();
+                        if (source === "prototype-slot-fallback") {
+                            return {
+                                role: "",
+                                reason: "missing <CCBattleArchetype:...> or legacy <CCBattleRole:...> tag",
+                                source,
+                                registryUsed: true
+                            };
+                        }
+                        if (Object.prototype.hasOwnProperty.call(CLASS_ROLE_TYPES, role)) {
+                            return { role, reason: "", source, registryUsed: true };
+                        }
+                    }
+                }
+            } catch (error) {
+                // A registry error must never block the battle or remove the
+                // legacy Database Bridge fallback path.
+                console.warn(
+                    `[${PLUGIN_NAME}] Character Registry lookup failed for Actor ${actorId}; using local Class Note resolution.`,
+                    error
+                );
+            }
         }
-        return { role, reason: "" };
+
+        // Compatibility path for projects where optional plugin #15 is
+        // disabled, missing, or not ready. It mirrors the registry's rules.
+        const note = classData && typeof classData.note === "string" ? classData.note : "";
+        const parseTag = tagName => {
+            const pattern = new RegExp(`<\\s*${tagName}\\s*:\\s*([^>]*)>`, "gi");
+            const values = [];
+            let match;
+            while ((match = pattern.exec(note)) !== null) {
+                values.push(String(match[1] || "").trim().toUpperCase());
+            }
+            if (values.length === 0) return { state: "missing", value: "" };
+            const distinct = Array.from(new Set(values));
+            if (distinct.length !== 1 || !distinct[0] ||
+                !Object.prototype.hasOwnProperty.call(CLASS_ROLE_TYPES, distinct[0])) {
+                return { state: "invalid", value: "" };
+            }
+            return { state: "valid", value: distinct[0] };
+        };
+
+        const canonical = parseTag("CCBattleArchetype");
+        const legacy = parseTag("CCBattleRole");
+        if (canonical.state === "valid") {
+            return {
+                role: canonical.value,
+                reason: "",
+                source: "canonical-class-note",
+                registryUsed: false
+            };
+        }
+        if (legacy.state === "valid") {
+            return {
+                role: legacy.value,
+                reason: "",
+                source: "legacy-class-note",
+                registryUsed: false
+            };
+        }
+
+        let reason = "missing <CCBattleArchetype:...> or legacy <CCBattleRole:...> tag";
+        if (canonical.state === "invalid" || legacy.state === "invalid") {
+            reason = "Class archetype tags are invalid or conflicting";
+        }
+        return {
+            role: "",
+            reason,
+            source: "prototype-slot-fallback",
+            registryUsed: false
+        };
     }
 
     function applyActorNoteOverrides(unit, actorData, scene) {
@@ -344,7 +428,7 @@
             `[${PLUGIN_NAME}] Actor ${unit.databaseActorId || 0} (${unit.databaseActorName || unit.name}) ` +
             `has no valid tactical role in RPG Maker Class ${classId || 0}: ${reason}. ` +
             `Keeping original prototype role ${unit.databaseActorSlotRole || unit.className}. ` +
-            `Add one supported <CCBattleRole:...> tag to that Class's Notes: ${SUPPORTED_CLASS_ROLES.join(", ")}.`
+            `Add <CCBattleArchetype:...> (preferred) or legacy <CCBattleRole:...> to that Class's Notes: ${SUPPORTED_CLASS_ROLES.join(", ")}.`
         );
     }
 
@@ -382,10 +466,13 @@
         unit.databaseClassId = classData ? classId : 0;
         unit.databaseClassName = classData ? String(classData.name || "") : "";
         unit.databaseClassRole = "";
+        unit.databaseClassRoleSource = "prototype-slot-fallback";
         if (!classData) {
+            unit.databaseClassRoleSource = "missing-class";
             warnClassRoleConfiguration(unit, classId, "Actor classId does not reference a valid RPG Maker Class");
         } else {
-            const roleResult = classRoleFromNote(classData);
+            const roleResult = classRoleFromNote(classData, actorId, slotRole);
+            unit.databaseClassRoleSource = roleResult.source || "local-class-note";
             if (roleResult.role) {
                 unit.databaseClassRole = roleResult.role;
                 unit.className = roleResult.role;
@@ -890,7 +977,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.16",
+        version: "0.8.17",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         actorSlotIds: ACTOR_IDS,
@@ -901,5 +988,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.16. Actor slot IDs=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.17. Actor slot IDs=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();
