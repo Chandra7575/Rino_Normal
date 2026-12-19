@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.1 Actor-owned ordered damage / buff effects with fixed slot roles (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.2 Actor-owned ordered damage / buff effects with queued-target locking (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -39,6 +39,8 @@
  *   ultimate; slot index 0-2 maps directly to actor animation skill0-skill2.
  * - Legacy damage is reused only when its legacy skill key matches the
  *   definition, preventing swapped Actor slots from inheriting wrong damage.
+ * - A queued manual skill may execute against its first locked target even if
+ *   the Actor's manual-focus selection changes while the command is waiting.
  * - Literal Actor-owned buff magnitudes scale by the same +10% relative amount
  *   per Skill Level used by the existing direct-damage progression model.
  * - Actors outside configured Database Bridge slots retain prototype
@@ -56,7 +58,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.4.1";
+    const VERSION = "0.4.2";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -301,7 +303,11 @@
                 !scene._enemies.includes(primaryTarget) ||
                 !primaryTarget.active || !primaryTarget.alive || primaryTarget.isEntering ||
                 typeof scene.skillEnemyCandidates !== "function" ||
-                !scene.skillEnemyCandidates(unit).includes(primaryTarget)) {
+                (!scene.skillEnemyCandidates(unit).includes(primaryTarget) &&
+                    !(scene._ccProcessingSkillQueue === true &&
+                      scene._ccQueuedSkillTargetOverride === primaryTarget &&
+                      typeof scene.enemiesInPlayerRange === "function" &&
+                      scene.enemiesInPlayerRange(unit, true).includes(primaryTarget)))) {
                 return false;
             }
             resolvedPrimary = primaryTarget;
