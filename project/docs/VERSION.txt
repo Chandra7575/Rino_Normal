@@ -20,7 +20,7 @@ CURRENT SOURCE CANDIDATE — LOCKED SKILL SLOT ARCHITECTURE / REID KIT (2026-12-
 - CC_BattleSkillDefinitions.js v0.2.0 validates the crit_rate_up buff key; JSON still uses schemaVersion 1 and contains six Skill ID definitions.
 - CC_BuffDebuff.js v0.9.2.0 adds temporary crit_rate_up and indicator support. CC_Critical.js v0.7.2 adds the active crit-rate buff to the critical chance calculation.
 - CC_StatusEffects.js v0.7.3 removes the old archerVolley / Concentration Poison path; Mage Nova Burn remains.
-- CC_SkillProgression.js v0.3.3 displays current Reid skill labels; CC_SkillDatabaseAdapter.js v0.1.1 maps compact labels to the preserved legacy keys.
+- CC_SkillProgression.js v0.3.4 scales Concentration buff potency by skill level; CC_SkillDatabaseAdapter.js v0.1.1 maps compact labels to the preserved legacy keys.
 - All eight changed JS files passed parser checks; tactical JSON parses. The Actor Animation plugin already maps its skillSheets array by slot index, so CC_ActorAnimation.js was deliberately not changed. Actual MZ 1.8.0 Playtest and a focused runtime harness remain pending.
 - Initial numeric tuning is provisional, translating the user's "Medium" descriptions into a testable starting point. See docs/SKILL_SLOT_ARCHITECTURE_LOCK.md, docs/CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md, and docs/PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md.
 
@@ -118,16 +118,16 @@ Optional add-ons #9–#18:
 10. CC_ArrowProjectile.js v0.1.4 (source-checked; actual MZ Playtest pending)
    - Optional Archer-only add-on. Rino arrow still releases after attack frame 20 has remained visible for its full duration and applies damage only on impact.
    - The projectile now preserves the originating Actor context through impact so critical passive ranks are resolved against Rino at hit time.
-11. CC_SkillProgression.js v0.3.3 (Reid skill labels; Concentration buff magnitudes scale per skill level; MZ Playtest pending)
+11. CC_SkillProgression.js v0.3.4 (Concentration buff magnitudes scale per skill level; MZ Playtest pending)
    - Retains the one-point-per-new-character-level wallet, Actor-owned skill levels, 1-point passive / skill costs, and party-wide Change EXP mirror.
    - Universal passives: HP, ATK, DEF, DMG RES and SPD.
    - WARRIOR / ARCHER / MAGE additionally receive CRIT RATE and CRIT DAMAGE. KNIGHT does not.
    - Existing v0.2.3 legacy passive key def migrates once to dmgRes; new def starts at 0. Existing dmgRes values, points, skill levels and other ranks are preserved.
    - DEF uses the mapped RPG Maker Actor's final param(3) rating and the diminishing-return factor 1 / (1 + DEF / 300). DMG RES separately reduces direct damage by 1% per rank. Poison / Burn ticks bypass both; Guard remains separate.
    - Critical specialization ranks are inactive while an Actor's current role is KNIGHT / another ineligible role but remain saved for later role changes.
-12. CC_ProgressionUI.js v0.2.0 (source-checked; actual MZ visual Playtest pending)
+12. CC_ProgressionUI.js v0.2.1 (separate buff-potency upgrade display; MZ visual Playtest pending)
    - Character Info → UPGRADE displays the universal passives plus role-eligible CRIT branches. Compact passive rows reserve space for up to seven branches.
-13. CC_ProgressionMenu.js v0.7.1 (user-confirmed in RPG Maker MZ 1.8.0 on 2026-12-18)
+13. CC_ProgressionMenu.js v0.7.2 (Reid skill descriptions and buff-potency preview; MZ Playtest pending)
    - The ACTIVE SKILLS title and four-colour legend are rendered in a fixed header layer; first-row geometry and touch hit-testing reserve the header.
    - maxPageRows() and overallHeight() are adjusted together so the final branch remains reachable at maximum scroll.
    - Corrected MZ Window_Base.drawText argument usage for branch labels and section heading. Syntax and 48 layout-boundary simulations passed.
@@ -176,9 +176,9 @@ RPG MAKER CLASS ROLE INTEGRATION — USER-CONFIRMED 2026-12-18
 - Character Info v0.4.27 now displays the RPG Maker Class name and tactical role separately; the user confirmed the panel works in MZ 1.8.0 at 1280×720.
 - Stages 1–3 Playtest record: docs/PLAYTEST_CONFIRMATION_RPGMAKER_CLASS_ROLE_INTEGRATION.md.
 
-SKILL POINT PROGRESSION — CURRENT SOURCE CANDIDATE v0.3.3
+SKILL POINT PROGRESSION — CURRENT SOURCE CANDIDATE v0.3.4
 
-- Current optional plugin order: #11 CC_SkillProgression v0.3.3, #12 CC_ProgressionUI v0.2.0, #13 CC_ProgressionMenu v0.7.1, #14 CC_SkillDatabaseAdapter v0.1.1.
+- Current optional plugin order: #11 CC_SkillProgression v0.3.4, #12 CC_ProgressionUI v0.2.1, #13 CC_ProgressionMenu v0.7.2, #14 CC_SkillDatabaseAdapter v0.1.1.
 - Plugin #5 CC_Critical v0.7.2 integrates the CRIT RATE / CRIT DAMAGE passives and temporary Physical Crit Rate buffs without changing load order.
 - Optional #10 CC_ArrowProjectile v0.1.4 carries Archer Actor context through delayed arrow impact.
 - Existing MZ-confirmed foundations remain: 1 Skill Point per new character level, Actor-owned skill and passive values, party-wide Change EXP mirror to off-party Database Bridge Actors, and v0.5.0 progression-tree rendering / scrolling.
