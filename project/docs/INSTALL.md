@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration and M3 Actor Skill Kit resolver v0.1.0 are user-confirmed in RPG Maker MZ 1.8.0. The out-of-battle `CC_ProgressionMenu.js` v0.7.1 fixed-header, legend, scroll and node-input layout is now user-confirmed in RPG Maker MZ 1.8.0 (2026-12-18). The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
+This branch's latest user-confirmed core is **CC_Prototype.js v0.9.9.72**, and the Class-role / Character Info integration and M3 Actor Skill Kit resolver v0.1.0 are user-confirmed in RPG Maker MZ 1.8.0. The out-of-battle `CC_ProgressionMenu.js` v0.7.1 fixed-header, legend, scroll and node-input layout is user-confirmed in RPG Maker MZ 1.8.0 (2026-12-18). M4A/M4B Battle Skill Definitions v0.1.0 were also user-confirmed in MZ 1.8.0 on 2026-12-19; M4C1 Actor-owned slot binding v0.1.0 is implemented in source and awaits its MZ Playtest. The separate progression effects / combat integrations (SkillProgression v0.3.2, Critical v0.7.1 and ArrowProjectile v0.1.4), Character Info progression UI v0.2.0 and new skill metadata adapter v0.1.0 retain their own validation status in [VERSION.txt](VERSION.txt). The new adapter is optional plugin #14 and requires the six `<CCBattleSkill:...>` database Note tags for full metadata display. Use [VERSION.txt](VERSION.txt) as the authoritative source for current versions, plugin order and validation status.
 
 The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
 
@@ -55,20 +55,36 @@ CC_ActorSkillKit.getLegacySkillMappings()
 
 See [the M3 changelog](CHANGELOG_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md) and [the M3 Playtest checklist](PLAYTEST_ACTOR_SKILL_KIT_RESOLVER_0.1.0.md).
 
-## M4A / M4B — Battle Skill Definitions v0.1.0 (optional plugin #17)
+## M4A / M4B — Battle Skill Definitions v0.1.0 (optional plugin #17) — MZ CONFIRMED
 
-The data-only skill definition set and validator are implemented in source. Copy CC_BattleSkillDefinitions.js from project/js/plugins/ into js/plugins/, and copy CC_BattleSkillDefinitions.json from project/data/ into the RPG Maker project's data/ directory. Enable optional plugin #17 immediately after CC_ActorSkillKit.js #16. Keep plugin positions #1–#16 unchanged.
+Copy `CC_BattleSkillDefinitions.js` from `project/js/plugins/` into the project's `js/plugins/` folder, and copy `CC_BattleSkillDefinitions.json` from `project/data/` into the project's `data/` folder. Enable optional plugin #17 immediately after `CC_ActorSkillKit.js` #16. Keep plugin positions #1–#16 unchanged.
 
-This milestone only loads and validates the definitions. It does not yet connect them to skill buttons or battle execution; the existing class-based implementation remains active. No Actor Notes or native Skill records need to be edited.
+The user confirmed the expected diagnostics in the actual RPG Maker MZ 1.8.0 project on 2026-12-19: state ready, schemaVersion 1, six definitions, six legacy mappings covered, five configured active slots covered, zero errors, zero warnings and `issues: []`. This accepts the data loader and validator. It does not mean the definitions are executing battle effects yet; existing class-based battle execution was still active during this test.
 
-Use F8 after database loading:
+See [schema v1](BATTLE_SKILL_DEFINITION_SCHEMA_V1.md), [changelog](CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md), and [MZ Playtest checklist](PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md).
 
-    CC_BattleSkillDefinitions.isReady()
-    CC_BattleSkillDefinitions.diagnostics()
-    CC_BattleSkillDefinitions.getDefinition(162)
+## M4C1 — Actor-owned skill slot binding v0.1.0 (optional plugin #18) — SOURCE PASS / MZ TEST PENDING
 
-Expected diagnostics: state ready, six definitions, six legacy mappings covered, five occupied configured Actor slots covered, zero errors and zero warnings. See [schema v1](BATTLE_SKILL_DEFINITION_SCHEMA_V1.md), [changelog](CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md), and [MZ Playtest checklist](PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md). The actual MZ 1.8.0 Playtest is still pending.
+Copy `CC_ActorSkillExecution.js` into the project's `js/plugins/` folder. Enable it immediately after `CC_BattleSkillDefinitions.js` #17 as optional plugin #18. Keep all plugin positions #1–#17 unchanged.
 
+This connects each configured deployed Actor's `databaseActorId` to its three Actor-owned Skill ID slots and their validated battle definitions. It supplies the native Skill identity, Mana cost, cooldown, target type and definition metadata to the existing skill-slot consumer. Configured Actors' empty slots remain empty and no longer inherit class defaults. Unconfigured prototype Actors retain the current class-based fallback.
+
+This is a resolver / slot-binding milestone only. The existing class-based effect executor, targeting geometry, status and buff/debuff wrapper behavior, Guard chain handling and Auto Skill strategy are not yet generic. Keep the current Actor / skill combinations unchanged; do not assign a skill to a different Combat Archetype until those later M4 changes are implemented.
+
+Run:
+
+```js
+CC_ActorSkillExecution.isReady()
+CC_ActorSkillExecution.diagnostics()
+CC_ActorSkillExecution.getActorSlotConfig(1, 0)
+CC_ActorSkillExecution.getActorSlotConfig(1, 1)
+CC_ActorSkillExecution.getActorSlotConfig(1, 2)
+CC_ActorSkillExecution.getActorSlotConfig(2, 0)
+CC_ActorSkillExecution.getActorSlotConfig(2, 1)
+CC_ActorSkillExecution.getActorSlotConfig(4, 0)
+```
+
+Expected diagnostics: `ready: true`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. Expected IDs are Actor 1 = 162 / 163 / 161, Actor 2 = 164, Actor 4 = 167; their empty slots must return `null`. Complete the in-battle regression checklist before accepting M4C1. See [changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.0.md) and [MZ Playtest checklist](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.0.md).
 ## Shared Auto / manual WARRIOR pursuit and enemy collision stability (v0.9.9.59)
 
 Replace only `CC_Prototype.js` with v0.9.9.59. Keep the existing plugin order, `CC_ActorAnimation.js` v0.9.1.2, `CC_AnimationProfiles.json` schema v2, and all animation assets unchanged.
