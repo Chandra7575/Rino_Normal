@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.89 Concentration self-buff guard, Break Arrow fallback and panel-docked FIFO queue (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.90 Actor Skill ID/slot identity guard and strict Concentration execution (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.90 - ACTOR SLOT IDENTITY + STRICT CONCENTRATION EXECUTION
+ * - Validate a configured Actor's runtime Skill ID against its Character Registry slot assignment before spending resources.
+ * - Reject missing, stale, or cross-slot skill configs with an explicit mismatch diagnostic.
+ * - Identify Concentration by Skill ID / name / legacy key / buff signature, independently of Combat Archetype.
+ * - Require Skill ID 162 in Slot 2, self-targeting, and exactly the two source buffs: ATK UP + CRIT RATE UP.
+ * - Any unsupported Actor-owned definition fails closed; only the validated Break Arrow single-target fallback may use the legacy resolver.
+ * - Preserve queue, target rules, cooldown ownership, animation mapping, damage wrappers and plugin order.
+ *
  * VERSION 0.9.9.89 - STRICT CONCENTRATION SELF-BUFF VALIDATION
  * - Identify Concentration by Skill ID 162, normalized name, legacy key, or Archer self-target configuration.
  * - Require a self-targeting Actor-owned definition with exactly ATK Up + Crit Rate Up source-buff effects.
@@ -3573,6 +3581,55 @@
             if (this.isPlayerActionLocked(unit)) return false;
             const config = this.getSkillSlotConfig(unit, skillSlot);
             if (!config || this.isPassiveSkillConfig(config)) return false;
+
+            // A configured database Actor may execute only the Skill ID assigned
+            // to this exact fixed slot. This catches stale plugin files, off-by-one
+            // callers and mismatched Actor / Class fallback configs before any
+            // targeting, Mana spend, animation or cooldown can occur.
+            const databaseActorId = Math.max(0, Math.floor(Number(unit.databaseActorId) || 0));
+            const registry = window.CC_CharacterRegistry;
+            if (databaseActorId > 0 && registry &&
+                typeof registry.getActor === "function") {
+                let actorRecord = null;
+                try {
+                    actorRecord = registry.getActor(databaseActorId);
+                } catch (error) {
+                    console.warn("[CC_Prototype] Could not verify Actor Skill Slot identity.", error);
+                }
+                if (actorRecord && Array.isArray(actorRecord.activeSkillIds)) {
+                    const expectedSkillId = Math.max(0,
+                        Math.floor(Number(actorRecord.activeSkillIds[skillSlot]) || 0));
+                    const actualSkillId = Math.max(0,
+                        Math.floor(Number(config.skillId) || 0));
+                    const configSlotMatches = !Number.isInteger(config.slotIndex) ||
+                        config.slotIndex === skillSlot;
+                    if (expectedSkillId !== actualSkillId || !configSlotMatches) {
+                        const diagnostic = "SKILL SLOT MISMATCH · SLOT " + (skillSlot + 1) +
+                            " EXPECTS " + (expectedSkillId || "EMPTY") +
+                            " / RECEIVED " + (actualSkillId || "UNKNOWN");
+                        this.showStatusMessage(diagnostic);
+                        console.error("[CC_Prototype] " + diagnostic, {
+                            actorId: databaseActorId,
+                            requestedSlotIndex: skillSlot,
+                            configSlotIndex: config.slotIndex,
+                            expectedSkillId,
+                            actualSkillId,
+                            skillName: config.name || ""
+                        });
+                        return false;
+                    }
+                }
+            }
+            if (Number.isInteger(config.slotIndex) && config.slotIndex !== skillSlot) {
+                this.showStatusMessage("SKILL SLOT MISMATCH · ACTION CANCELLED");
+                console.error("[CC_Prototype] Skill config slot does not match activation slot.", {
+                    actorId: databaseActorId,
+                    requestedSlotIndex: skillSlot,
+                    configSlotIndex: config.slotIndex,
+                    skillId: config.skillId || 0
+                });
+                return false;
+            }
             // Offensive skills also start one-shot clips and lock movement.
             // Do not begin one while this actor's body is already overlapping
             // another ally; defensive Knight Guard remains available.
@@ -3625,41 +3682,54 @@
                 this.playerAttackDistanceToEnemy(primaryTarget, unit) <= this.playerStrikeRangePx(unit);
             if (this.isPlayerMoving(unit) && !warriorCanSkillWhileMoving) return false;
 
-            // Concentration is a strict self-buff skill. Identify it through
-            // every stable signal available (native Skill ID, name, legacy key
-            // or target type), then validate the complete two-buff definition
-            // before calling the Actor-owned executor. A mismatched local
-            // database / definition must fail closed rather than fall through
-            // to the Archer enemy-damage branch.
+            // Concentration is Skill ID 162 and belongs to Reid's Slot 2.
+            // Identify it by data identity, not by Combat Archetype: the Actor
+            // Skill Kit is independent of Class / battlefield role.
             const normalizedSkillName = String(config.name || "")
                 .replace(/[^A-Z0-9]/gi, "").toUpperCase();
             const concentrationKeys = [String(config.effect || ""),
                 String(config.legacyBattleKey || "")];
-            const isConcentrationSkill = unit.className === "ARCHER" && (
+            const concentrationEffects = Array.isArray(config.effects)
+                ? config.effects : (config.definition && Array.isArray(config.definition.effects)
+                    ? config.definition.effects : []);
+            const concentrationKeysFound = new Set(concentrationEffects
+                .filter(effect => effect && effect.type === "buff" &&
+                    effect.targetSelector === "source")
+                .map(effect => String(effect.buffKey || "")));
+            const hasConcentrationBuffSignature =
+                concentrationEffects.length === 2 &&
+                concentrationKeysFound.size === 2 &&
+                concentrationKeysFound.has("atk_up") &&
+                concentrationKeysFound.has("crit_rate_up");
+            const isConcentrationSkill =
                 Number(config.skillId) === 162 ||
                 normalizedSkillName === "CONCENTRATION" ||
                 concentrationKeys.includes("archerVolley") ||
-                config.targetType === "self"
-            );
+                (config.targetType === "self" && hasConcentrationBuffSignature);
+
             if (isConcentrationSkill) {
-                const concentrationEffects = Array.isArray(config.effects)
-                    ? config.effects : (config.definition && Array.isArray(config.definition.effects)
-                        ? config.definition.effects : []);
-                const concentrationKeysFound = new Set(concentrationEffects
-                    .filter(effect => effect && effect.type === "buff" &&
-                        effect.targetSelector === "source")
-                    .map(effect => String(effect.buffKey || "")));
                 const validConcentrationDefinition =
+                    skillSlot === 1 &&
+                    (!Number.isInteger(config.slotIndex) || config.slotIndex === 1) &&
+                    Number(config.skillId) === 162 &&
                     config.targetType === "self" &&
                     config.actorOwnedDefinition === true &&
-                    concentrationEffects.length === 2 &&
+                    hasConcentrationBuffSignature &&
                     concentrationEffects.every(effect => effect && effect.type === "buff" &&
-                        effect.targetSelector === "source") &&
-                    concentrationKeysFound.has("atk_up") &&
-                    concentrationKeysFound.has("crit_rate_up");
+                        effect.targetSelector === "source" &&
+                        ["atk_up", "crit_rate_up"].includes(String(effect.buffKey || "")));
                 if (!validConcentrationDefinition ||
                     typeof this.executeActorOwnedSkillDefinition !== "function") {
-                    this.showStatusMessage("CONCENTRATION BLOCKED: INVALID SELF-BUFF DEFINITION");
+                    this.showStatusMessage("CONCENTRATION BLOCKED: SKILL ID / SLOT / SELF-BUFF MISMATCH");
+                    console.error("[CC_Prototype] Concentration rejected before resource use.", {
+                        actorId: databaseActorId,
+                        skillSlot,
+                        configSlotIndex: config.slotIndex,
+                        skillId: config.skillId || 0,
+                        targetType: config.targetType || "",
+                        actorOwnedDefinition: config.actorOwnedDefinition === true,
+                        effects: concentrationEffects
+                    });
                     return false;
                 }
                 const concentrationResult = this.executeActorOwnedSkillDefinition(
@@ -3667,30 +3737,53 @@
                 );
                 if (concentrationResult === true) return true;
                 this.showStatusMessage("CONCENTRATION FAILED: SELF-BUFF NOT APPLIED");
+                console.error("[CC_Prototype] Concentration executor did not apply both buffs.", {
+                    actorId: databaseActorId,
+                    skillSlot,
+                    skillId: config.skillId
+                });
                 return false;
             }
 
-            // M4C2 opt-in execution seam. Successful Actor-owned handlers return
-            // immediately. A false / unsupported result remains fail-closed,
-            // except for the narrowly defined Break Arrow core fallback below.
-            if (config.actorOwnedDefinition === true &&
-                typeof this.executeActorOwnedSkillDefinition === "function") {
-                const executionResult = this.executeActorOwnedSkillDefinition(
-                    unit, primaryTarget, skillSlot, config
-                );
-                if (executionResult === true) return true;
-                if (executionResult === false &&
-                    !(config.effect === "archerArrowStorm" &&
-                      config.targetType === "singleEnemy")) {
-                    return false;
+            // Only the explicitly validated Break Arrow definition may use
+            // the legacy core damage fallback. An unsupported Actor-owned
+            // skill must never fall through into a class-based damage branch.
+            const isBreakArrowFallback =
+                skillSlot === 0 &&
+                Number(config.skillId) === 161 &&
+                config.effect === "archerArrowStorm" &&
+                config.targetType === "singleEnemy";
+            if (config.actorOwnedDefinition === true) {
+                if (typeof this.executeActorOwnedSkillDefinition !== "function") {
+                    if (!isBreakArrowFallback) return false;
+                } else {
+                    const executionResult = this.executeActorOwnedSkillDefinition(
+                        unit, primaryTarget, skillSlot, config
+                    );
+                    if (executionResult === true) return true;
+                    if (!isBreakArrowFallback) {
+                        this.showStatusMessage(String(config.name || "SKILL") +
+                            ": UNSUPPORTED ACTOR-OWNED EFFECT · NO RESOURCE SPENT");
+                        console.error("[CC_Prototype] Actor-owned skill failed closed.", {
+                            actorId: databaseActorId,
+                            skillSlot,
+                            skillId: config.skillId || 0,
+                            effect: config.effect || "",
+                            executorResult: executionResult
+                        });
+                        return false;
+                    }
+                    // Break Arrow alone retains its validated one-target core
+                    // fallback when the generic executor declines the effect.
                 }
-                // Break Arrow has a known, one-target core damage resolver.
-                // If the generic Actor-owned handler declines this exact effect,
-                // use the already validated primary target below. No successful
-                // generic hit can be repeated by this fallback.
             }
 
-            // All Archer self-targeted effects were validated and handled above.
+            // Do not let an Archer self-target effect enter the legacy enemy
+            // damage branch, even when an older / incomplete skill config loads.
+            if (config.targetType === "self") {
+                this.showStatusMessage("SELF-TARGET SKILL BLOCKED: NO COMPATIBLE EXECUTOR");
+                return false;
+            }
 
             if (!this.spendMana(config.cost)) return false;
 
