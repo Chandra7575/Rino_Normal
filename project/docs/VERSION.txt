@@ -12,9 +12,9 @@ CURRENT USER-CONFIRMED CHECKPOINT
 
 CURRENT SOURCE CANDIDATE — LOCKED SKILL SLOT ARCHITECTURE / REID KIT (2026-12-20)
 - Universal contract: Slot 1 / Slot 2 are Normal Skills; Slot 3 is the Ultimate; Actor sheets map slot 1 -> skill0, slot 2 -> skill1, slot 3 -> skill2. The architecture applies to every ally and is locked except for a documented fundamental engine / compatibility emergency.
-- CC_Prototype.js v0.9.9.78 retains native MZ party roster selection and native skill presentation while updating the Archer slot fallback, preview, target sets and Auto Skill logic to Concentration / Break Arrow / Arrow Rain; unsupported legacy Concentration now fails closed before Mana spend.
+- CC_Prototype.js v0.9.9.79 retains native MZ party roster selection and native skill presentation, assigns Reid's slots as Break Arrow / Concentration / Arrow Rain, updates the Archer legacy fallback and Auto Skill indices, and retains the fail-closed legacy Concentration guard.
 - CC_ActorSkillExecution.js v0.4.1 supports ordered flat direct-damage and timed ally-buff effects, self-targeting, all-front-strike-range targeting, slot type metadata, and Skill Level scaling for literal buffs. Legacy damage is reused only when the current legacy key matches the Actor-owned definition.
-- Reid / Actor 1 skill order is now Concentration (162) / Break Arrow (161) / Arrow Rain (163). Keep native Skill IDs and legacy progression keys stable. The local Actor 1 Note tags must be changed to <CCBattleSkillSlot1:162>, <CCBattleSkillSlot2:161>, <CCBattleSkillSlot3:163>; local Actors.json / Skills.json are not stored in this repository.
+- Reid / Actor 1 skill order is now Break Arrow (161) / Concentration (162) / Arrow Rain (163). Keep native Skill IDs and legacy progression keys stable. The local Actor 1 Note tags must be changed to <CCBattleSkillSlot1:161>, <CCBattleSkillSlot2:162>, <CCBattleSkillSlot3:163>; local Actors.json / Skills.json are not stored in this repository. Actor animation sheets remain slot-based: Break Arrow uses skill0, Concentration skill1, Arrow Rain skill2.
 - Concentration is a self-buff: initial +20% Physical ATK and +10 percentage points Physical Crit Rate for 5s, Mana 1, cooldown 8s. Skill-level buff potency uses +10% relative growth per level after Level 1.
 - Break Arrow is one-target front-range damage (initial 52 / Mana 1 / 10s). Arrow Rain is all valid enemies in front strike range (initial 34 each / Mana 2 / 14s).
 - CC_BattleSkillDefinitions.js v0.2.0 validates the crit_rate_up buff key; JSON still uses schemaVersion 1 and contains six Skill ID definitions.
@@ -101,7 +101,7 @@ M4C3 GENERIC AREA DAMAGE PILOT — HISTORICAL SOURCE PILOT / SUPERSEDED BY v0.9.
 PLUGIN MANIFEST
 
 Stable eight-plugin order (keep these positions unchanged):
-1. CC_Prototype.js v0.9.9.78 (universal slot contract + Reid skill kit / native MZ party selection; syntax checked; MZ Playtest pending)
+1. CC_Prototype.js v0.9.9.79 (Reid Slot 1 / Slot 2 swap + Auto Skill index alignment; syntax checked; MZ Playtest pending)
 2. CC_CharacterInfo.js v0.4.27 (RPG Maker Class name + tactical-role display)
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
