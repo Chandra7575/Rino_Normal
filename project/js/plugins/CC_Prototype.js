@@ -1,10 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.88 Break Arrow damage fallback, panel-docked FIFO queue and post-attack priority (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.89 Concentration self-buff guard, Break Arrow fallback and panel-docked FIFO queue (RPG Maker MZ 1.8.0).
  * @author OpenAI
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.89 - STRICT CONCENTRATION SELF-BUFF VALIDATION
+ * - Identify Concentration by Skill ID 162, normalized name, legacy key, or Archer self-target configuration.
+ * - Require a self-targeting Actor-owned definition with exactly ATK Up + Crit Rate Up source-buff effects.
+ * - Execute Concentration only through the Actor-owned buff handler; invalid / unsupported configuration fails closed.
+ * - Prevent Concentration / Archer self-target skills from reaching any enemy-damage fallback when local fields disagree.
+ * - Preserve Break Arrow's one-target fallback, damage, Mana, cooldown, chain, critical and popup wrappers.
+ * - Preserve Arrow Rain, queue layout / priority, target rules, FIFO, skill slots and plugin order.
+ *
  * VERSION 0.9.9.88 - BREAK ARROW DAMAGE RESOLVER FALLBACK
  * - Keep Actor-owned Break Arrow execution as the primary damage path.
  * - If that handler declines the one-target archerArrowStorm effect without committing damage, use the already validated core primary target.
@@ -3617,11 +3625,54 @@
                 this.playerAttackDistanceToEnemy(primaryTarget, unit) <= this.playerStrikeRangePx(unit);
             if (this.isPlayerMoving(unit) && !warriorCanSkillWhileMoving) return false;
 
-            // M4C2 opt-in execution seam. The configured Actor definition
-            // handler may execute only the effect shapes it explicitly
-            // supports. null / undefined means "not handled" and preserves
-            // the legacy executor below; true / false is an authoritative
-            // handled result and must not fall through to a second hit.
+            // Concentration is a strict self-buff skill. Identify it through
+            // every stable signal available (native Skill ID, name, legacy key
+            // or target type), then validate the complete two-buff definition
+            // before calling the Actor-owned executor. A mismatched local
+            // database / definition must fail closed rather than fall through
+            // to the Archer enemy-damage branch.
+            const normalizedSkillName = String(config.name || "")
+                .replace(/[^A-Z0-9]/gi, "").toUpperCase();
+            const concentrationKeys = [String(config.effect || ""),
+                String(config.legacyBattleKey || "")];
+            const isConcentrationSkill = unit.className === "ARCHER" && (
+                Number(config.skillId) === 162 ||
+                normalizedSkillName === "CONCENTRATION" ||
+                concentrationKeys.includes("archerVolley") ||
+                config.targetType === "self"
+            );
+            if (isConcentrationSkill) {
+                const concentrationEffects = Array.isArray(config.effects)
+                    ? config.effects : (config.definition && Array.isArray(config.definition.effects)
+                        ? config.definition.effects : []);
+                const concentrationKeysFound = new Set(concentrationEffects
+                    .filter(effect => effect && effect.type === "buff" &&
+                        effect.targetSelector === "source")
+                    .map(effect => String(effect.buffKey || "")));
+                const validConcentrationDefinition =
+                    config.targetType === "self" &&
+                    config.actorOwnedDefinition === true &&
+                    concentrationEffects.length === 2 &&
+                    concentrationEffects.every(effect => effect && effect.type === "buff" &&
+                        effect.targetSelector === "source") &&
+                    concentrationKeysFound.has("atk_up") &&
+                    concentrationKeysFound.has("crit_rate_up");
+                if (!validConcentrationDefinition ||
+                    typeof this.executeActorOwnedSkillDefinition !== "function") {
+                    this.showStatusMessage("CONCENTRATION BLOCKED: INVALID SELF-BUFF DEFINITION");
+                    return false;
+                }
+                const concentrationResult = this.executeActorOwnedSkillDefinition(
+                    unit, unit, skillSlot, config
+                );
+                if (concentrationResult === true) return true;
+                this.showStatusMessage("CONCENTRATION FAILED: SELF-BUFF NOT APPLIED");
+                return false;
+            }
+
+            // M4C2 opt-in execution seam. Successful Actor-owned handlers return
+            // immediately. A false / unsupported result remains fail-closed,
+            // except for the narrowly defined Break Arrow core fallback below.
             if (config.actorOwnedDefinition === true &&
                 typeof this.executeActorOwnedSkillDefinition === "function") {
                 const executionResult = this.executeActorOwnedSkillDefinition(
@@ -3635,19 +3686,11 @@
                 }
                 // Break Arrow has a known, one-target core damage resolver.
                 // If the generic Actor-owned handler declines this exact effect,
-                // use the already validated primary target below. The generic
-                // handler returns false only when no effect committed, so this
-                // fallback cannot duplicate a successful Actor-owned hit.
+                // use the already validated primary target below. No successful
+                // generic hit can be repeated by this fallback.
             }
 
-            // Concentration is no longer a legacy Volley damage skill. If this
-            // Actor has no supported Actor-owned buff definition, fail closed:
-            // never spend Mana / start cooldown for a zero-damage self-hit.
-            if (unit.className === "ARCHER" && config.effect === "archerVolley" &&
-                config.targetType === "self") {
-                this.showStatusMessage("CONCENTRATION REQUIRES A VALID ACTOR-OWNED SKILL DEFINITION");
-                return false;
-            }
+            // All Archer self-targeted effects were validated and handled above.
 
             if (!this.spendMana(config.cost)) return false;
 
