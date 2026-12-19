@@ -50,11 +50,11 @@
         return true;
     }
 
-    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.3.2") ||
+    if (!PROGRESSION || !versionAtLeast(PROGRESSION.version, "0.3.4") ||
         typeof PROGRESSION.getActorData !== "function" ||
         typeof PROGRESSION.upgradeSkill !== "function" ||
         typeof PROGRESSION.upgradePassive !== "function") {
-        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.3.2 or later must load before this plugin.");
+        console.error("[" + PLUGIN_NAME + "] CC_SkillProgression.js v0.3.4 or later must load before this plugin.");
         return;
     }
     if (!SceneClass || !SceneClass.prototype) {
