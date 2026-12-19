@@ -48,4 +48,14 @@ M4C1.1 does not replace the effect executor, target geometry, Auto Skill selecti
 - Source syntax passed for `CC_Prototype.js` v0.9.9.73, `CC_StatusEffects.js` v0.7.2 and `CC_ActorSkillExecution.js` v0.2.0. A focused harness extracted the actual generic helper and passed 13/13 checks. The user confirmed the pilot worked in actual MZ 1.8.0 on 2026-12-19. No full diagnostic dump or per-test report was supplied; see the playtest record.
 - M4C2 is accepted as the first working generic single-target direct-damage pilot. Existing class-based Auto Skill decision logic, target selection outside this single-target shape, Buff/Debuff effect selection, Guard chain classification, and save/progression ownership remain later migration work.
 
+## M4C3 generic area direct-damage pilot boundary
+
+- Core v0.9.9.74 retains the original in-method execution callback and its tri-state contract. The generic handler still executes inside the original `activateSkill()` call chain, preserving the outer Critical, Skill Chain, Damage Popup, Status Effects, Buff/Debuff, progression and Actor Animation wrappers.
+- Actor Skill Execution v0.3.0 adds a second supported direct-damage shape: `multipleEnemies` with primary `nearestValidInActorStrikeRange` and `effectTargets.mode = areaAroundPrimary`, one flat `damage` effect, and `effectTargets` selector.
+- The current pilot is Skill ID 161 / Break Arrow / `archerArrowStorm`, with 125 px from the existing `enemyAreaDistance()` helper and `maxRowDistance = 1` from `enemyRowDistance()`. This reuses the old core's area geometry rather than introducing a new formula.
+- The handler resolves the target set once, excludes dead / inactive / entering enemies and invalid distance results, spends Mana once, calls `damageEnemy()` per eligible target, sets the active slot cooldown once, and refunds Mana if no target hit resolves. Existing per-hit critical / chain / popup and Mana-on-kill layers remain active.
+- M4C2 single-target direct damage remains supported. Any multi-effect, status, buff, debuff, protection or other unsupported definition still returns null for legacy execution.
+- Source syntax passed for core v0.9.9.74 and Actor Skill Execution v0.3.0. The focused extracted-helper harness passed 15/15 assertions, including area bounds / row bounds, target exclusions, resource accounting, progression damage preservation and fallback safety. Actual MZ 1.8.0 Playtest is pending.
+- Existing Auto Skill decision logic remains Class-based. It may select Break Arrow using its existing class-specific thresholds, but the generic condition-tree evaluator is not implemented.
+
 M5 remains the only milestone authorized to mutate saved skill-level ownership. No save migration is included here.
