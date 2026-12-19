@@ -1,0 +1,94 @@
+# Locked Skill Slot Architecture
+
+**Status:** Approved foundational architecture  
+**Engine target:** RPG Maker MZ 1.8.0  
+**Battle scene:** `Scene_CCPrototype`  
+**Applies to:** Every allied Actor, current and future
+
+## 1. Universal slot contract
+
+Every allied Actor has the same three active-skill positions:
+
+| Slot | Permanent type | Actor animation sheet |
+|---|---|---|
+| 1 | Normal Skill 1 | `skill0` |
+| 2 | Normal Skill 2 | `skill1` |
+| 3 | Ultimate Skill | `skill2` |
+
+The internal slot index is zero-based (0, 1, 2); the player-facing slot number is one-based (1, 2, 3). The mapping is direct and never rotates based on skill name, class, cooldown, or actor identity. Slot 1 and Slot 2 are always normal skills. Slot 3 is always the Ultimate.
+
+## 2. Ownership and combat responsibilities
+
+- Each Actor owns their own Skill ID assignments and three-slot kit.
+- Empty slots remain empty; they do not inherit another class's skill.
+- Class / Combat Archetype controls battlefield role, movement, attack range, and positioning. It does not determine which skill belongs to an Actor.
+- Each skill definition owns targeting, ordered effects, Mana cost, cooldown, Auto Skill policy, and presentation metadata.
+- The Actor animation sheet is selected by slot. The native RPG Maker Skill `animationId` is a separate target-effect animation; it does not replace the `skill0` / `skill1` / `skill2` Actor-sheet mapping.
+- Slot 3 must have a higher Mana cost and greater overall combat impact than ordinary skills. For an AoE ultimate, overall impact may come from aggregate damage across multiple enemies; it does not have to exceed a normal skill's per-target damage.
+
+## 3. Reid / Actor 1 reference kit
+
+| Slot | Type | Native Skill ID | Skill | Tactical behavior |
+|---|---|---:|---|---|
+| 1 | Normal | 162 | Concentration | Self-targeted Physical ATK and Physical Crit Rate buffs |
+| 2 | Normal | 161 | Break Arrow | One valid enemy in front strike range |
+| 3 | Ultimate | 163 | Arrow Rain | All valid enemies in front strike range |
+
+The local Actor 1 database Note must contain:
+
+```text
+<CCBattleSkillSlot1:162>
+<CCBattleSkillSlot2:161>
+<CCBattleSkillSlot3:163>
+```
+
+The native RPG Maker Skills database must retain these Skill IDs and use these names / descriptions:
+
+| Skill ID | Name | Description |
+|---:|---|---|
+| 162 | Concentration | Medium Buff to own Physical Attack and Physical Crit Rate |
+| 161 | Break Arrow | Inflicts Medium Physical Damage to one Enemy in Front |
+| 163 | Arrow Rain | Inflicts Medium Physical Damage to All Enemies in Front Range |
+
+These Actor Note tags and native Skill records live in the user's local RPG Maker project; the repository does not contain `Actors.json` or `Skills.json`. The tactical definitions and installation checklist document the required local update, but do not claim to edit those local database records.
+
+## 4. Initial Reid tuning (provisional)
+
+The user specified qualitative "Medium" effects. These numbers are implementation baselines, not final balance approvals:
+
+| Skill | Initial effect | Mana | Cooldown |
+|---|---|---:|---:|
+| Concentration | +20% Physical ATK and +10 percentage points Physical Crit Rate for 5 seconds | 1 | 8s |
+| Break Arrow | 52 direct Physical damage to one target | 1 | 10s |
+| Arrow Rain | 34 direct Physical damage to each valid enemy in front strike range | 2 | 14s |
+
+Concentration's Skill Level scales both buff magnitudes by +10% relative potency per level after Level 1, matching the existing direct-damage skill-level growth. At Skill Level 5 the initial values become +28% Physical ATK and +14 percentage points Physical Crit Rate. Duration is unchanged.
+
+Arrow Rain is the Ultimate. Its per-enemy value is lower than Break Arrow's, but aggregate impact rises with the number of enemies hit. It ignores a single manual-focus restriction for its all-front-range effect, while still excluding enemies that are not valid in the Actor's front strike range.
+
+## 5. Compatibility rules
+
+- Preserve the established plugin order #1–#18.
+- Keep native Skill IDs stable where possible. Legacy skill keys remain stable for existing save progression data; names and slot assignments may be corrected without renaming those keys.
+- Do not change the Actor-sheet skill mapping to name-based lookup.
+- Do not change slot count or slot meanings to solve individual skill, balance, animation, or targeting issues.
+- Do not let an unsupported Actor-owned effect silently fall through into a different legacy skill behavior. An unsupported shape must use an explicitly compatible legacy handler or be treated as not executable without spending Mana / cooldown.
+- Keep native MZ target animations (`$dataSkills[skillId].animationId`) distinct from custom Actor skill-sheet animations.
+
+## 6. Architecture change exception
+
+This architecture is locked. It may be reconsidered only for a fundamental engine limitation, severe compatibility failure, or critical defect that cannot be corrected within the existing contract. The exception must be documented with the exact failure, alternatives evaluated, migration impact, and regression plan before changing the architecture.
+
+New Actors, new skills, class changes, balancing, progression tuning, Auto Skill improvements, or cosmetic animation changes are not grounds to redesign the slot architecture.
+
+## 7. Acceptance gates for future Actors
+
+Before adding a new Actor to the roster, validate the reference Actor first:
+
+1. The Actor's three slot IDs resolve from their own database Note tags.
+2. Slot 1 and 2 resolve as Normal Skills; slot 3 resolves as the Ultimate.
+3. Each slot plays its matching `skill0`, `skill1`, or `skill2` Actor sheet.
+4. Targeting, ordered effects, Mana, cooldown, progression, and native target animation match the skill definition.
+5. Unsupported or failed effects do not spend Mana or start cooldown.
+6. Manual and Auto Skill paths use the same skill definition and do not invoke a different legacy ability.
+7. Existing Warrior, Mage, Knight, status, critical, party membership, popup, and movement behavior passes regression testing.
