@@ -55,9 +55,9 @@ This update addresses the two Arrow Rain visual issues: the circular scatter was
 
 ## Validation status
 
-- JavaScript syntax check: pending final validation.
-- Skill JSON parse / schema check: pending final validation.
-- Focused runtime harness for target loss, empty impacts, touchdown single-hit, hold / fade timing and result-state persistence: pending final validation.
-- Actual RPG Maker MZ 1.8.0 playtest: **PENDING**.
+- **JavaScript syntax:** PASS — `CC_ArrowProjectile.js` v0.3.4 parses successfully.
+- **Skill JSON:** PASS — schemaVersion 1 parses; Skill 163 uses `scatterRadiusCells: 0.75` and the unchanged `radiusPx: 26`.
+- **Focused mock-scene harness:** PASS — all 10 arrows release in 3 / 3 / 4 waves after target loss; they finish and land during result state; zero-target impacts cause no damage but still hold / fade; successful impacts produce ten independent damage calls; the 1.0-second full-opacity hold, 0.7-second fade and scene-termination cleanup all pass.
+- **Actual RPG Maker MZ 1.8.0 playtest:** **PENDING**.
 
 Previous circular-scatter implementation: [CHANGELOG_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md](CHANGELOG_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md).
