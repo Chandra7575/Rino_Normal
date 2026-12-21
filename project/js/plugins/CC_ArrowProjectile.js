@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.10 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.11 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.10
+ * CC_ArrowProjectile.js v0.3.11
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -293,8 +293,8 @@
         shadow.drawEllipse(0, 0, 15, 2.7);
         shadow.endFill();
         shadow.x = impactX;
-        shadow.y = impactY + 10;
-        shadow.rotation = Number(projectile.sprite && projectile.sprite.rotation) || 0;
+        shadow.y = impactY + 20;
+        shadow.rotation = (Number(projectile.sprite && projectile.sprite.rotation) || 0) + Math.PI / 2;
         shadow.alpha = 1;
         shadow.visible = true;
 
@@ -1237,7 +1237,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.10",
+        version: "0.3.11",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1273,6 +1273,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.10. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
+        `[${PLUGIN_NAME}] Installed v0.3.11. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
     );
 })();
