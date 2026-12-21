@@ -249,6 +249,8 @@
             scaleMultiplier: Math.max(1, Math.min(2, Number(launchOptions.scaleMultiplier) || 1)),
             chainDamageActive: launchOptions.chainDamageActive === true,
             chainDamageMultiplier: Math.max(1, Number(launchOptions.chainDamageMultiplier) || 1),
+            chainStep: Number.isFinite(Number(launchOptions.chainStep))
+                ? Math.max(1, Math.floor(Number(launchOptions.chainStep))) : null,
             delay: 0,
             age: 0,
             removed: false
@@ -450,7 +452,8 @@
                 scaleMultiplier: BREAK_ARROW_SCALE,
                 isSkill: true,
                 chainDamageActive: pending.chainDamageActive,
-                chainDamageMultiplier: pending.chainDamageMultiplier
+                chainDamageMultiplier: pending.chainDamageMultiplier,
+                chainStep: pending.chainStep
             });
         }
     };
