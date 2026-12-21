@@ -1,11 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.4 Actor-owned effects with impact-deferred Break Arrow and progression-aware caching (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.5 Actor-owned effects with impact-deferred Break Arrow and Arrow Rain barrage (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
+ * M4C7 - IMPACT-DEFERRED 10-ARROW RAIN BARRAGE
+ * - Queue Reid / Actor 1, Skill ID 163 in Slot 3 through CC_ArrowProjectile.
+ * - Commit Mana and Slot 3 cooldown once on activation; defer each of the ten
+ *   per-arrow damage / popup events until its individual projectile impacts.
+ * - Preserve the normal all-valid-enemies-in-front-range targeting contract.
+ *
  * M4C6 - IMPACT-DEFERRED BREAK ARROW
  * - Queue only Reid / Actor 1, Skill ID 161 in Slot 1 through CC_ArrowProjectile.
  * - Commit Mana and Slot 1 cooldown on activation; apply the configured, progression-resolved damage only when the arrow hits.
@@ -448,7 +454,7 @@
             targeting.effectTargets &&
             targeting.effectTargets.mode === "allValidInActorStrikeRange" &&
             damageActions.length === 1 &&
-            damageActions[0].targetSelector === "effectTargets" &&
+            effects.filter(effect => effect && effect.type === "damage")[0].targetSelector === "effectTargets" &&
             damageActions[0].targets.length > 0 &&
             typeof scene.queueArrowRainSkillBarrage === "function";
 
