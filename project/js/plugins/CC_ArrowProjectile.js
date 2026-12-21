@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.6 Natural continuous-arc Arrow Rain ground impacts (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.7 Boundary-clamped continuous-arc Arrow Rain impacts (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.6
+ * CC_ArrowProjectile.js v0.3.7
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -31,10 +31,12 @@
  *   enemies; an enemy hit by several arrows receives damage once per impact.
  * - A translucent orange circular marker shows each assigned target's scatter
  *   zone while Arrow Rain is active. The marker follows moving enemies.
- * - Each Arrow Rain arrow follows one continuous natural arc all the way to
- *   its scatter point on the target's visible ground line. Its rotation follows
- *   the curve smoothly and naturally points downward as it reaches the ground.
- *   There is no separate vertical-drop phase or mid-air direction snap.
+ * - Each Arrow Rain arrow follows one continuous natural arc to its scatter
+ *   point on the target's visible ground line. Its rotation follows the curve
+ *   smoothly and naturally points downward as it reaches the ground. Landing
+ *   points are clamped inside the enemy battlefield with enough margin to keep
+ *   the complete arrow sprite visible near the lower / side boundaries. There
+ *   is no separate vertical-drop phase or mid-air direction snap.
  * - Launched Arrow Rain arrows finish their flight even if the assigned target
  *   dies, leaves the battlefield or no enemies remain. Impact damage still
  *   checks every valid enemy at the final ground contact point.
@@ -311,6 +313,34 @@
         if (!Number.isFinite(cellWidth) || cellWidth <= 0 ||
             !Number.isFinite(cells) || cells <= 0) return 0;
         return cellWidth * cells;
+    }
+
+    function arrowRainClampLandingPoint(scene, x, y) {
+        const layout = scene && scene._layout;
+        if (!layout) return { x, y };
+
+        const left = Number(layout.left);
+        const right = Number(layout.splitX);
+        const top = Number(layout.top);
+        const bottom = Number(layout.bottom);
+        if (![left, right, top, bottom].every(Number.isFinite) ||
+            right <= left || bottom <= top) {
+            return { x, y };
+        }
+
+        // The arrow sprite is centre-anchored and rendered at 78px long.
+        // Keep its centre half a sprite-length inside the battlefield so the
+        // complete graphic stays visible even when it points vertically.
+        const margin = Math.min(PROJECTILE_DISPLAY_LENGTH * 0.5,
+            (right - left) * 0.5, (bottom - top) * 0.5);
+        const minX = left + margin;
+        const maxX = right - margin;
+        const minY = top + margin;
+        const maxY = bottom - margin;
+        return {
+            x: Math.max(minX, Math.min(maxX, x)),
+            y: Math.max(minY, Math.min(maxY, y))
+        };
     }
 
     function arrowRainGroundY(scene, enemy, fallbackRootY = null) {
@@ -659,13 +689,18 @@
                     projectile.targetLastGroundY = targetBaseY +
                         Number(projectile.targetGroundYOffset);
                 }
-                const targetX = targetBaseX + projectile.endOffsetX;
+                const rawTargetX = targetBaseX + projectile.endOffsetX;
                 const targetGroundY = Number(projectile.targetLastGroundY);
-                const targetY = targetGroundY + projectile.endOffsetY;
-                if (!Number.isFinite(targetX) || !Number.isFinite(targetY)) {
+                const rawTargetY = targetGroundY + projectile.endOffsetY;
+                if (!Number.isFinite(rawTargetX) || !Number.isFinite(rawTargetY)) {
                     removeProjectile(this, projectile);
                     continue;
                 }
+                const landingPoint = arrowRainClampLandingPoint(
+                    this, rawTargetX, rawTargetY
+                );
+                const targetX = landingPoint.x;
+                const targetY = landingPoint.y;
                 projectile.arcElapsed = Math.min(
                     projectile.arcDuration,
                     projectile.arcElapsed + delta
@@ -1180,6 +1215,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.6. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs with per-impact enemy hits.`
+        `[${PLUGIN_NAME}] Installed v0.3.7. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
     );
 })();
