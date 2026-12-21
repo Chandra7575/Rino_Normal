@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Status:** Pending actual v0.3.12 MZ playtest.
+**Status:** Superseded by v0.3.13, which uses a tinted copy of the actual arrow texture instead of separate shadow geometry.
 
 ## Installation
 
