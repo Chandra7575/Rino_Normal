@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.2 Validates configurable projectile impact-area modes in battle skill definitions (MZ 1.8.0).
+ * @plugindesc v0.2.3 Validates configurable projectile scatter and impact-area definitions (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.2.1
+ * CC_BattleSkillDefinitions.js v0.2.3
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
