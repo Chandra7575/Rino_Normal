@@ -4,7 +4,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Status:** Source validation passed; actual MZ playtest pending.
+**Status:** Partial MZ playtest pass — ally pass-through was user-confirmed in MZ 1.8.0 on 2026-12-22; all other runtime checks remain pending.
 
 ## Request
 
@@ -22,7 +22,7 @@ The shared projectile updater removed any projectile immediately when its assign
 - After the death transition, each movement segment is tested against valid enemies with a swept segment-versus-circle check. The first circle-entry point is selected, so the enemy whose near edge is encountered first is hit even when the projectile moves farther than the enemy's hit radius in one update.
 - On collision, the projectile is assigned to that enemy and resolved through the existing deferred projectile impact path. This preserves the normal Break Arrow damage, skill popup, critical attacker context and captured Skill Chain multiplier / step. The projectile is then removed after that one hit.
 - If no living, non-entering enemy intersects the continuation path, the arrow keeps moving until its full enlarged sprite clears the actual battlefield rectangle. The existing five-second projectile age limit remains a fallback cleanup.
-- The scan runs only while a Break Arrow is continuing after target death. Existing live-target Break Arrow behavior, ordinary homing Archer arrows and Arrow Rain are unchanged.
+- The scan runs only while a Break Arrow is continuing after target death. It enumerates `scene._enemies` only; allied units in `scene._players` are not collision candidates and therefore cannot block or remove the arrow. Existing live-target Break Arrow behavior, ordinary homing Archer arrows and Arrow Rain are unchanged.
 
 ## Preserved behavior
 
@@ -39,7 +39,7 @@ The shared projectile updater removed any projectile immediately when its assign
 - Collision first uses squared perpendicular-distance comparisons; it calculates a circle-entry square root only for candidates whose hit radius intersects the line. It retains the earliest entry point along the segment, not the closest enemy centre.
 - JavaScript parse: **PASS**.
 - Focused collision / geometry tests: **10/10 PASS** — fast swept collision, first physical contact ordering with different enemy sizes, off-path filtering, dead-target filtering, entering-target filtering, diagonal path, behind-projectile filtering, immediate contact at segment start, empty path, and full-sprite battlefield-edge cleanup.
-- Actual RPG Maker MZ 1.8.0 runtime playtest: **PENDING**.
+- Actual RPG Maker MZ 1.8.0 runtime playtest: **PARTIAL PASS** — ally pass-through user-confirmed 2026-12-22. Remaining behavior and regression checks are pending.
 
 ## Installation
 
