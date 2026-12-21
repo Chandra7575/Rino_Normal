@@ -26,6 +26,7 @@ schemaVersion is currently 1. definitionSet must be cc-battle-skill-definitions.
 - manaCost: non-negative integer using the custom universal Mana pool.
 - cooldownSeconds: non-negative seconds, independently tracked by Actor slot.
 - targeting: target type, primary-target acquisition and effect-target geometry.
+- impactArea: optional projectile impact behavior (spreadOnly or damageArea); this does not replace targeting or direct-effect AoE selection.
 - effects: ordered list of registered effect types.
 - autoUse: enable flag, priority and a validated condition expression.
 - presentation: optional action cue; schema v1 currently accepts the existing skill cue.
@@ -49,6 +50,21 @@ Effect target modes:
 - allAlliesInSameLane: every living ally in the acting unit's lane, including the source.
 
 An effect may use a selector independent of the general damage selector. Mage Nova demonstrates this: its damage area uses a 125-pixel radius without a row restriction, while Burn and SPD DOWN use the same radius with a one-row restriction. This records the existing difference between the damage and secondary-effect geometry.
+
+## Projectile impact areas
+
+The optional top-level `impactArea` property configures the landing behavior for projectile-based skills. It is additive to schemaVersion 1 and is validated by `CC_BattleSkillDefinitions.js` v0.2.2. Skills without this property retain their existing behavior.
+
+Supported modes:
+
+- `spreadOnly`: `shape` must be `ellipse`; `radiusX` and `radiusY` define maximum horizontal / vertical scatter in battlefield pixels. When `scaleWithTargetFootprint` is true, the runtime derives each radius from the assigned enemy's width / height using `footprintScaleX` / `footprintScaleY`, then clamps to `minRadiusX` / `minRadiusY` and the configured maximum. The projectile damages only its assigned target. This is a visual landing spread, not splash damage.
+- `damageArea`: a true impact damage area centered on the projectile landing point. `shape: "circle"` requires `radiusPx`; `shape: "ellipse"` requires `radiusX` and `radiusY`. `targetPolicy`, when present, must be `allValidEnemies`. Each valid enemy whose footprint intersects the circle / ellipse receives one normal damage event and popup from that projectile.
+
+The modes are mutually exclusive within one `impactArea` object. A future projectile skill can select either mode in its own definition and pass that definition to `Scene_CCPrototype.launchArrowProjectile(..., { impactArea: definition.impactArea })`. A projectile skill that uses the actor-skill execution queue must pass the same optional configuration into its queue method. The runtime resolves area damage against currently active, living, non-entering enemies; it does not change the projectile's original assigned target or cause a projectile with an invalid assigned target to retarget.
+
+**Current Arrow Rain configuration:** Skill ID 163 uses `spreadOnly`, ellipse radius 58×44 px maximum, scaled to 34% of enemy width and 32% of enemy height, with minimum radii 20×16 px. Each arrow still damages only its round-robin assigned enemy. It does not use `damageArea`.
+
+This projectile impact setting is distinct from direct damage targeting. For a non-projectile skill, `targeting.effectTargets.mode: "areaAroundPrimary"` continues to define the set of enemies receiving a direct AoE effect through `maxDistancePx` and optional `maxRowDistance`.
 
 ## Ordered effects
 
