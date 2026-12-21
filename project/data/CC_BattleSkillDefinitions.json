@@ -165,15 +165,11 @@
         "actionCue": "skill"
       },
       "impactArea": {
-        "mode": "spreadOnly",
-        "shape": "ellipse",
-        "radiusX": 58,
-        "radiusY": 44,
-        "scaleWithTargetFootprint": true,
-        "footprintScaleX": 0.34,
-        "footprintScaleY": 0.32,
-        "minRadiusX": 20,
-        "minRadiusY": 16
+        "mode": "damageArea",
+        "shape": "circle",
+        "radiusPx": 26,
+        "scatterRadiusCells": 1.5,
+        "targetPolicy": "allValidEnemies"
       }
     },
     "164": {
