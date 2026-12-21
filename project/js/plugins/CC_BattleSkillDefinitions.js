@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.1 Loads and validates ID-keyed custom battle skill definitions (MZ 1.8.0).
+ * @plugindesc v0.2.2 Validates configurable projectile impact-area modes in battle skill definitions (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -40,7 +40,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.2.1";
+    const VERSION = "0.2.2";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -413,6 +413,96 @@
         });
     }
 
+    function validateImpactArea(impactArea, skillId) {
+        if (impactArea === undefined) return;
+        const field = "impactArea";
+        if (!impactArea || typeof impactArea !== "object" || Array.isArray(impactArea)) {
+            issue("error", "impact-area-invalid",
+                "impactArea must be an object when supplied.", skillId, field);
+            return;
+        }
+        const mode = String(impactArea.mode || "");
+        if (!["spreadOnly", "damageArea"].includes(mode)) {
+            issue("error", "impact-area-mode-invalid",
+                "impactArea.mode must be spreadOnly or damageArea.",
+                skillId, field + ".mode");
+            return;
+        }
+        const shape = String(impactArea.shape || "");
+        if (mode === "spreadOnly") {
+            if (shape !== "ellipse") {
+                issue("error", "impact-spread-shape-invalid",
+                    "spreadOnly impact areas currently require ellipse shape.",
+                    skillId, field + ".shape");
+            }
+            if (!positiveNumber(impactArea.radiusX) || !positiveNumber(impactArea.radiusY)) {
+                issue("error", "impact-spread-radius-invalid",
+                    "spreadOnly requires positive radiusX and radiusY values in pixels.",
+                    skillId, field);
+            }
+            if (impactArea.scaleWithTargetFootprint !== undefined &&
+                typeof impactArea.scaleWithTargetFootprint !== "boolean") {
+                issue("error", "impact-spread-scale-invalid",
+                    "scaleWithTargetFootprint must be boolean when supplied.",
+                    skillId, field + ".scaleWithTargetFootprint");
+            }
+            if (impactArea.scaleWithTargetFootprint === true) {
+                const scaleX = impactArea.footprintScaleX;
+                const scaleY = impactArea.footprintScaleY;
+                const minX = impactArea.minRadiusX;
+                const minY = impactArea.minRadiusY;
+                if (!positiveNumber(scaleX) || scaleX > 2 ||
+                    !positiveNumber(scaleY) || scaleY > 2 ||
+                    !positiveNumber(minX) || !positiveNumber(minY) ||
+                    (positiveNumber(impactArea.radiusX) && minX > impactArea.radiusX) ||
+                    (positiveNumber(impactArea.radiusY) && minY > impactArea.radiusY)) {
+                    issue("error", "impact-spread-footprint-invalid",
+                        "Footprint scaling requires scale factors in (0, 2], positive minimum radii, and minimums no larger than maximum radii.",
+                        skillId, field);
+                }
+            } else if (impactArea.footprintScaleX !== undefined ||
+                impactArea.footprintScaleY !== undefined ||
+                impactArea.minRadiusX !== undefined ||
+                impactArea.minRadiusY !== undefined) {
+                issue("error", "impact-spread-footprint-unused",
+                    "Footprint scale values require scaleWithTargetFootprint=true.",
+                    skillId, field);
+            }
+            return;
+        }
+        if (!["circle", "ellipse"].includes(shape)) {
+            issue("error", "impact-damage-shape-invalid",
+                "damageArea impact areas must use circle or ellipse shape.",
+                skillId, field + ".shape");
+        }
+        if (shape === "circle" && !positiveNumber(impactArea.radiusPx)) {
+            issue("error", "impact-damage-radius-invalid",
+                "Circular damageArea requires a positive radiusPx value in pixels.",
+                skillId, field + ".radiusPx");
+        }
+        if (shape === "ellipse" &&
+            (!positiveNumber(impactArea.radiusX) || !positiveNumber(impactArea.radiusY))) {
+            issue("error", "impact-damage-radii-invalid",
+                "Elliptical damageArea requires positive radiusX and radiusY values in pixels.",
+                skillId, field);
+        }
+        if (impactArea.targetPolicy !== undefined &&
+            impactArea.targetPolicy !== "allValidEnemies") {
+            issue("error", "impact-damage-target-policy-invalid",
+                "damageArea targetPolicy must be allValidEnemies when supplied.",
+                skillId, field + ".targetPolicy");
+        }
+        if (impactArea.scaleWithTargetFootprint !== undefined ||
+            impactArea.footprintScaleX !== undefined ||
+            impactArea.footprintScaleY !== undefined ||
+            impactArea.minRadiusX !== undefined ||
+            impactArea.minRadiusY !== undefined) {
+            issue("error", "impact-damage-footprint-option-invalid",
+                "Footprint spread options are valid only for spreadOnly mode.",
+                skillId, field);
+        }
+    }
+
     function validateDefinition(skillId, definition) {
         if (!definition || typeof definition !== "object" || Array.isArray(definition)) {
             issue("error", "skill-definition-invalid",
@@ -436,6 +526,7 @@
                 skillId, "cooldownSeconds");
         }
         validateTargeting(definition.targeting, skillId);
+        validateImpactArea(definition.impactArea, skillId);
         validateEffects(definition.effects, skillId);
 
         if (!definition.autoUse || typeof definition.autoUse !== "object" ||
