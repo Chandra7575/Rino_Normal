@@ -21,6 +21,7 @@ Update the native `data/Skills.json` record for Skill ID 163 with the committed 
 ## Release timing and visual trajectory
 
 - [ ] Confirm Reid uses Slot 3 / Skill ID 163 and plays `actor_01_skill2`.
+- [ ] Confirm the loaded Actor Animation API advertises Slot 1 release frame 15 and Slot 3 release frames 11 / 12 / 13; update `CC_ActorAnimation.js` and `CC_ArrowProjectile.js` together if the contract is missing.
 - [ ] Confirm exactly **3 arrows** launch after animation frame 11 completes its visible duration.
 - [ ] Confirm exactly **3 more arrows** launch after frame 12 completes.
 - [ ] Confirm exactly **4 more arrows** launch after frame 13 completes.
@@ -48,6 +49,7 @@ Update the native `data/Skills.json` record for Skill ID 163 with the committed 
 - [ ] Confirm Skill Chain multiplier / chain label are preserved on each delayed impact.
 - [ ] Interrupt Reid after frame 11: confirm the three already-launched arrows continue, while unreleased frame-12 / frame-13 waves are cancelled.
 - [ ] Confirm an Arrow Rain command that fails before activation spends no Mana and starts no cooldown.
+- [ ] With an intentionally outdated / missing Actor Animation release-frame contract, confirm Arrow Rain safely uses the legacy immediate AoE fallback instead of spending Mana and waiting for unreleased projectiles.
 
 ## Auto Skill
 
