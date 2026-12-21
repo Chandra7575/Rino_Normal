@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.2 Configurable projectile impact spread and damage-area modes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.3 Circular Arrow Rain spread and per-impact enemy damage (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.2
+ * CC_ArrowProjectile.js v0.3.3
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -23,11 +23,14 @@
  * - Arrow Rain (Actor 1 / Skill 163 / Slot 3) releases 10 arrows in three waves:
  *   3 after frame 11, 3 after frame 12, and 4 after frame 13.
  * - Projectile skills can define impactArea.mode as spreadOnly or damageArea.
- *   spreadOnly scatters the visual landing point but damages only the assigned
- *   enemy. damageArea applies one impact to every valid enemy in the configured
- *   circle / ellipse around the landing point.
- * - Arrow Rain uses spreadOnly with a footprint-scaled ellipse; its arrows still
- *   damage only their assigned enemy, even when the landing point is offset.
+ *   damageArea resolves each arrow independently against every valid enemy
+ *   whose visible footprint intersects that arrow's impact circle / ellipse.
+ * - Arrow Rain scatters 10 impacts across a circle with radius 1.5 times the
+ *   live battlefield cell width around each assigned target. Its impact hit
+ *   radius is separately configured in pixels. Every arrow can hit multiple
+ *   enemies; an enemy hit by several arrows receives damage once per impact.
+ * - A translucent orange circular marker shows each assigned target's scatter
+ *   zone while Arrow Rain is active. The marker follows moving enemies.
  * - Every arrow applies its own configured per-arrow damage and SKILL popup
  *   only on impact. A target that becomes invalid before impact receives no
  *   damage; the projectile is removed and is not reassigned.
@@ -120,13 +123,23 @@
         const mode = value.mode === "damageArea" ? "damageArea" : "spreadOnly";
         if (mode === "damageArea") {
             const shape = value.shape === "circle" ? "circle" : "ellipse";
-            return shape === "circle"
-                ? { mode, shape, radiusPx: Math.max(1, Number(value.radiusPx) || 1),
-                    targetPolicy: "allValidEnemies" }
-                : { mode, shape,
-                    radiusX: Math.max(1, Number(value.radiusX) || 1),
-                    radiusY: Math.max(1, Number(value.radiusY) || 1),
-                    targetPolicy: "allValidEnemies" };
+            if (shape === "circle") {
+                const radiusPx = Number(value.radiusPx);
+                const scatterRadiusCells = Number(value.scatterRadiusCells);
+                return {
+                    mode, shape,
+                    radiusPx: Number.isFinite(radiusPx) && radiusPx > 0 ? radiusPx : 1,
+                    scatterRadiusCells: Number.isFinite(scatterRadiusCells) &&
+                        scatterRadiusCells > 0 ? scatterRadiusCells : 0,
+                    targetPolicy: "allValidEnemies"
+                };
+            }
+            return {
+                mode, shape,
+                radiusX: Math.max(1, Number(value.radiusX) || 1),
+                radiusY: Math.max(1, Number(value.radiusY) || 1),
+                targetPolicy: "allValidEnemies"
+            };
         }
         return {
             mode, shape: "ellipse",
@@ -239,6 +252,70 @@
         if (sprite) sprite.bitmap = null;
     }
 
+    function arrowRainScatterRadius(scene, impactArea) {
+        const cellWidth = Number(scene && scene._layout && scene._layout.cellWidth);
+        const cells = Number(impactArea && impactArea.scatterRadiusCells);
+        if (!Number.isFinite(cellWidth) || cellWidth <= 0 ||
+            !Number.isFinite(cells) || cells <= 0) return 0;
+        return cellWidth * cells;
+    }
+
+    function createArrowRainAreaMarker(scene, target, radius) {
+        if (!scene || !target || !Number.isFinite(radius) || radius <= 0 ||
+            typeof Bitmap !== "function" || typeof Sprite !== "function") return null;
+        if (!Array.isArray(scene._ccArrowRainAreaMarkers)) {
+            scene._ccArrowRainAreaMarkers = [];
+        }
+        if (!scene._ccArrowRainAreaMarkerLayer ||
+            scene._ccArrowRainAreaMarkerLayer.parent !== scene) {
+            scene._ccArrowRainAreaMarkerLayer = new Sprite();
+            scene.addChild(scene._ccArrowRainAreaMarkerLayer);
+        }
+
+        const diameter = Math.ceil(radius * 2) + 4;
+        const bitmap = new Bitmap(diameter, diameter);
+        const center = diameter / 2;
+        // The softer inner fill and brighter outer fill leave a readable ring
+        // without obscuring the enemy sprites underneath it.
+        bitmap.drawCircle(center, center, radius, "rgba(255, 132, 44, 0.22)");
+        bitmap.drawCircle(center, center, Math.max(1, radius - 4),
+            "rgba(255, 132, 44, 0.07)");
+
+        const sprite = new Sprite(bitmap);
+        if (sprite.anchor && typeof sprite.anchor.set === "function") {
+            sprite.anchor.set(0.5, 0.5);
+        }
+        sprite.x = Number(target.x) || 0;
+        sprite.y = Number(target.y) || 0;
+        sprite.opacity = 220;
+        scene._ccArrowRainAreaMarkerLayer.addChild(sprite);
+        const marker = { target, sprite, remaining: 2.4, maxLife: 2.4 };
+        scene._ccArrowRainAreaMarkers.push(marker);
+        return marker;
+    }
+
+    function refreshArrowRainAreaMarker(scene, target) {
+        const markers = scene && scene._ccArrowRainAreaMarkers;
+        if (!Array.isArray(markers)) return;
+        const marker = markers.find(entry => entry && entry.target === target);
+        if (marker) {
+            marker.remaining = 2.4;
+            marker.maxLife = 2.4;
+        }
+    }
+
+    function removeArrowRainAreaMarker(scene, marker) {
+        if (!marker) return;
+        const sprite = marker.sprite;
+        if (sprite && sprite.parent) sprite.parent.removeChild(sprite);
+        if (sprite) sprite.bitmap = null;
+        const markers = scene && scene._ccArrowRainAreaMarkers;
+        if (Array.isArray(markers)) {
+            const index = markers.indexOf(marker);
+            if (index >= 0) markers.splice(index, 1);
+        }
+    }
+
     function projectileStartPoint(scene, player) {
         const animation = player && player._ccActorAnimation;
         const art = animation && animation.art;
@@ -294,6 +371,9 @@
         proto.create = function() {
             const result = originalCreate.apply(this, arguments);
             this._ccArrowProjectiles = [];
+            this._ccArrowRainAreaMarkers = [];
+            this._ccArrowRainAreaMarkerLayer = new Sprite();
+            this.addChild(this._ccArrowRainAreaMarkerLayer);
             this._ccArrowProjectileLayer = new Sprite();
             this.addChild(this._ccArrowProjectileLayer);
             return result;
@@ -386,11 +466,31 @@
         return true;
     };
 
+    proto.updateArrowRainAreaMarkers = function(dt) {
+        const markers = this._ccArrowRainAreaMarkers;
+        if (!Array.isArray(markers) || markers.length === 0) return;
+        const delta = Math.max(0, Math.min(0.1, Number(dt) || 0));
+        for (const marker of markers.slice()) {
+            if (!marker || !marker.sprite || !marker.sprite.parent ||
+                !isValidTarget(marker.target)) {
+                removeArrowRainAreaMarker(this, marker);
+                continue;
+            }
+            marker.remaining -= delta;
+            marker.sprite.x = Number(marker.target.x) || 0;
+            marker.sprite.y = Number(marker.target.y) || 0;
+            const fade = Math.max(0, Math.min(1,
+                marker.remaining / Math.max(0.01, marker.maxLife)));
+            marker.sprite.opacity = Math.round(220 * fade);
+            if (marker.remaining <= 0) removeArrowRainAreaMarker(this, marker);
+        }
+    };
+
     proto.updateArrowProjectiles = function(dt) {
+        const delta = Math.max(0, Math.min(0.1, Number(dt) || 0));
+        this.updateArrowRainAreaMarkers(delta);
         const projectiles = this._ccArrowProjectiles;
         if (!Array.isArray(projectiles) || projectiles.length === 0) return;
-
-        const delta = Math.max(0, Math.min(0.1, Number(dt) || 0));
         for (const projectile of projectiles.slice()) {
             if (!projectile || projectile.removed) continue;
 
@@ -540,6 +640,19 @@
             this._ccArrowProjectileLayer = null;
         }
         this._ccArrowProjectiles = [];
+        const markers = Array.isArray(this._ccArrowRainAreaMarkers)
+            ? this._ccArrowRainAreaMarkers.slice() : [];
+        for (const marker of markers) removeArrowRainAreaMarker(this, marker);
+        this._ccArrowRainAreaMarkers = [];
+        if (this._ccArrowRainAreaMarkerLayer) {
+            if (this._ccArrowRainAreaMarkerLayer.parent) {
+                this._ccArrowRainAreaMarkerLayer.parent.removeChild(
+                    this._ccArrowRainAreaMarkerLayer
+                );
+            }
+            this._ccArrowRainAreaMarkerLayer.removeChildren();
+            this._ccArrowRainAreaMarkerLayer = null;
+        }
     };
 
     proto.queueArrowProjectile = function(player, enemy, amount) {
@@ -607,10 +720,11 @@
         if (!Array.isArray(player._ccPendingArrowRainSkills)) {
             player._ccPendingArrowRainSkills = [];
         }
+        const normalizedImpactArea = normalizeImpactArea(impactArea);
         player._ccPendingArrowRainSkills.push({
             targets: uniqueTargets,
             amount: Math.max(0, Math.round(Number(amount) || 0)),
-            impactArea: normalizeImpactArea(impactArea),
+            impactArea: normalizedImpactArea,
             initialTargetCount: uniqueTargets.length,
             targetArrowCounts: new Map(),
             nextArrowIndex: 0,
@@ -621,6 +735,12 @@
                 typeof this.nextSkillChainStep === "function"
                 ? this.nextSkillChainStep() : null
         });
+        const scatterRadius = arrowRainScatterRadius(this, normalizedImpactArea);
+        if (scatterRadius > 0) {
+            for (const target of uniqueTargets) {
+                createArrowRainAreaMarker(this, target, scatterRadius);
+            }
+        }
         return true;
     };
 
@@ -680,11 +800,17 @@
                     Math.min(areaConfig.radiusY, targetHeight * areaConfig.footprintScaleY))
                 : areaConfig.radiusY;
             const spreadAngle = targetShotIndex * 2.399963229728653;
+            const cellScatterRadius = arrowRainScatterRadius(this, areaConfig);
+            const isCellScattered = cellScatterRadius > 0;
             const isSpreadOnly = areaConfig.mode === "spreadOnly";
-            const endOffsetX = isSpreadOnly
-                ? Math.cos(spreadAngle) * spreadRadiusX * spreadRadiusFactor : 0;
-            const endOffsetY = isSpreadOnly
-                ? Math.sin(spreadAngle) * spreadRadiusY * spreadRadiusFactor : 0;
+            const endOffsetX = isCellScattered
+                ? Math.cos(spreadAngle) * cellScatterRadius * spreadRadiusFactor
+                : (isSpreadOnly
+                    ? Math.cos(spreadAngle) * spreadRadiusX * spreadRadiusFactor : 0);
+            const endOffsetY = isCellScattered
+                ? Math.sin(spreadAngle) * cellScatterRadius * spreadRadiusFactor
+                : (isSpreadOnly
+                    ? Math.sin(spreadAngle) * spreadRadiusY * spreadRadiusFactor : 0);
             const distance = Math.hypot(
                 Number(target.x) - Number(player.x),
                 Number(target.y) - Number(player.y)
@@ -710,6 +836,7 @@
                 }
             );
             if (didLaunch) {
+                refreshArrowRainAreaMarker(this, target);
                 pending.targetArrowCounts.set(target, targetShotIndex + 1);
                 pending.nextArrowIndex++;
                 launched++;
@@ -830,7 +957,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.2",
+        version: "0.3.3",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -851,19 +978,19 @@
             releaseWaves: Object.freeze({ 11: 3, 12: 3, 13: 4 }),
             arcPath: true,
             perArrowImpactDamage: true,
-            impactSpread: Object.freeze({
-                shape: "ellipse",
-                radiusWidthFactor: 0.34,
-                radiusHeightFactor: 0.32,
-                maxRadiusX: 58,
-                maxRadiusY: 44,
-                distribution: "per-target-golden-angle"
+            impactScatter: Object.freeze({
+                shape: "circle",
+                radiusCells: 1.5,
+                basis: "liveBattlefieldCellWidth",
+                distribution: "uniform-disk-golden-angle"
             }),
-            impactAreaMode: "spreadOnly"
+            impactAreaMode: "damageArea",
+            perImpactRadiusPx: 26,
+            damageRule: "one-damage-event-per-arrow-for-each-hit-enemy"
         })
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.2. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain releases 10 arcing arrows across frames 11/12/13.`
+        `[${PLUGIN_NAME}] Installed v0.3.3. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain releases 10 circularly scattered arcing arrows with per-impact enemy hits.`
     );
 })();
