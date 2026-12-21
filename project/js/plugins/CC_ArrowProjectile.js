@@ -528,6 +528,7 @@
             targetLastX: targetXAtLaunch,
             targetLastY: targetYAtLaunch,
             targetLastGroundY: targetGroundYAtLaunch,
+            targetGroundYOffset: targetGroundYAtLaunch - targetYAtLaunch,
             persistAfterTargetInvalid: launchOptions.persistAfterTargetInvalid === true,
             lingerOnGround: launchOptions.lingerOnGround === true,
             landed: false,
@@ -634,20 +635,29 @@
                 // ballistic arc from the original bow position to the target.
                 const liveTargetX = Number(enemy && enemy.x);
                 const liveTargetY = Number(enemy && enemy.y);
-                if (targetIsValid && Number.isFinite(liveTargetX) &&
-                    Number.isFinite(liveTargetY)) {
+                // Enemy objects keep their final world coordinates even after
+                // becoming inactive. Prefer those finite coordinates for already-
+                // launched arrows too, so a move immediately before death / removal
+                // is not lost just because no projectile update happened in between.
+                const hasFiniteTargetPosition = Number.isFinite(liveTargetX) &&
+                    Number.isFinite(liveTargetY);
+                if (targetIsValid && hasFiniteTargetPosition) {
                     projectile.targetLastX = liveTargetX;
                     projectile.targetLastY = liveTargetY;
-                }
-                const targetBaseX = targetIsValid && Number.isFinite(liveTargetX)
-                    ? liveTargetX : Number(projectile.targetLastX);
-                const targetBaseY = targetIsValid && Number.isFinite(liveTargetY)
-                    ? liveTargetY : Number(projectile.targetLastY);
-                if (targetIsValid && Number.isFinite(targetBaseY)) {
-                    const liveGroundY = arrowRainGroundY(this, enemy, targetBaseY);
+                    const liveGroundY = arrowRainGroundY(this, enemy, liveTargetY);
                     if (Number.isFinite(liveGroundY)) {
                         projectile.targetLastGroundY = liveGroundY;
+                        projectile.targetGroundYOffset = liveGroundY - liveTargetY;
                     }
+                }
+                const targetBaseX = hasFiniteTargetPosition
+                    ? liveTargetX : Number(projectile.targetLastX);
+                const targetBaseY = hasFiniteTargetPosition
+                    ? liveTargetY : Number(projectile.targetLastY);
+                if (!targetIsValid && hasFiniteTargetPosition &&
+                    Number.isFinite(Number(projectile.targetGroundYOffset))) {
+                    projectile.targetLastGroundY = targetBaseY +
+                        Number(projectile.targetGroundYOffset);
                 }
                 const targetX = targetBaseX + projectile.endOffsetX;
                 const targetGroundY = Number(projectile.targetLastGroundY);
