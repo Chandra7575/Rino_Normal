@@ -1,3 +1,13 @@
+CURRENT SOURCE UPDATE — ARROW RAIN ARROW-SILHOUETTE GROUND SHADOW (2026-12-22)
+
+- CC_ArrowProjectile.js v0.3.13 replaces the constructed oval / contact-mark graphics with a dark-tinted copy of the actual arrow sprite. This keeps the shadow's exact head, shaft and fletching silhouette, anchor and rotation, avoiding detached marks and geometry that can look misaligned.
+- The shadow is 1.04x the arrow's rendered scale, offset 2px right and 3px down-screen, tinted dark slate (0x101820) at 0.18 opacity, and inserted directly behind the landed arrow.
+- Removes the separate arrowhead contact mark and the 0.16-second whole-arrow dip / flex / return. The arrow stops at its final impact coordinate and stays still.
+- Miss-only shadow behavior, 1.0-second hold, 0.7-second synchronized fade, and cleanup remain. The shadow's reference to the shared arrow bitmap is cleared before destruction. Successful-hit arrows still disappear immediately without a shadow.
+- Preserved: 10 arrows; 3 / 3 / 4 release; 1.0-cell scatter; 26px impact radius; continuous arc and tangent rotation; 39px boundary clearance; target-loss persistence; per-arrow damage / popups / critical / Skill Chain; Mana / cooldown; Break Arrow and normal Archer behavior.
+- Source validation: PASS — JavaScript syntax; same-bitmap Sprite shadow at five angles; same anchor / rotation; 1.04x scale; correct 2px / 3px offset; behind-arrow insertion; cleanup; static hold; synchronized fade. Actual RPG Maker MZ 1.8.0 visual playtest for v0.3.13: pending.
+- Replace only plugin #10. Skill data, plugins #17 / #18, and plugin order #1–#18 remain unchanged. Use docs/CHANGELOG_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.13.md and docs/PLAYTEST_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.13.md.
+
 CURRENT SOURCE UPDATE — ARROW RAIN GROUNDED-MISS SETTLE + CONTACT SHADOW (2026-12-22)
 
 - CC_ArrowProjectile.js v0.3.12 replaces the fixed-offset oval shadow with a low-opacity, shaft-length shadow aligned to each missed arrow. It uses the centered projectile anchor and source-up orientation to keep the long axis parallel to the shaft.
