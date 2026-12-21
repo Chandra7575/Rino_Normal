@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.10 Actor-ID-owned animation profiles with Slot 1 skill frame-15 event (MZ 1.8.0).
+ * @plugindesc v0.9.1.11 Actor-ID-owned profiles with Break Arrow and Arrow Rain frame events (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,12 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.10
+ * CC_ActorAnimation.js v0.9.1.11
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.11 - SLOT 3 ARROW RAIN RELEASE FRAME CALLBACKS
+ * - Report completion of Slot 3 skill frames 11, 12 and 13 to projectile add-ons.
+ * - Preserve Slot 1 / Break Arrow's frame-15 callback and normal-attack frame-20 callback.
+ * - Frame events fire after each requested frame has remained visible for its full duration.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.1.10 - SLOT 1 SKILL FRAME-15 CALLBACK
  * - Report completion of Slot 1's 15th visible skill frame to the projectile add-on.
@@ -1519,12 +1524,21 @@
             scene && typeof scene.onActorAnimationFrameComplete === "function") {
             scene.onActorAnimationFrameComplete(unit, "attack", 20);
         }
-        // Skill frame indexing is zero-based internally. Notify the projectile
-        // add-on after Slot 1's visible frame 15 has completed its full duration.
-        if (animation.state === "skill" && animation.skillSlot === 0 &&
-            animation.frame === 14 &&
+        // Skill frame indexing is zero-based internally. Report only the
+        // explicit release frames used by the projectile add-on. The callback
+        // occurs after the requested frame has remained visible for its full duration.
+        const completedSkillFrame = animation.frame + 1;
+        const isBreakArrowRelease = animation.state === "skill" &&
+            animation.skillSlot === 0 && completedSkillFrame === 15;
+        const isArrowRainRelease = animation.state === "skill" &&
+            animation.skillSlot === 2 &&
+            (completedSkillFrame === 11 || completedSkillFrame === 12 ||
+             completedSkillFrame === 13);
+        if ((isBreakArrowRelease || isArrowRainRelease) &&
             scene && typeof scene.onActorAnimationFrameComplete === "function") {
-            scene.onActorAnimationFrameComplete(unit, "skill", 15, animation.skillSlot);
+            scene.onActorAnimationFrameComplete(
+                unit, "skill", completedSkillFrame, animation.skillSlot
+            );
         }
         animation.frame += 1;
         const attackHitFrame = Number(animation.profile && animation.profile.attackHitFrame) || 0;
