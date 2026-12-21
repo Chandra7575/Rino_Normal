@@ -673,17 +673,25 @@
         return best;
     }
 
-    function projectileOutsideViewport(projectile) {
+    function projectileOutsideBattlefield(scene, projectile) {
+        const layout = scene && scene._layout;
         const graphics = window.Graphics;
-        const width = Number(graphics && graphics.width) || 1280;
-        const height = Number(graphics && graphics.height) || 720;
+        const left = Number.isFinite(Number(layout && layout.left))
+            ? Number(layout.left) : 0;
+        const right = Number.isFinite(Number(layout && layout.right))
+            ? Number(layout.right) : (Number(graphics && graphics.width) || 1280);
+        const top = Number.isFinite(Number(layout && layout.top))
+            ? Number(layout.top) : 0;
+        const bottom = Number.isFinite(Number(layout && layout.bottom))
+            ? Number(layout.bottom) : (Number(graphics && graphics.height) || 720);
         const scale = Math.max(1, Number(projectile && projectile.scaleMultiplier) || 1);
+        // Wait until the complete enlarged arrow has cleared the board edge.
         const margin = PROJECTILE_DISPLAY_LENGTH * scale * 0.5;
         const x = Number(projectile && projectile.x);
         const y = Number(projectile && projectile.y);
         return !Number.isFinite(x) || !Number.isFinite(y) ||
-            x < -margin || x > width + margin ||
-            y < -margin || y > height + margin;
+            x < left - margin || x > right + margin ||
+            y < top - margin || y > bottom + margin;
     }
 
     function setProjectileDisplaySize(sprite, bitmap, scaleMultiplier = 1) {
@@ -928,7 +936,7 @@
 
                 // A continuation with no valid enemy must not linger off-board.
                 // The existing five-second age limit remains a second safeguard.
-                if (projectileOutsideViewport(projectile)) {
+                if (projectileOutsideBattlefield(this, projectile)) {
                     removeProjectile(this, projectile);
                 }
                 continue;
