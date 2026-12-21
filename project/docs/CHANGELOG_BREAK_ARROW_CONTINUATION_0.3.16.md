@@ -4,7 +4,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Status:** Partial MZ playtest pass — ally pass-through was user-confirmed in MZ 1.8.0 on 2026-12-22; all other runtime checks remain pending.
+**Status:** PASS — user confirmed all 29 v0.3.16 playtest checks in RPG Maker MZ 1.8.0 on 2026-12-22.
 
 ## Request
 
@@ -39,7 +39,7 @@ The shared projectile updater removed any projectile immediately when its assign
 - Collision first uses squared perpendicular-distance comparisons; it calculates a circle-entry square root only for candidates whose hit radius intersects the line. It retains the earliest entry point along the segment, not the closest enemy centre.
 - JavaScript parse: **PASS**.
 - Focused collision / geometry tests: **10/10 PASS** — fast swept collision, first physical contact ordering with different enemy sizes, off-path filtering, dead-target filtering, entering-target filtering, diagonal path, behind-projectile filtering, immediate contact at segment start, empty path, and full-sprite battlefield-edge cleanup.
-- Actual RPG Maker MZ 1.8.0 runtime playtest: **PARTIAL PASS** — ally pass-through user-confirmed 2026-12-22. Remaining behavior and regression checks are pending.
+- Actual RPG Maker MZ 1.8.0 runtime playtest: **PASS — all 29 checklist items user-confirmed 2026-12-22**, including original-target hit behavior, conditional continuation, first physical enemy contact, ally pass-through, no-target cleanup, and combat / skill regressions.
 
 ## Installation
 
