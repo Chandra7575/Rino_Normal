@@ -1,7 +1,3 @@
-USER-CONFIRMED MZ PLAYTEST — BREAK ARROW ALLY PASS-THROUGH (2026-12-22)
-- User confirmed in RPG Maker MZ 1.8.0 that allied units do not block Break Arrow v0.3.16. The projectile passes through allies without being removed; ally collision does not trigger damage.
-- This confirms only the ally pass-through check. Original-target death continuation, first-enemy interception, no-target cleanup and combat regression checks remain pending.
-
 USER-CONFIRMED MZ PLAYTEST — BREAK ARROW v0.3.16 COMPLETE (2026-12-22)
 - User confirmed all 29 items in docs/PLAYTEST_BREAK_ARROW_CONTINUATION_0.3.16.md passed in RPG Maker MZ 1.8.0 on 2026-12-22.
 - Original-target behavior passed: frame-15 release, one hit on a surviving target, and no piercing while the original target remains alive.
