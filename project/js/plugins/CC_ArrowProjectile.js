@@ -491,6 +491,109 @@
         return true;
     };
 
+    proto.queueArrowRainSkillBarrage = function(player, targets, amount) {
+        if (!isArcher(player) || Number(player.databaseActorId) !== 1 ||
+            !player.alive || !Array.isArray(targets)) return false;
+
+        const animation = player._ccActorAnimation;
+        if (!animation || !animation.profile ||
+            !animation.profile.animations || !animation.profile.animations.skill) return false;
+        if (typeof this.enemiesInPlayerRange !== "function") return false;
+
+        const inRange = this.enemiesInPlayerRange(player, true);
+        const uniqueTargets = Array.from(new Set(targets)).filter(target =>
+            isValidTarget(target) && inRange.includes(target));
+        if (uniqueTargets.length === 0) return false;
+
+        if (!Array.isArray(player._ccPendingArrowRainSkills)) {
+            player._ccPendingArrowRainSkills = [];
+        }
+        player._ccPendingArrowRainSkills.push({
+            targets: uniqueTargets,
+            amount: Math.max(0, Math.round(Number(amount) || 0)),
+            nextArrowIndex: 0,
+            releasedFrames: [],
+            chainDamageActive: this._ccChainDamageActive === true,
+            chainDamageMultiplier: Math.max(1, Number(this._ccChainDamageMultiplier) || 1),
+            chainStep: this._ccChainDamageActive === true &&
+                typeof this.nextSkillChainStep === "function"
+                ? this.nextSkillChainStep() : null
+        });
+        return true;
+    };
+
+    proto.releaseArrowRainWave = function(player, frameNumber) {
+        const waveCount = ARROW_RAIN_WAVES[Number(frameNumber)];
+        if (!waveCount || !isArcher(player) ||
+            Number(player.databaseActorId) !== 1 || !player.alive) return 0;
+
+        const queue = player._ccPendingArrowRainSkills;
+        const pending = Array.isArray(queue) ? queue[0] : null;
+        if (!pending || !Array.isArray(pending.targets) ||
+            pending.releasedFrames.includes(Number(frameNumber))) return 0;
+        pending.releasedFrames.push(Number(frameNumber));
+
+        const inRange = typeof this.enemiesInPlayerRange === "function"
+            ? this.enemiesInPlayerRange(player, true) : [];
+        const targets = pending.targets.filter(target =>
+            isValidTarget(target) && inRange.includes(target));
+        if (targets.length === 0) {
+            if (Number(frameNumber) === 13) {
+                queue.shift();
+                if (queue.length === 0) player._ccPendingArrowRainSkills = [];
+            }
+            return 0;
+        }
+
+        let launched = 0;
+        for (let i = 0; i < waveCount; i++) {
+            const arrowIndex = pending.nextArrowIndex;
+            const target = targets[arrowIndex % targets.length];
+            if (!isValidTarget(target)) continue;
+
+            // Slightly separate each arrow at the bow and around the target
+            // impact point so parallel trajectories remain visually distinct.
+            const startOffsetX = ((arrowIndex % 3) - 1) * 5;
+            const startOffsetY = ((arrowIndex % 4) - 1.5) * 4;
+            const spreadAngle = arrowIndex * 2.399963229728653;
+            const endOffsetX = Math.cos(spreadAngle) * 7;
+            const endOffsetY = Math.sin(spreadAngle) * 5;
+            const distance = Math.hypot(
+                Number(target.x) - Number(player.x),
+                Number(target.y) - Number(player.y)
+            );
+            const arcHeight = Math.max(60, Math.min(175,
+                distance * 0.22 + ((arrowIndex % 5) - 2) * 8));
+
+            const didLaunch = this.launchArrowProjectile(
+                player, target, pending.amount, {
+                    arcPath: true,
+                    isSkill: true,
+                    popupLabel: "ARROW RAIN",
+                    arcHeight,
+                    startOffsetX,
+                    startOffsetY,
+                    endOffsetX,
+                    endOffsetY,
+                    scaleMultiplier: 1,
+                    chainDamageActive: pending.chainDamageActive,
+                    chainDamageMultiplier: pending.chainDamageMultiplier,
+                    chainStep: pending.chainStep
+                }
+            );
+            if (didLaunch) {
+                pending.nextArrowIndex++;
+                launched++;
+            }
+        }
+
+        if (Number(frameNumber) === 13) {
+            queue.shift();
+            if (queue.length === 0) player._ccPendingArrowRainSkills = [];
+        }
+        return launched;
+    };
+
     // Actor Animation calls this after the relevant frame has remained visible
     // for its complete duration. Normal attacks retain frame-20 release;
     // Reid's Slot 1 / Slot 3 skills use their dedicated frame events.
@@ -526,6 +629,12 @@
                 chainDamageMultiplier: pending.chainDamageMultiplier,
                 chainStep: pending.chainStep
             });
+        }
+
+        if (isArcher(player) && Number(player.databaseActorId) === 1 &&
+            state === "skill" && Number(skillSlot) === 2 &&
+            Object.prototype.hasOwnProperty.call(ARROW_RAIN_WAVES, Number(frameNumber))) {
+            this.releaseArrowRainWave(player, frameNumber);
         }
     };
 
