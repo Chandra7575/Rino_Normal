@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.9 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.10 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.9
+ * CC_ArrowProjectile.js v0.3.10
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -284,7 +284,7 @@
 
         // Two low-opacity ellipses create a compact contact shadow without a
         // blur filter or texture allocation. Keep it aligned with the grounded
-        // arrow and slightly below the arrow's centre line.
+        // arrow and 10px below the landing coordinate on screen.
         const shadow = new pixi.Graphics();
         shadow.beginFill(0x111820, 0.10);
         shadow.drawEllipse(0, 0, 23, 4.5);
@@ -293,7 +293,7 @@
         shadow.drawEllipse(0, 0, 15, 2.7);
         shadow.endFill();
         shadow.x = impactX;
-        shadow.y = impactY + 5;
+        shadow.y = impactY + 10;
         shadow.rotation = Number(projectile.sprite && projectile.sprite.rotation) || 0;
         shadow.alpha = 1;
         shadow.visible = true;
@@ -1237,7 +1237,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.9",
+        version: "0.3.10",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1273,6 +1273,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.9. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
+        `[${PLUGIN_NAME}] Installed v0.3.10. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
     );
 })();
