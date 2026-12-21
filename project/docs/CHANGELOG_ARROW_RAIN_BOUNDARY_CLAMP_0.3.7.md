@@ -45,7 +45,7 @@ Replace only plugin #10. No skill JSON change is required.
 - **Bottom-edge barrage:** PASS — ten arrows released / landed for a target near the lower boundary; every final centre stayed inside the enemy battlefield with the full-sprite clearance.
 - **Scatter marker:** PASS — marker radius remains 1.0 cell width (197.333px in the Normal mock layout).
 - **Impact behavior:** PASS — no arrow resolved more than one impact; arrows whose landing circles did not intersect enemy footprints correctly dealt no damage.
-- **Actual RPG Maker MZ 1.8.0 visual playtest:** **PENDING**.
+- **Actual RPG Maker MZ 1.8.0 visual playtest:** **PASSED — user-confirmed 2026-12-22**.
 
 ## Mana test command
 
