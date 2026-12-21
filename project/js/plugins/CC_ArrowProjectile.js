@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.1 Impact-based arrows with scattered Arrow Rain impact area (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.2 Configurable projectile impact spread and damage-area modes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.1
+ * CC_ArrowProjectile.js v0.3.2
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -22,10 +22,12 @@
  *   larger straight projectile, and one damage event on impact.
  * - Arrow Rain (Actor 1 / Skill 163 / Slot 3) releases 10 arrows in three waves:
  *   3 after frame 11, 3 after frame 12, and 4 after frame 13.
- * - Arrow Rain arrows use individual arcing trajectories and spread their
- *   landing points across an elliptical area around each assigned enemy instead
- *   of converging on one near-identical center point. Each assigned enemy gets
- *   its own deterministic golden-angle spread pattern.
+ * - Projectile skills can define impactArea.mode as spreadOnly or damageArea.
+ *   spreadOnly scatters the visual landing point but damages only the assigned
+ *   enemy. damageArea applies one impact to every valid enemy in the configured
+ *   circle / ellipse around the landing point.
+ * - Arrow Rain uses spreadOnly with a footprint-scaled ellipse; its arrows still
+ *   damage only their assigned enemy, even when the landing point is offset.
  * - Every arrow applies its own configured per-arrow damage and SKILL popup
  *   only on impact. A target that becomes invalid before impact receives no
  *   damage; the projectile is removed and is not reassigned.
@@ -102,6 +104,76 @@
                 expectedFrames.every((frame, index) => Number(actual[index]) === Number(frame));
         }
         return false;
+    }
+
+    function normalizeImpactArea(value) {
+        if (!value || typeof value !== "object") {
+            // Backward-compatible default matches the current Arrow Rain spread.
+            return {
+                mode: "spreadOnly", shape: "ellipse",
+                radiusX: 58, radiusY: 44,
+                scaleWithTargetFootprint: true,
+                footprintScaleX: 0.34, footprintScaleY: 0.32,
+                minRadiusX: 20, minRadiusY: 16
+            };
+        }
+        const mode = value.mode === "damageArea" ? "damageArea" : "spreadOnly";
+        if (mode === "damageArea") {
+            const shape = value.shape === "circle" ? "circle" : "ellipse";
+            return shape === "circle"
+                ? { mode, shape, radiusPx: Math.max(1, Number(value.radiusPx) || 1),
+                    targetPolicy: "allValidEnemies" }
+                : { mode, shape,
+                    radiusX: Math.max(1, Number(value.radiusX) || 1),
+                    radiusY: Math.max(1, Number(value.radiusY) || 1),
+                    targetPolicy: "allValidEnemies" };
+        }
+        return {
+            mode, shape: "ellipse",
+            radiusX: Math.max(1, Number(value.radiusX) || 58),
+            radiusY: Math.max(1, Number(value.radiusY) || 44),
+            scaleWithTargetFootprint: value.scaleWithTargetFootprint === true,
+            footprintScaleX: Math.max(0.01, Number(value.footprintScaleX) || 0.34),
+            footprintScaleY: Math.max(0.01, Number(value.footprintScaleY) || 0.32),
+            minRadiusX: Math.max(1, Number(value.minRadiusX) || 20),
+            minRadiusY: Math.max(1, Number(value.minRadiusY) || 16)
+        };
+    }
+
+    function projectileImpactTargets(scene, projectile, impactX, impactY) {
+        const area = projectile && projectile.impactArea;
+        if (!area || area.mode !== "damageArea") {
+            return isValidTarget(projectile && projectile.target)
+                ? [projectile.target] : [];
+        }
+        const candidates = Array.isArray(scene && scene._enemies) ? scene._enemies : [];
+        return candidates.filter(enemy => {
+            if (!isValidTarget(enemy)) return false;
+            const width = scene && typeof scene.enemyWidthPx === "function"
+                ? Math.max(0, Number(scene.enemyWidthPx(enemy)) || 0) : 0;
+            const height = scene && typeof scene.enemyHeightPx === "function"
+                ? Math.max(0, Number(scene.enemyHeightPx(enemy)) || 0) : 0;
+            const dx = Math.max(0, Math.abs(Number(enemy.x) - impactX) - width / 2);
+            const dy = Math.max(0, Math.abs(Number(enemy.y) - impactY) - height / 2);
+            if (area.shape === "circle") {
+                const radius = Math.max(1, Number(area.radiusPx) || 1);
+                return dx * dx + dy * dy <= radius * radius;
+            }
+            const radiusX = Math.max(1, Number(area.radiusX) || 1);
+            const radiusY = Math.max(1, Number(area.radiusY) || 1);
+            return (dx * dx) / (radiusX * radiusX) +
+                (dy * dy) / (radiusY * radiusY) <= 1;
+        });
+    }
+
+    function applyProjectileImpact(scene, projectile, impactX, impactY) {
+        const targets = projectileImpactTargets(scene, projectile, impactX, impactY);
+        let appliedCount = 0;
+        for (const target of targets) {
+            if (!isValidTarget(target)) continue;
+            if (damageFromProjectile(scene, projectile, target)) appliedCount++;
+        }
+        return appliedCount;
     }
 
     function damageFromProjectile(scene, projectile, enemy) {
@@ -285,6 +357,8 @@
                 Number(launchOptions.arcHeight) || initialDistance * 0.22)),
             endOffsetX: Number(launchOptions.endOffsetX) || 0,
             endOffsetY: Number(launchOptions.endOffsetY) || 0,
+            impactArea: launchOptions.impactArea
+                ? normalizeImpactArea(launchOptions.impactArea) : null,
             fixedRotation: initialDistance > 0
                 ? Math.atan2(initialDy, initialDx) + Math.PI / 2 : 0,
             isSkill: launchOptions.isSkill === true,
@@ -373,9 +447,11 @@
                     projectile.y = targetY;
                     projectile.sprite.x = targetX;
                     projectile.sprite.y = targetY;
-                    const applied = damageFromProjectile(this, projectile, enemy);
+                    const appliedCount = applyProjectileImpact(
+                        this, projectile, targetX, targetY
+                    );
                     removeProjectile(this, projectile);
-                    if (applied && typeof this.checkBattleResult === "function") {
+                    if (appliedCount > 0 && typeof this.checkBattleResult === "function") {
                         this.checkBattleResult();
                     }
                 }
@@ -403,9 +479,11 @@
                 projectile.y = targetY;
                 projectile.sprite.x = targetX;
                 projectile.sprite.y = targetY;
-                const applied = damageFromProjectile(this, projectile, enemy);
+                const appliedCount = applyProjectileImpact(
+                    this, projectile, targetX, targetY
+                );
                 removeProjectile(this, projectile);
-                if (applied && typeof this.checkBattleResult === "function") {
+                if (appliedCount > 0 && typeof this.checkBattleResult === "function") {
                     this.checkBattleResult();
                 }
                 continue;
@@ -435,9 +513,11 @@
                 projectile.y = targetY;
                 projectile.sprite.x = targetX;
                 projectile.sprite.y = targetY;
-                const applied = damageFromProjectile(this, projectile, enemy);
+                const appliedCount = applyProjectileImpact(
+                    this, projectile, targetX, targetY
+                );
                 removeProjectile(this, projectile);
-                if (applied && typeof this.checkBattleResult === "function") {
+                if (appliedCount > 0 && typeof this.checkBattleResult === "function") {
                     this.checkBattleResult();
                 }
             }
@@ -509,7 +589,7 @@
         return true;
     };
 
-    proto.queueArrowRainSkillBarrage = function(player, targets, amount) {
+    proto.queueArrowRainSkillBarrage = function(player, targets, amount, impactArea = null) {
         if (!isArcher(player) || Number(player.databaseActorId) !== 1 ||
             !player.alive || !Array.isArray(targets)) return false;
 
@@ -530,6 +610,7 @@
         player._ccPendingArrowRainSkills.push({
             targets: uniqueTargets,
             amount: Math.max(0, Math.round(Number(amount) || 0)),
+            impactArea: normalizeImpactArea(impactArea),
             initialTargetCount: uniqueTargets.length,
             targetArrowCounts: new Map(),
             nextArrowIndex: 0,
@@ -589,11 +670,21 @@
                 ? Number(this.enemyWidthPx(target)) || 112 : 112;
             const targetHeight = typeof this.enemyHeightPx === "function"
                 ? Number(this.enemyHeightPx(target)) || 74 : 74;
-            const spreadRadiusX = Math.max(20, Math.min(58, targetWidth * 0.34));
-            const spreadRadiusY = Math.max(16, Math.min(44, targetHeight * 0.32));
+            const areaConfig = pending.impactArea || normalizeImpactArea(null);
+            const spreadRadiusX = areaConfig.scaleWithTargetFootprint
+                ? Math.max(areaConfig.minRadiusX,
+                    Math.min(areaConfig.radiusX, targetWidth * areaConfig.footprintScaleX))
+                : areaConfig.radiusX;
+            const spreadRadiusY = areaConfig.scaleWithTargetFootprint
+                ? Math.max(areaConfig.minRadiusY,
+                    Math.min(areaConfig.radiusY, targetHeight * areaConfig.footprintScaleY))
+                : areaConfig.radiusY;
             const spreadAngle = targetShotIndex * 2.399963229728653;
-            const endOffsetX = Math.cos(spreadAngle) * spreadRadiusX * spreadRadiusFactor;
-            const endOffsetY = Math.sin(spreadAngle) * spreadRadiusY * spreadRadiusFactor;
+            const isSpreadOnly = areaConfig.mode === "spreadOnly";
+            const endOffsetX = isSpreadOnly
+                ? Math.cos(spreadAngle) * spreadRadiusX * spreadRadiusFactor : 0;
+            const endOffsetY = isSpreadOnly
+                ? Math.sin(spreadAngle) * spreadRadiusY * spreadRadiusFactor : 0;
             const distance = Math.hypot(
                 Number(target.x) - Number(player.x),
                 Number(target.y) - Number(player.y)
@@ -611,6 +702,7 @@
                     startOffsetY,
                     endOffsetX,
                     endOffsetY,
+                    impactArea: areaConfig,
                     scaleMultiplier: 1,
                     chainDamageActive: pending.chainDamageActive,
                     chainDamageMultiplier: pending.chainDamageMultiplier,
@@ -738,8 +830,10 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.1",
+        version: "0.3.2",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
+        impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
+        normalizeImpactArea,
         damageOnImpact: true,
         breakArrowSkill: Object.freeze({
             actorId: 1,
@@ -764,11 +858,12 @@
                 maxRadiusX: 58,
                 maxRadiusY: 44,
                 distribution: "per-target-golden-angle"
-            })
+            }),
+            impactAreaMode: "spreadOnly"
         })
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.1. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain releases 10 arcing arrows across frames 11/12/13.`
+        `[${PLUGIN_NAME}] Installed v0.3.2. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain releases 10 arcing arrows across frames 11/12/13.`
     );
 })();
