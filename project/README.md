@@ -182,9 +182,9 @@ The Actor-owned slot order is now authoritative and matches the universal contra
 |---|---|---:|---|---:|---:|---|
 | 1 | Normal | 161 | BREAK ARROW | 1 | 10s | 52 Physical damage to one enemy in front |
 | 2 | Normal | 162 | CONCENTRATION | 1 | 8s | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 12s |
-| 3 | Ultimate | 163 | ARROW RAIN | 2 | 14s | 34 Physical damage to all valid enemies in front strike range |
+| 3 | Ultimate | 163 | ARROW RAIN | 2 | 14s | 10 arcing arrows at 34 Physical damage per arrow, round-robin across valid enemies in front strike range |
 
-These numerical values are initial tuning baselines for the requested Medium effects, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; its duration remains 12 seconds.
+These numerical values are initial tuning baselines for the requested Medium effects, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; its duration remains 12 seconds. Arrow Rain releases 3 / 3 / 4 arrows after Slot 3 animation frames 11 / 12 / 13. Each arcing projectile applies its own damage and popup on impact; invalid targets receive no damage. The 34 value is per arrow, before existing Skill Level / ATK / critical / Skill Chain scaling.
 
 The remaining classes keep their individual Actor-owned slot assignments. Empty slots remain empty. Whenever a future Actor receives skills, their first two active slots are Normal Skills and their third is the Ultimate, regardless of Class. Auto Skill uses Arrow Rain for groups, Break Arrow in Slot 1 for executions / aggressive boss focus, and refreshes Concentration from Slot 2 when either buff expires.
 
