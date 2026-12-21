@@ -64,7 +64,7 @@
     const ARROW_RAIN_SPEED = 900;
     const ARROW_RAIN_MIN_FLIGHT = 0.30;
     const ARROW_RAIN_MAX_FLIGHT = 1.10;
-    const ARROW_RAIN_ARC_HEIGHT_RATIO = 0.25;
+    const ARROW_RAIN_ARC_HEIGHT_RATIO = 0.22;
     const ARROW_RAIN_GROUND_HOLD = 1.0;
     const ARROW_RAIN_GROUND_FADE = 0.7;
     const MAX_PROJECTILE_AGE = 5.0;
@@ -978,7 +978,7 @@
                 anchorX - Number(player.x),
                 anchorY - Number(player.y)
             );
-            const arcHeight = Math.max(60, Math.min(190,
+            const arcHeight = Math.max(60, Math.min(175,
                 distance * ARROW_RAIN_ARC_HEIGHT_RATIO + ((arrowIndex % 5) - 2) * 8));
 
             const didLaunch = this.launchArrowProjectile(
