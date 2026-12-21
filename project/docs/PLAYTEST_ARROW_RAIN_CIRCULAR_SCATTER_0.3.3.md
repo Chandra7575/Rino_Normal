@@ -22,6 +22,7 @@ Replace only #10, #17 and the JSON data file. Keep plugin order #1–#18 and all
 - [ ] Confirm each ring is centered on its assigned enemy, follows enemy movement, and fades after the barrage.
 - [ ] Confirm the center fill is transparent enough that enemy sprites remain readable.
 - [ ] Confirm the marker's radius matches 1.5 times the live cell width.
+- [ ] Confirm the marker is clipped to the enemy battlefield half and does not tint the allied formation or top / bottom HUD.
 - [ ] Repeat on Normal, Wide and Boss layouts to verify the marker adapts to each layout's cell width.
 - [ ] Verify no markers remain after battle result / scene termination.
 
