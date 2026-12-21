@@ -1187,7 +1187,6 @@
             if (this._pendingBattleResult) {
                 // Freeze battle commands / combat while Scene children and damage
                 // popup sprites continue updating during the victory presentation delay.
-                this.clearSkillCommandQueue(false);
                 const pending = this._pendingBattleResult;
                 pending.remaining = Math.max(0, Number(pending.remaining) - (1 / 60));
                 if (pending.remaining <= 0) {
