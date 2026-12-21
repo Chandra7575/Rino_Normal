@@ -168,7 +168,7 @@
         "mode": "damageArea",
         "shape": "circle",
         "radiusPx": 26,
-        "scatterRadiusCells": 1.5,
+        "scatterRadiusCells": 0.75,
         "targetPolicy": "allValidEnemies"
       }
     },
