@@ -11,7 +11,7 @@ Concentration (Skill ID 162, Slot 2) appeared to damage an enemy and apply Slot 
 
 ## Confirmed root cause
 
-The deployed copies of `CC_SkillChain.js` and `CC_DamagePopup.js` were stale. Their `activateSkill` wrappers accepted only `unit` and called the next wrapper with only that argument. This discarded both `chosenTarget` and `skillSlot`, causing the core method to use its default Slot 1 value. The Actor Animation wrapper still received the original slot and could display the Slot 2 animation, making the gameplay/visual mismatch harder to diagnose.
+The deployed copies of `CC_SkillChain.js` and `CC_DamagePopup.js` were stale. Their `activateSkill` wrappers accepted only `unit` and called the next wrapper with only that argument. This discarded both `chosenTarget` and `skillSlot`, causing the core method to use its default Slot 1 value. The Actor Animation wrapper still received the original slot and could display the Slot 2 animation, making the gameplay / visual mismatch harder to diagnose.
 
 The repository branch sources already contained the argument-preserving wrapper signatures; the local game had not been updated to those copies.
 
