@@ -1,11 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.3 Actor-owned ordered damage / buff effects with progression-aware caching (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.4 Actor-owned effects with impact-deferred Break Arrow and progression-aware caching (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
+ * M4C6 - IMPACT-DEFERRED BREAK ARROW
+ * - Queue only Reid / Actor 1, Skill ID 161 in Slot 1 through CC_ArrowProjectile.
+ * - Commit Mana and Slot 1 cooldown on activation; apply the configured, progression-resolved damage only when the arrow hits.
+ * - Preserve the existing immediate-damage path when the projectile add-on / Actor Animation is unavailable.
+ *
  * M4C5 - PROGRESSION-AWARE SKILL CONFIG CACHE
  * - Include current Skill Level and progression/passive-scaled damage in the
  *   cache signature so upgrades take effect without restarting the game.
@@ -63,7 +68,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.4.3";
+    const VERSION = "0.4.4";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -415,23 +420,46 @@
         }
 
         let damageHitCount = 0;
+        let deferredDamageCount = 0;
         let buffCount = 0;
         const messages = [];
 
         // Execute effects in the exact order authored in the tactical definition.
         // All targets and APIs were preflighted above, before Mana was spent.
         const damageActionCount = effectActions.filter(action => action.type === "damage").length;
+        const isBreakArrowSkill =
+            Number(unit && unit.databaseActorId) === 1 &&
+            slotIndex === 0 &&
+            Number(config.skillId) === 161 &&
+            String(definition.legacyBattleKey || "") === "archerArrowStorm" &&
+            targeting.type === "singleEnemy" &&
+            damageActionCount === 1 &&
+            effectActions.filter(action => action.type === "damage")
+                .every(action => action.targets.length === 1) &&
+            typeof scene.queueBreakArrowSkillProjectile === "function";
+
         for (const action of effectActions) {
             if (action.type === "damage") {
                 let actionHitCount = 0;
+                let actionDeferredCount = 0;
                 for (const target of action.targets) {
                     if (!target || !target.active || !target.alive || target.isEntering) continue;
+                    if (isBreakArrowSkill && action.targets.length === 1 &&
+                        target === resolvedPrimary &&
+                        scene.queueBreakArrowSkillProjectile(unit, target, action.damage) === true) {
+                        actionHitCount++;
+                        actionDeferredCount++;
+                        deferredDamageCount++;
+                        continue;
+                    }
                     if (scene.damageEnemy(target, action.damage) !== false) {
                         actionHitCount++;
                         damageHitCount++;
                     }
                 }
-                if (actionHitCount > 0) {
+                if (actionDeferredCount > 0) {
+                    messages.push("BREAK ARROW RELEASED");
+                } else if (actionHitCount > 0) {
                     const isSingleDamage = damageActionCount === 1 && action.targets.length === 1;
                     messages.push(isSingleDamage
                         ? String(action.targets[0] && action.targets[0].name || "TARGET") +
@@ -460,7 +488,7 @@
             }
         }
 
-        if (damageHitCount <= 0 && buffCount <= 0) {
+        if (damageHitCount <= 0 && deferredDamageCount <= 0 && buffCount <= 0) {
             // Defensive rollback: no effect resolved, so restore the Mana and
             // leave this slot's cooldown untouched.
             const currentMana = Math.max(0, Number(scene._mana) || 0);
