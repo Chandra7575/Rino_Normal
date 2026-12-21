@@ -316,8 +316,10 @@
     }
 
     function arrowRainGroundY(scene, enemy, fallbackRootY = null) {
-        const rootY = Number.isFinite(Number(fallbackRootY))
-            ? Number(fallbackRootY) : Number(enemy && enemy.y);
+        const fallbackValue = fallbackRootY === null || fallbackRootY === undefined
+            ? NaN : Number(fallbackRootY);
+        const rootY = Number.isFinite(fallbackValue)
+            ? fallbackValue : Number(enemy && enemy.y);
         if (!Number.isFinite(rootY)) return NaN;
 
         // The core already resolves the rendered ground contact point using the
@@ -546,7 +548,8 @@
             startX: start.x,
             startY: start.y,
             // Normal arrows home directly; Break Arrow holds a straight endpoint;
-            // Arrow Rain follows the target along a ballistic arc.
+            // Arrow Rain arcs to a point above the target's visible ground line,
+            // then drops vertically before resolving impact.
             straightPath,
             arcPath,
             endX: straightPath ? targetXAtLaunch : null,
@@ -1182,6 +1185,8 @@
             releaseWaves: Object.freeze({ 11: 3, 12: 3, 13: 4 }),
             arcPath: true,
             perArrowImpactDamage: true,
+            landingMode: "arc-then-vertical-ground-drop",
+            groundDropHeightPx: ARROW_RAIN_GROUND_DROP_HEIGHT,
             impactScatter: Object.freeze({
                 shape: "circle",
                 radiusCells: 1.0,
