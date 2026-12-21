@@ -15,40 +15,25 @@ Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation ma
 
 ## Reusable projectile impact areas
 
-Projectile skills can declare an optional `impactArea` object in `data/CC_BattleSkillDefinitions.json`. Two modes are supported:
+Projectile skills can declare an optional `impactArea` object in `data/CC_BattleSkillDefinitions.json`. `spreadOnly` provides visual scatter with assigned-target-only damage. `damageArea` evaluates each projectile impact independently against valid enemy footprints, so one arrow may hit multiple enemies and multiple arrows may hit the same enemy.
 
-**`spreadOnly`** scatters the projectile's landing point around its assigned target. It does not create splash damage; the assigned target alone receives the hit. Use an ellipse with `radiusX` / `radiusY` in pixels. Optional footprint scaling derives the actual radii from the target's dimensions while respecting the configured maximum and minimum radii.
+For circular damage areas, `radiusPx` is the impact collision radius around each arrow's landing point. Optional `scatterRadiusCells` separately controls how far projectile landing points are distributed around each assigned target, measured in live battlefield cell widths.
 
-**`damageArea`** uses the projectile's landing point as the center of a real damage area. It supports either a circle with `radiusPx`, or an ellipse with `radiusX` / `radiusY`. Every valid enemy whose visible footprint intersects that area receives one hit from that projectile, each through the normal skill damage / popup path.
-
-Example spread-only definition:
-
-```json
-"impactArea": {
-  "mode": "spreadOnly",
-  "shape": "ellipse",
-  "radiusX": 58,
-  "radiusY": 44,
-  "scaleWithTargetFootprint": true,
-  "footprintScaleX": 0.34,
-  "footprintScaleY": 0.32,
-  "minRadiusX": 20,
-  "minRadiusY": 16
-}
-```
-
-Example circular damage area:
+Arrow Rain / Skill ID 163 uses:
 
 ```json
 "impactArea": {
   "mode": "damageArea",
   "shape": "circle",
-  "radiusPx": 90,
+  "radiusPx": 26,
+  "scatterRadiusCells": 1.5,
   "targetPolicy": "allValidEnemies"
 }
 ```
 
-An elliptical damage area instead uses `"shape": "ellipse"` with `radiusX` and `radiusY`. Use one mode per projectile skill definition. Arrow Rain / Skill ID 163 is explicitly configured as `spreadOnly`; it does not apply splash damage. For non-projectile direct skills, the existing `targeting.effectTargets.mode: "areaAroundPrimary"` and `maxDistancePx` targeting shape remains the direct-damage AoE mechanism. See [the schema guide](docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md) and [impact-area implementation note](docs/CHANGELOG_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md).
+All 10 arrows are scattered in a circular disk with radius equal to 1.5 times the current battlefield cell width around each round-robin assigned target. A translucent orange circular marker shows each disk and follows its target while the barrage is active. When an arrow lands, each active, living, non-entering enemy whose visible footprint intersects the 26-pixel impact circle receives one 34-damage event and one popup. Damage stacks by the number of separate arrow impacts that hit the enemy. A target that becomes invalid before its arrow lands is not retargeted.
+
+For other projectile skills, `damageArea` can still be used without `scatterRadiusCells` for target-centered impacts. Elliptical damage areas use `radiusX` / `radiusY`. For non-projectile direct skills, `targeting.effectTargets.mode: "areaAroundPrimary"` and `maxDistancePx` remains the direct-damage AoE mechanism. See [the schema guide](docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md) and [the 0.3.3 Arrow Rain implementation note](docs/CHANGELOG_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md).
 
 ## Locked skill-slot architecture
 
@@ -60,11 +45,11 @@ Every ally uses the same permanent slot contract: Slot 1 = Normal Skill 1 / `ski
 |---|---|---:|---|---|---|
 | 1 | Normal | 161 | Break Arrow | 52 Physical damage to one enemy in front | 1 / 10s |
 | 2 | Normal | 162 | Concentration | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 12s | 1 / 8s |
-| 3 | Ultimate | 163 | Arrow Rain | 10 arcing arrows at 34 Physical damage per arrow, distributed across valid enemies in front strike range; spreadOnly, assigned-target damage only | 2 / 14s |
+| 3 | Ultimate | 163 | Arrow Rain | 10 arcing arrows, circular scatter radius 1.5 cells; each impact can hit every enemy intersecting its 26px impact circle, with repeated hits stacking | 2 / 14s |
 
 These are provisional numeric baselines for the requested Medium effects. Concentration's buff magnitudes scale by +10% relative potency per Skill Level after Level 1. See [the implementation changelog](docs/CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md) and [MZ Playtest checklist](docs/PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md). The native Skill database record supplies display name, description, icon and optional target animation; the Actor sheet itself is selected by slot.
 
-Arrow Rain is a ten-projectile Ultimate: three arrows release after Slot 3 animation frame 11, three after frame 12, and four after frame 13. Its data definition explicitly selects `impactArea.mode: "spreadOnly"` with a footprint-scaled ellipse (maximum 58×44 pixels). Each arrow follows an arc and lands at a scattered point around its assigned enemy, but damages only that assigned enemy. Each valid impact creates its own popup; invalid assigned targets are discarded without damage or retargeting. Mana (2) and cooldown (14s) are committed once for the whole barrage. See [the latest projectile impact-area changelog](docs/CHANGELOG_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md) and [playtest checklist](docs/PLAYTEST_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md).
+Arrow Rain is a ten-projectile Ultimate: three arrows release after Slot 3 animation frame 11, three after frame 12, and four after frame 13. Arrow impact points are distributed in a circular disk of radius 1.5 times the current battlefield cell width around each assigned target. A translucent orange circle marks each scatter disk on the enemy side and follows the target while the barrage is active. Each individual arrow impact checks a 26-pixel circle against all valid enemy footprints; each enemy hit receives 34 damage and a popup for that arrow, so repeated hits stack. An assigned target that becomes invalid before impact is discarded without retargeting. Mana (2) and cooldown (14s) are committed once for the whole barrage. See [the 0.3.3 implementation changelog](docs/CHANGELOG_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md) and [playtest checklist](docs/PLAYTEST_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md).
 
 
 ## Actor hit-stun and stagger rules
@@ -127,17 +112,17 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 | Adds timed Physical Crit Rate UP |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Adds Slot 3 skill-frame 11 / 12 / 13 callbacks for Arrow Rain; preserves Slot 1 frame 15 and normal attack frame 20; syntax + callback harness pass, MZ playtest pending |
-| #10 | `CC_ArrowProjectile.js` | 0.3.2 | Supports data-configured `spreadOnly` (scatter landing point, assigned-target-only damage) and `damageArea` (circle / ellipse splash damage) modes; Arrow Rain uses spreadOnly; Break Arrow / basic arrows preserved; source harness passes, MZ playtest pending |
+| #10 | `CC_ArrowProjectile.js` | 0.3.3 | Arrow Rain uses circular landing scatter (1.5 live cell widths), orange scatter-zone markers and per-arrow circle-impact damage across all valid enemy footprints; repeat hits stack; Break Arrow / basic arrows preserved; source checks pending, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.4 | Concentration buff levels scale correctly; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 | Distinguishes buff potency from damage upgrades; MZ validation pending |
 | #13 | `CC_ProgressionMenu.js` | 0.7.2 | Updates Reid skill descriptions and buff upgrade preview; MZ validation pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge, stable legacy-key labels and database ID integrity checks; source regression passed, MZ recheck pending |
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.2 | Schema v1 loader additionally validates optional per-skill projectile `impactArea` configuration for spreadOnly / damageArea modes; Actor mapping / slot cross-validation preserved; source checks pass, MZ recheck pending |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.3 | Schema v1 loader validates optional per-skill impact areas plus circular `scatterRadiusCells`; Actor mapping / slot cross-validation preserved; source checks pending, MZ recheck pending |
 | #18 | `CC_ActorSkillExecution.js` | 0.4.6 | Passes the validated per-skill impactArea definition into Arrow Rain's projectile queue; current Skill 163 remains spreadOnly and assigned-target-only; Mana / cooldown committed once |
 
-The v0.9.1.11 Actor Animation candidate reports Slot 3 frames 11, 12 and 13 after each frame completes its visible duration, releasing Arrow Rain's 3 / 3 / 4 waves. The v0.3.1 projectile add-on sends ten individual arrows along arcing paths and spreads their impact points around each assigned target; each valid impact resolves one damage call and popup, using the Actor critical context and captured Skill Chain multiplier / link step. Break Arrow retains its frame-15 straight projectile; basic Archer arrows retain frame-20 homing behavior. Source callback / projectile tests pass; actual MZ validation is pending. See the [original barrage changelog](docs/CHANGELOG_ARROW_RAIN_BARRAGE_0.3.0.md) and [latest spread / control changelog](docs/CHANGELOG_ARROW_RAIN_SPREAD_AND_CONTROL_IMMUNITY_0.9.9.93.md).
+The v0.9.1.11 Actor Animation candidate reports Slot 3 frames 11, 12 and 13 after each frame completes its visible duration, releasing Arrow Rain's 3 / 3 / 4 waves. The v0.3.3 projectile add-on distributes the ten arcing arrow impacts around assigned targets inside live-cell-scaled circles. Each impact independently resolves damage and popup against every enemy footprint intersecting its 26px hit circle, preserving Actor critical context and captured Skill Chain multiplier / link step. Break Arrow retains its frame-15 straight projectile; basic Archer arrows retain frame-20 homing behavior. Source checks are pending; actual MZ validation is pending. See the [original barrage changelog](docs/CHANGELOG_ARROW_RAIN_BARRAGE_0.3.0.md) and [latest spread / control changelog](docs/CHANGELOG_ARROW_RAIN_SPREAD_AND_CONTROL_IMMUNITY_0.9.9.93.md).
 
 `CC_DamagePopup.js` v0.7.3 retains a still-visible final-hit popup above the result panel as a fallback. `CC_Prototype.js` v0.9.9.93 keeps the default 1.20-second victory delay, allowing the last damage popup to fade on the battlefield before VICTORY appears. DEFEAT remains immediate. The same delay accommodates the later Arrow Rain projectile impacts. See the [victory popup fix changelog](docs/CHANGELOG_DAMAGE_POPUP_VICTORY_RETENTION_0.7.3.md) and [victory delay changelog](docs/CHANGELOG_VICTORY_RESULT_DELAY_0.9.9.91.md).
 
