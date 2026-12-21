@@ -37,7 +37,7 @@ VICTORY RESULT PRESENTATION DELAY (2026-12-21)
 DAMAGE POPUP FINAL-HIT RETENTION (2026-12-21)
 - CC_DamagePopup.js v0.7.3 remains as a fallback for a popup whose configured lifetime exceeds the victory delay: it retains only the newest still-visible popup above the result panel. With defaults (0.90-second popup, 1.20-second victory delay), the popup normally fades on the battlefield before VICTORY. DEFEAT continues to clear stale popups. The focused mock runtime test passed for lethal VICTORY retention and DEFEAT cleanup; actual RPG Maker MZ 1.8.0 playtest is pending. See docs/CHANGELOG_DAMAGE_POPUP_VICTORY_RETENTION_0.7.3.md.
 
-CURRENT BREAK ARROW + ARROW RAIN PROJECTILE CANDIDATE (2026-12-21)
+BREAK ARROW + ARROW RAIN PROJECTILE RELEASE BASELINE (SUPERSEDED BY CONFIGURABLE IMPACT-AREA CANDIDATE; 2026-12-21)
 - CC_ActorAnimation.js v0.9.1.11 retains the Slot 1 frame-15 release and adds Slot 3 release callbacks after frames 11, 12 and 13 have each completed their visible duration. CC_ArrowProjectile.js v0.3.0 retains normal homing arrows and the larger straight Break Arrow projectile, and adds Arrow Rain's ten arcing arrows (3 / 3 / 4 release waves). Arrows are distributed round-robin across valid enemies in Reid's forward strike range at each release wave. Each arrow's progression-resolved damage and ARROW RAIN popup are applied independently on impact; invalid targets are discarded without damage or retargeting. CC_ActorSkillExecution.js v0.4.5 commits Mana / Slot 3 cooldown once and queues the ten impacts. Captured Actor critical context, Skill Chain multiplier and chain link step are restored for each hit. Syntax and focused harness checks passed for frame timing, 3/3/4 release, ten hits / popups, invalid targets, interruption, Break Arrow and normal arrows. Actual MZ 1.8.0 playtest is pending. See docs/CHANGELOG_ARROW_RAIN_BARRAGE_0.3.0.md and docs/PLAYTEST_ARROW_RAIN_BARRAGE_0.3.0.md.
 
 CURRENT SOURCE CANDIDATE — LOCKED SKILL SLOT ARCHITECTURE / REID KIT / RECOVERABLE FIFO QUEUE (2026-12-21; CORE v0.9.9.93)
@@ -148,9 +148,10 @@ Optional add-ons #9–#18:
    - Rino profile: Database Actor ID 1 / actor_01 assets.
    - Saren profile: Database Actor ID 2 / actor_02 assets.
    - Profiles use data/CC_AnimationProfiles.json schema v2. The existing profile values and animation behavior are unchanged by this progression work.
-10. CC_ArrowProjectile.js v0.1.4 (source-checked; actual MZ Playtest pending)
-   - Optional Archer-only add-on. Rino arrow still releases after attack frame 20 has remained visible for its full duration and applies damage only on impact.
-   - The projectile now preserves the originating Actor context through impact so critical passive ranks are resolved against Rino at hit time.
+10. CC_ArrowProjectile.js v0.3.2 (configurable spreadOnly / damageArea projectile impact modes; source harness passed; actual MZ Playtest pending)
+   - Normal Archer arrows retain their attack-frame-20 homing behavior; Break Arrow retains its frame-15 straight / single-target behavior.
+   - Per-skill impactArea data selects spreadOnly (scatter landing point, assigned-target-only damage) or damageArea (circle / ellipse splash damage to valid enemies intersecting the impact zone). Arrow Rain uses spreadOnly.
+   - Impact damage retains the originating Actor's critical context and captured Skill Chain multiplier / step.
 11. CC_SkillProgression.js v0.3.4 (Concentration buff magnitudes scale per skill level; MZ Playtest pending)
    - Retains the one-point-per-new-character-level wallet, Actor-owned skill levels, 1-point passive / skill costs, and party-wide Change EXP mirror.
    - Universal passives: HP, ATK, DEF, DMG RES and SPD.
@@ -188,16 +189,17 @@ Optional add-ons #9–#18:
    - Preserves fixed slot positions and configured prototype-slot fallback; resolves optional battle-passive identity separately.
    - Cross-references unique legacy <CCBattleSkill:...> mappings for the later progression migration without hardcoding local Skill IDs.
    - Read-only only: no skill-button / battle execution / Mana / cooldown / damage / progression / save behavior changes. Existing class-based skill execution remains authoritative until M4; user-confirmed regression passed with no reported battle regressions.
-17. CC_BattleSkillDefinitions.js v0.2.0 (schema v1 validator adds crit_rate_up buff key; MZ validation of updated Reid definitions pending)
+17. CC_BattleSkillDefinitions.js v0.2.2 (schema v1; validates optional spreadOnly / damageArea impactArea configuration; source harness passed; MZ validation pending)
    - Loads data/CC_BattleSkillDefinitions.json schema v1, keyed by actual native RPG Maker Skill IDs.
-   - Validates six definitions, Mana/cooldown fields, target/effect schemas, Auto Skill condition expressions, Plugin Manager parameter references, all six legacy adapter mappings, and all five occupied configured Actor slots.
+   - Validates Mana / cooldown fields, target / effect schemas, Auto Skill conditions, Plugin Manager parameter references, optional impactArea modes / radius shapes, legacy adapter mappings and configured Actor slots.
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
-   - Read-only loader only; does not change skill buttons, battle execution, targeting, Mana, cooldowns, damage, effects, Auto Skill, progression, saves or native MZ Game_Action. Existing class-based execution remains active until M4C/M4D.
-   - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md, docs/CHANGELOG_BATTLE_SKILL_DEFINITIONS_0.1.0.md and docs/PLAYTEST_BATTLE_SKILL_DEFINITIONS_0.1.0.md.
-18. CC_ActorSkillExecution.js v0.4.1 (ordered flat damage / timed buffs, self-targeting, slot-role metadata, buff progression and native presentation; syntax checked; runtime harness / MZ Playtest pending)
+   - Remains a read-only loader; plugin #18 consumes the optional impactArea configuration for projectile skills. Schema version remains 1.
+   - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md and docs/CHANGELOG_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md.
+18. CC_ActorSkillExecution.js v0.4.6 (ordered flat damage / timed buffs, self-targeting, progression-aware config and per-skill projectile impact-area forwarding; source harness passed; MZ Playtest pending)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
-   - Slot data cache is keyed by Actor ID / slot / Skill ID. M4C1.1 was user-confirmed in actual MZ 1.8.0; M4C2 v0.2.0 adds the single-target direct-damage pilot. Other effect families and generic Auto Skill remain later M4 work.
+   - Passes each skill's optional impactArea configuration to the projectile queue. Arrow Rain / Skill ID 163 selects spreadOnly; future projectile skills can select damageArea.
+   - Slot data cache is keyed by Actor ID / slot / Skill ID. Existing Mana, cooldown, critical, Skill Chain and damage processing remain in the existing pipelines.
 
 The stable positions remain #1–#8. Optional positions remain #9–#18. Load #16 immediately after #15, #17 immediately after #16, and #18 immediately after #17; do not reorder existing plugins.
 
