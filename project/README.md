@@ -31,7 +31,7 @@ Arrow Rain / Skill ID 163 uses:
 }
 ```
 
-All 10 arrows are scattered in a circular disk with radius equal to 1.5 times the current battlefield cell width around each round-robin assigned target. A translucent orange circular marker shows each disk and follows its target while the barrage is active. When an arrow lands, each active, living, non-entering enemy whose visible footprint intersects the 26-pixel impact circle receives one 34-damage event and one popup. Damage stacks by the number of separate arrow impacts that hit the enemy. A target that becomes invalid before its arrow lands is not retargeted.
+All 10 arrows are scattered in a circular disk with radius equal to 1.5 times the current battlefield cell width around each round-robin assigned target. A translucent orange circular marker shows each disk, follows its target and is clipped to the enemy-side battlefield region so it does not tint the allied formation or HUD. When an arrow lands, each active, living, non-entering enemy whose visible footprint intersects the 26-pixel impact circle receives one 34-damage event and one popup. Damage stacks by the number of separate arrow impacts that hit the enemy. A target that becomes invalid before its arrow lands is not retargeted.
 
 For other projectile skills, `damageArea` can still be used without `scatterRadiusCells` for target-centered impacts. Elliptical damage areas use `radiusX` / `radiusY`. For non-projectile direct skills, `targeting.effectTargets.mode: "areaAroundPrimary"` and `maxDistancePx` remains the direct-damage AoE mechanism. See [the schema guide](docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md) and [the 0.3.3 Arrow Rain implementation note](docs/CHANGELOG_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md).
 
