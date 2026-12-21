@@ -1784,7 +1784,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.10",
+        version: "0.9.1.11",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1803,6 +1803,10 @@
         get profileManifestState() { return PROFILE_MANIFEST_STATE; },
         get profileManifestError() { return PROFILE_MANIFEST_ERROR; },
         enabled: ENABLED,
+        skillReleaseFrames: Object.freeze({
+            slot1: 15,
+            slot3: Object.freeze([11, 12, 13])
+        }),
         get allyAnimationsFlipped() { return !!(ACTOR_PROFILES.ARCHER && ACTOR_PROFILES.ARCHER.defaultFacingFlip); },
         get allyDefaultFacingFlipped() { return !!(ACTOR_PROFILES.ARCHER && ACTOR_PROFILES.ARCHER.defaultFacingFlip); },
         get allyDefaultFacing() { return ACTOR_PROFILES.ARCHER ? ACTOR_PROFILES.ARCHER.defaultFacing : "left"; },
@@ -1871,6 +1875,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.9. Configured database Actor IDs own their animation profiles independently of tactical Class roles; Saren's frame-12 hit timing is preserved.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.11. Slot 1 releases at skill frame 15; Slot 3 releases Arrow Rain waves at frames 11 / 12 / 13; normal attacks retain frame 20.");
     loadAnimationManifest();
 })();
