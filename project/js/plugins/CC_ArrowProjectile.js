@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.12 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.13 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.12
+ * CC_ArrowProjectile.js v0.3.13
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -72,9 +72,6 @@
     const ARROW_RAIN_ARC_HEIGHT_RATIO = 0.22;
     const ARROW_RAIN_GROUND_HOLD = 1.0;
     const ARROW_RAIN_GROUND_FADE = 0.7;
-    const ARROW_RAIN_GROUND_SETTLE = 0.16;
-    const ARROW_RAIN_GROUND_SETTLE_PIXELS = 2.4;
-    const ARROW_RAIN_GROUND_SETTLE_ANGLE = 0.018;
     const MAX_PROJECTILE_AGE = 5.0;
 
     const SceneClass = window.Scene_CCPrototype;
@@ -265,6 +262,9 @@
         if (groundShadow && groundShadow.parent) {
             groundShadow.parent.removeChild(groundShadow);
         }
+        if (groundShadow && "bitmap" in groundShadow) {
+            groundShadow.bitmap = null;
+        }
         if (groundShadow && typeof groundShadow.destroy === "function") {
             groundShadow.destroy();
         } else if (groundShadow && typeof groundShadow.clear === "function") {
@@ -280,71 +280,51 @@
     }
 
     function createLandedArrowShadow(scene, projectile, impactX, impactY) {
-        const pixi = window.PIXI;
         const layer = scene && scene._ccArrowProjectileLayer;
         const arrow = projectile && projectile.sprite;
         if (!projectile || projectile.groundShadow || !layer ||
-            !pixi || typeof pixi.Graphics !== "function") return null;
+            typeof Sprite !== "function" || !arrow || !arrow.bitmap) return null;
 
-        // The ground effect uses the same centred anchor as the arrow. Its
-        // long axis follows the shaft; the small offset supplies a soft
-        // down-screen ground shadow, while a separate tiny mark sits at the
-        // calculated arrowhead position.
-        const shadow = new pixi.Graphics();
-        const rotation = Number(arrow && arrow.rotation) || 0;
-        const shadowRotation = rotation + Math.PI / 2;
-        const screenOffsetX = 4;
-        const screenOffsetY = 6;
-        const localOffsetX =
-            Math.cos(shadowRotation) * screenOffsetX +
-            Math.sin(shadowRotation) * screenOffsetY;
-        const localOffsetY =
-            -Math.sin(shadowRotation) * screenOffsetX +
-            Math.cos(shadowRotation) * screenOffsetY;
-        const anchorY = arrow && arrow.anchor &&
-            Number.isFinite(Number(arrow.anchor.y))
-            ? Math.max(0, Math.min(1, Number(arrow.anchor.y))) : 0.5;
-        const displayHeight = arrow && Number(arrow.height) > 0
-            ? Number(arrow.height)
-            : PROJECTILE_DISPLAY_LENGTH *
-                Math.max(1, Number(projectile.scaleMultiplier) || 1);
-        const arrowheadDistance = Math.max(1, displayHeight * anchorY);
-
-        // Soft, shaft-length shadow.
-        shadow.beginFill(0x101820, 0.075);
-        shadow.drawEllipse(localOffsetX, localOffsetY, 33, 3.2);
-        shadow.endFill();
-        shadow.beginFill(0x101820, 0.045);
-        shadow.drawEllipse(localOffsetX, localOffsetY, 25, 1.8);
-        shadow.endFill();
-
-        // A very small contact mark sits under the arrowhead itself.
-        shadow.beginFill(0x0b1118, 0.13);
-        shadow.drawEllipse(-arrowheadDistance + 1.5, 0, 2.5, 1.8);
-        shadow.endFill();
-        shadow.beginFill(0x0b1118, 0.075);
-        shadow.drawEllipse(-arrowheadDistance + 1.5, 0, 1.1, 0.8);
-        shadow.endFill();
-
-        shadow.x = arrow ? arrow.x : impactX;
-        shadow.y = arrow ? arrow.y : impactY;
-        shadow.rotation = shadowRotation;
-        shadow.alpha = 1;
+        // Use the actual arrow silhouette as its ground shadow. This keeps the
+        // head, shaft and fletching in the correct proportions and orientation,
+        // instead of adding detached geometric marks around a very thin sprite.
+        const shadow = new Sprite(arrow.bitmap);
+        if (shadow.anchor && typeof shadow.anchor.set === "function") {
+            const anchorX = arrow.anchor ? Number(arrow.anchor.x) : 0.5;
+            const anchorY = arrow.anchor ? Number(arrow.anchor.y) : 0.5;
+            shadow.anchor.set(
+                Number.isFinite(anchorX) ? anchorX : 0.5,
+                Number.isFinite(anchorY) ? anchorY : 0.5
+            );
+        }
+        if (shadow.scale && typeof shadow.scale.set === "function") {
+            const scaleX = arrow.scale ? Number(arrow.scale.x) : 1;
+            const scaleY = arrow.scale ? Number(arrow.scale.y) : 1;
+            shadow.scale.set(
+                (Number.isFinite(scaleX) ? scaleX : 1) * 1.04,
+                (Number.isFinite(scaleY) ? scaleY : 1) * 1.04
+            );
+        }
+        shadow.x = (Number(arrow.x) || impactX) + 2;
+        shadow.y = (Number(arrow.y) || impactY) + 3;
+        shadow.rotation = Number(arrow.rotation) || 0;
+        shadow.tint = 0x101820;
+        shadow.alpha = 0.18;
         shadow.visible = true;
 
         const children = Array.isArray(layer.children) ? layer.children : [];
-        const arrowIndex = arrow ? children.indexOf(arrow) : -1;
+        const arrowIndex = children.indexOf(arrow);
         if (arrowIndex >= 0 && typeof layer.addChildAt === "function") {
             layer.addChildAt(shadow, arrowIndex);
         } else if (typeof layer.addChild === "function") {
             layer.addChild(shadow);
         } else {
+            shadow.bitmap = null;
             if (typeof shadow.destroy === "function") shadow.destroy();
             return null;
         }
 
         projectile.groundShadow = shadow;
-        projectile.groundArrowheadDistance = arrowheadDistance;
         return shadow;
     }
 
@@ -360,8 +340,6 @@
             projectile.landedElapsed = 0;
             projectile.landedBaseX = impactX;
             projectile.landedBaseY = impactY;
-            projectile.landedBaseRotation =
-                Number(projectile.sprite && projectile.sprite.rotation) || 0;
             projectile.x = impactX;
             projectile.y = impactY;
             if (projectile.sprite) {
@@ -386,36 +364,26 @@
         const elapsed = projectile.landedElapsed;
         const sprite = projectile.sprite;
         if (sprite) {
-            // Give the arrow a tiny one-time ground settle: it dips by 2.4px
-            // and flexes by about one degree, then returns to a stable rest pose.
-            // This is deliberately restrained and uses no flash, dust or bounce.
-            const settleProgress = Math.max(0, Math.min(1,
-                elapsed / ARROW_RAIN_GROUND_SETTLE));
-            const settle = Math.sin(Math.PI * settleProgress);
+            // The arrow stops at its impact coordinate. The shadow is simply a
+            // tinted copy of the same silhouette, kept a few pixels down-screen.
             sprite.x = Number(projectile.landedBaseX);
-            sprite.y = Number(projectile.landedBaseY) +
-                settle * ARROW_RAIN_GROUND_SETTLE_PIXELS;
-            sprite.rotation = Number(projectile.landedBaseRotation) +
-                settle * ARROW_RAIN_GROUND_SETTLE_ANGLE;
-            projectile.x = sprite.x;
-            projectile.y = sprite.y;
-
+            sprite.y = Number(projectile.landedBaseY);
+            sprite.visible = true;
             if (projectile.groundShadow) {
-                projectile.groundShadow.x = sprite.x;
-                projectile.groundShadow.y = sprite.y;
-                projectile.groundShadow.rotation = sprite.rotation + Math.PI / 2;
+                projectile.groundShadow.x = sprite.x + 2;
+                projectile.groundShadow.y = sprite.y + 3;
+                projectile.groundShadow.rotation = sprite.rotation;
             }
 
-            sprite.visible = true;
             if (elapsed <= ARROW_RAIN_GROUND_HOLD) {
                 sprite.alpha = 1;
-                if (projectile.groundShadow) projectile.groundShadow.alpha = 1;
+                if (projectile.groundShadow) projectile.groundShadow.alpha = 0.18;
             } else {
                 const fadeProgress = Math.max(0, Math.min(1,
                     (elapsed - ARROW_RAIN_GROUND_HOLD) / ARROW_RAIN_GROUND_FADE));
                 sprite.alpha = 1 - fadeProgress;
                 if (projectile.groundShadow) {
-                    projectile.groundShadow.alpha = 1 - fadeProgress;
+                    projectile.groundShadow.alpha = 0.18 * (1 - fadeProgress);
                 }
             }
         }
@@ -1296,7 +1264,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.12",
+        version: "0.3.13",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1332,6 +1300,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.12. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
+        `[${PLUGIN_NAME}] Installed v0.3.13. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
     );
 })();
