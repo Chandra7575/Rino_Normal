@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Status:** Pending actual v0.3.8 MZ playtest.
+**Status:** Passed in the user's RPG Maker MZ 1.8.0 playtest, per user confirmation on 2026-12-22. Individual checklist boxes remain a reusable test record; item-level results were not separately supplied.
 
 ## Installation
 
