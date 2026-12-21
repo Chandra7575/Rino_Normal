@@ -1,6 +1,8 @@
-USER-CONFIRMED MZ PLAYTEST — ARROW RAIN ARROWHEAD DOT v0.3.15 (2026-12-22)
-- User confirmed the arrow-tip dot works in the actual RPG Maker MZ 1.8.0 battle. The dot positioning change is marked passed.
-- This confirmation covers the visible arrow-tip placement only. The other angle, fade / cleanup and combat regression checklist items remain pending unless separately tested.
+USER-CONFIRMED MZ PLAYTEST — ARROW RAIN v0.3.15 COMPLETE (2026-12-22)
+- User confirmed the complete v0.3.15 Arrow Rain playtest in the actual RPG Maker MZ 1.8.0 battle. All items in docs/PLAYTEST_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.15.md are marked passed.
+- Arrowhead dot placement remains correct at different final arrow angles. The missed arrow, same-texture silhouette shadow and tip dot remain visible through the 1.0-second ground hold, fade together over 0.7 seconds, and clean up correctly.
+- The 3 / 3 / 4 release timing, 1.0-cell scatter, 26px impact radius, continuous arc / tangent rotation, 39px boundary clearance, target-loss / final-known-position behavior, damage and popups, critical / Skill Chain, Mana / cooldown, Break Arrow, normal Archer arrows and unchanged plugin order all passed.
+- This is a user-confirmed actual MZ playtest result, separate from the automated source / geometry checks.
  
 MANA DEVELOPER-CONSOLE TEST SHORTCUT — USER CONFIRMED (2026-12-22)
 - During an active prototype battle, run `SceneManager._scene.gainMana(8);` in the RPG Maker developer console to fill the universal battle Mana pool to its maximum of 8.
@@ -14,7 +16,7 @@ CURRENT SOURCE UPDATE — ARROW RAIN ARROWHEAD DOT INSET (2026-12-22)
 - Replaces the Sprite height getter with the explicit display-size calculation: `bitmap.height * abs(sprite.scale.y) * anchorY`, minus the 4px inward inset. This avoids relying on the Sprite's reported height when the texture or scale is changing.
 - The dot remains a 1.65px-radius, dark slate circle, stays on the calculated tip line at all arrow angles, and continues to be created only for missed arrows.
 - The v0.3.13 same-texture silhouette shadow, draw order, 1.0-second ground hold, 0.7-second synchronized fade, immediate successful-hit removal and cleanup remain unchanged.
-- Source validation: PASS — JavaScript syntax, five-angle tip positioning, bitmap-height × actual-scale calculation, 4px inset, and draw order. Actual RPG Maker MZ 1.8.0 arrow-tip placement: PASSED (user-confirmed 2026-12-22). Other playtest checks remain pending.
+- Source validation: PASS — JavaScript syntax, five-angle tip positioning, bitmap-height × actual-scale calculation, 4px inset, and draw order. Actual RPG Maker MZ 1.8.0 v0.3.15 playtest: PASS — all dot / angle / shadow / timing / cleanup and listed combat-regression checks user-confirmed on 2026-12-22.
 - Replace only plugin #10. Use docs/CHANGELOG_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.15.md and docs/PLAYTEST_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.15.md.
 
 CURRENT SOURCE UPDATE — ARROW RAIN ARROWHEAD LANDING DOT (2026-12-22)
