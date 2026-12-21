@@ -217,7 +217,7 @@ Optional add-ons #9–#18:
 18. CC_ActorSkillExecution.js v0.4.6 (ordered flat damage / timed buffs, self-targeting, progression-aware config and per-skill projectile impact-area forwarding; source harness passed; MZ Playtest pending)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
-   - Passes each skill's optional impactArea configuration to the projectile queue. Arrow Rain / Skill ID 163 currently uses damageArea circle with 1.5-cell scatter; future projectile skills can select other supported impact modes.
+   - Passes each skill's optional impactArea configuration to the projectile queue. Arrow Rain / Skill ID 163 uses damageArea circle with 0.75-cell scatter; future projectile skills can select other supported impact modes.
    - Slot data cache is keyed by Actor ID / slot / Skill ID. Existing Mana, cooldown, critical, Skill Chain and damage processing remain in the existing pipelines.
 
 The stable positions remain #1–#8. Optional positions remain #9–#18. Load #16 immediately after #15, #17 immediately after #16, and #18 immediately after #17; do not reorder existing plugins.
