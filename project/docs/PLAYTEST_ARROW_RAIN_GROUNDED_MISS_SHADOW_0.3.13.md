@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Status:** Pending actual v0.3.13 MZ playtest.
+**Status:** Superseded by v0.3.14, which adds a landing dot at the calculated arrowhead position.
 
 ## Installation
 
