@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.7 Boundary-clamped continuous-arc Arrow Rain impacts (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.8 Hide successful Arrow Rain hits; retain visible misses (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.7
+ * CC_ArrowProjectile.js v0.3.8
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -40,13 +40,15 @@
  * - Launched Arrow Rain arrows finish their flight even if the assigned target
  *   dies, leaves the battlefield or no enemies remain. Impact damage still
  *   checks every valid enemy at the final ground contact point.
- * - Damage and the SKILL popup resolve exactly once on touchdown. Each landed
- *   Arrow Rain arrow stays visible for 1.0 second, then fades over 0.7 seconds.
+ * - Damage and the SKILL popup resolve exactly once on touchdown. An Arrow
+ *   Rain arrow that damages one or more valid enemies disappears immediately.
+ *   A miss stays visible on the ground for 1.0 second, then fades over 0.7s.
  * - Critical passives and the Skill Chain multiplier / step captured at skill
  *   activation are restored for each delayed impact.
  * - Mana and cooldown are committed once when the skill activates. Interrupted
  *   Arrow Rain clips stop releasing later waves, but every arrow already
- *   released continues to its landing point and completes its visual fade.
+ *   released continues to its landing point. Hits disappear on impact; misses
+ *   remain visible for the ground hold / fade so they can be counted.
  * - Concentration, other Actors, other skills and non-Archer attacks are unchanged.
  *
  * Target engine: RPG Maker MZ 1.8.0.
@@ -267,7 +269,10 @@
         if (!projectile || projectile.impactResolved) return 0;
         projectile.impactResolved = true;
         const appliedCount = applyProjectileImpact(scene, projectile, impactX, impactY);
-        if (projectile.lingerOnGround === true) {
+        if (projectile.lingerOnGround === true && appliedCount === 0) {
+            // Keep only genuine misses on the battlefield. Any successful
+            // impact has already damaged at least one valid enemy and should
+            // disappear immediately so the remaining arrows show misses.
             projectile.landed = true;
             projectile.landedElapsed = 0;
             projectile.x = impactX;
@@ -1179,7 +1184,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.6",
+        version: "0.3.8",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1215,6 +1220,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.7. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
+        `[${PLUGIN_NAME}] Installed v0.3.8. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
     );
 })();
