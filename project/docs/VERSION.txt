@@ -5,7 +5,7 @@ CURRENT SOURCE UPDATE — ARROW RAIN PERSISTENT IMPACTS + REDUCED CIRCULAR SCATT
 - Each arrow resolves damage and its ARROW RAIN popup exactly once on touchdown against all currently valid enemies whose footprints intersect the 26px impact circle. A zero-hit impact still lands visually. The arrow remains visible for 1.0 second after touchdown, then fades over 0.7 seconds.
 - Released projectiles continue updating during result state and are cleaned up when the battle scene terminates. Break Arrow / Skill 161 and normal Archer arrows retain their existing impact behavior.
 - Skill data remains schemaVersion 1; Skill 163 now uses scatterRadiusCells=0.75. CC_BattleSkillDefinitions.js v0.2.3 and CC_ActorSkillExecution.js v0.4.6 are unchanged. Only plugin #10 and data/CC_BattleSkillDefinitions.json require replacement; plugin order #1–#18 is unchanged.
-- Source validation: pending final checks. Actual RPG Maker MZ 1.8.0 playtest: pending. See docs/CHANGELOG_ARROW_RAIN_PERSISTENT_IMPACTS_0.3.4.md and docs/PLAYTEST_ARROW_RAIN_PERSISTENT_IMPACTS_0.3.4.md.
+- Source validation: PASS — plugin JavaScript syntax parses; Skill 163 JSON parses as schema v1 with 0.75-cell scatter and the unchanged 26px impact radius; focused mock-scene tests pass for saved anchors / target loss, 3 / 3 / 4 release, empty impacts, ten independent hits, result-state updates, 1.0-second hold, 0.7-second fade and scene cleanup. Actual RPG Maker MZ 1.8.0 playtest: pending. See docs/CHANGELOG_ARROW_RAIN_PERSISTENT_IMPACTS_0.3.4.md and docs/PLAYTEST_ARROW_RAIN_PERSISTENT_IMPACTS_0.3.4.md.
 
 CURRENT SOURCE UPDATE — ARROW RAIN CIRCULAR SCATTER + PER-IMPACT ENEMY DAMAGE (2026-12-21)
 
@@ -165,10 +165,11 @@ Optional add-ons #9–#18:
    - Rino profile: Database Actor ID 1 / actor_01 assets.
    - Saren profile: Database Actor ID 2 / actor_02 assets.
    - Profiles use data/CC_AnimationProfiles.json schema v2. The existing profile values and animation behavior are unchanged by this progression work.
-10. CC_ArrowProjectile.js v0.3.3 (circular Arrow Rain scatter, target-following area markers and per-impact damage; source mock harness passed; actual MZ Playtest pending)
+10. CC_ArrowProjectile.js v0.3.4 (reduced circular Arrow Rain scatter, persistent target-loss flight, touchdown hold / fade; source mock harness passed; actual MZ Playtest pending)
    - Normal Archer arrows retain their attack-frame-20 homing behavior; Break Arrow retains its frame-15 straight / single-target behavior.
-   - Arrow Rain distributes its ten arcing impacts inside a circular disk of radius 1.5 live cell widths around each assigned target. Orange translucent markers show those disks and follow their target.
-   - Each arrow independently damages every valid enemy whose visible footprint intersects its 26px impact circle; repeated arrow hits stack as separate damage events and popups.
+   - Arrow Rain distributes its ten arcing impacts inside a circular disk of radius 0.75 live cell widths around each assigned target. Orange translucent markers show those reduced disks and follow valid targets.
+   - Released arrows continue toward their assigned target's last-known position after target loss, including when the result state begins. Each touchdown checks every valid enemy footprint against its 26px impact circle; repeated hits stack as separate damage events and popups.
+   - A landed Arrow Rain arrow remains visible for 1.0 second and fades over 0.7 seconds. Damage and popups occur once on touchdown, including when an impact hits no enemy (no damage / popup in that case).
    - Impact damage retains the originating Actor's critical context and captured Skill Chain multiplier / step.
 11. CC_SkillProgression.js v0.3.4 (Concentration buff magnitudes scale per skill level; MZ Playtest pending)
    - Retains the one-point-per-new-character-level wallet, Actor-owned skill levels, 1-point passive / skill costs, and party-wide Change EXP mirror.
