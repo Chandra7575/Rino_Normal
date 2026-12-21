@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.13 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.14 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.13
+ * CC_ArrowProjectile.js v0.3.14
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -259,6 +259,16 @@
         projectile.removed = true;
         const sprite = projectile.sprite;
         const groundShadow = projectile.groundShadow;
+        const groundTipDot = projectile.groundTipDot;
+        if (groundTipDot && groundTipDot.parent) {
+            groundTipDot.parent.removeChild(groundTipDot);
+        }
+        if (groundTipDot && typeof groundTipDot.destroy === "function") {
+            groundTipDot.destroy();
+        } else if (groundTipDot && typeof groundTipDot.clear === "function") {
+            groundTipDot.clear();
+        }
+        projectile.groundTipDot = null;
         if (groundShadow && groundShadow.parent) {
             groundShadow.parent.removeChild(groundShadow);
         }
@@ -328,6 +338,51 @@
         return shadow;
     }
 
+    function createLandedArrowTipDot(scene, projectile) {
+        const pixi = window.PIXI;
+        const layer = scene && scene._ccArrowProjectileLayer;
+        const arrow = projectile && projectile.sprite;
+        if (!projectile || projectile.groundTipDot || !layer || !arrow ||
+            !pixi || typeof pixi.Graphics !== "function") return null;
+
+        // The source image points upward and the sprite uses a centred anchor.
+        // In screen coordinates, its tip is therefore offset by (+sin, -cos)
+        // along the arrow's current rotation.
+        const anchorY = arrow.anchor &&
+            Number.isFinite(Number(arrow.anchor.y))
+            ? Math.max(0, Math.min(1, Number(arrow.anchor.y))) : 0.5;
+        const displayHeight = Number(arrow.height) > 0
+            ? Number(arrow.height)
+            : PROJECTILE_DISPLAY_LENGTH *
+                Math.max(1, Number(projectile.scaleMultiplier) || 1);
+        const tipDistance = displayHeight * anchorY;
+        const rotation = Number(arrow.rotation) || 0;
+        const dot = new pixi.Graphics();
+
+        dot.beginFill(0x17232d, 0.68);
+        dot.drawCircle(0, 0, 1.65);
+        dot.endFill();
+        dot.x = arrow.x + Math.sin(rotation) * tipDistance;
+        dot.y = arrow.y - Math.cos(rotation) * tipDistance;
+        dot.alpha = 1;
+        dot.visible = true;
+
+        const children = Array.isArray(layer.children) ? layer.children : [];
+        const arrowIndex = children.indexOf(arrow);
+        if (arrowIndex >= 0 && typeof layer.addChildAt === "function") {
+            layer.addChildAt(dot, arrowIndex + 1);
+        } else if (typeof layer.addChild === "function") {
+            layer.addChild(dot);
+        } else {
+            if (typeof dot.destroy === "function") dot.destroy();
+            return null;
+        }
+
+        projectile.groundTipDot = dot;
+        projectile.groundTipDotDistance = tipDistance;
+        return dot;
+    }
+
     function resolveProjectileImpact(scene, projectile, impactX, impactY) {
         if (!projectile || projectile.impactResolved) return 0;
         projectile.impactResolved = true;
@@ -349,6 +404,7 @@
                 projectile.sprite.alpha = 1;
             }
             createLandedArrowShadow(scene, projectile, impactX, impactY);
+            createLandedArrowTipDot(scene, projectile);
         } else {
             removeProjectile(scene, projectile);
         }
@@ -374,16 +430,26 @@
                 projectile.groundShadow.y = sprite.y + 3;
                 projectile.groundShadow.rotation = sprite.rotation;
             }
+            if (projectile.groundTipDot) {
+                const rotation = Number(sprite.rotation) || 0;
+                const tipDistance = Number(projectile.groundTipDotDistance) || 0;
+                projectile.groundTipDot.x = sprite.x + Math.sin(rotation) * tipDistance;
+                projectile.groundTipDot.y = sprite.y - Math.cos(rotation) * tipDistance;
+            }
 
             if (elapsed <= ARROW_RAIN_GROUND_HOLD) {
                 sprite.alpha = 1;
                 if (projectile.groundShadow) projectile.groundShadow.alpha = 0.18;
+                if (projectile.groundTipDot) projectile.groundTipDot.alpha = 1;
             } else {
                 const fadeProgress = Math.max(0, Math.min(1,
                     (elapsed - ARROW_RAIN_GROUND_HOLD) / ARROW_RAIN_GROUND_FADE));
                 sprite.alpha = 1 - fadeProgress;
                 if (projectile.groundShadow) {
                     projectile.groundShadow.alpha = 0.18 * (1 - fadeProgress);
+                }
+                if (projectile.groundTipDot) {
+                    projectile.groundTipDot.alpha = 1 - fadeProgress;
                 }
             }
         }
@@ -1264,7 +1330,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.13",
+        version: "0.3.14",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1300,6 +1366,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.13. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
+        `[${PLUGIN_NAME}] Installed v0.3.14. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
     );
 })();
