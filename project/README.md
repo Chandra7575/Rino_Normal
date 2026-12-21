@@ -76,7 +76,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #1 | `CC_Prototype.js` | 0.9.9.90 | Actor Skill ID / slot identity guard, class-independent Concentration validation and fail-closed Actor-owned dispatch; V8 parse passed, runtime harness / MZ playtest pending |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
-| #4 | `CC_DamagePopup.js` | 0.7.2 | Existing slot-aware damage popup integration |
+| #4 | `CC_DamagePopup.js` | 0.7.3 | Preserves the newest final-hit popup above the VICTORY panel; defeat still clears stale popups; mock runtime check passed, MZ Playtest pending |
 | #5 | `CC_Critical.js` | 0.7.2 | Includes temporary Physical Crit Rate buffs; syntax checked, MZ Playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.3 | Removes legacy Concentration Poison; Mage Burn remains; syntax checked |
 | #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
@@ -93,6 +93,8 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #18 | `CC_ActorSkillExecution.js` | 0.4.4 | Defers only Actor 1 / Skill 161 / Slot 1 damage until Break Arrow projectile impact; existing generic effects retained; MZ Playtest pending |
 
 The v0.9.1.10 Actor Animation candidate reports Slot 1 skill frame 15 after the frame has remained visible for its full duration, allowing Break Arrow to launch at the intended animation point. The v0.2.0 projectile add-on applies configured damage only on impact along a fixed straight path; the impact retains Actor critical context and the Skill Chain multiplier and link step captured at activation. Normal Archer basic attacks remain on their existing frame-20, homing projectile path. Actual MZ validation is pending; see the [Break Arrow projectile changelog](docs/CHANGELOG_BREAK_ARROW_SKILL_PROJECTILE_0.2.0.md) and [playtest checklist](docs/PLAYTEST_BREAK_ARROW_SKILL_PROJECTILE_0.2.0.md).
+
+`CC_DamagePopup.js` v0.7.3 fixes the missing final-hit popup when a lethal hit ends the battle: the newest live popup is retained above the VICTORY panel and continues fading normally. DEFEAT still clears stale popups. See the [victory popup fix changelog](docs/CHANGELOG_DAMAGE_POPUP_VICTORY_RETENTION_0.7.3.md).
 
 Concentration (Skill ID 162) is defined as a self-targeted +20% Physical ATK and +10 percentage-point Physical Crit Rate buff for 12 seconds (Mana 1, Slot 2 cooldown 8 seconds; buff potency scales +10% relative per Skill Level after Level 1). The user confirmed on 2026-12-21 that Concentration no longer damages an enemy and applies the correct Slot 2 cooldown after updating the two stale deployed wrapper files. See [the runtime fix note](docs/CHANGELOG_SKILL_ARGUMENT_FORWARDING_RUNTIME_FIX_2026-12-21.md).
 
