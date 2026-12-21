@@ -537,6 +537,9 @@
             lingerOnGround: launchOptions.lingerOnGround === true,
             verticalLanding: launchOptions.verticalLanding === true,
             verticalDropDuration,
+            verticalDropLocked: false,
+            verticalDropTargetX: null,
+            verticalDropTargetY: null,
             groundDropHeight: Math.max(28,
                 Number(launchOptions.groundDropHeight) || ARROW_RAIN_GROUND_DROP_HEIGHT),
             landed: false,
@@ -697,12 +700,22 @@
                             projectile.sprite.rotation = projectile.fixedRotation;
                         }
                     } else {
-                        // Final phase: stop horizontal travel, rotate the arrow
-                        // point-down, and drop straight onto the battlefield floor.
+                        // Freeze the landing coordinate when the vertical drop
+                        // begins. Even if the enemy keeps moving, the arrow's
+                        // terminal path is a true straight-down line rather than
+                        // a diagonal chase during the last part of the flight.
+                        if (projectile.verticalDropLocked !== true) {
+                            projectile.verticalDropLocked = true;
+                            projectile.verticalDropTargetX = targetX;
+                            projectile.verticalDropTargetY = targetY;
+                        }
+                        const dropTargetX = Number(projectile.verticalDropTargetX);
+                        const dropTargetY = Number(projectile.verticalDropTargetY);
+                        const dropStartY = dropTargetY - projectile.groundDropHeight;
                         const dropProgress = Math.max(0, Math.min(1,
                             (projectile.arcElapsed - arcTravelDuration) /
                             projectile.verticalDropDuration));
-                        projectile.x = targetX;
+                        projectile.x = dropTargetX;
                         projectile.y = dropStartY +
                             projectile.groundDropHeight * dropProgress;
                         projectile.sprite.rotation = Math.PI;
@@ -724,14 +737,20 @@
                 projectile.sprite.visible = true;
 
                 if (progress >= 1) {
-                    projectile.x = targetX;
-                    projectile.y = targetY;
-                    projectile.sprite.x = targetX;
-                    projectile.sprite.y = targetY;
+                    const landingX = projectile.verticalLanding === true &&
+                        Number.isFinite(Number(projectile.verticalDropTargetX))
+                        ? Number(projectile.verticalDropTargetX) : targetX;
+                    const landingY = projectile.verticalLanding === true &&
+                        Number.isFinite(Number(projectile.verticalDropTargetY))
+                        ? Number(projectile.verticalDropTargetY) : targetY;
+                    projectile.x = landingX;
+                    projectile.y = landingY;
+                    projectile.sprite.x = landingX;
+                    projectile.sprite.y = landingY;
                     if (projectile.verticalLanding === true) {
                         projectile.sprite.rotation = Math.PI;
                     }
-                    resolveProjectileImpact(this, projectile, targetX, targetY);
+                    resolveProjectileImpact(this, projectile, landingX, landingY);
                 }
                 continue;
             }
