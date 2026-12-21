@@ -21,7 +21,7 @@
  * - Break Arrow (Actor 1 / Skill 161 / Slot 1) retains its frame-15 release
  *   and larger straight projectile. If its original target dies in flight, the
  *   arrow continues on the same ray, hitting the first valid enemy intersected
- *   by its swept path. It is removed after that hit or after leaving the screen.
+ *   by its swept path. It is removed after that hit or after its full sprite clears the battlefield.
  * - Arrow Rain (Actor 1 / Skill 163 / Slot 3) releases 10 arrows in three waves:
  *   3 after frame 11, 3 after frame 12, and 4 after frame 13.
  * - Projectile skills can define impactArea.mode as spreadOnly or damageArea.
@@ -636,8 +636,8 @@
     }
 
     // Swept collision is used only after Break Arrow's original target dies.
-    // Find the earliest living enemy intersected by this frame's movement
-    // segment, so the fast projectile cannot tunnel through a smaller enemy.
+    // Resolve the first circle-entry point along this frame's movement segment,
+    // so fast motion cannot tunnel and large enemies are hit at their near edge.
     function firstEnemyHitOnSegment(scene, startX, startY, endX, endY) {
         const enemies = Array.isArray(scene && scene._enemies)
             ? scene._enemies : [];
@@ -653,22 +653,44 @@
             const enemyY = Number(enemy.y);
             if (!Number.isFinite(enemyX) || !Number.isFinite(enemyY)) continue;
 
-            const projection = lengthSquared > 0
-                ? ((enemyX - startX) * dx + (enemyY - startY) * dy) /
-                    lengthSquared
-                : 0;
-            const t = Math.max(0, Math.min(1, projection));
-            if (t >= bestT) continue;
-
-            const closestX = startX + dx * t;
-            const closestY = startY + dy * t;
-            const offsetX = enemyX - closestX;
-            const offsetY = enemyY - closestY;
             const radius = enemyHitRadius(scene, enemy);
-            if (offsetX * offsetX + offsetY * offsetY > radius * radius) continue;
+            const radiusSquared = radius * radius;
+            let entryT = 0;
 
-            bestT = t;
-            best = { enemy, x: closestX, y: closestY, t };
+            if (lengthSquared > 0) {
+                const projection = (
+                    (enemyX - startX) * dx + (enemyY - startY) * dy
+                ) / lengthSquared;
+                const lineX = startX + dx * projection;
+                const lineY = startY + dy * projection;
+                const offsetX = enemyX - lineX;
+                const offsetY = enemyY - lineY;
+                const perpendicularSquared =
+                    offsetX * offsetX + offsetY * offsetY;
+                if (perpendicularSquared > radiusSquared) continue;
+
+                const halfChordT = Math.sqrt(
+                    Math.max(0, radiusSquared - perpendicularSquared) /
+                    lengthSquared
+                );
+                const rawEntryT = projection - halfChordT;
+                const rawExitT = projection + halfChordT;
+                if (rawExitT < 0 || rawEntryT > 1) continue;
+                entryT = Math.max(0, rawEntryT);
+            } else {
+                const offsetX = enemyX - startX;
+                const offsetY = enemyY - startY;
+                if (offsetX * offsetX + offsetY * offsetY > radiusSquared) continue;
+            }
+
+            if (entryT >= bestT) continue;
+            bestT = entryT;
+            best = {
+                enemy,
+                x: startX + dx * entryT,
+                y: startY + dy * entryT,
+                t: entryT
+            };
         }
         return best;
     }
