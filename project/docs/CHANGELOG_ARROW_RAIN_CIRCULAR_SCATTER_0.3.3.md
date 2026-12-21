@@ -52,6 +52,9 @@ The core battlefield uses a 1184px-wide board and three allied columns. Therefor
 
 The runtime reads the actual `scene._layout.cellWidth`; the table is a reference, not a hardcoded runtime setting.
 
-## Validation status
+## Validation
 
-Source syntax, focused geometry / multiple-hit harnesses and the RPG Maker MZ 1.8.0 playtest are to be recorded after verification. Do not mark actual MZ behavior confirmed based only on source tests.
+- **JavaScript syntax:** PASS — `CC_ArrowProjectile.js` v0.3.3 and `CC_BattleSkillDefinitions.js` v0.2.3 parse successfully.
+- **Definition validation harness:** PASS — schema v1 accepts the valid circle / 1.5-cell scatter configuration and rejects `scatterRadiusCells: 0`.
+- **Projectile mock-scene harness:** PASS — ten arrows release 3 / 3 / 4; landing points remain inside the 1.5-cell disk; marker radius adapts to Normal / Wide / Boss cell widths (296 / 254 / 222 px); marker follows its target and fades; a large overlapping enemy receives ten separate impacts (340 base damage) from the ten arrows.
+- **Actual RPG Maker MZ 1.8.0 playtest:** PENDING.
