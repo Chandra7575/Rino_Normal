@@ -32,7 +32,7 @@ The internal slot index is zero-based (0, 1, 2); the player-facing slot number i
 |---|---|---:|---|---|---|
 | 1 | Normal | 161 | Break Arrow | `skill0` | One valid enemy in front strike range |
 | 2 | Normal | 162 | Concentration | `skill1` | Self-targeted Physical ATK and Physical Crit Rate buffs |
-| 3 | Ultimate | 163 | Arrow Rain | `skill2` | Ten arcing arrows distributed across valid enemies in front strike range, with scattered impact points around each assigned target |
+| 3 | Ultimate | 163 | Arrow Rain | `skill2` | Ten arcing arrows distributed across valid enemies in front strike range; spreadOnly impact area, assigned-target damage only |
 
 The local Actor 1 database Note must contain:
 
@@ -67,6 +67,17 @@ The user specified qualitative "Medium" effects. These numbers are implementatio
 Concentration's Skill Level scales both buff magnitudes by +10% relative potency per level after Level 1, matching the existing direct-damage skill-level growth. At Skill Level 5 the initial values become +28% Physical ATK and +14 percentage points Physical Crit Rate. Duration is fixed at 12 seconds across all Skill Levels.
 
 Arrow Rain is the Ultimate. It releases ten arrows in three animation-timed waves: three after Slot 3 frame 11, three after frame 12, and four after frame 13. Each arrow follows an individual upward-then-downward arc and deals the configured per-arrow Physical damage only on impact. Targets are selected round-robin from valid enemies in Reid's forward strike range at each release wave; multiple arrows may be assigned to the same enemy when fewer targets are present. Each assigned target receives a deterministic elliptical spread of impact points scaled to its battlefield footprint instead of having every arrow converge at the exact center. If an assigned enemy becomes inactive, defeated, entering, or otherwise invalid before impact, that projectile is removed without damage and is not reassigned. Each successful arrow impact creates its own damage popup. Mana and cooldown are committed once for the complete barrage.
+
+## 4A. Projectile impact-area configuration
+
+Projectile impact geometry is data-owned per Skill ID, not hardcoded by Actor or Class. The optional `impactArea` property supports two mutually exclusive modes:
+
+- `spreadOnly`: scatter each projectile's landing point around its assigned enemy, while applying damage only to that assigned enemy.
+- `damageArea`: damage every valid enemy whose footprint intersects a configured circle or ellipse centered on the projectile landing point.
+
+Arrow Rain / Skill ID 163 uses `spreadOnly` with a footprint-scaled elliptical range; it must not gain splash damage as part of this configuration. Future projectile skills select a mode and range in their own battle-skill definition. Direct non-projectile area skills continue to use `targeting.effectTargets.mode: "areaAroundPrimary"`.
+
+See `docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md` for field shapes and validation rules.
 
 ## 5. Compatibility rules
 
