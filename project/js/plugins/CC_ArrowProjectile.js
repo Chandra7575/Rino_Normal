@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.0 Impact-based arrows, Break Arrow and 10-arrow arcing Arrow Rain (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.1 Impact-based arrows with scattered Arrow Rain impact area (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.0
+ * CC_ArrowProjectile.js v0.3.1
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -22,9 +22,10 @@
  *   larger straight projectile, and one damage event on impact.
  * - Arrow Rain (Actor 1 / Skill 163 / Slot 3) releases 10 arrows in three waves:
  *   3 after frame 11, 3 after frame 12, and 4 after frame 13.
- * - Arrow Rain arrows use individual arcing trajectories. They are assigned
- *   round-robin across currently valid enemies in the Actor's forward strike
- *   range; if fewer enemies are present, multiple arrows can target one enemy.
+ * - Arrow Rain arrows use individual arcing trajectories and spread their
+ *   landing points across an elliptical area around each assigned enemy instead
+ *   of converging on one near-identical center point. Each assigned enemy gets
+ *   its own deterministic golden-angle spread pattern.
  * - Every arrow applies its own configured per-arrow damage and SKILL popup
  *   only on impact. A target that becomes invalid before impact receives no
  *   damage; the projectile is removed and is not reassigned.
@@ -529,6 +530,8 @@
         player._ccPendingArrowRainSkills.push({
             targets: uniqueTargets,
             amount: Math.max(0, Math.round(Number(amount) || 0)),
+            initialTargetCount: uniqueTargets.length,
+            targetArrowCounts: new Map(),
             nextArrowIndex: 0,
             releasedFrames: [],
             chainDamageActive: this._ccChainDamageActive === true,
@@ -569,13 +572,29 @@
             const target = targets[arrowIndex % targets.length];
             if (!isValidTarget(target)) continue;
 
-            // Slightly separate each arrow at the bow and around the target
-            // impact point so parallel trajectories remain visually distinct.
+            // Separate arrows at the bow, then distribute impact points over
+            // an ellipse sized to the assigned enemy's battlefield footprint.
+            // Track each target independently so a single-target barrage fills
+            // the full area rather than using only a fraction of the pattern.
             const startOffsetX = ((arrowIndex % 3) - 1) * 5;
             const startOffsetY = ((arrowIndex % 4) - 1.5) * 4;
-            const spreadAngle = arrowIndex * 2.399963229728653;
-            const endOffsetX = Math.cos(spreadAngle) * 7;
-            const endOffsetY = Math.sin(spreadAngle) * 5;
+            const targetShotIndex = Number(pending.targetArrowCounts.get(target)) || 0;
+            pending.targetArrowCounts.set(target, targetShotIndex + 1);
+            const expectedShotsPerTarget = Math.max(1, Math.ceil(
+                ARROW_RAIN_TOTAL / Math.max(1, Number(pending.initialTargetCount) || 1)
+            ));
+            const spreadRadiusFactor = Math.min(1, Math.sqrt(
+                (targetShotIndex + 0.5) / expectedShotsPerTarget
+            ));
+            const targetWidth = typeof this.enemyWidthPx === "function"
+                ? Number(this.enemyWidthPx(target)) || 112 : 112;
+            const targetHeight = typeof this.enemyHeightPx === "function"
+                ? Number(this.enemyHeightPx(target)) || 74 : 74;
+            const spreadRadiusX = Math.max(20, Math.min(58, targetWidth * 0.34));
+            const spreadRadiusY = Math.max(16, Math.min(44, targetHeight * 0.32));
+            const spreadAngle = targetShotIndex * 2.399963229728653;
+            const endOffsetX = Math.cos(spreadAngle) * spreadRadiusX * spreadRadiusFactor;
+            const endOffsetY = Math.sin(spreadAngle) * spreadRadiusY * spreadRadiusFactor;
             const distance = Math.hypot(
                 Number(target.x) - Number(player.x),
                 Number(target.y) - Number(player.y)
