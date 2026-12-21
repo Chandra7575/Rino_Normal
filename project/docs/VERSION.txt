@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — ARROW RAIN PERSISTENT IMPACTS + REDUCED CIRCULAR SCATTER (2026-12-21)
+
+- CC_ArrowProjectile.js v0.3.4 reduces Arrow Rain / Skill ID 163 scatter radius from 1.5 to 0.75 times the live battlefield cell width. The separate 26px per-impact collision radius is unchanged; orange enemy-side markers follow the reduced scatter region.
+- Every released Arrow Rain projectile completes its flight toward the assigned target's last-known position even if that target dies, leaves the battlefield or no enemies remain. Later 3 / 3 / 4 release waves retain their original target assignments and launch at saved anchors rather than silently skipping a defeated target. No retargeting is introduced.
+- Each arrow resolves damage and its ARROW RAIN popup exactly once on touchdown against all currently valid enemies whose footprints intersect the 26px impact circle. A zero-hit impact still lands visually. The arrow remains visible for 1.0 second after touchdown, then fades over 0.7 seconds.
+- Released projectiles continue updating during result state and are cleaned up when the battle scene terminates. Break Arrow / Skill 161 and normal Archer arrows retain their existing impact behavior.
+- Skill data remains schemaVersion 1; Skill 163 now uses scatterRadiusCells=0.75. CC_BattleSkillDefinitions.js v0.2.3 and CC_ActorSkillExecution.js v0.4.6 are unchanged. Only plugin #10 and data/CC_BattleSkillDefinitions.json require replacement; plugin order #1–#18 is unchanged.
+- Source validation: pending final checks. Actual RPG Maker MZ 1.8.0 playtest: pending. See docs/CHANGELOG_ARROW_RAIN_PERSISTENT_IMPACTS_0.3.4.md and docs/PLAYTEST_ARROW_RAIN_PERSISTENT_IMPACTS_0.3.4.md.
+
 CURRENT SOURCE UPDATE — ARROW RAIN CIRCULAR SCATTER + PER-IMPACT ENEMY DAMAGE (2026-12-21)
 
 - CC_ArrowProjectile.js v0.3.3 changes Arrow Rain / Skill ID 163 to distribute all 10 arrow landing points within a circular disk of radius 1.5 times the live battlefield cell width around each round-robin assigned target. Translucent orange area rings show each scatter disk on the enemy side, follow the assigned enemy and are clipped to the enemy battlefield half (not the allied grid or HUD).
