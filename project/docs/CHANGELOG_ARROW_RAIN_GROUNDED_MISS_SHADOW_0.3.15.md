@@ -43,6 +43,6 @@ Replace only plugin #10.
 - **Inset:** PASS — exactly 4 rendered pixels inward from the top-edge position.
 - **Scale calculation:** PASS — test confirms bitmap height × actual sprite scale is used even when the Sprite height getter is misleading.
 - **Draw order:** PASS — dot remains above its own arrow.
-- **Actual RPG Maker MZ 1.8.0 arrow-tip dot placement:** **PASS — user-confirmed 2026-12-22**. Other rotation / fade / combat-regression checklist items remain unconfirmed.
+- **Actual RPG Maker MZ 1.8.0 v0.3.15 playtest:** **PASS — all checklist items user-confirmed 2026-12-22**, including arrow-tip placement at different final angles, miss-only shadow / dot visibility, 1.0-second hold, synchronized 0.7-second fade and cleanup, 3 / 3 / 4 release, scatter / impact radius, continuous arc / boundary clearance, target-loss persistence, damage / popups, critical / Skill Chain, Mana / cooldown, Break Arrow, normal Archer arrows and unchanged plugin order.
 
 Previous dot version: [v0.3.14](CHANGELOG_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.14.md).
