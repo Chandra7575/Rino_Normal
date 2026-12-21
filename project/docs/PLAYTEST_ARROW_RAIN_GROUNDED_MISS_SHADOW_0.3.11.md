@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Status:** Pending actual v0.3.11 MZ playtest.
+**Status:** Superseded by v0.3.12, which replaces the fixed oval with a shaft-aligned contact shadow and a short landing settle.
 
 ## Installation
 
