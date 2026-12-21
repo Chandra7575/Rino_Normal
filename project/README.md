@@ -6,12 +6,49 @@
 - **Active development branch:** `feature/rpgmaker-class-role-integration`.
 - **Latest user-confirmed queue baseline:** FIFO queue execution was confirmed in MZ 1.8.0 on 2026-12-20 with `CC_Prototype.js` v0.9.9.80 / `CC_ActorSkillExecution.js` v0.4.2. The newer core candidate is v0.9.9.93; it retains the queue / panel work, Actor Skill ID-to-slot identity validation, strict Concentration handling and delayed-victory presentation. It also fixes Arrow Rain Auto Skill so an in-range boss can trigger the Ultimate even when no three-enemy group is present, and makes all Actors immune to ordinary hit-stun / stagger unless an enemy action explicitly carries a control effect. The user confirmed on 2026-12-21 that Concentration was fixed in the deployed game after replacing stale `CC_SkillChain.js` and `CC_DamagePopup.js` copies that had discarded `chosenTarget` and `skillSlot`; see [the runtime fix note](docs/CHANGELOG_SKILL_ARGUMENT_FORWARDING_RUNTIME_FIX_2026-12-21.md).
 - **Current core candidate:** `CC_Prototype.js` v0.9.9.93 retains the configurable 1.20-second victory-result delay and Arrow Rain Auto Skill boss exception, and adds universal Actor hit-stun / stagger immunity for ordinary damage. Enemy attacks and skills may opt in to interruption with explicit `stunDuration` / `staggerDuration` control effects; telegraphed attacks snapshot their control effects when the wind-up begins. Normal HP damage, Guard mitigation, damage popups and lethal death behavior remain unchanged. V8 syntax and focused combat-state harnesses passed; actual MZ 1.8.0 playtest is pending. See [the new control-immunity / Arrow Rain spread changelog](docs/CHANGELOG_ARROW_RAIN_SPREAD_AND_CONTROL_IMMUNITY_0.9.9.93.md).
-- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.5 retains ordered flat damage / timed buff execution and progression-aware caching. It defers Reid / Actor 1's Break Arrow (Skill ID 161, Slot 1) until its straight arrow impacts, and Arrow Rain (Skill ID 163, Slot 3) until ten arcing arrows impact individually. Mana and cooldown commit once on activation; each successful impact creates its own damage popup. Actual RPG Maker MZ 1.8.0 playtesting is pending.
+- **Current Actor skill execution candidate:** `CC_ActorSkillExecution.js` v0.4.6 retains ordered flat damage / timed buff execution and progression-aware caching. It passes each skill's optional `impactArea` definition to projectile execution. Break Arrow (Skill ID 161) remains impact-deferred; Arrow Rain (Skill ID 163) uses its explicit `spreadOnly` ellipse, so each arrow scatters visually but damages only its assigned enemy. Mana and cooldown commit once on activation. Actual RPG Maker MZ 1.8.0 playtesting is pending.
 - **Current skill architecture:** Slots 1–2 are Normal Skills; Slot 3 is the Ultimate; animation sheets map Slot 1 → `skill0`, Slot 2 → `skill1`, Slot 3 → `skill2`. The architecture is locked except for a documented engine-level emergency.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
 - **Last user-confirmed character-system milestones:** M4C1.1 Actor-owned slot binding and M4C2 generic single-target flat-damage execution. M4C2 was confirmed working; no full diagnostics dump was supplied.
 
 Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. The latest skill metadata / definition validation hardening is recorded in [CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md](docs/CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md). Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
+
+## Reusable projectile impact areas
+
+Projectile skills can declare an optional `impactArea` object in `data/CC_BattleSkillDefinitions.json`. Two modes are supported:
+
+**`spreadOnly`** scatters the projectile's landing point around its assigned target. It does not create splash damage; the assigned target alone receives the hit. Use an ellipse with `radiusX` / `radiusY` in pixels. Optional footprint scaling derives the actual radii from the target's dimensions while respecting the configured maximum and minimum radii.
+
+**`damageArea`** uses the projectile's landing point as the center of a real damage area. It supports either a circle with `radiusPx`, or an ellipse with `radiusX` / `radiusY`. Every valid enemy whose visible footprint intersects that area receives one hit from that projectile, each through the normal skill damage / popup path.
+
+Example spread-only definition:
+
+```json
+"impactArea": {
+  "mode": "spreadOnly",
+  "shape": "ellipse",
+  "radiusX": 58,
+  "radiusY": 44,
+  "scaleWithTargetFootprint": true,
+  "footprintScaleX": 0.34,
+  "footprintScaleY": 0.32,
+  "minRadiusX": 20,
+  "minRadiusY": 16
+}
+```
+
+Example circular damage area:
+
+```json
+"impactArea": {
+  "mode": "damageArea",
+  "shape": "circle",
+  "radiusPx": 90,
+  "targetPolicy": "allValidEnemies"
+}
+```
+
+An elliptical damage area instead uses `"shape": "ellipse"` with `radiusX` and `radiusY`. Use one mode per projectile skill definition. Arrow Rain / Skill ID 163 is explicitly configured as `spreadOnly`; it does not apply splash damage. For non-projectile direct skills, the existing `targeting.effectTargets.mode: "areaAroundPrimary"` and `maxDistancePx` targeting shape remains the direct-damage AoE mechanism. See [the schema guide](docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md) and [impact-area implementation note](docs/CHANGELOG_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md).
 
 ## Locked skill-slot architecture
 
@@ -23,11 +60,11 @@ Every ally uses the same permanent slot contract: Slot 1 = Normal Skill 1 / `ski
 |---|---|---:|---|---|---|
 | 1 | Normal | 161 | Break Arrow | 52 Physical damage to one enemy in front | 1 / 10s |
 | 2 | Normal | 162 | Concentration | Self: +20% Physical ATK and +10 percentage points Physical Crit Rate for 12s | 1 / 8s |
-| 3 | Ultimate | 163 | Arrow Rain | 10 arcing arrows at 34 Physical damage per arrow, distributed across valid enemies in front strike range with scattered per-target impact points | 2 / 14s |
+| 3 | Ultimate | 163 | Arrow Rain | 10 arcing arrows at 34 Physical damage per arrow, distributed across valid enemies in front strike range; spreadOnly, assigned-target damage only | 2 / 14s |
 
 These are provisional numeric baselines for the requested Medium effects. Concentration's buff magnitudes scale by +10% relative potency per Skill Level after Level 1. See [the implementation changelog](docs/CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md) and [MZ Playtest checklist](docs/PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md). The native Skill database record supplies display name, description, icon and optional target animation; the Actor sheet itself is selected by slot.
 
-Arrow Rain is now a ten-projectile Ultimate: three arrows release after Slot 3 animation frame 11, three after frame 12, and four after frame 13. Each arrow follows an arcing trajectory and is assigned round-robin across valid enemies in Reid's forward strike range at its release wave. Its landing point is scattered across a deterministic elliptical spread around the assigned enemy, sized to that enemy's footprint. Each arrow deals the progression-resolved 34-damage baseline separately on impact and creates its own popup. An arrow whose assigned enemy becomes invalid before impact is removed without damage or retargeting. Mana (2) and cooldown (14s) are committed once for the whole barrage. See [the original barrage changelog](docs/CHANGELOG_ARROW_RAIN_BARRAGE_0.3.0.md) and [the latest spread / control changelog](docs/CHANGELOG_ARROW_RAIN_SPREAD_AND_CONTROL_IMMUNITY_0.9.9.93.md) with its [playtest checklist](docs/PLAYTEST_ARROW_RAIN_SPREAD_AND_CONTROL_IMMUNITY_0.9.9.93.md).
+Arrow Rain is a ten-projectile Ultimate: three arrows release after Slot 3 animation frame 11, three after frame 12, and four after frame 13. Its data definition explicitly selects `impactArea.mode: "spreadOnly"` with a footprint-scaled ellipse (maximum 58×44 pixels). Each arrow follows an arc and lands at a scattered point around its assigned enemy, but damages only that assigned enemy. Each valid impact creates its own popup; invalid assigned targets are discarded without damage or retargeting. Mana (2) and cooldown (14s) are committed once for the whole barrage. See [the latest projectile impact-area changelog](docs/CHANGELOG_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md) and [playtest checklist](docs/PLAYTEST_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md).
 
 
 ## Actor hit-stun and stagger rules
@@ -90,15 +127,15 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 | Adds timed Physical Crit Rate UP |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Adds Slot 3 skill-frame 11 / 12 / 13 callbacks for Arrow Rain; preserves Slot 1 frame 15 and normal attack frame 20; syntax + callback harness pass, MZ playtest pending |
-| #10 | `CC_ArrowProjectile.js` | 0.3.1 | Spreads 10 arcing Arrow Rain impact points across a per-target elliptical area; keeps 3 / 3 / 4 release timing, per-arrow damage / popup, validity checks and captured Actor / chain context; Break Arrow / basic arrows preserved; source harness passes, MZ playtest pending |
+| #10 | `CC_ArrowProjectile.js` | 0.3.2 | Supports data-configured `spreadOnly` (scatter landing point, assigned-target-only damage) and `damageArea` (circle / ellipse splash damage) modes; Arrow Rain uses spreadOnly; Break Arrow / basic arrows preserved; source harness passes, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.4 | Concentration buff levels scale correctly; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 | Distinguishes buff potency from damage upgrades; MZ validation pending |
 | #13 | `CC_ProgressionMenu.js` | 0.7.2 | Updates Reid skill descriptions and buff upgrade preview; MZ validation pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge, stable legacy-key labels and database ID integrity checks; source regression passed, MZ recheck pending |
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.1 | Schema v1 loader with fail-closed Actor mapping / slot cross-validation; source regression passed, MZ recheck pending |
-| #18 | `CC_ActorSkillExecution.js` | 0.4.5 | Defers Actor 1 / Skill 161 / Slot 1 until Break Arrow impact and Skill 163 / Slot 3 until all ten Arrow Rain projectiles resolve; Mana / cooldown committed once; syntax + executor harness pass, MZ playtest pending |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.2 | Schema v1 loader additionally validates optional per-skill projectile `impactArea` configuration for spreadOnly / damageArea modes; Actor mapping / slot cross-validation preserved; source checks pass, MZ recheck pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.4.6 | Passes the validated per-skill impactArea definition into Arrow Rain's projectile queue; current Skill 163 remains spreadOnly and assigned-target-only; Mana / cooldown committed once |
 
 The v0.9.1.11 Actor Animation candidate reports Slot 3 frames 11, 12 and 13 after each frame completes its visible duration, releasing Arrow Rain's 3 / 3 / 4 waves. The v0.3.1 projectile add-on sends ten individual arrows along arcing paths and spreads their impact points around each assigned target; each valid impact resolves one damage call and popup, using the Actor critical context and captured Skill Chain multiplier / link step. Break Arrow retains its frame-15 straight projectile; basic Archer arrows retain frame-20 homing behavior. Source callback / projectile tests pass; actual MZ validation is pending. See the [original barrage changelog](docs/CHANGELOG_ARROW_RAIN_BARRAGE_0.3.0.md) and [latest spread / control changelog](docs/CHANGELOG_ARROW_RAIN_SPREAD_AND_CONTROL_IMMUNITY_0.9.9.93.md).
 
