@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.14 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.15 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.14
+ * CC_ArrowProjectile.js v0.3.15
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -351,11 +351,18 @@
         const anchorY = arrow.anchor &&
             Number.isFinite(Number(arrow.anchor.y))
             ? Math.max(0, Math.min(1, Number(arrow.anchor.y))) : 0.5;
-        const displayHeight = Number(arrow.height) > 0
-            ? Number(arrow.height)
+        const bitmapHeight = arrow.bitmap && Number(arrow.bitmap.height) > 0
+            ? Number(arrow.bitmap.height) : 0;
+        const scaleY = arrow.scale && Number.isFinite(Number(arrow.scale.y))
+            ? Math.abs(Number(arrow.scale.y)) : 1;
+        const renderedHeight = bitmapHeight > 0
+            ? bitmapHeight * scaleY
             : PROJECTILE_DISPLAY_LENGTH *
                 Math.max(1, Number(projectile.scaleMultiplier) || 1);
-        const tipDistance = displayHeight * anchorY;
+        // The point sits slightly inside the visible arrowhead, not beyond
+        // the very top edge of the bitmap. Four rendered pixels keep it seated
+        // on the metal head instead of looking detached.
+        const tipDistance = Math.max(0, renderedHeight * anchorY - 4);
         const rotation = Number(arrow.rotation) || 0;
         const dot = new pixi.Graphics();
 
@@ -1330,7 +1337,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.14",
+        version: "0.3.15",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1366,6 +1373,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.14. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
+        `[${PLUGIN_NAME}] Installed v0.3.15. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
     );
 })();
