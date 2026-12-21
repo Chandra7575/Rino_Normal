@@ -55,6 +55,6 @@ Replace only plugin #10. No skill JSON change is required.
 - **Missed impact:** PASS — projectile remains at landing point for 1.0 second, then fades over 0.7 seconds.
 - **One-time resolution:** PASS — no duplicate impact or popup is introduced by the new branch.
 - **Non-lingering projectile behavior:** PASS — Break Arrow and normal Archer arrows retain immediate cleanup after impact.
-- **Actual RPG Maker MZ 1.8.0 playtest for v0.3.8:** **PENDING**.
+- **Actual RPG Maker MZ 1.8.0 playtest for v0.3.8:** **PASSED — user-confirmed 2026-12-22**.
 
 Previous confirmed checkpoint: [Arrow Rain v0.3.7 boundary clamp](CHANGELOG_ARROW_RAIN_BOUNDARY_CLAMP_0.3.7.md).
