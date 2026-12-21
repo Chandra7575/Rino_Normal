@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Status:** Pending actual v0.3.10 MZ playtest.
+**Status:** Superseded by v0.3.11; shadow moved farther down and oval orientation corrected.
 
 ## Installation
 
