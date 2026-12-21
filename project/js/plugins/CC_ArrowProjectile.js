@@ -31,7 +31,7 @@
  *   CC_Prototype.js.
  * - Break Arrow (Actor 1, Skill ID 161, Slot 1) releases its larger arrow after skill frame 15.
  * - Break Arrow travels on a straight, fixed trajectory to the selected target's launch-time position.
- * - Break Arrow damage is applied once on impact, with the originating Actor's critical passives, captured Skill Chain multiplier, and a SKILL damage popup.
+ * - Break Arrow damage is applied once on impact, with the originating Actor's critical passives, captured Skill Chain multiplier and link step, and a SKILL damage popup.
  * - The 1.3x projectile size applies only to Break Arrow; normal Archer arrows remain unchanged.
  * - Concentration, Arrow Rain, other Actor skills and non-Archer attacks keep their existing behavior.
  *
