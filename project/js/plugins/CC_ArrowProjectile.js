@@ -579,7 +579,6 @@
             const startOffsetX = ((arrowIndex % 3) - 1) * 5;
             const startOffsetY = ((arrowIndex % 4) - 1.5) * 4;
             const targetShotIndex = Number(pending.targetArrowCounts.get(target)) || 0;
-            pending.targetArrowCounts.set(target, targetShotIndex + 1);
             const expectedShotsPerTarget = Math.max(1, Math.ceil(
                 ARROW_RAIN_TOTAL / Math.max(1, Number(pending.initialTargetCount) || 1)
             ));
@@ -619,6 +618,7 @@
                 }
             );
             if (didLaunch) {
+                pending.targetArrowCounts.set(target, targetShotIndex + 1);
                 pending.nextArrowIndex++;
                 launched++;
             }
@@ -738,7 +738,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.0",
+        version: "0.3.1",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         damageOnImpact: true,
         breakArrowSkill: Object.freeze({
@@ -756,11 +756,19 @@
             totalArrows: ARROW_RAIN_TOTAL,
             releaseWaves: Object.freeze({ 11: 3, 12: 3, 13: 4 }),
             arcPath: true,
-            perArrowImpactDamage: true
+            perArrowImpactDamage: true,
+            impactSpread: Object.freeze({
+                shape: "ellipse",
+                radiusWidthFactor: 0.34,
+                radiusHeightFactor: 0.32,
+                maxRadiusX: 58,
+                maxRadiusY: 44,
+                distribution: "per-target-golden-angle"
+            })
         })
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.0. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain releases 10 arcing arrows across frames 11/12/13.`
+        `[${PLUGIN_NAME}] Installed v0.3.1. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain releases 10 arcing arrows across frames 11/12/13.`
     );
 })();
