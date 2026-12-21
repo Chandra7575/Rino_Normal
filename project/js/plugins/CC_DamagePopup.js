@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.2 Floating damage numbers with boss-safe overlay for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.3 Floating damage numbers retained over battle results after lethal hits (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnablePopups
@@ -456,8 +456,46 @@
 
     const originalShowResult = proto.showResult;
     proto.showResult = function(title, message) {
-        this.clearDamagePopups();
-        return originalShowResult.call(this, title, message);
+        let retainedPopup = null;
+        const isVictory = String(title || "").trim().toUpperCase() === "VICTORY";
+        if (isVictory && Array.isArray(this._ccDamagePopups)) {
+            // A lethal skill / projectile hit creates its popup before the core
+            // evaluates victory. Retain only the newest still-visible popup so
+            // the final hit remains visible without carrying a full history over
+            // the result screen.
+            for (const entry of this._ccDamagePopups) {
+                const sprite = entry && entry.sprite;
+                if (!sprite || sprite.parent !== this._ccDamagePopupLayer) continue;
+                if (!(Number(sprite.opacity) > 0) ||
+                    !(Number(sprite._ccDamagePopupAge) < Number(sprite._ccDamagePopupDuration))) continue;
+                if (!retainedPopup ||
+                    Number(sprite._ccDamagePopupSequence) >
+                    Number(retainedPopup.sprite._ccDamagePopupSequence)) {
+                    retainedPopup = entry;
+                }
+            }
+        }
+
+        if (retainedPopup) {
+            for (const entry of this._ccDamagePopups) {
+                if (entry === retainedPopup) continue;
+                if (entry && entry.sprite && entry.sprite.parent) {
+                    entry.sprite.parent.removeChild(entry.sprite);
+                }
+            }
+            this._ccDamagePopups = [retainedPopup];
+        } else {
+            this.clearDamagePopups();
+        }
+
+        const result = originalShowResult.call(this, title, message);
+        if (retainedPopup) {
+            // The core adds the victory panel after the popup layer was created.
+            // Move the layer above that panel so the final hit number remains
+            // visible and continues its normal rise / fade lifecycle.
+            this.ensureDamagePopupLayerOnTop();
+        }
+        return result;
     };
 
     const originalTerminate = proto.terminate;
@@ -469,7 +507,7 @@
     // A small public descriptor makes the typed damage API easy for future
     // critical/status plugins to discover without coupling to popup internals.
     window.CC_DamagePopup = Object.freeze({
-        version: "0.7.1",
+        version: "0.7.3",
         types: Object.freeze(["normal", "critical", "skill", "chain", "status"]),
         withType(scene, type, label, callback) {
             if (!scene || typeof scene.withDamagePopupType !== "function") return undefined;
@@ -477,5 +515,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] v0.7.2 installed. Types: normal, critical, skill, chain, status. Duration=${DURATION}s.`);
+    console.info(`[${PLUGIN_NAME}] v0.7.3 installed. Victory retains the final visible damage popup; defeat clears stale popups. Duration=${DURATION}s.`);
 })();
