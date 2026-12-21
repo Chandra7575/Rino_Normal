@@ -8,7 +8,7 @@
 
 Arrow Rain now spreads its ten landing points through a circle rather than the previous footprint-scaled ellipse. The scatter radius is **1.5 times the current battlefield cell width**, so its pixel size adapts to the Normal / Wide / Boss enemy-grid column count.
 
-The enemy-side scatter region is shown with a translucent orange circular ring around each currently assigned target. The ring follows that enemy while the barrage resolves and fades after the final arrow release / impact window.
+The enemy-side scatter region is shown with a translucent orange circular ring around each currently assigned target. The ring follows that enemy while the barrage resolves and fades after the final arrow release / impact window. A display mask clips the ring to the enemy battlefield half, keeping the allied formation and top / bottom HUD untinted.
 
 ## Per-arrow damage behavior
 
@@ -56,5 +56,5 @@ The runtime reads the actual `scene._layout.cellWidth`; the table is a reference
 
 - **JavaScript syntax:** PASS — `CC_ArrowProjectile.js` v0.3.3 and `CC_BattleSkillDefinitions.js` v0.2.3 parse successfully.
 - **Definition validation harness:** PASS — schema v1 accepts the valid circle / 1.5-cell scatter configuration and rejects `scatterRadiusCells: 0`.
-- **Projectile mock-scene harness:** PASS — ten arrows release 3 / 3 / 4; landing points remain inside the 1.5-cell disk; marker radius adapts to Normal / Wide / Boss cell widths (296 / 254 / 222 px); marker follows its target and fades; a large overlapping enemy receives ten separate impacts (340 base damage) from the ten arrows.
+- **Projectile mock-scene harness:** PASS — ten arrows release 3 / 3 / 4; landing points remain inside the 1.5-cell disk; marker radius adapts to Normal / Wide / Boss cell widths (296 / 254 / 222 px); marker follows its target, is clipped to the enemy-side board and fades; a large overlapping enemy receives ten separate impacts (340 base damage) from the ten arrows.
 - **Actual RPG Maker MZ 1.8.0 playtest:** PENDING.
