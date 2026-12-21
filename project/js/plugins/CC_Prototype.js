@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.92 Arrow Rain boss Auto Skill targeting and delayed victory presentation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.93 Universal Actor hit-stun immunity with explicit enemy control effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,13 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.93 - UNIVERSAL ACTOR HIT-STUN IMMUNITY + EXPLICIT ENEMY CONTROL EFFECTS
+ * - Ordinary enemy damage no longer adds movement hit-stun or damage-flinch to any Actor.
+ * - Remove the old ranged-every-hit / melee-five-hit-cycle inconsistency.
+ * - Allow an enemy attack or skill to opt in with positive stunDuration and/or staggerDuration values.
+ * - Snapshot telegraphed attack control effects at wind-up so the resolved hit uses the action's original effect settings.
+ * - Keep HP damage, guard mitigation, popups, lethal death animation, Auto Skill, victory delay and plugin order unchanged.
+ *
  * VERSION 0.9.9.92 - ARROW RAIN BOSS AUTO-USE + FINAL-HIT VICTORY DELAY
  * - Let Auto Skill use Arrow Rain against a boss in Reid's forward strike range even when fewer than three enemies are present.
  * - Keep the existing three-enemy threshold for aggressive use and four-enemy threshold for balanced wave clearing.
@@ -855,7 +862,22 @@
     const BOSS_ENTRY_SPEED_MIN = 175;
     const BOSS_ENTRY_SPEED_MAX = 210;
     const PLAYER_HIT_STUN_DURATION = 0.42;
-    const PLAYER_MELEE_HIT_STUN_IMMUNITY_HITS = 5;
+    const MAX_ENEMY_CONTROL_DURATION = 5.0;
+
+    function normalizeEnemyControlEffects(effects) {
+        const source = effects && typeof effects === "object" ? effects : {};
+        const normalizeDuration = (value, enabled) => {
+            const duration = Number(value);
+            if (Number.isFinite(duration) && duration > 0) {
+                return Math.min(MAX_ENEMY_CONTROL_DURATION, duration);
+            }
+            return enabled === true ? PLAYER_HIT_STUN_DURATION : 0;
+        };
+        return {
+            stunDuration: normalizeDuration(source.stunDuration, source.stun),
+            staggerDuration: normalizeDuration(source.staggerDuration, source.stagger)
+        };
+    }
 
     const BATTLE_GRID_SYMBOL = "ccBattleGrid";
     const DEFAULT_BATTLE_GRID_VISIBLE = true;
@@ -1847,7 +1869,6 @@
                     _ccMovementLastY: this._layout.laneYs[data.row],
                     _ccIsMoving: false,
                     _ccHitStunTimer: 0,
-                    _ccMeleeHitsSinceStun: 0,
                     _ccSkipDamageAnimationOnce: false,
                     _ccWarriorInterceptEnemy: null,
                     _ccBossCollisionOffsetY: 0,
@@ -2065,6 +2086,12 @@
                     attackTimer: isBoss ? 0.30 : 0.55 + deploymentCol * 0.12,
                     attackPattern: isBoss ? (this._settings.bossAttackPattern || "cycle") :
                         (isBrute ? "lane" : "single"),
+                    // Leave control effects opt-in: ordinary enemy hits never
+                    // interrupt an Actor unless this action explicitly requests it.
+                    attackControlEffects: null,
+                    basicAttackControlEffects: null,
+                    telegraphControlEffects: null,
+                    skillControlEffects: null,
                     attackCycleIndex: 0,
                     pendingAttack: null,
                     attackWindup: isBoss ? footprint.attackWindup : 0.72,
@@ -7414,38 +7441,42 @@
             }
         }
 
-        damagePlayer(player, amount) {
+        getEnemyAttackControlEffects(enemy, actionKind = "basic") {
+            if (!enemy) return normalizeEnemyControlEffects(null);
+            const specific = actionKind === "telegraph"
+                ? enemy.telegraphControlEffects
+                : (actionKind === "skill" ? enemy.skillControlEffects : enemy.basicAttackControlEffects);
+            return normalizeEnemyControlEffects(
+                specific || enemy.attackControlEffects
+            );
+        }
+
+        damagePlayer(player, amount, attackContext = null) {
             if (!player || !player.alive) return 0;
             const incomingDamage = player.guardTimer > 0
                 ? Math.max(1, Math.ceil(amount * 0.5)) : amount;
             const before = player.hp;
             player.hp = Math.max(0, player.hp - incomingDamage);
             const damageDealt = before - player.hp;
-            player._ccSkipDamageAnimationOnce = false;
-            if (damageDealt > 0 && player.hp > 0) {
-                if (player.role === "melee") {
-                    const hitsSinceStun = Math.max(0,
-                        Math.floor(Number(player._ccMeleeHitsSinceStun) || 0));
-                    if (hitsSinceStun < PLAYER_MELEE_HIT_STUN_IMMUNITY_HITS) {
-                        // First five successful hits still reduce HP, but do not
-                        // trigger movement hit-stun or damage-flinch animation.
-                        player._ccMeleeHitsSinceStun = hitsSinceStun + 1;
-                        player._ccSkipDamageAnimationOnce = true;
-                    } else {
-                        // The sixth hit stuns and begins a fresh five-hit cycle.
-                        player._ccMeleeHitsSinceStun = 0;
-                        player._ccHitStunTimer = Math.max(
-                            Number(player._ccHitStunTimer) || 0,
-                            PLAYER_HIT_STUN_DURATION
-                        );
-                    }
-                } else {
-                    // Ranged allies retain their original stun-on-every-hit behavior.
-                    player._ccHitStunTimer = Math.max(
-                        Number(player._ccHitStunTimer) || 0,
-                        PLAYER_HIT_STUN_DURATION
-                    );
-                }
+            const context = attackContext && typeof attackContext === "object"
+                ? attackContext : {};
+            const rawControlEffects = context.controlEffects || context.effects || context;
+            const controlEffects = normalizeEnemyControlEffects(rawControlEffects);
+            const controlDuration = Math.max(
+                controlEffects.stunDuration,
+                controlEffects.staggerDuration
+            );
+
+            // Ordinary damage is not a control effect. Keep HP loss / popup
+            // behavior, but do not interrupt movement or play a damage flinch.
+            // Explicit enemy stun / stagger effects retain both reactions.
+            player._ccSkipDamageAnimationOnce =
+                damageDealt > 0 && player.hp > 0 && controlDuration <= 0;
+            if (damageDealt > 0 && player.hp > 0 && controlDuration > 0) {
+                player._ccHitStunTimer = Math.max(
+                    Number(player._ccHitStunTimer) || 0,
+                    controlDuration
+                );
             }
             this.refreshUnitSprite(player, true);
             if (player.hp <= 0) {
@@ -7480,7 +7511,17 @@
             const damagePerTarget = enemy.isBoss && pending.pattern !== "single"
                 ? Math.max(1, Math.round(enemy.damage * aoeRate))
                 : enemy.damage;
-            for (const player of targets) totalDamage += this.damagePlayer(player, damagePerTarget);
+            const controlEffects = pending.controlEffects ||
+                this.getEnemyAttackControlEffects(enemy, "telegraph");
+            const attackContext = {
+                sourceEnemy: enemy,
+                sourceType: "attack",
+                actionId: pending.actionId || pending.pattern || "telegraph",
+                controlEffects
+            };
+            for (const player of targets) {
+                totalDamage += this.damagePlayer(player, damagePerTarget, attackContext);
+            }
             enemy.pendingAttack = null;
             enemy.attackTimer = enemy.attackInterval;
             // Leave the previous display signature intact so the next
@@ -8071,13 +8112,20 @@
                                     pattern, targetRow: targetCell.row, targetCol: targetCell.col, cells,
                                     remaining: enemy.attackWindup || (enemy.isBoss ? 0.95 : 0.72),
                                     duration: enemy.attackWindup || (enemy.isBoss ? 0.95 : 0.72),
+                                    controlEffects: this.getEnemyAttackControlEffects(enemy, "telegraph"),
+                                    actionId: "telegraph:" + pattern,
                                     sequence: ++this._telegraphSequence
                                 };
                                 this._telegraphSignature = "";
                                 this.showStatusMessage(`${enemy.name} PREPARING ${this.enemyPatternLabel(enemy)}! MOVE OUT OF RED CELLS`);
                             }
                         } else {
-                            this.damagePlayer(targetPlayer, enemy.damage);
+                            this.damagePlayer(targetPlayer, enemy.damage, {
+                                sourceEnemy: enemy,
+                                sourceType: "attack",
+                                actionId: "basic",
+                                controlEffects: this.getEnemyAttackControlEffects(enemy, "basic")
+                            });
                             enemy.attackTimer = enemy.attackInterval;
                             if (!this._players.some(player => player.alive)) {
                                 this.checkBattleResult();
