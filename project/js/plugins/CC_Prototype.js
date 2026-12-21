@@ -1,10 +1,27 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.90 Actor Skill ID/slot identity guard and strict Concentration execution (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.91 Delayed victory presentation so final-hit damage popups appear first (RPG Maker MZ 1.8.0).
  * @author OpenAI
+ *
+ * @param VictoryResultDelay
+ * @text Victory Result Delay (seconds)
+ * @type number
+ * @decimals 2
+ * @min 0
+ * @max 5
+ * @default 1.2
+ * @desc Wait this long after the final enemy is defeated before showing VICTORY. Set 0 for immediate results.
+ *
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.91 - FINAL-HIT POPUP BEFORE VICTORY RESULT
+ * - Start a configurable victory-result delay (default 1.20 seconds) after all enemies are defeated.
+ * - Pause battle simulation and clear pending skill commands during the delay, while Scene updates continue so damage popups can rise and fade.
+ * - Keep defeat results immediate; a zero delay restores immediate victory presentation.
+ * - Apply through the central battle-result check so basic attacks, skills, projectiles and damage-over-time share the same sequence.
+ * - Preserve the existing Actor skill identity guard, targeting, queue contract and plugin order.
+ *
  * VERSION 0.9.9.90 - ACTOR SLOT IDENTITY + STRICT CONCENTRATION EXECUTION
  * - Validate a configured Actor's runtime Skill ID against its Character Registry slot assignment before spending resources.
  * - Reject missing, stale, or cross-slot skill configs with an explicit mismatch diagnostic.
@@ -813,6 +830,11 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_Prototype";
+    const rawParams = PluginManager.parameters(PLUGIN_NAME) || {};
+    const parsedVictoryDelay = Number(rawParams.VictoryResultDelay);
+    const VICTORY_RESULT_DELAY = rawParams.VictoryResultDelay == null || rawParams.VictoryResultDelay === ""
+        ? 1.2
+        : (Number.isFinite(parsedVictoryDelay) ? Math.max(0, Math.min(5, parsedVictoryDelay)) : 1.2);
     const DEFAULT_ENEMY_COUNT = 9;
     const DEFAULT_BASE_HP = 100;
     const PLAYER_ROWS = 3;
@@ -1109,6 +1131,7 @@
             this._manualPursuitSpeed = 260;
             this._result = null;
             this._resultSprite = null;
+            this._pendingBattleResult = null;
             this._lastHudText = "";
             this._statusMessage = "";
             this._statusTimer = 0;
@@ -1159,6 +1182,18 @@
             if (this._result) {
                 this.clearSkillCommandQueue(false);
                 this.updateResultInput();
+                return;
+            }
+            if (this._pendingBattleResult) {
+                // Freeze battle commands / combat while Scene children and damage
+                // popup sprites continue updating during the victory presentation delay.
+                this.clearSkillCommandQueue(false);
+                const pending = this._pendingBattleResult;
+                pending.remaining = Math.max(0, Number(pending.remaining) - (1 / 60));
+                if (pending.remaining <= 0) {
+                    this._pendingBattleResult = null;
+                    this.showResult(pending.title, pending.message);
+                }
                 return;
             }
 
@@ -5742,9 +5777,11 @@
             return rearmostRearEdge - minimumEdgeGap - width * 0.5;
         }
         updateBattleLogic(dt) {
+            if (this._pendingBattleResult) return;
             this.updatePlayerHitStunTimers(dt);
             this._spawnElapsed += dt;
             this.updateWaveProgression(dt);
+            if (this._pendingBattleResult) return;
             // Once the regular wave is cleared, schedule the boss at least one
             // second ahead. This guarantees a visible footprint/spawn arrow even
             // when the regular enemies take longer than the original wave timer.
@@ -5815,13 +5852,15 @@
             // the next basic attack can begin. A completed one-shot animation
             // is visible as idle at this point on the following scene update.
             this.updateSkillCommandQueue();
+            if (this._pendingBattleResult) return;
             this.updateAutoBattle(dt);
             this.updateManualTargetOrders(dt);
             this.resolveAllyCollisions();
             this.updatePlayerMovementStates();
             this.updateAutoSkills(dt);
+            if (this._pendingBattleResult) return;
             this.updatePlayerAttacks(dt);
-            if (this._result) return;
+            if (this._result || this._pendingBattleResult) return;
             this.updateEnemyAttacksAndMovement(dt);
             this.refreshEnemyCellVisuals();
             this.refreshTelegraphDisplay();
@@ -8450,19 +8489,33 @@
             const allSpawned = this._spawnedCount >= this._settings.enemyCount;
             const livingPlayers = this._players.some(player => player.alive);
 
-            // Defeat always takes priority over victory. Keep the two loss
-            // conditions separate so the result text identifies what happened.
+            // Defeat remains immediate and takes priority over any pending victory.
             if (this._baseHp <= 0) {
+                this._pendingBattleResult = null;
                 this.showResult("DEFEAT", "The base has been destroyed.");
             } else if (!livingPlayers) {
+                this._pendingBattleResult = null;
                 this.showResult("DEFEAT", "All allied units have fallen.");
+            } else if (this._pendingBattleResult) {
+                return;
             } else if (allSpawned && !livingEnemies) {
-                this.showResult("VICTORY", "All enemies have been defeated!");
+                if (VICTORY_RESULT_DELAY <= 0) {
+                    this.showResult("VICTORY", "All enemies have been defeated!");
+                } else {
+                    this._pendingBattleResult = {
+                        title: "VICTORY",
+                        message: "All enemies have been defeated!",
+                        remaining: VICTORY_RESULT_DELAY
+                    };
+                    // No queued skill should activate after the final hit.
+                    this.clearSkillCommandQueue(false);
+                }
             }
         }
 
         showResult(title, message) {
             if (this._result) return;
+            this._pendingBattleResult = null;
             this._result = title;
             const width = Math.min(460, Graphics.width - 40);
             const height = 170;
