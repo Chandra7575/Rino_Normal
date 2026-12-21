@@ -30,6 +30,9 @@ No image asset replacement is required. Keep `img/projectiles/arrow_steel_blue.p
 - [ ] Confirm Mana decreases by 1 and Slot 1 cooldown begins at 10 seconds on successful activation.
 - [ ] Confirm an invalid target before launch or a target defeated before impact does not produce damage or a popup.
 - [ ] Confirm no duplicate damage is applied by the Actor-owned executor and projectile impact.
+- [ ] Use Break Arrow to defeat the final living enemy in one hit; confirm the damage popup remains visible above the VICTORY panel and fades normally.
+- [ ] Confirm a non-final one-hit kill still displays its damage popup.
+- [ ] Confirm a target killed by another ally before Break Arrow impact still causes the in-flight projectile to be removed without a second hit or popup.
 
 ## Regression checks
 
@@ -42,4 +45,4 @@ No image asset replacement is required. Keep `img/projectiles/arrow_steel_blue.p
 
 ## Result recording
 
-Actual MZ validation is pending. Mark each item only after testing in the user's RPG Maker MZ 1.8.0 project. Report any frame offset, trajectory mismatch, target miss, popup duplication, or cooldown/Mana discrepancy before treating this candidate as complete.
+The source-level victory-popup retention test passed with `CC_DamagePopup.js` v0.7.3. Actual MZ validation is pending. Mark each item only after testing in the user's RPG Maker MZ 1.8.0 project. Report any frame offset, trajectory mismatch, target miss, popup duplication, or cooldown/Mana discrepancy before treating this candidate as complete.
