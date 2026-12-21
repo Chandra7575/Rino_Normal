@@ -3,7 +3,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
 **Plugin:** #10 — `CC_ArrowProjectile.js` v0.3.16  
-**Status:** Source checks passed; actual MZ playtest pending.
+**Status:** Partial pass — ally pass-through user-confirmed in MZ 1.8.0 on 2026-12-22; remaining checks are pending.
 
 ## Installation
 
@@ -28,6 +28,10 @@
 - [ ] Confirm an enemy behind the arrow's current position is not hit.
 - [ ] Confirm dead or entering enemies are skipped.
 - [ ] Confirm a fast-moving arrow does not tunnel through a small enemy between frames.
+
+## Ally pass-through
+
+- [x] **User-confirmed in RPG Maker MZ 1.8.0 on 2026-12-22:** Break Arrow passes through allied units; an ally in its path does not block or remove the arrow, and does not receive damage.
 
 ## No valid enemy in the path
 
