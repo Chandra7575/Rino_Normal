@@ -1465,7 +1465,10 @@
             slotIndex: 0,
             releaseFrame: 15,
             straightPath: true,
-            scaleMultiplier: BREAK_ARROW_SCALE
+            scaleMultiplier: BREAK_ARROW_SCALE,
+            continueAfterTargetDeath: true,
+            continuationCollision: "swept-segment-first-valid-enemy",
+            stopAfterNextHit: true
         }),
         arrowRainSkill: Object.freeze({
             actorId: 1,
@@ -1490,6 +1493,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.15. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
+`[${PLUGIN_NAME}] Installed v0.3.16. Basic arrows remain homing; Break Arrow continues along its frame-15 straight path only if its original target dies, using swept collision for the first valid enemy; Arrow Rain remains unchanged.`
     );
 })();
