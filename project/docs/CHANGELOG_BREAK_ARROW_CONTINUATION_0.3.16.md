@@ -43,9 +43,7 @@ The shared projectile updater removed any projectile immediately when its assign
 
 ## Installation
 
-Replace only plugin #10:
-
-`project/js/plugins/CC_ArrowProjectile.js` → `img/projectiles/arrow_steel_blue.png` remains unchanged.
+Replace only `project/js/plugins/CC_ArrowProjectile.js` with v0.3.16. Keep the existing `img/projectiles/arrow_steel_blue.png` asset unchanged.
 
 Do not change plugin order, Skill JSON, or any other plugin.
 
