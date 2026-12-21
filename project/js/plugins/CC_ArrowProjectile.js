@@ -327,7 +327,9 @@
         if (!marker) return;
         const sprite = marker.sprite;
         if (sprite && sprite.parent) sprite.parent.removeChild(sprite);
-        if (sprite) sprite.bitmap = null;
+        if (sprite && typeof sprite.destroy === "function") {
+            sprite.destroy({ children: true });
+        }
         const markers = scene && scene._ccArrowRainAreaMarkers;
         if (Array.isArray(markers)) {
             const index = markers.indexOf(marker);
