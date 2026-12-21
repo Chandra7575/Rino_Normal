@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.91 Delayed victory presentation so final-hit damage popups appear first (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.92 Arrow Rain boss Auto Skill targeting and delayed victory presentation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,12 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.92 - ARROW RAIN BOSS AUTO-USE + FINAL-HIT VICTORY DELAY
+ * - Let Auto Skill use Arrow Rain against a boss in Reid's forward strike range even when fewer than three enemies are present.
+ * - Keep the existing three-enemy threshold for aggressive use and four-enemy threshold for balanced wave clearing.
+ * - Retain the configurable 1.20-second default victory delay so final-hit damage popups appear before VICTORY.
+ * - Preserve defeat immediacy, Actor skill ownership, queue behavior, targeting and plugin order.
+ *
  * VERSION 0.9.9.91 - FINAL-HIT POPUP BEFORE VICTORY RESULT
  * - Start a configurable victory-result delay (default 1.20 seconds) after all enemies are defeated.
  * - Pause battle simulation and clear pending skill commands during the delay, while Scene updates continue so damage popups can rise and fade.
@@ -7137,7 +7143,8 @@
 
                 // Slot 3 is always the Ultimate. Arrow Rain hits every enemy
                 // in Reid's valid front strike range, including while focused.
-                const useArrowRain = rainTargets.length >= 3 &&
+                const useArrowRain = rainTargets.length > 0 &&
+                    (rainTargets.length >= 3 || bossInRange) &&
                     this.skillCooldownRemaining(archer, 2) <= 0 && this._mana >= 2 &&
                     (aggressive || bossInRange || rainTargets.length >= 4);
                 if (useArrowRain && this.activateSkill(archer, null, 2)) return;
