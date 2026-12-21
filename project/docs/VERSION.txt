@@ -1,3 +1,10 @@
+CURRENT SOURCE UPDATE — ARROW RAIN CONTINUOUS NATURAL ARC (2026-12-22)
+
+- CC_ArrowProjectile.js v0.3.6 replaces the separate vertical-drop phase with one continuous curved trajectory from the Archer to the assigned scatter point on the enemy's visible ground line. The arrow rotation is calculated from the curve's analytic tangent, so it turns downward gradually during descent with no sudden direction change or horizontal lock.
+- The arc uses a 0.22 distance ratio with a 175px maximum height (plus the existing per-arrow variation). Its endpoint follows a valid target's latest ground position throughout flight; if the target becomes invalid, the arrow continues toward the target object's final known coordinates and retained ground offset. Later release waves also use those final known coordinates instead of an older saved anchor.
+- Scatter remains 1.0 live battlefield cell width; the per-impact collision radius remains 26px. Ten arrows still release 3 / 3 / 4 on Slot 3 frames 11 / 12 / 13. Each impact resolves damage once at ground contact; the 1.0-second hold and 0.7-second fade are unchanged.
+- Source validation: PASS — JavaScript syntax, schema-v1 skill JSON, continuous rise / descent trajectory, tangent rotation / no rotation snap, moving-target tracking, same-frame target loss before the next projectile update, later-wave saved ground position, 3 / 3 / 4 release, ten independent hit events, empty impacts, result-state completion, fade and cleanup. Actual RPG Maker MZ 1.8.0 playtest: pending. Replace only plugin #10; Skill data is unchanged from v0.3.5. Plugin order #1–#18 remains unchanged. See docs/CHANGELOG_ARROW_RAIN_CONTINUOUS_ARC_0.3.6.md and docs/PLAYTEST_ARROW_RAIN_CONTINUOUS_ARC_0.3.6.md.
+
 CURRENT SOURCE UPDATE — ARROW RAIN WIDER SCATTER + VERTICAL GROUND DROP (2026-12-22)
 
 - CC_ArrowProjectile.js v0.3.5 increases Arrow Rain / Skill ID 163 scatter radius from 0.75 to 1.0 times the live battlefield cell width. The separate 26px per-impact collision radius is unchanged. At 1280×720, the scatter radius is approximately 197px (Normal), 169px (Wide) and 148px (Boss).
@@ -174,12 +181,13 @@ Optional add-ons #9–#18:
    - Rino profile: Database Actor ID 1 / actor_01 assets.
    - Saren profile: Database Actor ID 2 / actor_02 assets.
    - Profiles use data/CC_AnimationProfiles.json schema v2. The existing profile values and animation behavior are unchanged by this progression work.
-10. CC_ArrowProjectile.js v0.3.5 (1.0-cell circular Arrow Rain scatter, curved flight and vertical ground drop, persistent target-loss flight, touchdown hold / fade; syntax + focused trajectory harness passed; actual MZ Playtest pending)
+10. CC_ArrowProjectile.js v0.3.6 (1.0-cell circular Arrow Rain scatter, continuous curved trajectory to visible ground line, persistent target-loss flight, touchdown hold / fade; syntax + focused trajectory harness passed; actual MZ Playtest pending)
    - Normal Archer arrows retain their attack-frame-20 homing behavior; Break Arrow retains its frame-15 straight / single-target behavior.
    - Arrow Rain distributes its ten impacts inside a circular disk of radius 1.0 live cell widths around each assigned target. Orange translucent markers show the scatter disk and follow valid targets.
-   - Each arrow follows a curved arc to 56px above its landing point, then locks the landing X/Y and travels straight down with its tip vertical to the enemy's visible ground line. The ground line uses the core's rendered-bottom calculation.
-   - Released arrows continue toward their assigned target's last-known ground position after target loss, including when the result state begins. Each touchdown checks every valid enemy footprint against its unchanged 26px impact circle; repeated hits stack as separate damage events and popups.
-   - A landed Arrow Rain arrow remains visible for 1.0 second and fades over 0.7 seconds. Damage and popups occur once on touchdown, including when an impact hits no enemy (no damage / popup in that case).
+   - Each arrow follows one continuous natural arc to its assigned ground point. Its sprite rotation follows the curve's analytic tangent, gradually turning point-down as it descends; there is no separate vertical-drop phase or abrupt direction snap.
+   - The live arc follows a valid moving target's latest visible ground position. If a target dies or disappears, the arrow and subsequent release waves retain that target's final known position and ground offset; no retargeting is introduced.
+   - Each touchdown checks every valid enemy footprint against the unchanged 26px impact circle; repeated hits stack as separate damage events and popups. Even an empty impact completes its landing animation without damage.
+   - A landed Arrow Rain arrow remains visible for 1.0 second and fades over 0.7 seconds. Damage and popups resolve once on touchdown.
    - Impact damage retains the originating Actor's critical context and captured Skill Chain multiplier / step.
 11. CC_SkillProgression.js v0.3.4 (Concentration buff magnitudes scale per skill level; MZ Playtest pending)
    - Retains the one-point-per-new-character-level wallet, Actor-owned skill levels, 1-point passive / skill costs, and party-wide Change EXP mirror.
