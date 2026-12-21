@@ -859,11 +859,16 @@
         const normalizedImpactArea = normalizeImpactArea(impactArea);
         player._ccPendingArrowRainSkills.push({
             targets: uniqueTargets,
-            targetAnchors: new Map(uniqueTargets.map(target => [target, {
-                x: Number(target.x),
-                y: Number(target.y),
-                groundY: arrowRainGroundY(this, target, Number(target.y))
-            }])),
+            targetAnchors: new Map(uniqueTargets.map(target => {
+                const targetY = Number(target.y);
+                const groundY = arrowRainGroundY(this, target, targetY);
+                return [target, {
+                    x: Number(target.x),
+                    y: targetY,
+                    groundY,
+                    groundOffset: groundY - targetY
+                }];
+            })),
             amount: Math.max(0, Math.round(Number(amount) || 0)),
             impactArea: normalizedImpactArea,
             initialTargetCount: uniqueTargets.length,
@@ -915,13 +920,19 @@
             const targetStillValid = isValidTarget(target);
             const currentTargetX = Number(target.x);
             const currentTargetY = Number(target.y);
-            const anchorX = targetStillValid && Number.isFinite(currentTargetX)
+            // Enemy objects retain their last world coordinates after leaving the
+            // active roster. Prefer those final coordinates even when the target
+            // is dead / removed, instead of falling back to a stale earlier wave.
+            const anchorX = Number.isFinite(currentTargetX)
                 ? currentTargetX : Number(savedAnchor && savedAnchor.x);
-            const anchorY = targetStillValid && Number.isFinite(currentTargetY)
+            const anchorY = Number.isFinite(currentTargetY)
                 ? currentTargetY : Number(savedAnchor && savedAnchor.y);
+            const savedGroundOffset = Number(savedAnchor && savedAnchor.groundOffset);
             let anchorGroundY = targetStillValid
                 ? arrowRainGroundY(this, target, anchorY)
-                : Number(savedAnchor && savedAnchor.groundY);
+                : (Number.isFinite(savedGroundOffset)
+                    ? anchorY + savedGroundOffset
+                    : Number(savedAnchor && savedAnchor.groundY));
             if (!Number.isFinite(anchorGroundY)) {
                 anchorGroundY = arrowRainGroundY(this, target, anchorY);
             }
@@ -932,7 +943,8 @@
             }
             if (pending.targetAnchors) {
                 pending.targetAnchors.set(target, {
-                    x: anchorX, y: anchorY, groundY: anchorGroundY
+                    x: anchorX, y: anchorY, groundY: anchorGroundY,
+                    groundOffset: anchorGroundY - anchorY
                 });
             }
 
