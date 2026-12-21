@@ -4,7 +4,7 @@ CURRENT SOURCE UPDATE — ARROW RAIN CIRCULAR SCATTER + PER-IMPACT ENEMY DAMAGE 
 - Each arrow impact independently checks a 26px circular impact radius against all active, living, non-entering enemy footprints. Every enemy intersecting that individual impact receives one normal 34-damage event and popup. Separate arrows can hit the same enemy repeatedly; its total damage is based on the number of impacts that hit it. An invalid assigned target is still discarded without retargeting.
 - CC_BattleSkillDefinitions.js v0.2.3 validates circular scatterRadiusCells while schemaVersion remains 1. Skill 163 data uses mode=damageArea, shape=circle, radiusPx=26, scatterRadiusCells=1.5, targetPolicy=allValidEnemies.
 - CC_ActorSkillExecution.js v0.4.6 is unchanged; it already passes the skill-owned impactArea definition into the projectile queue. Plugin positions #1–#18 remain unchanged. Replace only plugin #10, plugin #17 and data/CC_BattleSkillDefinitions.json.
-- Source syntax and focused projectile / schema tests: pending. Actual RPG Maker MZ 1.8.0 playtest: pending. See docs/CHANGELOG_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md and docs/PLAYTEST_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md.
+- Source validation: PASS — both modified JavaScript plugins parse; JSON parses as schema v1; validator accepts the valid 1.5-cell circle and rejects zero scatter radius; mock-scene harness confirms 10 arrows (3 / 3 / 4), in-disk landing points, per-layout radius adaptation, orange marker follow / fade and 10 separate hits on an overlapping enemy. Actual RPG Maker MZ 1.8.0 playtest: pending. See docs/CHANGELOG_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md and docs/PLAYTEST_ARROW_RAIN_CIRCULAR_SCATTER_0.3.3.md.
 
 CHAIN CHRONICLE-INSPIRED RPG MAKER MZ PROTOTYPE
 
@@ -156,9 +156,10 @@ Optional add-ons #9–#18:
    - Rino profile: Database Actor ID 1 / actor_01 assets.
    - Saren profile: Database Actor ID 2 / actor_02 assets.
    - Profiles use data/CC_AnimationProfiles.json schema v2. The existing profile values and animation behavior are unchanged by this progression work.
-10. CC_ArrowProjectile.js v0.3.2 (configurable spreadOnly / damageArea projectile impact modes; source harness passed; actual MZ Playtest pending)
+10. CC_ArrowProjectile.js v0.3.3 (circular Arrow Rain scatter, target-following area markers and per-impact damage; source mock harness passed; actual MZ Playtest pending)
    - Normal Archer arrows retain their attack-frame-20 homing behavior; Break Arrow retains its frame-15 straight / single-target behavior.
-   - Per-skill impactArea data selects spreadOnly (scatter landing point, assigned-target-only damage) or damageArea (circle / ellipse splash damage to valid enemies intersecting the impact zone). Arrow Rain uses spreadOnly.
+   - Arrow Rain distributes its ten arcing impacts inside a circular disk of radius 1.5 live cell widths around each assigned target. Orange translucent markers show those disks and follow their target.
+   - Each arrow independently damages every valid enemy whose visible footprint intersects its 26px impact circle; repeated arrow hits stack as separate damage events and popups.
    - Impact damage retains the originating Actor's critical context and captured Skill Chain multiplier / step.
 11. CC_SkillProgression.js v0.3.4 (Concentration buff magnitudes scale per skill level; MZ Playtest pending)
    - Retains the one-point-per-new-character-level wallet, Actor-owned skill levels, 1-point passive / skill costs, and party-wide Change EXP mirror.
@@ -197,16 +198,16 @@ Optional add-ons #9–#18:
    - Preserves fixed slot positions and configured prototype-slot fallback; resolves optional battle-passive identity separately.
    - Cross-references unique legacy <CCBattleSkill:...> mappings for the later progression migration without hardcoding local Skill IDs.
    - Read-only only: no skill-button / battle execution / Mana / cooldown / damage / progression / save behavior changes. Existing class-based skill execution remains authoritative until M4; user-confirmed regression passed with no reported battle regressions.
-17. CC_BattleSkillDefinitions.js v0.2.2 (schema v1; validates optional spreadOnly / damageArea impactArea configuration; source harness passed; MZ validation pending)
+17. CC_BattleSkillDefinitions.js v0.2.3 (schema v1; validates optional impact areas and circular scatterRadiusCells; syntax / valid-invalid config harness passed; MZ validation pending)
    - Loads data/CC_BattleSkillDefinitions.json schema v1, keyed by actual native RPG Maker Skill IDs.
-   - Validates Mana / cooldown fields, target / effect schemas, Auto Skill conditions, Plugin Manager parameter references, optional impactArea modes / radius shapes, legacy adapter mappings and configured Actor slots.
+   - Validates Mana / cooldown fields, target / effect schemas, Auto Skill conditions, Plugin Manager parameter references, optional impactArea modes / radius shapes / circular scatterRadiusCells, legacy adapter mappings and configured Actor slots.
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
    - Remains a read-only loader; plugin #18 consumes the optional impactArea configuration for projectile skills. Schema version remains 1.
    - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md and docs/CHANGELOG_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md.
 18. CC_ActorSkillExecution.js v0.4.6 (ordered flat damage / timed buffs, self-targeting, progression-aware config and per-skill projectile impact-area forwarding; source harness passed; MZ Playtest pending)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
-   - Passes each skill's optional impactArea configuration to the projectile queue. Arrow Rain / Skill ID 163 selects spreadOnly; future projectile skills can select damageArea.
+   - Passes each skill's optional impactArea configuration to the projectile queue. Arrow Rain / Skill ID 163 currently uses damageArea circle with 1.5-cell scatter; future projectile skills can select other supported impact modes.
    - Slot data cache is keyed by Actor ID / slot / Skill ID. Existing Mana, cooldown, critical, Skill Chain and damage processing remain in the existing pipelines.
 
 The stable positions remain #1–#8. Optional positions remain #9–#18. Load #16 immediately after #15, #17 immediately after #16, and #18 immediately after #17; do not reorder existing plugins.
