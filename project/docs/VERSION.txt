@@ -2,14 +2,16 @@ USER-CONFIRMED MZ PLAYTEST — BREAK ARROW ALLY PASS-THROUGH (2026-12-22)
 - User confirmed in RPG Maker MZ 1.8.0 that allied units do not block Break Arrow v0.3.16. The projectile passes through allies without being removed; ally collision does not trigger damage.
 - This confirms only the ally pass-through check. Original-target death continuation, first-enemy interception, no-target cleanup and combat regression checks remain pending.
 
-BREAK ARROW CONDITIONAL STRAIGHT-LINE CONTINUATION — v0.3.16 (2026-12-22)
-- Current source: CC_ArrowProjectile.js v0.3.16, plugin #10 only.
-- Bug fixed: a released Break Arrow was immediately destroyed when its original target died because the common projectile updater removed invalid targets before allowing movement.
-- After confirmed target death, the arrow continues along its launch-time straight direction / speed and uses swept-segment collision to select the first valid enemy on that ray. It does not home or pierce through a surviving original target.
-- If no valid enemy is hit, cleanup occurs after the entire enlarged arrow clears the battlefield rectangle. Existing age timeout remains as a safety limit.
-- JavaScript parse PASS; focused collision / geometry checks PASS (10/10), including first physical contact ordering for differently sized enemies. RPG Maker MZ 1.8.0 playtest pending.
-- No Skill JSON, Actor Animation, Actor Skill Execution, plugin-order, Mana / cooldown, damage, popup, critical, or Skill Chain changes.
-- [Changelog](CHANGELOG_BREAK_ARROW_CONTINUATION_0.3.16.md) · [Playtest checklist](PLAYTEST_BREAK_ARROW_CONTINUATION_0.3.16.md)
+USER-CONFIRMED MZ PLAYTEST — BREAK ARROW v0.3.16 COMPLETE (2026-12-22)
+- User confirmed all 29 items in docs/PLAYTEST_BREAK_ARROW_CONTINUATION_0.3.16.md passed in RPG Maker MZ 1.8.0 on 2026-12-22.
+- Original-target behavior passed: frame-15 release, one hit on a surviving target, and no piercing while the original target remains alive.
+- Target-death continuation passed: the arrow maintains its launch direction / rotation / speed; swept collision hits only the first valid enemy physically encountered; off-path, behind, dead and entering enemies are ignored; fast-step collision does not tunnel.
+- Ally pass-through passed: allies neither block nor remove the arrow and take no damage.
+- Empty-path behavior passed: the arrow continues until its full enlarged sprite clears the battlefield and does not remain stuck off-screen.
+- Combat regression passed: progression-resolved damage, skill popup, critical, captured Skill Chain multiplier / step, one-time Mana / cooldown, pre-release target death, interrupted animation cleanup, Concentration, Arrow Rain, normal Archer arrows and scene-termination cleanup.
+- JavaScript parse PASS; focused collision / geometry tests PASS (10/10).
+- Replace only plugin #10. Skill JSON, Actor Animation, Actor Skill Execution, plugin order #1–#18 and all other plugin files remain unchanged.
+- [Changelog](CHANGELOG_BREAK_ARROW_CONTINUATION_0.3.16.md) · [Completed playtest checklist](PLAYTEST_BREAK_ARROW_CONTINUATION_0.3.16.md)
 
 USER-CONFIRMED MZ PLAYTEST — ARROW RAIN v0.3.15 COMPLETE (2026-12-22)
 - User confirmed the complete v0.3.15 Arrow Rain playtest in the actual RPG Maker MZ 1.8.0 battle. All items in docs/PLAYTEST_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.15.md are marked passed.
