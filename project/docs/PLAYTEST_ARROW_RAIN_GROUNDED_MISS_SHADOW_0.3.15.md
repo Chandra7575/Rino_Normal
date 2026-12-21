@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Status:** Pending actual v0.3.15 MZ playtest.
+**Status:** Partially passed — user confirmed the arrow-tip dot placement works in MZ 1.8.0 on 2026-12-22. Remaining checks are pending.
 
 ## Installation
 
@@ -17,7 +17,7 @@ Keep Skill data, plugins #17 / #18, plugin order #1–#18 and Actor skill assign
 ## Dot position
 
 - [ ] Force an Arrow Rain cast that produces at least one missed arrow.
-- [ ] Confirm the dot sits 4 rendered pixels inward on the visible arrowhead, rather than floating beyond the very tip.
+- [x] Confirmed by user in actual RPG Maker MZ 1.8.0 on 2026-12-22: the dot sits correctly on the arrow tip after the 4px inward adjustment.
 - [ ] Confirm its position follows the arrow at different final angles.
 - [ ] Confirm it remains visually centred on the head and does not drift when the arrow scale is applied.
 - [ ] Confirm its 1.65px radius and subtle dark slate appearance remain appropriate.
