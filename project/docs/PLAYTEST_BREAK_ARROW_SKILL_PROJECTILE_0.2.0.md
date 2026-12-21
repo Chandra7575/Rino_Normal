@@ -30,9 +30,13 @@ No image asset replacement is required. Keep `img/projectiles/arrow_steel_blue.p
 - [ ] Confirm Mana decreases by 1 and Slot 1 cooldown begins at 10 seconds on successful activation.
 - [ ] Confirm an invalid target before launch or a target defeated before impact does not produce damage or a popup.
 - [ ] Confirm no duplicate damage is applied by the Actor-owned executor and projectile impact.
-- [ ] Use Break Arrow to defeat the final living enemy in one hit; confirm the damage popup remains visible above the VICTORY panel and fades normally.
-- [ ] Confirm a non-final one-hit kill still displays its damage popup.
+- [ ] Use Break Arrow to defeat the final living enemy in one hit; confirm the damage popup appears over the battlefield first, rises / fades, and the VICTORY panel appears only after the default 1.20-second delay.
+- [ ] Confirm the battle pauses during the victory delay: no new attacks, skill activations, pointer commands or queued-skill execution occur before VICTORY appears.
+- [ ] Confirm a non-final one-hit kill still displays its damage popup without triggering the victory delay.
 - [ ] Confirm a target killed by another ally before Break Arrow impact still causes the in-flight projectile to be removed without a second hit or popup.
+- [ ] Repeat the final-enemy kill with a basic attack and a different skill; confirm the same final-popup-first / delayed-VICTORY sequence.
+- [ ] Confirm defeat remains immediate and is not delayed.
+- [ ] Set Victory Result Delay to 0 in Plugin Manager; confirm VICTORY appears immediately for a final kill.
 
 ## Regression checks
 
