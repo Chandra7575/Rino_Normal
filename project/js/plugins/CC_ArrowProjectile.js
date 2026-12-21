@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.4 Persistent Arrow Rain impacts and reduced circular scatter (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.5 Grounded vertical Arrow Rain impacts with expanded scatter (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.4
+ * CC_ArrowProjectile.js v0.3.5
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -25,15 +25,18 @@
  * - Projectile skills can define impactArea.mode as spreadOnly or damageArea.
  *   damageArea resolves each arrow independently against every valid enemy
  *   whose visible footprint intersects that arrow's impact circle / ellipse.
- * - Arrow Rain scatters 10 impacts across a circle with radius 0.75 times the
+ * - Arrow Rain scatters 10 impacts across a circle with radius 1.0 times the
  *   live battlefield cell width around each assigned target. Its impact hit
  *   radius is separately configured in pixels. Every arrow can hit multiple
  *   enemies; an enemy hit by several arrows receives damage once per impact.
  * - A translucent orange circular marker shows each assigned target's scatter
  *   zone while Arrow Rain is active. The marker follows moving enemies.
+ * - Each Arrow Rain arrow follows a curved flight toward its scatter point,
+ *   then turns nose-down and drops vertically to the target's visible ground
+ *   line. A lost target's last-known ground line is retained for the drop.
  * - Launched Arrow Rain arrows finish their flight even if the assigned target
- *   dies, leaves the battlefield or no enemies remain. A lost target's last
- *   known position is used; impact damage still checks every valid enemy.
+ *   dies, leaves the battlefield or no enemies remain. Impact damage still
+ *   checks every valid enemy at the final ground contact point.
  * - Damage and the SKILL popup resolve exactly once on touchdown. Each landed
  *   Arrow Rain arrow stays visible for 1.0 second, then fades over 0.7 seconds.
  * - Critical passives and the Skill Chain multiplier / step captured at skill
@@ -58,8 +61,12 @@
     const ARROW_RAIN_WAVES = Object.freeze({ 11: 3, 12: 3, 13: 4 });
     const ARROW_RAIN_TOTAL = 10;
     const ARROW_RAIN_SPEED = 900;
-    const ARROW_RAIN_MIN_FLIGHT = 0.30;
+    const ARROW_RAIN_MIN_FLIGHT = 0.45;
     const ARROW_RAIN_MAX_FLIGHT = 1.10;
+    const ARROW_RAIN_VERTICAL_DROP_MIN = 0.14;
+    const ARROW_RAIN_VERTICAL_DROP_MAX = 0.30;
+    const ARROW_RAIN_VERTICAL_DROP_RATIO = 0.28;
+    const ARROW_RAIN_GROUND_DROP_HEIGHT = 56;
     const ARROW_RAIN_GROUND_HOLD = 1.0;
     const ARROW_RAIN_GROUND_FADE = 0.7;
     const MAX_PROJECTILE_AGE = 5.0;
@@ -308,6 +315,25 @@
         return cellWidth * cells;
     }
 
+    function arrowRainGroundY(scene, enemy, fallbackRootY = null) {
+        const rootY = Number.isFinite(Number(fallbackRootY))
+            ? Number(fallbackRootY) : Number(enemy && enemy.y);
+        if (!Number.isFinite(rootY)) return NaN;
+
+        // The core already resolves the rendered ground contact point using the
+        // Database Bridge battler sprite's bitmap, scale and anchor. Reuse that
+        // exact alignment so projectiles land on the visible ground, not the
+        // enemy's centre / transparent hit-anchor centre.
+        if (scene && typeof scene.warriorEnemyVisualBottomOffset === "function") {
+            const visibleBottomOffset = Number(scene.warriorEnemyVisualBottomOffset(enemy));
+            if (Number.isFinite(visibleBottomOffset)) return rootY + visibleBottomOffset;
+        }
+
+        const height = scene && typeof scene.enemyHeightPx === "function"
+            ? Number(scene.enemyHeightPx(enemy)) : 74;
+        return rootY + (Number.isFinite(height) && height > 0 ? height * 0.39 : 29);
+    }
+
     function ensureArrowRainAreaMarkerLayer(scene) {
         if (!scene._ccArrowRainAreaMarkerLayer ||
             scene._ccArrowRainAreaMarkerLayer.parent !== scene) {
@@ -492,14 +518,25 @@
                 ARROW_RAIN_MAX_FLIGHT, Number(launchOptions.arcDuration)))
             : Math.max(ARROW_RAIN_MIN_FLIGHT, Math.min(
                 ARROW_RAIN_MAX_FLIGHT, initialDistance / ARROW_RAIN_SPEED));
+        const suppliedGroundY = Number(launchOptions.targetGroundY);
+        const targetGroundYAtLaunch = Number.isFinite(suppliedGroundY)
+            ? suppliedGroundY : arrowRainGroundY(this, enemy, targetYAtLaunch);
+        const verticalDropDuration = Math.min(ARROW_RAIN_VERTICAL_DROP_MAX,
+            Math.max(ARROW_RAIN_VERTICAL_DROP_MIN,
+                arcDuration * ARROW_RAIN_VERTICAL_DROP_RATIO));
         const projectile = {
             sprite,
             player,
             target: enemy,
             targetLastX: targetXAtLaunch,
             targetLastY: targetYAtLaunch,
+            targetLastGroundY: targetGroundYAtLaunch,
             persistAfterTargetInvalid: launchOptions.persistAfterTargetInvalid === true,
             lingerOnGround: launchOptions.lingerOnGround === true,
+            verticalLanding: launchOptions.verticalLanding === true,
+            verticalDropDuration,
+            groundDropHeight: Math.max(28,
+                Number(launchOptions.groundDropHeight) || ARROW_RAIN_GROUND_DROP_HEIGHT),
             landed: false,
             landedElapsed: 0,
             impactResolved: false,
@@ -613,8 +650,15 @@
                     ? liveTargetX : Number(projectile.targetLastX);
                 const targetBaseY = targetIsValid && Number.isFinite(liveTargetY)
                     ? liveTargetY : Number(projectile.targetLastY);
+                if (targetIsValid && Number.isFinite(targetBaseY)) {
+                    const liveGroundY = arrowRainGroundY(this, enemy, targetBaseY);
+                    if (Number.isFinite(liveGroundY)) {
+                        projectile.targetLastGroundY = liveGroundY;
+                    }
+                }
                 const targetX = targetBaseX + projectile.endOffsetX;
-                const targetY = targetBaseY + projectile.endOffsetY;
+                const targetGroundY = Number(projectile.targetLastGroundY);
+                const targetY = targetGroundY + projectile.endOffsetY;
                 if (!Number.isFinite(targetX) || !Number.isFinite(targetY)) {
                     removeProjectile(this, projectile);
                     continue;
@@ -626,19 +670,54 @@
                     projectile.arcElapsed + delta
                 );
                 const progress = Math.min(1, projectile.arcElapsed / projectile.arcDuration);
-                const arcLift = Math.sin(Math.PI * progress) * projectile.arcHeight;
-                projectile.x = projectile.startX + (targetX - projectile.startX) * progress;
-                projectile.y = projectile.startY + (targetY - projectile.startY) * progress - arcLift;
+                if (projectile.verticalLanding === true) {
+                    const arcTravelDuration = Math.max(0.01,
+                        projectile.arcDuration - projectile.verticalDropDuration);
+                    const dropStartY = targetY - projectile.groundDropHeight;
+                    if (projectile.arcElapsed < arcTravelDuration) {
+                        // First phase: a curved flight to a point above the final
+                        // ground contact. The landing point itself is not reached
+                        // until the arrow completes its vertical descent.
+                        const arcProgress = Math.max(0, Math.min(1,
+                            projectile.arcElapsed / arcTravelDuration));
+                        const arcLift = Math.sin(Math.PI * arcProgress) * projectile.arcHeight;
+                        projectile.x = projectile.startX +
+                            (targetX - projectile.startX) * arcProgress;
+                        projectile.y = projectile.startY +
+                            (dropStartY - projectile.startY) * arcProgress - arcLift;
+                        const tangentX = projectile.x - previousX;
+                        const tangentY = projectile.y - previousY;
+                        if (Math.abs(tangentX) + Math.abs(tangentY) > 0.001) {
+                            projectile.sprite.rotation =
+                                Math.atan2(tangentY, tangentX) + Math.PI / 2;
+                        } else {
+                            projectile.sprite.rotation = projectile.fixedRotation;
+                        }
+                    } else {
+                        // Final phase: stop horizontal travel, rotate the arrow
+                        // point-down, and drop straight onto the battlefield floor.
+                        const dropProgress = Math.max(0, Math.min(1,
+                            (projectile.arcElapsed - arcTravelDuration) /
+                            projectile.verticalDropDuration));
+                        projectile.x = targetX;
+                        projectile.y = dropStartY +
+                            projectile.groundDropHeight * dropProgress;
+                        projectile.sprite.rotation = Math.PI;
+                    }
+                } else {
+                    const arcLift = Math.sin(Math.PI * progress) * projectile.arcHeight;
+                    projectile.x = projectile.startX + (targetX - projectile.startX) * progress;
+                    projectile.y = projectile.startY + (targetY - projectile.startY) * progress - arcLift;
+                    const tangentX = projectile.x - previousX;
+                    const tangentY = projectile.y - previousY;
+                    if (Math.abs(tangentX) + Math.abs(tangentY) > 0.001) {
+                        projectile.sprite.rotation = Math.atan2(tangentY, tangentX) + Math.PI / 2;
+                    } else {
+                        projectile.sprite.rotation = projectile.fixedRotation;
+                    }
+                }
                 projectile.sprite.x = projectile.x;
                 projectile.sprite.y = projectile.y;
-                const tangentX = projectile.x - previousX;
-                const tangentY = projectile.y - previousY;
-                if (Math.abs(tangentX) + Math.abs(tangentY) > 0.001) {
-                    // The source PNG points upward; orient its tip along the arc tangent.
-                    projectile.sprite.rotation = Math.atan2(tangentY, tangentX) + Math.PI / 2;
-                } else {
-                    projectile.sprite.rotation = projectile.fixedRotation;
-                }
                 projectile.sprite.visible = true;
 
                 if (progress >= 1) {
@@ -646,6 +725,9 @@
                     projectile.y = targetY;
                     projectile.sprite.x = targetX;
                     projectile.sprite.y = targetY;
+                    if (projectile.verticalLanding === true) {
+                        projectile.sprite.rotation = Math.PI;
+                    }
                     resolveProjectileImpact(this, projectile, targetX, targetY);
                 }
                 continue;
@@ -815,7 +897,9 @@
         player._ccPendingArrowRainSkills.push({
             targets: uniqueTargets,
             targetAnchors: new Map(uniqueTargets.map(target => [target, {
-                x: Number(target.x), y: Number(target.y)
+                x: Number(target.x),
+                y: Number(target.y),
+                groundY: arrowRainGroundY(this, target, Number(target.y))
             }])),
             amount: Math.max(0, Math.round(Number(amount) || 0)),
             impactArea: normalizedImpactArea,
@@ -865,18 +949,28 @@
             const arrowIndex = pending.nextArrowIndex;
             const target = targets[arrowIndex % targets.length];
             const savedAnchor = pending.targetAnchors && pending.targetAnchors.get(target);
+            const targetStillValid = isValidTarget(target);
             const currentTargetX = Number(target.x);
             const currentTargetY = Number(target.y);
-            const anchorX = Number.isFinite(currentTargetX)
+            const anchorX = targetStillValid && Number.isFinite(currentTargetX)
                 ? currentTargetX : Number(savedAnchor && savedAnchor.x);
-            const anchorY = Number.isFinite(currentTargetY)
+            const anchorY = targetStillValid && Number.isFinite(currentTargetY)
                 ? currentTargetY : Number(savedAnchor && savedAnchor.y);
-            if (!Number.isFinite(anchorX) || !Number.isFinite(anchorY)) {
+            let anchorGroundY = targetStillValid
+                ? arrowRainGroundY(this, target, anchorY)
+                : Number(savedAnchor && savedAnchor.groundY);
+            if (!Number.isFinite(anchorGroundY)) {
+                anchorGroundY = arrowRainGroundY(this, target, anchorY);
+            }
+            if (!Number.isFinite(anchorX) || !Number.isFinite(anchorY) ||
+                !Number.isFinite(anchorGroundY)) {
                 pending.nextArrowIndex++;
                 continue;
             }
             if (pending.targetAnchors) {
-                pending.targetAnchors.set(target, { x: anchorX, y: anchorY });
+                pending.targetAnchors.set(target, {
+                    x: anchorX, y: anchorY, groundY: anchorGroundY
+                });
             }
 
             // Separate arrows at the bow, then distribute impact points over
@@ -929,8 +1023,11 @@
                     arcPath: true,
                     allowInvalidTarget: true,
                     targetPosition: { x: anchorX, y: anchorY },
+                    targetGroundY: anchorGroundY,
                     persistAfterTargetInvalid: true,
                     lingerOnGround: true,
+                    verticalLanding: true,
+                    groundDropHeight: ARROW_RAIN_GROUND_DROP_HEIGHT,
                     isSkill: true,
                     popupLabel: "ARROW RAIN",
                     arcHeight,
@@ -1064,7 +1161,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.4",
+        version: "0.3.5",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1087,7 +1184,7 @@
             perArrowImpactDamage: true,
             impactScatter: Object.freeze({
                 shape: "circle",
-                radiusCells: 1.5,
+                radiusCells: 1.0,
                 basis: "liveBattlefieldCellWidth",
                 distribution: "uniform-disk-golden-angle"
             }),
@@ -1098,6 +1195,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.3. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain releases 10 circularly scattered arcing arrows with per-impact enemy hits.`
+        `[${PLUGIN_NAME}] Installed v0.3.5. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain releases 10 scattered arcing arrows with vertical ground drops and per-impact enemy hits.`
     );
 })();
