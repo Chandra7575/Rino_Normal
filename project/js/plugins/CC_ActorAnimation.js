@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.9 Actor-ID-owned animation profiles independent of tactical Class roles (MZ 1.8.0).
+ * @plugindesc v0.9.1.10 Actor-ID-owned animation profiles with Slot 1 skill frame-15 event (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,12 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.9
+ * CC_ActorAnimation.js v0.9.1.10
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.10 - SLOT 1 SKILL FRAME-15 CALLBACK
+ * - Report completion of Slot 1's 15th visible skill frame to the projectile add-on.
+ * - Keep the existing normal-attack frame-20 callback and Slot 2 / Slot 3 clips unchanged.
+ * - The callback is emitted once per Slot 1 skill playback after the frame has remained visible for its full frame duration.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.1.9 - SKILL ANIMATION PRIORITY
  * - Preserve an active skill clip when a nonlethal incoming hit requests the damage animation.
@@ -1513,6 +1518,13 @@
             scene && typeof scene.onActorAnimationFrameComplete === "function") {
             scene.onActorAnimationFrameComplete(unit, "attack", 20);
         }
+        // Skill frame indexing is zero-based internally. Notify the projectile
+        // add-on after Slot 1's visible frame 15 has completed its full duration.
+        if (animation.state === "skill" && animation.skillSlot === 0 &&
+            animation.frame === 14 &&
+            scene && typeof scene.onActorAnimationFrameComplete === "function") {
+            scene.onActorAnimationFrameComplete(unit, "skill", 15, animation.skillSlot);
+        }
         animation.frame += 1;
         const attackHitFrame = Number(animation.profile && animation.profile.attackHitFrame) || 0;
         if (animation.state === "attack" && attackHitFrame > 0 &&
@@ -1757,7 +1769,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.9",
+        version: "0.9.1.10",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
