@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.15 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.16 Adds conditional straight-line continuation to Break Arrow (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.15
+ * CC_ArrowProjectile.js v0.3.16
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -18,8 +18,10 @@
  *
  * BEHAVIOR
  * - Normal ARCHER attacks retain their frame-20 release and homing projectile.
- * - Break Arrow (Actor 1 / Skill 161 / Slot 1) retains its frame-15 release,
- *   larger straight projectile, and one damage event on impact.
+ * - Break Arrow (Actor 1 / Skill 161 / Slot 1) retains its frame-15 release
+ *   and larger straight projectile. If its original target dies in flight, the
+ *   arrow continues on the same ray, hitting the first valid enemy intersected
+ *   by its swept path. It is removed after that hit or after leaving the screen.
  * - Arrow Rain (Actor 1 / Skill 163 / Slot 3) releases 10 arrows in three waves:
  *   3 after frame 11, 3 after frame 12, and 4 after frame 13.
  * - Projectile skills can define impactArea.mode as spreadOnly or damageArea.
@@ -50,6 +52,8 @@
  *   Arrow Rain clips stop releasing later waves, but every arrow already
  *   released continues to its landing point. Hits disappear on impact; misses
  *   remain visible for the ground hold / fade so they can be counted.
+ * - Break Arrow continuation is conditional on the original target dying; it
+ *   does not pierce a surviving target or steer toward another enemy.
  * - Concentration, other Actors, other skills and non-Archer attacks are unchanged.
  *
  * Target engine: RPG Maker MZ 1.8.0.
@@ -631,6 +635,57 @@
         return Math.max(14, Math.min(32, Math.min(width, height) * 0.20));
     }
 
+    // Swept collision is used only after Break Arrow's original target dies.
+    // Find the earliest living enemy intersected by this frame's movement
+    // segment, so the fast projectile cannot tunnel through a smaller enemy.
+    function firstEnemyHitOnSegment(scene, startX, startY, endX, endY) {
+        const enemies = Array.isArray(scene && scene._enemies)
+            ? scene._enemies : [];
+        const dx = endX - startX;
+        const dy = endY - startY;
+        const lengthSquared = dx * dx + dy * dy;
+        let best = null;
+        let bestT = Infinity;
+
+        for (const enemy of enemies) {
+            if (!isValidTarget(enemy)) continue;
+            const enemyX = Number(enemy.x);
+            const enemyY = Number(enemy.y);
+            if (!Number.isFinite(enemyX) || !Number.isFinite(enemyY)) continue;
+
+            const projection = lengthSquared > 0
+                ? ((enemyX - startX) * dx + (enemyY - startY) * dy) /
+                    lengthSquared
+                : 0;
+            const t = Math.max(0, Math.min(1, projection));
+            if (t >= bestT) continue;
+
+            const closestX = startX + dx * t;
+            const closestY = startY + dy * t;
+            const offsetX = enemyX - closestX;
+            const offsetY = enemyY - closestY;
+            const radius = enemyHitRadius(scene, enemy);
+            if (offsetX * offsetX + offsetY * offsetY > radius * radius) continue;
+
+            bestT = t;
+            best = { enemy, x: closestX, y: closestY, t };
+        }
+        return best;
+    }
+
+    function projectileOutsideViewport(projectile) {
+        const graphics = window.Graphics;
+        const width = Number(graphics && graphics.width) || 1280;
+        const height = Number(graphics && graphics.height) || 720;
+        const scale = Math.max(1, Number(projectile && projectile.scaleMultiplier) || 1);
+        const margin = PROJECTILE_DISPLAY_LENGTH * scale * 0.5;
+        const x = Number(projectile && projectile.x);
+        const y = Number(projectile && projectile.y);
+        return !Number.isFinite(x) || !Number.isFinite(y) ||
+            x < -margin || x > width + margin ||
+            y < -margin || y > height + margin;
+    }
+
     function setProjectileDisplaySize(sprite, bitmap, scaleMultiplier = 1) {
         const multiplier = Math.max(1, Math.min(2, Number(scaleMultiplier) || 1));
         const applySize = () => {
@@ -743,6 +798,10 @@
                 ? normalizeImpactArea(launchOptions.impactArea) : null,
             fixedRotation: initialDistance > 0
                 ? Math.atan2(initialDy, initialDx) + Math.PI / 2 : 0,
+            pathDirectionX: initialDistance > 0 ? initialDx / initialDistance : 0,
+            pathDirectionY: initialDistance > 0 ? initialDy / initialDistance : 0,
+            continueAfterTargetDeath: launchOptions.continueAfterTargetDeath === true,
+            continuingAfterTargetDeath: false,
             isSkill: launchOptions.isSkill === true,
             popupLabel: String(launchOptions.popupLabel || ""),
             scaleMultiplier: Math.max(1, Math.min(2, Number(launchOptions.scaleMultiplier) || 1)),
@@ -802,7 +861,16 @@
 
             const enemy = projectile.target;
             const targetIsValid = isValidTarget(enemy);
-            if (!targetIsValid && projectile.persistAfterTargetInvalid !== true) {
+            // A dead Break Arrow target changes the projectile into a straight
+            // continuation ray. Escape / entering / otherwise invalid targets
+            // retain their previous removal behavior.
+            if (!targetIsValid && projectile.continueAfterTargetDeath === true &&
+                enemy && enemy.alive === false) {
+                projectile.continuingAfterTargetDeath = true;
+            }
+            if (!targetIsValid &&
+                projectile.continuingAfterTargetDeath !== true &&
+                projectile.persistAfterTargetInvalid !== true) {
                 removeProjectile(this, projectile);
                 continue;
             }
@@ -816,6 +884,54 @@
             if (projectile.delay > 0) {
                 projectile.delay = Math.max(0, projectile.delay - delta);
                 if (projectile.delay > 0) continue;
+            }
+
+            if (projectile.continuingAfterTargetDeath === true) {
+                const directionX = Number(projectile.pathDirectionX);
+                const directionY = Number(projectile.pathDirectionY);
+                if (projectile.straightPath !== true ||
+                    !Number.isFinite(directionX) || !Number.isFinite(directionY) ||
+                    Math.abs(directionX) + Math.abs(directionY) < 0.001) {
+                    removeProjectile(this, projectile);
+                    continue;
+                }
+
+                const startX = projectile.x;
+                const startY = projectile.y;
+                const travel = PROJECTILE_SPEED * delta;
+                const nextX = startX + directionX * travel;
+                const nextY = startY + directionY * travel;
+                const collision = firstEnemyHitOnSegment(
+                    this, startX, startY, nextX, nextY
+                );
+
+                if (collision) {
+                    projectile.target = collision.enemy;
+                    projectile.x = collision.x;
+                    projectile.y = collision.y;
+                    projectile.sprite.x = collision.x;
+                    projectile.sprite.y = collision.y;
+                    projectile.sprite.rotation = projectile.fixedRotation;
+                    projectile.sprite.visible = true;
+                    resolveProjectileImpact(
+                        this, projectile, collision.x, collision.y
+                    );
+                    continue;
+                }
+
+                projectile.x = nextX;
+                projectile.y = nextY;
+                projectile.sprite.x = nextX;
+                projectile.sprite.y = nextY;
+                projectile.sprite.rotation = projectile.fixedRotation;
+                projectile.sprite.visible = true;
+
+                // A continuation with no valid enemy must not linger off-board.
+                // The existing five-second age limit remains a second safeguard.
+                if (projectileOutsideViewport(projectile)) {
+                    removeProjectile(this, projectile);
+                }
+                continue;
             }
 
             if (projectile.arcPath === true) {
@@ -1262,6 +1378,7 @@
             if (!player.alive || !isValidTarget(pending.target)) return;
             this.launchArrowProjectile(player, pending.target, pending.amount, {
                 straightPath: true,
+                continueAfterTargetDeath: true,
                 scaleMultiplier: BREAK_ARROW_SCALE,
                 isSkill: true,
                 chainDamageActive: pending.chainDamageActive,
@@ -1337,7 +1454,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.15",
+        version: "0.3.16",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
