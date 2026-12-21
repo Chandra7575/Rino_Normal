@@ -32,7 +32,8 @@ Replace only plugin #10 and `data/CC_BattleSkillDefinitions.json`. Keep plugin o
 - [ ] Confirm the arrow rotates point-down during the vertical descent.
 - [ ] Confirm touchdown aligns with the visible ground / foot line of regular enemies, brutes and bosses.
 - [ ] Confirm the arrow does not stop in mid-air, float above the ground, or sink visibly beneath the ground line.
-- [ ] Repeat while enemies move vertically to confirm the arrow tracks a valid target's latest ground position until the final descent.
+- [ ] Move a target while the arrow is in its curved phase. Confirm the arrow updates toward the target's latest ground position until the final descent begins.
+- [ ] Move the target again during the final descent. Confirm the arrow's X/Y landing point stays locked and it drops straight down rather than following the moving target.
 - [ ] Confirm a target that becomes invalid after release still uses its saved ground-contact coordinate.
 
 ## Target loss, touchdown and damage
