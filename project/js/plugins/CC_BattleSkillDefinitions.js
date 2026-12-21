@@ -40,7 +40,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.2.2";
+    const VERSION = "0.2.3";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -481,10 +481,18 @@
                 skillId, field + ".radiusPx");
         }
         if (shape === "ellipse" &&
-            (!positiveNumber(impactArea.radiusX) || !positiveNumber(impactArea.radiusY))) {
+            (!positiveNumber(impactArea.radiusX) || !positiveNumber(impactArea.radiusY) ||
+                impactArea.scatterRadiusCells !== undefined)) {
             issue("error", "impact-damage-radii-invalid",
-                "Elliptical damageArea requires positive radiusX and radiusY values in pixels.",
+                "Elliptical damageArea requires positive radiusX and radiusY pixel values and does not support circular scatterRadiusCells.",
                 skillId, field);
+        }
+        if (impactArea.scatterRadiusCells !== undefined &&
+            (shape !== "circle" || !positiveNumber(impactArea.scatterRadiusCells) ||
+                impactArea.scatterRadiusCells > 5)) {
+            issue("error", "impact-scatter-radius-invalid",
+                "Circular scatterRadiusCells must be positive, no greater than 5, and paired with a circle damageArea.",
+                skillId, field + ".scatterRadiusCells");
         }
         if (impactArea.targetPolicy !== undefined &&
             impactArea.targetPolicy !== "allValidEnemies") {
