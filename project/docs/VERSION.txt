@@ -1,3 +1,7 @@
+USER-CONFIRMED MZ PLAYTEST — ARROW RAIN ARROWHEAD DOT v0.3.15 (2026-12-22)
+- User confirmed the arrow-tip dot works in the actual RPG Maker MZ 1.8.0 battle. The dot positioning change is marked passed.
+- This confirmation covers the visible arrow-tip placement only. The other angle, fade / cleanup and combat regression checklist items remain pending unless separately tested.
+ 
 MANA DEVELOPER-CONSOLE TEST SHORTCUT — USER CONFIRMED (2026-12-22)
 - During an active prototype battle, run `SceneManager._scene.gainMana(8);` in the RPG Maker developer console to fill the universal battle Mana pool to its maximum of 8.
 - A smaller refill can be requested by changing the argument, for example `SceneManager._scene.gainMana(4);`. The command respects the Mana cap and refreshes the battle status / skill UI.
@@ -10,7 +14,7 @@ CURRENT SOURCE UPDATE — ARROW RAIN ARROWHEAD DOT INSET (2026-12-22)
 - Replaces the Sprite height getter with the explicit display-size calculation: `bitmap.height * abs(sprite.scale.y) * anchorY`, minus the 4px inward inset. This avoids relying on the Sprite's reported height when the texture or scale is changing.
 - The dot remains a 1.65px-radius, dark slate circle, stays on the calculated tip line at all arrow angles, and continues to be created only for missed arrows.
 - The v0.3.13 same-texture silhouette shadow, draw order, 1.0-second ground hold, 0.7-second synchronized fade, immediate successful-hit removal and cleanup remain unchanged.
-- Source validation: PASS — JavaScript syntax, five-angle tip positioning, bitmap-height × actual-scale calculation, 4px inset, and draw order. Actual RPG Maker MZ 1.8.0 visual playtest for v0.3.15: pending.
+- Source validation: PASS — JavaScript syntax, five-angle tip positioning, bitmap-height × actual-scale calculation, 4px inset, and draw order. Actual RPG Maker MZ 1.8.0 arrow-tip placement: PASSED (user-confirmed 2026-12-22). Other playtest checks remain pending.
 - Replace only plugin #10. Use docs/CHANGELOG_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.15.md and docs/PLAYTEST_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.15.md.
 
 CURRENT SOURCE UPDATE — ARROW RAIN ARROWHEAD LANDING DOT (2026-12-22)
