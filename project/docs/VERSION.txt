@@ -1,3 +1,9 @@
+MANA DEVELOPER-CONSOLE TEST SHORTCUT — USER CONFIRMED (2026-12-22)
+- During an active prototype battle, run `SceneManager._scene.gainMana(8);` in the RPG Maker developer console to fill the universal battle Mana pool to its maximum of 8.
+- A smaller refill can be requested by changing the argument, for example `SceneManager._scene.gainMana(4);`. The command respects the Mana cap and refreshes the battle status / skill UI.
+- User-confirmed working in the live battle on 2026-12-22. The same call remains usable in an Event → Script command.
+- This is a testing shortcut only; it does not alter normal Mana gain rules or any plugin / Skill configuration.
+
 CURRENT SOURCE UPDATE — ARROW RAIN ARROWHEAD DOT INSET (2026-12-22)
 
 - CC_ArrowProjectile.js v0.3.15 moves the landing dot 4 rendered pixels inward along the arrow shaft from the bitmap's top edge, so the dot sits on the visible arrowhead rather than beyond its tip.
