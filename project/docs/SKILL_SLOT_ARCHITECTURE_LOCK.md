@@ -32,7 +32,7 @@ The internal slot index is zero-based (0, 1, 2); the player-facing slot number i
 |---|---|---:|---|---|---|
 | 1 | Normal | 161 | Break Arrow | `skill0` | One valid enemy in front strike range |
 | 2 | Normal | 162 | Concentration | `skill1` | Self-targeted Physical ATK and Physical Crit Rate buffs |
-| 3 | Ultimate | 163 | Arrow Rain | `skill2` | All valid enemies in front strike range |
+| 3 | Ultimate | 163 | Arrow Rain | `skill2` | Ten arcing arrows distributed across valid enemies in front strike range |
 
 The local Actor 1 database Note must contain:
 
@@ -50,7 +50,7 @@ The native RPG Maker Skills database must retain these Skill IDs and use these n
 |---:|---|---|
 | 162 | Concentration | Medium Buff to own Physical Attack and Physical Crit Rate |
 | 161 | Break Arrow | Inflicts Medium Physical Damage to one Enemy in Front |
-| 163 | Arrow Rain | Inflicts Medium Physical Damage to All Enemies in Front Range |
+| 163 | Arrow Rain | Fires a 10-arrow barrage at valid enemies in Front Range |
 
 These Actor Note tags and native Skill records live in the user's local RPG Maker project; the repository does not contain `Actors.json` or `Skills.json`. The tactical definitions and installation checklist document the required local update, but do not claim to edit those local database records.
 
@@ -62,11 +62,11 @@ The user specified qualitative "Medium" effects. These numbers are implementatio
 |---|---|---:|---:|
 | Concentration | +20% Physical ATK and +10 percentage points Physical Crit Rate for 12 seconds | 1 | 8s |
 | Break Arrow | 52 direct Physical damage to one target | 1 | 10s |
-| Arrow Rain | 34 direct Physical damage to each valid enemy in front strike range | 2 | 14s |
+| Arrow Rain | Ten arcing projectiles; 34 direct Physical damage per arrow on impact, distributed round-robin across valid enemies in front strike range | 2 | 14s |
 
 Concentration's Skill Level scales both buff magnitudes by +10% relative potency per level after Level 1, matching the existing direct-damage skill-level growth. At Skill Level 5 the initial values become +28% Physical ATK and +14 percentage points Physical Crit Rate. Duration is fixed at 12 seconds across all Skill Levels.
 
-Arrow Rain is the Ultimate. Its per-enemy value is lower than Break Arrow's, but aggregate impact rises with the number of enemies hit. It ignores a single manual-focus restriction for its all-front-range effect, while still excluding enemies that are not valid in the Actor's front strike range.
+Arrow Rain is the Ultimate. It releases ten arrows in three animation-timed waves: three after Slot 3 frame 11, three after frame 12, and four after frame 13. Each arrow follows an individual upward-then-downward arc and deals the configured per-arrow Physical damage only on impact. Targets are selected round-robin from valid enemies in Reid's forward strike range at each release wave; multiple arrows may be assigned to the same enemy when fewer targets are present. If an assigned enemy becomes inactive, defeated, entering, or otherwise invalid before impact, that projectile is removed without damage and is not reassigned. Each successful arrow impact creates its own damage popup. Mana and cooldown are committed once for the complete barrage.
 
 ## 5. Compatibility rules
 
