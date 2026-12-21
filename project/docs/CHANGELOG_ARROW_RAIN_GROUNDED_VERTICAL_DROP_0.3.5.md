@@ -27,7 +27,7 @@ Each Arrow Rain projectile now has a two-phase trajectory:
 
 The final Y position is aligned to the enemy's visible ground line using the existing core method `warriorEnemyVisualBottomOffset()`. When Database Bridge battler artwork is present, the helper uses its rendered bitmap height, scale and anchor. The core's existing footprint-based fallback is used if that artwork is not available.
 
-The vertical descent lasts approximately 0.14–0.30 seconds, depending on the projectile's total flight duration. Arrow Rain's minimum flight duration is now 0.45 seconds so the descent remains visible even for close targets.
+The vertical descent lasts approximately 0.14–0.30 seconds, depending on the projectile's total flight duration. At the start of that phase, the arrow freezes its exact landing X/Y coordinate. A target that keeps moving cannot bend or drag the arrow sideways while it is dropping. Arrow Rain's minimum flight duration is now 0.45 seconds so the descent remains visible even for close targets.
 
 ### Target loss and impact behavior retained
 
@@ -65,7 +65,7 @@ The vertical descent lasts approximately 0.14–0.30 seconds, depending on the p
 
 - **JavaScript syntax:** PASS — `CC_ArrowProjectile.js` v0.3.5 parses successfully.
 - **Skill JSON:** PASS — schemaVersion 1 parses; Skill 163 uses `scatterRadiusCells: 1.0` and unchanged `radiusPx: 26`.
-- **Focused mock-scene trajectory harness:** PASS — marker radius is 1.0 cell width; ten arrows release 3 / 3 / 4; arrows retain saved ground positions after target loss; the curved phase transitions into a locked-X vertical descent; final rotation is point-down; landing Y matches the mocked visible ground line; zero-target impacts still land; ten valid impacts produce ten damage events; the 1.0-second hold, 0.7-second fade and scene cleanup pass.
+- **Focused mock-scene trajectory harness:** PASS — marker radius is 1.0 cell width; ten arrows release 3 / 3 / 4; arrows retain saved ground positions after target loss; the curved phase transitions into a descent with both X and Y locked; horizontal movement stops, final rotation is point-down; landing Y matches the mocked visible ground line; zero-target impacts still land; ten valid impacts produce ten damage events; the 1.0-second hold, 0.7-second fade and scene cleanup pass.
 - **Actual RPG Maker MZ 1.8.0 playtest:** **PENDING**.
 
 Previous implementation: [CHANGELOG_ARROW_RAIN_PERSISTENT_IMPACTS_0.3.4.md](CHANGELOG_ARROW_RAIN_PERSISTENT_IMPACTS_0.3.4.md).
