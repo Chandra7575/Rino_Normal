@@ -260,34 +260,53 @@
         return cellWidth * cells;
     }
 
-    function createArrowRainAreaMarker(scene, target, radius) {
-        if (!scene || !target || !Number.isFinite(radius) || radius <= 0 ||
-            typeof Bitmap !== "function" || typeof Sprite !== "function") return null;
-        if (!Array.isArray(scene._ccArrowRainAreaMarkers)) {
-            scene._ccArrowRainAreaMarkers = [];
-        }
+    function ensureArrowRainAreaMarkerLayer(scene) {
         if (!scene._ccArrowRainAreaMarkerLayer ||
             scene._ccArrowRainAreaMarkerLayer.parent !== scene) {
             scene._ccArrowRainAreaMarkerLayer = new Sprite();
             scene.addChild(scene._ccArrowRainAreaMarkerLayer);
         }
-
-        const diameter = Math.ceil(radius * 2) + 4;
-        const bitmap = new Bitmap(diameter, diameter);
-        const center = diameter / 2;
-        // The softer inner fill and brighter outer fill leave a readable ring
-        // without obscuring the enemy sprites underneath it.
-        bitmap.drawCircle(center, center, radius, "rgba(255, 132, 44, 0.22)");
-        bitmap.drawCircle(center, center, Math.max(1, radius - 4),
-            "rgba(255, 132, 44, 0.07)");
-
-        const sprite = new Sprite(bitmap);
-        if (sprite.anchor && typeof sprite.anchor.set === "function") {
-            sprite.anchor.set(0.5, 0.5);
+        const pixi = window.PIXI;
+        const layout = scene._layout;
+        if (!scene._ccArrowRainAreaMask && pixi && typeof pixi.Graphics === "function" &&
+            layout && Number.isFinite(Number(layout.splitX))) {
+            const mask = new pixi.Graphics();
+            mask.beginFill(0xffffff, 1);
+            mask.drawRect(
+                Number(layout.left) || 0,
+                Number(layout.top) || 0,
+                Math.max(0, Number(layout.splitX) - (Number(layout.left) || 0)),
+                Math.max(0, Number(layout.bottom) - (Number(layout.top) || 0))
+            );
+            mask.endFill();
+            mask.renderable = false;
+            scene.addChild(mask);
+            scene._ccArrowRainAreaMask = mask;
+            scene._ccArrowRainAreaMarkerLayer.mask = mask;
         }
+        return !!scene._ccArrowRainAreaMarkerLayer;
+    }
+
+    function createArrowRainAreaMarker(scene, target, radius) {
+        const pixi = window.PIXI;
+        if (!scene || !target || !Number.isFinite(radius) || radius <= 0 ||
+            !pixi || typeof pixi.Graphics !== "function" ||
+            !ensureArrowRainAreaMarkerLayer(scene)) return null;
+        if (!Array.isArray(scene._ccArrowRainAreaMarkers)) {
+            scene._ccArrowRainAreaMarkers = [];
+        }
+
+        // Markers are clipped to the enemy battlefield half, so large scatter
+        // circles never tint the allied formation or the top / bottom HUD.
+        const sprite = new pixi.Graphics();
+        sprite.beginFill(0xff842c, 0.13);
+        sprite.drawCircle(0, 0, radius);
+        sprite.endFill();
+        sprite.lineStyle(3, 0xffa34e, 0.72);
+        sprite.drawCircle(0, 0, radius);
         sprite.x = Number(target.x) || 0;
         sprite.y = Number(target.y) || 0;
-        sprite.opacity = 220;
+        sprite.alpha = 0.9;
         scene._ccArrowRainAreaMarkerLayer.addChild(sprite);
         const marker = { target, sprite, remaining: 2.4, maxLife: 2.4 };
         scene._ccArrowRainAreaMarkers.push(marker);
@@ -481,7 +500,7 @@
             marker.sprite.y = Number(marker.target.y) || 0;
             const fade = Math.max(0, Math.min(1,
                 marker.remaining / Math.max(0.01, marker.maxLife)));
-            marker.sprite.opacity = Math.round(220 * fade);
+            marker.sprite.alpha = 0.9 * fade;
             if (marker.remaining <= 0) removeArrowRainAreaMarker(this, marker);
         }
     };
@@ -651,7 +670,17 @@
                 );
             }
             this._ccArrowRainAreaMarkerLayer.removeChildren();
+            this._ccArrowRainAreaMarkerLayer.mask = null;
             this._ccArrowRainAreaMarkerLayer = null;
+        }
+        if (this._ccArrowRainAreaMask) {
+            if (this._ccArrowRainAreaMask.parent) {
+                this._ccArrowRainAreaMask.parent.removeChild(this._ccArrowRainAreaMask);
+            }
+            if (typeof this._ccArrowRainAreaMask.destroy === "function") {
+                this._ccArrowRainAreaMask.destroy();
+            }
+            this._ccArrowRainAreaMask = null;
         }
     };
 
