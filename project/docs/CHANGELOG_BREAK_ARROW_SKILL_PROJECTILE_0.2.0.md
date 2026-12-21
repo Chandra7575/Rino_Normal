@@ -14,7 +14,7 @@ Break Arrow now uses the existing `CC_ArrowProjectile` impact pipeline instead o
 - Break Arrow captures a fixed straight trajectory to the selected target's position at release. It does not home or curve toward a moving target.
 - The Break Arrow arrow sprite uses a 1.3× display scale. Normal Archer basic-attack arrows retain their existing size and target-following behavior.
 - `CC_ActorSkillExecution.js v0.4.4` defers only the exact Actor 1 / Skill ID 161 / zero-based Slot 0 / `archerArrowStorm` single-target damage action. Other Actor-owned effects retain their previous execution path.
-- The actual damage call occurs once when the projectile reaches its fixed endpoint. It uses the existing damage pipeline, the originating Actor's critical-passive context, the Skill Chain multiplier captured at activation, and the SKILL popup type (with the existing critical override when a critical hit occurs).
+- The actual damage call occurs once when the projectile reaches its fixed endpoint. It uses the existing damage pipeline, the originating Actor's critical-passive context, the Skill Chain multiplier and link step captured at activation, and the SKILL popup type (with the existing critical override when a critical hit occurs).
 - Mana and Slot 1 cooldown are committed on successful skill activation, while HP loss and its damage popup wait for projectile impact.
 - If the projectile's locked target becomes invalid before impact, the projectile is removed without damage. The activation cost and cooldown are not rolled back.
 
