@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Status:** Pending actual v0.3.14 MZ playtest.
+**Status:** Superseded by v0.3.15, which moves the landing dot inward and recalculates its position from bitmap height and sprite scale.
 
 ## Installation
 
