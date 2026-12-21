@@ -87,6 +87,22 @@
         return !!enemy && enemy.active && enemy.alive && !enemy.isEntering;
     }
 
+    function supportsSkillReleaseFrames(slotIndex, expectedFrames) {
+        const api = window.CC_ActorAnimation;
+        const contract = api && api.skillReleaseFrames;
+        if (!contract || !Array.isArray(expectedFrames)) return false;
+        if (slotIndex === 0) {
+            return expectedFrames.length === 1 &&
+                Number(contract.slot1) === Number(expectedFrames[0]);
+        }
+        if (slotIndex === 2) {
+            const actual = contract.slot3;
+            return Array.isArray(actual) && actual.length === expectedFrames.length &&
+                expectedFrames.every((frame, index) => Number(actual[index]) === Number(frame));
+        }
+        return false;
+    }
+
     function damageFromProjectile(scene, projectile, enemy) {
         const previousAttacker = scene._ccCriticalCurrentAttacker;
         const previousChainActive = scene._ccChainDamageActive;
@@ -474,7 +490,8 @@
         // immediate-damage compatibility path instead of consuming a dead queue.
         const animation = player._ccActorAnimation;
         if (!animation || !animation.profile ||
-            !animation.profile.animations || !animation.profile.animations.skill) return false;
+            !animation.profile.animations || !animation.profile.animations.skill ||
+            !supportsSkillReleaseFrames(0, [15])) return false;
 
         if (!Array.isArray(player._ccPendingBreakArrowSkills)) {
             player._ccPendingBreakArrowSkills = [];
@@ -497,7 +514,8 @@
 
         const animation = player._ccActorAnimation;
         if (!animation || !animation.profile ||
-            !animation.profile.animations || !animation.profile.animations.skill) return false;
+            !animation.profile.animations || !animation.profile.animations.skill ||
+            !supportsSkillReleaseFrames(2, [11, 12, 13])) return false;
         if (typeof this.enemiesInPlayerRange !== "function") return false;
 
         const inRange = this.enemiesInPlayerRange(player, true);
