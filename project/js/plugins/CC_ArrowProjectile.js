@@ -229,6 +229,7 @@
             fixedRotation: initialDistance > 0
                 ? Math.atan2(initialDy, initialDx) + Math.PI / 2 : 0,
             isSkill: launchOptions.isSkill === true,
+            scaleMultiplier: Math.max(1, Math.min(2, Number(launchOptions.scaleMultiplier) || 1)),
             chainDamageActive: launchOptions.chainDamageActive === true,
             chainDamageMultiplier: Math.max(1, Number(launchOptions.chainDamageMultiplier) || 1),
             delay: 0,
@@ -239,10 +240,7 @@
         sprite.x = projectile.x;
         sprite.y = projectile.y;
         this._ccArrowProjectileLayer.addChild(sprite);
-        setProjectileDisplaySize(
-            sprite, bitmap,
-            projectile.isSkill ? BREAK_ARROW_SCALE : 1
-        );
+        setProjectileDisplaySize(sprite, bitmap, projectile.scaleMultiplier);
         if (straightPath) sprite.rotation = projectile.fixedRotation;
         this._ccArrowProjectiles.push(projectile);
 
