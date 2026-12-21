@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — ARROW RAIN BATTLEFIELD BOUNDARY CLAMP (2026-12-22)
+
+- CC_ArrowProjectile.js v0.3.7 clamps Arrow Rain landing centres inside the enemy battlefield rectangle. The margin is 39px (half the 78px projectile display length), keeping the centre-anchored arrow graphic inside the board when impacts would otherwise spill below the lower edge or across a side boundary. The clamp is applied on every flight update, so moving targets that approach / cross an edge cannot pull an arrow outside the board.
+- The nominal scatter radius remains 1.0 live cell width; Skill 163 impact radius remains 26px. Points inside the board remain unchanged; only out-of-bounds landing points are clamped. The continuous arc / tangent rotation, final-known target position, target-loss persistence, 3 / 3 / 4 release, ground hold and fade are unchanged.
+- Source validation: PASS — JavaScript syntax and focused mock-scene tests verify bottom / top / left / right edge clamp, 10 landed projectiles at a bottom-edge target, marker radius, unchanged 3 / 3 / 4 release, and no more than one impact per arrow. Actual RPG Maker MZ 1.8.0 visual playtest: pending. Replace only plugin #10; Skill data and plugins #17 / #18 are unchanged. Plugin order #1–#18 remains unchanged. See docs/CHANGELOG_ARROW_RAIN_BOUNDARY_CLAMP_0.3.7.md and docs/PLAYTEST_ARROW_RAIN_BOUNDARY_CLAMP_0.3.7.md.
+
+MANA TEST SCRIPT CALL
+- During an active prototype battle, an Event → Script command can refill the universal mana pool with `SceneManager._scene.gainMana(8);`. The current cap is 8. Change the argument to add a smaller amount; `gainMana` respects the cap and refreshes the status / skill UI.
+
 CURRENT SOURCE UPDATE — ARROW RAIN CONTINUOUS NATURAL ARC (2026-12-22)
 
 - CC_ArrowProjectile.js v0.3.6 replaces the separate vertical-drop phase with one continuous curved trajectory from the Archer to the assigned scatter point on the enemy's visible ground line. The arrow rotation is calculated from the curve's analytic tangent, so it turns downward gradually during descent with no sudden direction change or horizontal lock.
@@ -181,10 +190,11 @@ Optional add-ons #9–#18:
    - Rino profile: Database Actor ID 1 / actor_01 assets.
    - Saren profile: Database Actor ID 2 / actor_02 assets.
    - Profiles use data/CC_AnimationProfiles.json schema v2. The existing profile values and animation behavior are unchanged by this progression work.
-10. CC_ArrowProjectile.js v0.3.6 (1.0-cell circular Arrow Rain scatter, continuous curved trajectory to visible ground line, persistent target-loss flight, touchdown hold / fade; syntax + focused trajectory harness passed; actual MZ Playtest pending)
+10. CC_ArrowProjectile.js v0.3.7 (1.0-cell circular scatter, continuous natural arc, 39px battlefield-edge clearance for the 78px sprite, persistent target-loss flight, touchdown hold / fade; syntax + boundary harness passed; actual MZ Playtest pending)
    - Normal Archer arrows retain their attack-frame-20 homing behavior; Break Arrow retains its frame-15 straight / single-target behavior.
-   - Arrow Rain distributes its ten impacts inside a circular disk of radius 1.0 live cell widths around each assigned target. Orange translucent markers show the scatter disk and follow valid targets.
+   - Arrow Rain distributes ten nominal impact points inside a circular disk of radius 1.0 live cell widths around each assigned target. Orange translucent markers show the scatter disk and follow valid targets.
    - Each arrow follows one continuous natural arc to its assigned ground point. Its sprite rotation follows the curve's analytic tangent, gradually turning point-down as it descends; there is no separate vertical-drop phase or abrupt direction snap.
+   - The actual landing centre is clamped to the enemy battlefield rectangle with 39px clearance (half of the 78px displayed arrow length), keeping the full sprite within the board near lower / upper / side boundaries. Points already inside the safe rectangle remain unchanged; nominal scatter and 26px damage radius are unchanged.
    - The live arc follows a valid moving target's latest visible ground position. If a target dies or disappears, the arrow and subsequent release waves retain that target's final known position and ground offset; no retargeting is introduced.
    - Each touchdown checks every valid enemy footprint against the unchanged 26px impact circle; repeated hits stack as separate damage events and popups. Even an empty impact completes its landing animation without damage.
    - A landed Arrow Rain arrow remains visible for 1.0 second and fades over 0.7 seconds. Damage and popups resolve once on touchdown.
