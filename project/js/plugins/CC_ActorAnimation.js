@@ -1404,7 +1404,8 @@
             animation.pendingBasicAttack = null;
             animation.attackAdvanceDirection = 0;
         }
-        if (animation.state === "attack" && state !== "attack" &&
+        if (((animation.state === "attack" && state !== "attack") ||
+             (animation.state === "skill" && state !== "skill")) &&
             animation.ownerScene &&
             typeof animation.ownerScene.onActorAnimationInterrupted === "function") {
             animation.ownerScene.onActorAnimationInterrupted(
