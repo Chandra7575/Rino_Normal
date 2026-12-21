@@ -1,3 +1,7 @@
+USER-CONFIRMED MZ PLAYTEST — BREAK ARROW ALLY PASS-THROUGH (2026-12-22)
+- User confirmed in RPG Maker MZ 1.8.0 that allied units do not block Break Arrow v0.3.16. The projectile passes through allies without being removed; ally collision does not trigger damage.
+- This confirms only the ally pass-through check. Original-target death continuation, first-enemy interception, no-target cleanup and combat regression checks remain pending.
+
 BREAK ARROW CONDITIONAL STRAIGHT-LINE CONTINUATION — v0.3.16 (2026-12-22)
 - Current source: CC_ArrowProjectile.js v0.3.16, plugin #10 only.
 - Bug fixed: a released Break Arrow was immediately destroyed when its original target died because the common projectile updater removed invalid targets before allowing movement.
