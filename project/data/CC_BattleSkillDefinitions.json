@@ -163,6 +163,17 @@
       },
       "presentation": {
         "actionCue": "skill"
+      },
+      "impactArea": {
+        "mode": "spreadOnly",
+        "shape": "ellipse",
+        "radiusX": 58,
+        "radiusY": 44,
+        "scaleWithTargetFootprint": true,
+        "footprintScaleX": 0.34,
+        "footprintScaleY": 0.32,
+        "minRadiusX": 20,
+        "minRadiusY": 16
       }
     },
     "164": {
