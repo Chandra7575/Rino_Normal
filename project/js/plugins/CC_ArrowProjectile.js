@@ -1,39 +1,39 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.0 Impact-based basic arrows and straight Break Arrow skill projectile (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.0 Impact-based arrows, Break Arrow and 10-arrow arcing Arrow Rain (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.2.0
+ * CC_ArrowProjectile.js v0.3.0
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
  * LOAD ORDER
- * Keep the stable eight-plugin order unchanged, then load:
- *   9.  CC_ActorAnimation (optional)
+ * Keep the established plugin order unchanged:
+ *   9.  CC_ActorAnimation
  *   10. CC_ArrowProjectile
  *
  * ASSET INSTALLATION
- * Copy arrow_steel_blue.png from project/img/projectiles/ into the game's
- * img/projectiles/ folder. Keep the filename unchanged.
+ * Keep img/projectiles/arrow_steel_blue.png installed.
  *
  * BEHAVIOR
- * - Rino's normal ARCHER attack queues an arrow until attack frame 20 has
- *   remained visible for its full duration, then launches it at the target.
- * - Damage is applied only when that arrow reaches its target.
- * - The projectile preserves its originating Actor context through impact so
- *   the Archer's CRIT RATE / CRIT DAMAGE passive ranks apply at hit time.
- * - The arrow follows its chosen target while it moves.
- * - If the target dies, breaches, or otherwise becomes invalid before impact,
- *   the arrow is removed without dealing damage.
- * - The existing attack interval, target selection, range checks, damage
- *   calculation, damage popup, enemy defeat, and mana reward remain owned by
- *   CC_Prototype.js.
- * - Break Arrow (Actor 1, Skill ID 161, Slot 1) releases its larger arrow after skill frame 15.
- * - Break Arrow travels on a straight, fixed trajectory to the selected target's launch-time position.
- * - Break Arrow damage is applied once on impact, with the originating Actor's critical passives, captured Skill Chain multiplier and link step, and a SKILL damage popup.
- * - The 1.3x projectile size applies only to Break Arrow; normal Archer arrows remain unchanged.
- * - Concentration, Arrow Rain, other Actor skills and non-Archer attacks keep their existing behavior.
+ * - Normal ARCHER attacks retain their frame-20 release and homing projectile.
+ * - Break Arrow (Actor 1 / Skill 161 / Slot 1) retains its frame-15 release,
+ *   larger straight projectile, and one damage event on impact.
+ * - Arrow Rain (Actor 1 / Skill 163 / Slot 3) releases 10 arrows in three waves:
+ *   3 after frame 11, 3 after frame 12, and 4 after frame 13.
+ * - Arrow Rain arrows use individual arcing trajectories. They are assigned
+ *   round-robin across currently valid enemies in the Actor's forward strike
+ *   range; if fewer enemies are present, multiple arrows can target one enemy.
+ * - Every arrow applies its own configured per-arrow damage and SKILL popup
+ *   only on impact. A target that becomes invalid before impact receives no
+ *   damage; the projectile is removed and is not reassigned.
+ * - Critical passives and the Skill Chain multiplier / step captured at skill
+ *   activation are restored for each delayed impact.
+ * - Mana and cooldown are committed once when the skill activates. Interrupted
+ *   Arrow Rain clips stop releasing later waves, but arrows already launched
+ *   continue their flight and resolve only against still-valid targets.
+ * - Concentration, other Actors, other skills and non-Archer attacks are unchanged.
  *
  * Target engine: RPG Maker MZ 1.8.0.
  */
@@ -47,6 +47,11 @@
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
     const PROJECTILE_DISPLAY_LENGTH = 78; // About 39% larger than v0.1.0.
     const BREAK_ARROW_SCALE = 1.30;       // Skill-specific; normal arrows keep 1.0.
+    const ARROW_RAIN_WAVES = Object.freeze({ 11: 3, 12: 3, 13: 4 });
+    const ARROW_RAIN_TOTAL = 10;
+    const ARROW_RAIN_SPEED = 900;
+    const ARROW_RAIN_MIN_FLIGHT = 0.30;
+    const ARROW_RAIN_MAX_FLIGHT = 1.10;
     const MAX_PROJECTILE_AGE = 5.0;
 
     const SceneClass = window.Scene_CCPrototype;
@@ -112,7 +117,10 @@
             if (projectile && projectile.isSkill &&
                 typeof scene.damageEnemyWithPopupType === "function") {
                 return scene.damageEnemyWithPopupType(
-                    enemy, projectile.amount, "skill", "BREAK ARROW"
+                    enemy,
+                    projectile.amount,
+                    "skill",
+                    String(projectile.popupLabel || "BREAK ARROW")
                 );
             }
             return scene.damageEnemy(enemy, projectile.amount);
@@ -207,6 +215,7 @@
         if (!isArcher(player) || !player.alive || !isValidTarget(enemy)) return false;
         const launchOptions = options && typeof options === "object" ? options : {};
         const straightPath = launchOptions.straightPath === true;
+        const arcPath = launchOptions.arcPath === true;
         const targetXAtLaunch = Number(enemy.x);
         const targetYAtLaunch = Number(enemy.y);
         if (!Number.isFinite(targetXAtLaunch) || !Number.isFinite(targetYAtLaunch)) return false;
@@ -228,9 +237,16 @@
         sprite.visible = false;
 
         const start = projectileStartPoint(this, player);
+        start.x += Number(launchOptions.startOffsetX) || 0;
+        start.y += Number(launchOptions.startOffsetY) || 0;
         const initialDx = targetXAtLaunch - start.x;
         const initialDy = targetYAtLaunch - start.y;
         const initialDistance = Math.sqrt(initialDx * initialDx + initialDy * initialDy);
+        const arcDuration = Number.isFinite(Number(launchOptions.arcDuration))
+            ? Math.max(ARROW_RAIN_MIN_FLIGHT, Math.min(
+                ARROW_RAIN_MAX_FLIGHT, Number(launchOptions.arcDuration)))
+            : Math.max(ARROW_RAIN_MIN_FLIGHT, Math.min(
+                ARROW_RAIN_MAX_FLIGHT, initialDistance / ARROW_RAIN_SPEED));
         const projectile = {
             sprite,
             player,
@@ -238,20 +254,30 @@
             amount: Math.max(0, Math.round(Number(amount) || 0)),
             x: start.x,
             y: start.y,
-            // Skill projectiles retain this endpoint and direction. Normal arrows
-            // leave straightPath=false and continue to home toward moving targets.
+            startX: start.x,
+            startY: start.y,
+            // Normal arrows home directly; Break Arrow holds a straight endpoint;
+            // Arrow Rain follows the target along a ballistic arc.
             straightPath,
+            arcPath,
             endX: straightPath ? targetXAtLaunch : null,
             endY: straightPath ? targetYAtLaunch : null,
+            arcElapsed: 0,
+            arcDuration,
+            arcHeight: Math.max(32, Math.min(190,
+                Number(launchOptions.arcHeight) || initialDistance * 0.22)),
+            endOffsetX: Number(launchOptions.endOffsetX) || 0,
+            endOffsetY: Number(launchOptions.endOffsetY) || 0,
             fixedRotation: initialDistance > 0
                 ? Math.atan2(initialDy, initialDx) + Math.PI / 2 : 0,
             isSkill: launchOptions.isSkill === true,
+            popupLabel: String(launchOptions.popupLabel || ""),
             scaleMultiplier: Math.max(1, Math.min(2, Number(launchOptions.scaleMultiplier) || 1)),
             chainDamageActive: launchOptions.chainDamageActive === true,
             chainDamageMultiplier: Math.max(1, Number(launchOptions.chainDamageMultiplier) || 1),
             chainStep: Number.isFinite(Number(launchOptions.chainStep))
                 ? Math.max(1, Math.floor(Number(launchOptions.chainStep))) : null,
-            delay: 0,
+            delay: Math.max(0, Number(launchOptions.delay) || 0),
             age: 0,
             removed: false
         };
@@ -292,6 +318,51 @@
             if (projectile.delay > 0) {
                 projectile.delay = Math.max(0, projectile.delay - delta);
                 if (projectile.delay > 0) continue;
+            }
+
+            if (projectile.arcPath === true) {
+                // Re-evaluate the target's live position while preserving one
+                // ballistic arc from the original bow position to the target.
+                const targetX = Number(enemy.x) + projectile.endOffsetX;
+                const targetY = Number(enemy.y) + projectile.endOffsetY;
+                if (!Number.isFinite(targetX) || !Number.isFinite(targetY)) {
+                    removeProjectile(this, projectile);
+                    continue;
+                }
+                const previousX = projectile.x;
+                const previousY = projectile.y;
+                projectile.arcElapsed = Math.min(
+                    projectile.arcDuration,
+                    projectile.arcElapsed + delta
+                );
+                const progress = Math.min(1, projectile.arcElapsed / projectile.arcDuration);
+                const arcLift = Math.sin(Math.PI * progress) * projectile.arcHeight;
+                projectile.x = projectile.startX + (targetX - projectile.startX) * progress;
+                projectile.y = projectile.startY + (targetY - projectile.startY) * progress - arcLift;
+                projectile.sprite.x = projectile.x;
+                projectile.sprite.y = projectile.y;
+                const tangentX = projectile.x - previousX;
+                const tangentY = projectile.y - previousY;
+                if (Math.abs(tangentX) + Math.abs(tangentY) > 0.001) {
+                    // The source PNG points upward; orient its tip along the arc tangent.
+                    projectile.sprite.rotation = Math.atan2(tangentY, tangentX) + Math.PI / 2;
+                } else {
+                    projectile.sprite.rotation = projectile.fixedRotation;
+                }
+                projectile.sprite.visible = true;
+
+                if (progress >= 1) {
+                    projectile.x = targetX;
+                    projectile.y = targetY;
+                    projectile.sprite.x = targetX;
+                    projectile.sprite.y = targetY;
+                    const applied = damageFromProjectile(this, projectile, enemy);
+                    removeProjectile(this, projectile);
+                    if (applied && typeof this.checkBattleResult === "function") {
+                        this.checkBattleResult();
+                    }
+                }
+                continue;
             }
 
             // Break Arrow is non-homing: its endpoint is fixed at release.
@@ -422,7 +493,7 @@
 
     // Actor Animation calls this after the relevant frame has remained visible
     // for its complete duration. Normal attacks retain frame-20 release;
-    // Reid's Slot 1 skill releases Break Arrow after skill frame 15.
+    // Reid's Slot 1 / Slot 3 skills use their dedicated frame events.
     const originalFrameComplete = proto.onActorAnimationFrameComplete;
     proto.onActorAnimationFrameComplete = function(player, state, frameNumber, skillSlot = 0) {
         if (typeof originalFrameComplete === "function") {
@@ -459,8 +530,8 @@
     };
 
     // Compatibility fallback if an older animation add-on only reports the
-    // one-shot completion event. With v0.5.6, the queue is already consumed
-    // at frame 20, so this callback will not create a second arrow.
+    // one-shot completion event. With the current animation add-on, queues are
+    // already consumed by their release-frame events.
     proto.onActorAnimationComplete = function(player, state) {
         if (!isArcher(player) || state !== "attack") return;
         const queue = player._ccPendingArrowAttacks;
@@ -482,9 +553,13 @@
             Array.isArray(player._ccPendingArrowAttacks)) {
             player._ccPendingArrowAttacks.length = 0;
         }
-        if (previousState === "skill" && nextState !== "skill" &&
-            Array.isArray(player._ccPendingBreakArrowSkills)) {
-            player._ccPendingBreakArrowSkills.length = 0;
+        if (previousState === "skill" && nextState !== "skill") {
+            if (Array.isArray(player._ccPendingBreakArrowSkills)) {
+                player._ccPendingBreakArrowSkills.length = 0;
+            }
+            if (Array.isArray(player._ccPendingArrowRainSkills)) {
+                player._ccPendingArrowRainSkills.length = 0;
+            }
         }
     };
 
@@ -517,7 +592,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.2.0",
+        version: "0.3.0",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         damageOnImpact: true,
         breakArrowSkill: Object.freeze({
@@ -527,10 +602,19 @@
             releaseFrame: 15,
             straightPath: true,
             scaleMultiplier: BREAK_ARROW_SCALE
+        }),
+        arrowRainSkill: Object.freeze({
+            actorId: 1,
+            skillId: 163,
+            slotIndex: 2,
+            totalArrows: ARROW_RAIN_TOTAL,
+            releaseWaves: Object.freeze({ 11: 3, 12: 3, 13: 4 }),
+            arcPath: true,
+            perArrowImpactDamage: true
         })
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.2.0. Basic arrows remain homing; Break Arrow releases on skill frame 15 and deals damage on straight-path impact.`
+        `[${PLUGIN_NAME}] Installed v0.3.0. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain releases 10 arcing arrows across frames 11/12/13.`
     );
 })();
