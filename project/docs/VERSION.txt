@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — ARROW RAIN GROUNDED-MISS SHADOW OFFSET + AXIS (2026-12-22)
+
+- CC_ArrowProjectile.js v0.3.11 moves the centre of each missed Arrow Rain contact shadow to 20px below the landing coordinate (10px lower than v0.3.10).
+- Corrects the oval orientation: the source arrow graphic points upward, so the shadow ellipse rotation now adds 90 degrees to the sprite rotation. This makes the oval's long axis parallel to the arrow shaft instead of perpendicular.
+- Retains the same two-ellipse dimensions, fill opacities, behind-arrow layer order, miss-only creation, 1.0-second ground hold, 0.7-second synchronized fade, and projectile cleanup.
+- Preserved: 10 arrows; 3 / 3 / 4 release; 1.0-cell scatter; 26px impact radius; continuous arc and tangent rotation; 39px boundary clearance; target-loss persistence; per-arrow damage / popups / critical / Skill Chain; Mana / cooldown; Break Arrow and normal Archer behavior.
+- Source validation: PASS — full plugin syntax and five-angle mock-PIXI tests confirm +20px screen-Y placement, ellipse-axis alignment parallel to the arrow shaft, unchanged X coordinate, two-layer shape, and behind-arrow insertion. Actual RPG Maker MZ 1.8.0 visual playtest for v0.3.11: pending.
+- Replace only plugin #10. Skill data, plugins #17 / #18, and plugin order #1–#18 remain unchanged. The v0.3.10 shadow checkpoint is historical; use docs/CHANGELOG_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.11.md and docs/PLAYTEST_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.11.md.
+
 CURRENT SOURCE UPDATE — ARROW RAIN GROUNDED-MISS SHADOW POSITION (2026-12-22)
 
 - CC_ArrowProjectile.js v0.3.10 moves the centre of each missed Arrow Rain contact shadow from 5px to 10px below the impact / landing coordinate (an additional 5px downward on screen). This places the shadow lower beneath the grounded arrow.
