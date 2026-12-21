@@ -86,6 +86,8 @@
         const previousAttacker = scene._ccCriticalCurrentAttacker;
         const previousChainActive = scene._ccChainDamageActive;
         const previousChainMultiplier = scene._ccChainDamageMultiplier;
+        const hadOwnChainStepMethod = Object.prototype.hasOwnProperty.call(scene, "nextSkillChainStep");
+        const previousChainStepMethod = scene.nextSkillChainStep;
         scene._ccCriticalCurrentAttacker = projectile && projectile.player || null;
 
         // Skill Chain normally exists only during activateSkill(). Break Arrow
@@ -95,6 +97,16 @@
             scene._ccChainDamageActive = projectile.chainDamageActive === true;
             scene._ccChainDamageMultiplier =
                 Math.max(1, Number(projectile.chainDamageMultiplier) || 1);
+            // Popup styling asks the live chain object for its step. Activation
+            // has already advanced that counter, so expose the captured step
+            // only for this impact call, then restore the original method.
+            if (scene._ccChainDamageActive &&
+                Number.isFinite(Number(projectile.chainStep)) &&
+                typeof previousChainStepMethod === "function") {
+                scene.nextSkillChainStep = function() {
+                    return Math.max(1, Math.floor(Number(projectile.chainStep)));
+                };
+            }
         }
         try {
             if (projectile && projectile.isSkill &&
@@ -110,6 +122,11 @@
             scene._ccChainDamageMultiplier =
                 Number.isFinite(Number(previousChainMultiplier))
                     ? Number(previousChainMultiplier) : 1.0;
+            if (hadOwnChainStepMethod) {
+                scene.nextSkillChainStep = previousChainStepMethod;
+            } else {
+                delete scene.nextSkillChainStep;
+            }
         }
     }
 
@@ -393,7 +410,10 @@
             target: enemy,
             amount: Math.max(0, Math.round(Number(amount) || 0)),
             chainDamageActive: this._ccChainDamageActive === true,
-            chainDamageMultiplier: Math.max(1, Number(this._ccChainDamageMultiplier) || 1)
+            chainDamageMultiplier: Math.max(1, Number(this._ccChainDamageMultiplier) || 1),
+            chainStep: this._ccChainDamageActive === true &&
+                typeof this.nextSkillChainStep === "function"
+                ? this.nextSkillChainStep() : null
         });
         return true;
     };
