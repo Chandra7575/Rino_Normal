@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.3 Circular Arrow Rain spread and per-impact enemy damage (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.4 Persistent Arrow Rain impacts and reduced circular scatter (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.3
+ * CC_ArrowProjectile.js v0.3.4
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -25,20 +25,22 @@
  * - Projectile skills can define impactArea.mode as spreadOnly or damageArea.
  *   damageArea resolves each arrow independently against every valid enemy
  *   whose visible footprint intersects that arrow's impact circle / ellipse.
- * - Arrow Rain scatters 10 impacts across a circle with radius 1.5 times the
+ * - Arrow Rain scatters 10 impacts across a circle with radius 0.75 times the
  *   live battlefield cell width around each assigned target. Its impact hit
  *   radius is separately configured in pixels. Every arrow can hit multiple
  *   enemies; an enemy hit by several arrows receives damage once per impact.
  * - A translucent orange circular marker shows each assigned target's scatter
  *   zone while Arrow Rain is active. The marker follows moving enemies.
- * - Every arrow applies its own configured per-arrow damage and SKILL popup
- *   only on impact. A target that becomes invalid before impact receives no
- *   damage; the projectile is removed and is not reassigned.
+ * - Launched Arrow Rain arrows finish their flight even if the assigned target
+ *   dies, leaves the battlefield or no enemies remain. A lost target's last
+ *   known position is used; impact damage still checks every valid enemy.
+ * - Damage and the SKILL popup resolve exactly once on touchdown. Each landed
+ *   Arrow Rain arrow stays visible for 1.0 second, then fades over 0.7 seconds.
  * - Critical passives and the Skill Chain multiplier / step captured at skill
  *   activation are restored for each delayed impact.
  * - Mana and cooldown are committed once when the skill activates. Interrupted
- *   Arrow Rain clips stop releasing later waves, but arrows already launched
- *   continue their flight and resolve only against still-valid targets.
+ *   Arrow Rain clips stop releasing later waves, but every arrow already
+ *   released continues to its landing point and completes its visual fade.
  * - Concentration, other Actors, other skills and non-Archer attacks are unchanged.
  *
  * Target engine: RPG Maker MZ 1.8.0.
@@ -58,6 +60,8 @@
     const ARROW_RAIN_SPEED = 900;
     const ARROW_RAIN_MIN_FLIGHT = 0.30;
     const ARROW_RAIN_MAX_FLIGHT = 1.10;
+    const ARROW_RAIN_GROUND_HOLD = 1.0;
+    const ARROW_RAIN_GROUND_FADE = 0.7;
     const MAX_PROJECTILE_AGE = 5.0;
 
     const SceneClass = window.Scene_CCPrototype;
@@ -252,6 +256,50 @@
         if (sprite) sprite.bitmap = null;
     }
 
+    function resolveProjectileImpact(scene, projectile, impactX, impactY) {
+        if (!projectile || projectile.impactResolved) return 0;
+        projectile.impactResolved = true;
+        const appliedCount = applyProjectileImpact(scene, projectile, impactX, impactY);
+        if (projectile.lingerOnGround === true) {
+            projectile.landed = true;
+            projectile.landedElapsed = 0;
+            projectile.x = impactX;
+            projectile.y = impactY;
+            if (projectile.sprite) {
+                projectile.sprite.x = impactX;
+                projectile.sprite.y = impactY;
+                projectile.sprite.visible = true;
+                projectile.sprite.alpha = 1;
+            }
+        } else {
+            removeProjectile(scene, projectile);
+        }
+        if (appliedCount > 0 && typeof scene.checkBattleResult === "function") {
+            scene.checkBattleResult();
+        }
+        return appliedCount;
+    }
+
+    function updateLandedProjectile(scene, projectile, delta) {
+        projectile.landedElapsed = Math.max(0,
+            Number(projectile.landedElapsed) || 0) + delta;
+        const elapsed = projectile.landedElapsed;
+        const sprite = projectile.sprite;
+        if (sprite) {
+            sprite.visible = true;
+            if (elapsed <= ARROW_RAIN_GROUND_HOLD) {
+                sprite.alpha = 1;
+            } else {
+                const fadeProgress = Math.max(0, Math.min(1,
+                    (elapsed - ARROW_RAIN_GROUND_HOLD) / ARROW_RAIN_GROUND_FADE));
+                sprite.alpha = 1 - fadeProgress;
+            }
+        }
+        if (elapsed >= ARROW_RAIN_GROUND_HOLD + ARROW_RAIN_GROUND_FADE) {
+            removeProjectile(scene, projectile);
+        }
+    }
+
     function arrowRainScatterRadius(scene, impactArea) {
         const cellWidth = Number(scene && scene._layout && scene._layout.cellWidth);
         const cells = Number(impactArea && impactArea.scatterRadiusCells);
@@ -402,12 +450,19 @@
     }
 
     proto.launchArrowProjectile = function(player, enemy, amount, options = null) {
-        if (!isArcher(player) || !player.alive || !isValidTarget(enemy)) return false;
         const launchOptions = options && typeof options === "object" ? options : {};
+        const allowInvalidTarget = launchOptions.allowInvalidTarget === true;
+        if (!isArcher(player) || !player.alive || !enemy ||
+            (!isValidTarget(enemy) && !allowInvalidTarget)) return false;
         const straightPath = launchOptions.straightPath === true;
         const arcPath = launchOptions.arcPath === true;
-        const targetXAtLaunch = Number(enemy.x);
-        const targetYAtLaunch = Number(enemy.y);
+        const suppliedTargetPosition = launchOptions.targetPosition &&
+            typeof launchOptions.targetPosition === "object"
+            ? launchOptions.targetPosition : null;
+        const suppliedX = suppliedTargetPosition ? Number(suppliedTargetPosition.x) : NaN;
+        const suppliedY = suppliedTargetPosition ? Number(suppliedTargetPosition.y) : NaN;
+        const targetXAtLaunch = Number.isFinite(suppliedX) ? suppliedX : Number(enemy.x);
+        const targetYAtLaunch = Number.isFinite(suppliedY) ? suppliedY : Number(enemy.y);
         if (!Number.isFinite(targetXAtLaunch) || !Number.isFinite(targetYAtLaunch)) return false;
 
         if (!Array.isArray(this._ccArrowProjectiles)) {
@@ -441,6 +496,13 @@
             sprite,
             player,
             target: enemy,
+            targetLastX: targetXAtLaunch,
+            targetLastY: targetYAtLaunch,
+            persistAfterTargetInvalid: launchOptions.persistAfterTargetInvalid === true,
+            lingerOnGround: launchOptions.lingerOnGround === true,
+            landed: false,
+            landedElapsed: 0,
+            impactResolved: false,
             amount: Math.max(0, Math.round(Number(amount) || 0)),
             x: start.x,
             y: start.y,
@@ -514,9 +576,14 @@
         if (!Array.isArray(projectiles) || projectiles.length === 0) return;
         for (const projectile of projectiles.slice()) {
             if (!projectile || projectile.removed) continue;
+            if (projectile.landed === true) {
+                updateLandedProjectile(this, projectile, delta);
+                continue;
+            }
 
             const enemy = projectile.target;
-            if (!isValidTarget(enemy)) {
+            const targetIsValid = isValidTarget(enemy);
+            if (!targetIsValid && projectile.persistAfterTargetInvalid !== true) {
                 removeProjectile(this, projectile);
                 continue;
             }
@@ -535,8 +602,19 @@
             if (projectile.arcPath === true) {
                 // Re-evaluate the target's live position while preserving one
                 // ballistic arc from the original bow position to the target.
-                const targetX = Number(enemy.x) + projectile.endOffsetX;
-                const targetY = Number(enemy.y) + projectile.endOffsetY;
+                const liveTargetX = Number(enemy && enemy.x);
+                const liveTargetY = Number(enemy && enemy.y);
+                if (targetIsValid && Number.isFinite(liveTargetX) &&
+                    Number.isFinite(liveTargetY)) {
+                    projectile.targetLastX = liveTargetX;
+                    projectile.targetLastY = liveTargetY;
+                }
+                const targetBaseX = targetIsValid && Number.isFinite(liveTargetX)
+                    ? liveTargetX : Number(projectile.targetLastX);
+                const targetBaseY = targetIsValid && Number.isFinite(liveTargetY)
+                    ? liveTargetY : Number(projectile.targetLastY);
+                const targetX = targetBaseX + projectile.endOffsetX;
+                const targetY = targetBaseY + projectile.endOffsetY;
                 if (!Number.isFinite(targetX) || !Number.isFinite(targetY)) {
                     removeProjectile(this, projectile);
                     continue;
@@ -568,13 +646,7 @@
                     projectile.y = targetY;
                     projectile.sprite.x = targetX;
                     projectile.sprite.y = targetY;
-                    const appliedCount = applyProjectileImpact(
-                        this, projectile, targetX, targetY
-                    );
-                    removeProjectile(this, projectile);
-                    if (appliedCount > 0 && typeof this.checkBattleResult === "function") {
-                        this.checkBattleResult();
-                    }
+                    resolveProjectileImpact(this, projectile, targetX, targetY);
                 }
                 continue;
             }
@@ -600,13 +672,7 @@
                 projectile.y = targetY;
                 projectile.sprite.x = targetX;
                 projectile.sprite.y = targetY;
-                const appliedCount = applyProjectileImpact(
-                    this, projectile, targetX, targetY
-                );
-                removeProjectile(this, projectile);
-                if (appliedCount > 0 && typeof this.checkBattleResult === "function") {
-                    this.checkBattleResult();
-                }
+                resolveProjectileImpact(this, projectile, targetX, targetY);
                 continue;
             }
 
@@ -634,13 +700,7 @@
                 projectile.y = targetY;
                 projectile.sprite.x = targetX;
                 projectile.sprite.y = targetY;
-                const appliedCount = applyProjectileImpact(
-                    this, projectile, targetX, targetY
-                );
-                removeProjectile(this, projectile);
-                if (appliedCount > 0 && typeof this.checkBattleResult === "function") {
-                    this.checkBattleResult();
-                }
+                resolveProjectileImpact(this, projectile, targetX, targetY);
             }
         }
     };
@@ -754,6 +814,9 @@
         const normalizedImpactArea = normalizeImpactArea(impactArea);
         player._ccPendingArrowRainSkills.push({
             targets: uniqueTargets,
+            targetAnchors: new Map(uniqueTargets.map(target => [target, {
+                x: Number(target.x), y: Number(target.y)
+            }])),
             amount: Math.max(0, Math.round(Number(amount) || 0)),
             impactArea: normalizedImpactArea,
             initialTargetCount: uniqueTargets.length,
@@ -786,10 +849,9 @@
             pending.releasedFrames.includes(Number(frameNumber))) return 0;
         pending.releasedFrames.push(Number(frameNumber));
 
-        const inRange = typeof this.enemiesInPlayerRange === "function"
-            ? this.enemiesInPlayerRange(player, true) : [];
-        const targets = pending.targets.filter(target =>
-            isValidTarget(target) && inRange.includes(target));
+        // Preserve original target assignments through all three release waves.
+        // A defeated target still supplies a saved landing anchor for the arrows.
+        const targets = pending.targets.filter(target => !!target);
         if (targets.length === 0) {
             if (Number(frameNumber) === 13) {
                 queue.shift();
@@ -802,7 +864,20 @@
         for (let i = 0; i < waveCount; i++) {
             const arrowIndex = pending.nextArrowIndex;
             const target = targets[arrowIndex % targets.length];
-            if (!isValidTarget(target)) continue;
+            const savedAnchor = pending.targetAnchors && pending.targetAnchors.get(target);
+            const currentTargetX = Number(target.x);
+            const currentTargetY = Number(target.y);
+            const anchorX = Number.isFinite(currentTargetX)
+                ? currentTargetX : Number(savedAnchor && savedAnchor.x);
+            const anchorY = Number.isFinite(currentTargetY)
+                ? currentTargetY : Number(savedAnchor && savedAnchor.y);
+            if (!Number.isFinite(anchorX) || !Number.isFinite(anchorY)) {
+                pending.nextArrowIndex++;
+                continue;
+            }
+            if (pending.targetAnchors) {
+                pending.targetAnchors.set(target, { x: anchorX, y: anchorY });
+            }
 
             // Separate arrows at the bow, then distribute impact points over
             // an ellipse sized to the assigned enemy's battlefield footprint.
@@ -843,8 +918,8 @@
                 : (isSpreadOnly
                     ? Math.sin(spreadAngle) * spreadRadiusY * spreadRadiusFactor : 0);
             const distance = Math.hypot(
-                Number(target.x) - Number(player.x),
-                Number(target.y) - Number(player.y)
+                anchorX - Number(player.x),
+                anchorY - Number(player.y)
             );
             const arcHeight = Math.max(60, Math.min(175,
                 distance * 0.22 + ((arrowIndex % 5) - 2) * 8));
@@ -852,6 +927,10 @@
             const didLaunch = this.launchArrowProjectile(
                 player, target, pending.amount, {
                     arcPath: true,
+                    allowInvalidTarget: true,
+                    targetPosition: { x: anchorX, y: anchorY },
+                    persistAfterTargetInvalid: true,
+                    lingerOnGround: true,
                     isSkill: true,
                     popupLabel: "ARROW RAIN",
                     arcHeight,
@@ -970,12 +1049,17 @@
     if (typeof originalUpdate === "function") {
         proto.update = function() {
             const result = originalUpdate.apply(this, arguments);
-            if (this._result) {
-                this.clearArrowProjectiles();
-            } else {
-                this.updateArrowProjectiles(1 / 60);
-            }
+            // Keep released arrows updating during victory / defeat result state.
+            this.updateArrowProjectiles(1 / 60);
             return result;
+        };
+    }
+
+    const originalTerminate = proto.terminate;
+    if (typeof originalTerminate === "function") {
+        proto.terminate = function() {
+            this.clearArrowProjectiles();
+            return originalTerminate.apply(this, arguments);
         };
     }
 
