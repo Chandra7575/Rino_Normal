@@ -438,10 +438,39 @@
                 .every(action => action.targets.length === 1) &&
             typeof scene.queueBreakArrowSkillProjectile === "function";
 
+        const damageActions = effectActions.filter(action => action.type === "damage");
+        const isArrowRainBarrage =
+            Number(unit && unit.databaseActorId) === 1 &&
+            slotIndex === 2 &&
+            Number(config.skillId) === 163 &&
+            String(definition.legacyBattleKey || "") === "archerPiercingShot" &&
+            targeting.type === "multipleEnemies" &&
+            targeting.effectTargets &&
+            targeting.effectTargets.mode === "allValidInActorStrikeRange" &&
+            damageActions.length === 1 &&
+            damageActions[0].targetSelector === "effectTargets" &&
+            damageActions[0].targets.length > 0 &&
+            typeof scene.queueArrowRainSkillBarrage === "function";
+
         for (const action of effectActions) {
             if (action.type === "damage") {
                 let actionHitCount = 0;
                 let actionDeferredCount = 0;
+
+                if (isArrowRainBarrage &&
+                    action === damageActions[0] &&
+                    scene.queueArrowRainSkillBarrage(
+                        unit, action.targets, action.damage
+                    ) === true) {
+                    // The ten impacts resolve independently from the projectile
+                    // update loop. Mana and the Slot 3 cooldown are still committed
+                    // once below, when the skill activation itself succeeds.
+                    deferredDamageCount += 10;
+                    actionDeferredCount += 10;
+                    messages.push("ARROW RAIN RELEASED · 10 ARROWS");
+                    continue;
+                }
+
                 for (const target of action.targets) {
                     if (!target || !target.active || !target.alive || target.isEntering) continue;
                     if (isBreakArrowSkill && action.targets.length === 1 &&
