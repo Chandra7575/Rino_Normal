@@ -53,16 +53,17 @@ An effect may use a selector independent of the general damage selector. Mage No
 
 ## Projectile impact areas
 
-The optional top-level `impactArea` property configures the landing behavior for projectile-based skills. It is additive to schemaVersion 1 and is validated by `CC_BattleSkillDefinitions.js` v0.2.2. Skills without this property retain their existing behavior.
+The optional top-level `impactArea` property configures projectile scatter and per-impact damage. It is additive to schemaVersion 1 and is validated by `CC_BattleSkillDefinitions.js` v0.2.3. Skills without this property retain their existing behavior.
 
 Supported modes:
 
-- `spreadOnly`: `shape` must be `ellipse`; `radiusX` and `radiusY` define maximum horizontal / vertical scatter in battlefield pixels. When `scaleWithTargetFootprint` is true, the runtime derives each radius from the assigned enemy's width / height using `footprintScaleX` / `footprintScaleY`, then clamps to `minRadiusX` / `minRadiusY` and the configured maximum. The projectile damages only its assigned target. This is a visual landing spread, not splash damage.
-- `damageArea`: a true impact damage area centered on the projectile landing point. `shape: "circle"` requires `radiusPx`; `shape: "ellipse"` requires `radiusX` and `radiusY`. `targetPolicy`, when present, must be `allValidEnemies`. Each valid enemy whose footprint intersects the circle / ellipse receives one normal damage event and popup from that projectile.
+- `spreadOnly`: `shape: "ellipse"`; `radiusX` and `radiusY` define maximum horizontal / vertical visual scatter in battlefield pixels. Optional footprint scaling derives each radius from the assigned enemy's dimensions. The projectile damages only its assigned target.
+- `damageArea`: each projectile impact independently checks all valid enemy footprints against its configured circle / ellipse. `shape: "circle"` requires a positive `radiusPx`; `shape: "ellipse"` requires positive `radiusX` and `radiusY`. `targetPolicy`, when present, must be `allValidEnemies`. Each enemy hit by an impact receives one normal damage event and popup; separate arrows can hit the same enemy again.
+- Circular damage areas may also specify `scatterRadiusCells`. This distributes projectile landing points inside a circular disk around each assigned target, with a radius equal to `scatterRadiusCells × scene._layout.cellWidth`. It is independent of `radiusPx`, which remains the collision radius around each individual landing point.
 
 The modes are mutually exclusive within one `impactArea` object. A future projectile skill can select either mode in its own definition and pass that definition to `Scene_CCPrototype.launchArrowProjectile(..., { impactArea: definition.impactArea })`. A projectile skill that uses the actor-skill execution queue must pass the same optional configuration into its queue method. The runtime resolves area damage against currently active, living, non-entering enemies; it does not change the projectile's original assigned target or cause a projectile with an invalid assigned target to retarget.
 
-**Current Arrow Rain configuration:** Skill ID 163 uses `spreadOnly`, ellipse radius 58×44 px maximum, scaled to 34% of enemy width and 32% of enemy height, with minimum radii 20×16 px. Each arrow still damages only its round-robin assigned enemy. It does not use `damageArea`.
+**Current Arrow Rain configuration:** Skill ID 163 uses `damageArea` / circle with `scatterRadiusCells: 1.5` and `radiusPx: 26`. The 10 arrows are distributed around each round-robin assigned target inside a disk whose radius is 1.5 live battlefield cell widths. A translucent orange circle shows that scatter disk. When an arrow lands, each valid enemy whose visible footprint intersects its 26-pixel impact circle receives one 34-damage event and popup. If multiple arrows hit the same enemy, each impact is counted separately.
 
 This projectile impact setting is distinct from direct damage targeting. For a non-projectile skill, `targeting.effectTargets.mode: "areaAroundPrimary"` continues to define the set of enemies receiving a direct AoE effect through `maxDistancePx` and optional `maxRowDistance`.
 
