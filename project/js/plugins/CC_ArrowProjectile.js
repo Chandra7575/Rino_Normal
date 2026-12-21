@@ -1063,16 +1063,8 @@
         };
     }
 
-    const originalTerminate = proto.terminate;
-    if (typeof originalTerminate === "function") {
-        proto.terminate = function() {
-            this.clearArrowProjectiles();
-            return originalTerminate.apply(this, arguments);
-        };
-    }
-
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.3",
+        version: "0.3.4",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
