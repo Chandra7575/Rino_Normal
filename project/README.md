@@ -117,7 +117,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 | #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.0 | Adds timed Physical Crit Rate UP |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Adds Slot 3 skill-frame 11 / 12 / 13 callbacks for Arrow Rain; preserves Slot 1 frame 15 and normal attack frame 20; syntax + callback harness pass, MZ playtest pending |
-| #10 | `CC_ArrowProjectile.js` | 0.3.16 | Adds Break Arrow continuation only after original-target death; swept segment collision selects the first valid enemy on the unchanged ray; auto-removes after a hit or after the enlarged sprite clears battlefield bounds. v0.3.15 Arrow Rain behavior retained; syntax + 9 focused tests pass, MZ playtest pending |
+| #10 | `CC_ArrowProjectile.js` | 0.3.16 | Adds Break Arrow continuation only after original-target death; swept segment collision selects the first valid enemy on the unchanged ray; auto-removes after a hit or after the enlarged sprite clears battlefield bounds. v0.3.15 Arrow Rain behavior retained; syntax + 10 focused tests pass, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.4 | Concentration buff levels scale correctly; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 | Distinguishes buff potency from damage upgrades; MZ validation pending |
 | #13 | `CC_ProgressionMenu.js` | 0.7.2 | Updates Reid skill descriptions and buff upgrade preview; MZ validation pending |
