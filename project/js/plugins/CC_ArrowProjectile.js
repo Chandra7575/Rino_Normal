@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.4 Rino's impact-based arrow preserves Actor context for critical passives (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.0 Impact-based basic arrows and straight Break Arrow skill projectile (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.1.4
+ * CC_ArrowProjectile.js v0.2.0
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -29,7 +29,11 @@
  * - The existing attack interval, target selection, range checks, damage
  *   calculation, damage popup, enemy defeat, and mana reward remain owned by
  *   CC_Prototype.js.
- * - Archer skills and all non-Archer basic attacks keep their existing behavior.
+ * - Break Arrow (Actor 1, Skill ID 161, Slot 1) releases its larger arrow after skill frame 15.
+ * - Break Arrow travels on a straight, fixed trajectory to the selected target's launch-time position.
+ * - Break Arrow damage is applied once on impact, with the originating Actor's critical passives, captured Skill Chain multiplier, and a SKILL damage popup.
+ * - The 1.3x projectile size applies only to Break Arrow; normal Archer arrows remain unchanged.
+ * - Concentration, Arrow Rain, other Actor skills and non-Archer attacks keep their existing behavior.
  *
  * Target engine: RPG Maker MZ 1.8.0.
  */
@@ -42,6 +46,7 @@
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
     const PROJECTILE_DISPLAY_LENGTH = 78; // About 39% larger than v0.1.0.
+    const BREAK_ARROW_SCALE = 1.30;       // Skill-specific; normal arrows keep 1.0.
     const MAX_PROJECTILE_AGE = 5.0;
 
     const SceneClass = window.Scene_CCPrototype;
@@ -78,12 +83,33 @@
     }
 
     function damageFromProjectile(scene, projectile, enemy) {
-        const previous = scene._ccCriticalCurrentAttacker;
+        const previousAttacker = scene._ccCriticalCurrentAttacker;
+        const previousChainActive = scene._ccChainDamageActive;
+        const previousChainMultiplier = scene._ccChainDamageMultiplier;
         scene._ccCriticalCurrentAttacker = projectile && projectile.player || null;
+
+        // Skill Chain normally exists only during activateSkill(). Break Arrow
+        // resolves later, at projectile impact, so replay its captured multiplier
+        // around this one damage call and restore all shared state immediately.
+        if (projectile && projectile.isSkill) {
+            scene._ccChainDamageActive = projectile.chainDamageActive === true;
+            scene._ccChainDamageMultiplier =
+                Math.max(1, Number(projectile.chainDamageMultiplier) || 1);
+        }
         try {
+            if (projectile && projectile.isSkill &&
+                typeof scene.damageEnemyWithPopupType === "function") {
+                return scene.damageEnemyWithPopupType(
+                    enemy, projectile.amount, "skill", "BREAK ARROW"
+                );
+            }
             return scene.damageEnemy(enemy, projectile.amount);
         } finally {
-            scene._ccCriticalCurrentAttacker = previous || null;
+            scene._ccCriticalCurrentAttacker = previousAttacker || null;
+            scene._ccChainDamageActive = previousChainActive === true;
+            scene._ccChainDamageMultiplier =
+                Number.isFinite(Number(previousChainMultiplier))
+                    ? Number(previousChainMultiplier) : 1.0;
         }
     }
 
@@ -131,12 +157,13 @@
         return Math.max(14, Math.min(32, Math.min(width, height) * 0.20));
     }
 
-    function setProjectileDisplaySize(sprite, bitmap) {
+    function setProjectileDisplaySize(sprite, bitmap, scaleMultiplier = 1) {
+        const multiplier = Math.max(1, Math.min(2, Number(scaleMultiplier) || 1));
         const applySize = () => {
             if (!sprite || !sprite.parent || !bitmap ||
                 !(bitmap.width > 0) || !(bitmap.height > 0)) return;
             const sourceLength = Math.max(bitmap.width, bitmap.height);
-            const scale = PROJECTILE_DISPLAY_LENGTH / Math.max(1, sourceLength);
+            const scale = PROJECTILE_DISPLAY_LENGTH / Math.max(1, sourceLength) * multiplier;
             sprite.scale.x = scale;
             sprite.scale.y = scale;
         };
@@ -159,8 +186,13 @@
         };
     }
 
-    proto.launchArrowProjectile = function(player, enemy, amount) {
+    proto.launchArrowProjectile = function(player, enemy, amount, options = null) {
         if (!isArcher(player) || !player.alive || !isValidTarget(enemy)) return false;
+        const launchOptions = options && typeof options === "object" ? options : {};
+        const straightPath = launchOptions.straightPath === true;
+        const targetXAtLaunch = Number(enemy.x);
+        const targetYAtLaunch = Number(enemy.y);
+        if (!Number.isFinite(targetXAtLaunch) || !Number.isFinite(targetYAtLaunch)) return false;
 
         if (!Array.isArray(this._ccArrowProjectiles)) {
             this._ccArrowProjectiles = [];
@@ -179,6 +211,9 @@
         sprite.visible = false;
 
         const start = projectileStartPoint(this, player);
+        const initialDx = targetXAtLaunch - start.x;
+        const initialDy = targetYAtLaunch - start.y;
+        const initialDistance = Math.sqrt(initialDx * initialDx + initialDy * initialDy);
         const projectile = {
             sprite,
             player,
@@ -186,6 +221,16 @@
             amount: Math.max(0, Math.round(Number(amount) || 0)),
             x: start.x,
             y: start.y,
+            // Skill projectiles retain this endpoint and direction. Normal arrows
+            // leave straightPath=false and continue to home toward moving targets.
+            straightPath,
+            endX: straightPath ? targetXAtLaunch : null,
+            endY: straightPath ? targetYAtLaunch : null,
+            fixedRotation: initialDistance > 0
+                ? Math.atan2(initialDy, initialDx) + Math.PI / 2 : 0,
+            isSkill: launchOptions.isSkill === true,
+            chainDamageActive: launchOptions.chainDamageActive === true,
+            chainDamageMultiplier: Math.max(1, Number(launchOptions.chainDamageMultiplier) || 1),
             delay: 0,
             age: 0,
             removed: false
@@ -194,7 +239,11 @@
         sprite.x = projectile.x;
         sprite.y = projectile.y;
         this._ccArrowProjectileLayer.addChild(sprite);
-        setProjectileDisplaySize(sprite, bitmap);
+        setProjectileDisplaySize(
+            sprite, bitmap,
+            projectile.isSkill ? BREAK_ARROW_SCALE : 1
+        );
+        if (straightPath) sprite.rotation = projectile.fixedRotation;
         this._ccArrowProjectiles.push(projectile);
 
         // Keep the arrow visible over the battlefield units. The battlefield
@@ -228,8 +277,12 @@
                 if (projectile.delay > 0) continue;
             }
 
-            const targetX = Number(enemy.x);
-            const targetY = Number(enemy.y);
+            // Break Arrow is non-homing: its endpoint is fixed at release.
+            // Basic arrows retain their existing live target-following behavior.
+            const targetX = projectile.straightPath === true
+                ? Number(projectile.endX) : Number(enemy.x);
+            const targetY = projectile.straightPath === true
+                ? Number(projectile.endY) : Number(enemy.y);
             if (!Number.isFinite(targetX) || !Number.isFinite(targetY)) {
                 removeProjectile(this, projectile);
                 continue;
@@ -263,7 +316,9 @@
             projectile.sprite.y = projectile.y;
             // The source PNG points upward. Add a quarter-turn so its tip follows
             // the screen-space travel vector (rightward is +90 degrees).
-            projectile.sprite.rotation = Math.atan2(dy, dx) + Math.PI / 2;
+            projectile.sprite.rotation = projectile.straightPath === true
+                ? projectile.fixedRotation
+                : Math.atan2(dy, dx) + Math.PI / 2;
             projectile.sprite.visible = true;
 
             const remainingX = targetX - projectile.x;
@@ -322,15 +377,64 @@
         return true;
     };
 
-    // Called after Rino's 20th attack frame has been displayed for its full duration.
-    proto.onActorAnimationFrameComplete = function(player, state, frameNumber) {
-        if (!isArcher(player) || state !== "attack" || frameNumber !== 20) return;
-        const queue = player._ccPendingArrowAttacks;
-        if (!Array.isArray(queue) || queue.length === 0) return;
-        const pending = queue.shift();
-        if (queue.length === 0) player._ccPendingArrowAttacks = [];
-        if (!player.alive || !isValidTarget(pending.target)) return;
-        this.launchArrowProjectile(player, pending.target, pending.amount);
+    proto.queueBreakArrowSkillProjectile = function(player, enemy, amount) {
+        if (!isArcher(player) || Number(player.databaseActorId) !== 1 ||
+            !player.alive || !isValidTarget(enemy)) return false;
+
+        // The skill clip owns the release event. If Actor Animation is disabled
+        // or the expected profile is missing, let the generic executor retain its
+        // immediate-damage compatibility path instead of consuming a dead queue.
+        const animation = player._ccActorAnimation;
+        if (!animation || !animation.profile ||
+            !animation.profile.animations || !animation.profile.animations.skill) return false;
+
+        if (!Array.isArray(player._ccPendingBreakArrowSkills)) {
+            player._ccPendingBreakArrowSkills = [];
+        }
+        player._ccPendingBreakArrowSkills.push({
+            target: enemy,
+            amount: Math.max(0, Math.round(Number(amount) || 0)),
+            chainDamageActive: this._ccChainDamageActive === true,
+            chainDamageMultiplier: Math.max(1, Number(this._ccChainDamageMultiplier) || 1)
+        });
+        return true;
+    };
+
+    // Actor Animation calls this after the relevant frame has remained visible
+    // for its complete duration. Normal attacks retain frame-20 release;
+    // Reid's Slot 1 skill releases Break Arrow after skill frame 15.
+    const originalFrameComplete = proto.onActorAnimationFrameComplete;
+    proto.onActorAnimationFrameComplete = function(player, state, frameNumber, skillSlot = 0) {
+        if (typeof originalFrameComplete === "function") {
+            originalFrameComplete.call(this, player, state, frameNumber, skillSlot);
+        }
+
+        if (isArcher(player) && state === "attack" && frameNumber === 20) {
+            const queue = player._ccPendingArrowAttacks;
+            if (!Array.isArray(queue) || queue.length === 0) return;
+            const pending = queue.shift();
+            if (queue.length === 0) player._ccPendingArrowAttacks = [];
+            if (player.alive && isValidTarget(pending.target)) {
+                this.launchArrowProjectile(player, pending.target, pending.amount);
+            }
+            return;
+        }
+
+        if (isArcher(player) && Number(player.databaseActorId) === 1 &&
+            state === "skill" && frameNumber === 15 && Number(skillSlot) === 0) {
+            const queue = player._ccPendingBreakArrowSkills;
+            if (!Array.isArray(queue) || queue.length === 0) return;
+            const pending = queue.shift();
+            if (queue.length === 0) player._ccPendingBreakArrowSkills = [];
+            if (!player.alive || !isValidTarget(pending.target)) return;
+            this.launchArrowProjectile(player, pending.target, pending.amount, {
+                straightPath: true,
+                scaleMultiplier: BREAK_ARROW_SCALE,
+                isSkill: true,
+                chainDamageActive: pending.chainDamageActive,
+                chainDamageMultiplier: pending.chainDamageMultiplier
+            });
+        }
     };
 
     // Compatibility fallback if an older animation add-on only reports the
@@ -346,11 +450,20 @@
         this.launchArrowProjectile(player, pending.target, pending.amount);
     };
 
-    // An interrupted attack must not release its queued arrow later.
+    // An interrupted attack / skill must not release a stale queued projectile later.
+    const originalAnimationInterrupted = proto.onActorAnimationInterrupted;
     proto.onActorAnimationInterrupted = function(player, previousState, nextState) {
-        if (!isArcher(player) || previousState !== "attack" || nextState === "attack") return;
-        if (Array.isArray(player._ccPendingArrowAttacks)) {
+        if (typeof originalAnimationInterrupted === "function") {
+            originalAnimationInterrupted.call(this, player, previousState, nextState);
+        }
+        if (!isArcher(player)) return;
+        if (previousState === "attack" && nextState !== "attack" &&
+            Array.isArray(player._ccPendingArrowAttacks)) {
             player._ccPendingArrowAttacks.length = 0;
+        }
+        if (previousState === "skill" && nextState !== "skill" &&
+            Array.isArray(player._ccPendingBreakArrowSkills)) {
+            player._ccPendingBreakArrowSkills.length = 0;
         }
     };
 
@@ -383,12 +496,20 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.1.4",
+        version: "0.2.0",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
-        damageOnImpact: true
+        damageOnImpact: true,
+        breakArrowSkill: Object.freeze({
+            actorId: 1,
+            skillId: 161,
+            slotIndex: 0,
+            releaseFrame: 15,
+            straightPath: true,
+            scaleMultiplier: BREAK_ARROW_SCALE
+        })
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.1.4. Archer arrows retain Actor context for critical passives and deal damage on impact.`
+        `[${PLUGIN_NAME}] Installed v0.2.0. Basic arrows remain homing; Break Arrow releases on skill frame 15 and deals damage on straight-path impact.`
     );
 })();
