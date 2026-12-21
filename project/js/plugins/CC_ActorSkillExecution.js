@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.5 Actor-owned effects with impact-deferred Break Arrow and Arrow Rain barrage (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.6 Actor-owned skills with data-configured projectile impact areas (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -74,7 +74,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.4.5";
+    const VERSION = "0.4.6";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -466,7 +466,7 @@
                 if (isArrowRainBarrage &&
                     action === damageActions[0] &&
                     scene.queueArrowRainSkillBarrage(
-                        unit, action.targets, action.damage
+                        unit, action.targets, action.damage, definition.impactArea
                     ) === true) {
                     // The ten impacts resolve independently from the projectile
                     // update loop. Mana and the Slot 3 cooldown are still committed
