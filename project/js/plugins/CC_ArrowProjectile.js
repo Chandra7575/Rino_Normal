@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.8 Hide successful Arrow Rain hits; retain visible misses (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.9 Add subtle ground shadows to missed Arrow Rain impacts (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.8
+ * CC_ArrowProjectile.js v0.3.9
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -43,6 +43,7 @@
  * - Damage and the SKILL popup resolve exactly once on touchdown. An Arrow
  *   Rain arrow that damages one or more valid enemies disappears immediately.
  *   A miss stays visible on the ground for 1.0 second, then fades over 0.7s.
+ *   Missed arrows receive a subtle, rotation-aligned contact shadow beneath them.
  * - Critical passives and the Skill Chain multiplier / step captured at skill
  *   activation are restored for each delayed impact.
  * - Mana and cooldown are committed once when the skill activates. Interrupted
@@ -257,12 +258,59 @@
         if (!projectile || projectile.removed) return;
         projectile.removed = true;
         const sprite = projectile.sprite;
+        const groundShadow = projectile.groundShadow;
+        if (groundShadow && groundShadow.parent) {
+            groundShadow.parent.removeChild(groundShadow);
+        }
+        if (groundShadow && typeof groundShadow.destroy === "function") {
+            groundShadow.destroy();
+        } else if (groundShadow && typeof groundShadow.clear === "function") {
+            groundShadow.clear();
+        }
+        projectile.groundShadow = null;
         if (sprite && sprite.parent) sprite.parent.removeChild(sprite);
         if (scene && Array.isArray(scene._ccArrowProjectiles)) {
             const index = scene._ccArrowProjectiles.indexOf(projectile);
             if (index >= 0) scene._ccArrowProjectiles.splice(index, 1);
         }
         if (sprite) sprite.bitmap = null;
+    }
+
+    function createLandedArrowShadow(scene, projectile, impactX, impactY) {
+        const pixi = window.PIXI;
+        const layer = scene && scene._ccArrowProjectileLayer;
+        if (!projectile || projectile.groundShadow || !layer ||
+            !pixi || typeof pixi.Graphics !== "function") return null;
+
+        // Two low-opacity ellipses create a compact contact shadow without a
+        // blur filter or texture allocation. Keep it aligned with the grounded
+        // arrow and slightly below the arrow's centre line.
+        const shadow = new pixi.Graphics();
+        shadow.beginFill(0x111820, 0.10);
+        shadow.drawEllipse(0, 0, 23, 4.5);
+        shadow.endFill();
+        shadow.beginFill(0x111820, 0.08);
+        shadow.drawEllipse(0, 0, 15, 2.7);
+        shadow.endFill();
+        shadow.x = impactX;
+        shadow.y = impactY + 5;
+        shadow.rotation = Number(projectile.sprite && projectile.sprite.rotation) || 0;
+        shadow.alpha = 1;
+        shadow.visible = true;
+
+        const children = Array.isArray(layer.children) ? layer.children : [];
+        const arrowIndex = projectile.sprite ? children.indexOf(projectile.sprite) : -1;
+        if (arrowIndex >= 0 && typeof layer.addChildAt === "function") {
+            layer.addChildAt(shadow, arrowIndex);
+        } else if (typeof layer.addChild === "function") {
+            layer.addChild(shadow);
+        } else {
+            if (typeof shadow.destroy === "function") shadow.destroy();
+            return null;
+        }
+
+        projectile.groundShadow = shadow;
+        return shadow;
     }
 
     function resolveProjectileImpact(scene, projectile, impactX, impactY) {
@@ -277,6 +325,7 @@
             projectile.landedElapsed = 0;
             projectile.x = impactX;
             projectile.y = impactY;
+            createLandedArrowShadow(scene, projectile, impactX, impactY);
             if (projectile.sprite) {
                 projectile.sprite.x = impactX;
                 projectile.sprite.y = impactY;
@@ -301,10 +350,14 @@
             sprite.visible = true;
             if (elapsed <= ARROW_RAIN_GROUND_HOLD) {
                 sprite.alpha = 1;
+                if (projectile.groundShadow) projectile.groundShadow.alpha = 1;
             } else {
                 const fadeProgress = Math.max(0, Math.min(1,
                     (elapsed - ARROW_RAIN_GROUND_HOLD) / ARROW_RAIN_GROUND_FADE));
                 sprite.alpha = 1 - fadeProgress;
+                if (projectile.groundShadow) {
+                    projectile.groundShadow.alpha = 1 - fadeProgress;
+                }
             }
         }
         if (elapsed >= ARROW_RAIN_GROUND_HOLD + ARROW_RAIN_GROUND_FADE) {
@@ -1184,7 +1237,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.8",
+        version: "0.3.9",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1220,6 +1273,6 @@
     });
 
     console.info(
-        `[${PLUGIN_NAME}] Installed v0.3.8. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
+        `[${PLUGIN_NAME}] Installed v0.3.9. Basic arrows remain homing; Break Arrow remains a frame-15 straight projectile; Arrow Rain uses continuous ground-reaching arcs clamped inside the enemy battlefield with per-impact enemy hits.`
     );
 })();
