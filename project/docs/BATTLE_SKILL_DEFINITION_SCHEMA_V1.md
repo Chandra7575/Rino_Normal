@@ -40,7 +40,10 @@ Supported target types: self, singleEnemy, multipleEnemies, singleAlly, allAllie
 Primary target modes in schema v1:
 
 - source: the acting unit itself, for self-targeting effects.
-- nearestValidInActorStrikeRange: current manual-focus target when valid, otherwise the existing nearest legal target inside the Actor's strike range.
+- frontmostValidInActorStrikeRange: current manual-focus target when valid; otherwise the eligible enemy furthest toward the allied base (greatest leading edge) inside the Actor's strike range. Equal forward progress is broken by Actor-to-enemy distance, then stable enemy-array order.
+- nearestValidInActorStrikeRange: legacy-compatible selector retained for older definitions; current automatic target acquisition uses the frontmost policy.
+
+Manual focus and a locked queued command remain higher priority than automatic acquisition. Multi-target effects still receive the complete valid target set; only primary target and projectile assignment order change.
 
 Effect target modes:
 
