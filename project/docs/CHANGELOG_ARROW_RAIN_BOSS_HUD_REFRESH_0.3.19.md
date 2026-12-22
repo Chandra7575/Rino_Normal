@@ -4,7 +4,7 @@
 **Date:** 2026-12-22  
 **Engine target:** RPG Maker MZ 1.8.0  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Status:** JavaScript syntax, 4 source-structure assertions and 8 exact-source impact-resolution harness assertions PASS; actual MZ playtest pending.
+**Status:** User-confirmed RPG Maker MZ 1.8.0 playtest PASS on 2026-12-22; all checklist items passed. JavaScript syntax, 4 source-structure assertions and 8 exact-source impact-resolution harness assertions also PASS.
 
 ## Reported issue
 
@@ -37,7 +37,11 @@ After Arrow Rain's delayed impacts, a boss could be defeated while its boss HP b
 - JavaScript syntax parse: PASS.
 - Source-structure assertions: 4 PASS.
 - Exact-source `resolveProjectileImpact()` harness: 8 assertions PASS. It verifies that a lethal impact refreshes / hides the boss HP HUD before the battle-result check; a surviving boss gets its current HP displayed before the result check; and a miss still lands and lingers without triggering HUD / result refresh.
-- Actual RPG Maker MZ 1.8.0 playtest: pending. Use the dedicated checklist before accepting the update.
+- Actual RPG Maker MZ 1.8.0 playtest: PASS — user-confirmed on 2026-12-22. The user reported that all behavior works; all manual items in the dedicated checklist are marked passed.
+
+## User-confirmed runtime result
+
+On 2026-12-22, the user confirmed that v0.3.19 works in the actual RPG Maker MZ 1.8.0 project. The boss-death case no longer leaves stale HP in the boss bar, and all listed HUD synchronization and combat regression checks are recorded as passed in the playtest checklist.
 
 ## Installation
 
