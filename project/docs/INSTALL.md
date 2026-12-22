@@ -14,12 +14,22 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #1 | `CC_Prototype.js` | 0.9.9.95 | Adds saved Show FPS option and prototype-battle-only FPS badge; source / ConfigManager / Options checks passed; MZ playtest pending |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.1 | Buff / Debuff indicator and timer-update optimization; source checks and user-confirmed MZ 1.8.0 playtest passed on 2026-12-22 |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
-| #10 | `CC_ArrowProjectile.js` | 0.3.16 | Break Arrow continuation after target death; all 29 documented MZ 1.8.0 checks user-confirmed passed on 2026-12-22 |
+| #10 | `CC_ArrowProjectile.js` | 0.3.17 | Break Arrow target-death fallback retarget; source syntax and 17 focused assertions passed; MZ playtest pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.3 | Schema v1 definition validation including per-skill projectile impact areas; source checks passed, MZ recheck pending |
 | #18 | `CC_ActorSkillExecution.js` | 0.4.6 | Actor-owned effect execution and validated impact-area handoff |
 
 The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; this optimization does not add, remove, or reorder plugins.
+
+## Installing the v0.3.17 Break Arrow target-death fallback
+
+Replace only optional plugin **#10 `CC_ArrowProjectile.js`** with v0.3.17.
+
+Keep the arrow asset `img/projectiles/arrow_steel_blue.png` unchanged. Preserve plugin positions #1–#18 and all other plugin files, parameters, database records, skill definitions, animation profiles, and assets.
+
+If the original target dies before Reid's frame-15 release, Break Arrow reacquires the nearest currently valid enemy in the normal in-range target set. If none is in range but the original target is confirmed dead, the arrow still releases toward its retained position and may reacquire another enemy after reaching that point. If the target dies after launch, the arrow keeps its original straight-line first-intersection behavior; when no enemy intersects the line by the original target point, it redirects once to another living enemy. A surviving original target is never pierced.
+
+Source syntax and 17 focused exact-source assertions passed. Actual RPG Maker MZ 1.8.0 playtest is pending; run [the v0.3.17 checklist](PLAYTEST_BREAK_ARROW_TARGET_DEATH_FALLBACK_0.3.17.md) and see [the changelog](CHANGELOG_BREAK_ARROW_TARGET_DEATH_FALLBACK_0.3.17.md).
 
 ## Installing the v0.9.9.95 optional FPS display
 
