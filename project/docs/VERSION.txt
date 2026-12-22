@@ -1,3 +1,15 @@
+CURRENT SOURCE UPDATE — LEADER SKILL BATTLE HUD V0.1.1 (2026-12-23)
+
+- Bumped optional plugin #19 CC_LeaderSkill.js to v0.1.1.
+- Added a persistent 320×50 battle HUD badge beside the boss HP HUD, displaying the active leader's RPG Maker face portrait, leader name, Leader Skill name and party effect.
+- The badge uses the existing Database Bridge faceName / faceIndex metadata and immediately displays a first-letter fallback while the portrait loads or when no face is configured.
+- The existing short battle-start status message remains.
+- Rino / Actor 1 party ATK +5% and Priscilla / Actor 2 party damage taken -5% effects are unchanged.
+- User reported no problems with the underlying Leader Skill effects during actual MZ 1.8.0 playtest on 2026-12-23. Persistent HUD v0.1.1 still needs an MZ playtest.
+- Party / formation menu Leader Skill display is recorded as later UI work; not included in v0.1.1.
+- Source validation: JavaScript syntax PASS; Leader Skill definitions JSON schema parse PASS; focused exact-source HUD / effect harness PASS (32/32).
+- Plugin remains optional #19 after #18; no other plugin order, database, Actor Note or save changes.
+
 CURRENT SOURCE UPDATE — LEADER SKILL V1 (2026-12-23)
 
 - Added optional plugin #19 CC_LeaderSkill.js v0.1.0 and data/CC_LeaderSkillDefinitions.json schema v1.
