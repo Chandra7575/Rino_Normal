@@ -6,7 +6,7 @@ CURRENT SOURCE UPDATE — M4C8 ACTOR-OWNED ORDERED STATUS / DEBUFF EXECUTION (20
 - Power Slash / Skill ID 164 now resolves its existing ATK UP magnitude, duration and enable switch from CC_BuffDebuff Plugin Manager parameters.
 - Guard / protection remains on the existing legacy path. Guard chain classification and the per-Actor Auto Skill evaluator remain later M4 work. No save migration is included.
 - Only plugins #6, #8 and #18 were changed at runtime. Plugin order #1–#18, Skill IDs / slots, database records, Actor Notes, tactical definition JSON, saves, animations and projectile files remain unchanged.
-- Source syntax PASS for all three plugins; tactical JSON parse PASS; exact-source executor harnesses PASS (17 main + 7 edge assertions); legacy-wrapper harness PASS (6 assertions). Actual RPG Maker MZ 1.8.0 playtest: pending.
+- Source syntax PASS for all three plugins; tactical JSON parse PASS; exact-source executor harnesses PASS (17 main + 7 edge + 1 order assertion); legacy-wrapper harness PASS (6 assertions). Actual RPG Maker MZ 1.8.0 playtest: pending.
 - Source snapshot commit: edbf2992bbb956ac0e4106712c73de311a67b722.
 - [Changelog](CHANGELOG_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md) · [MZ playtest checklist](PLAYTEST_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md)
 
