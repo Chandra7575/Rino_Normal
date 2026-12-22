@@ -191,10 +191,10 @@ Current direct-damage definitions have been converted:
 |---:|---|---:|---:|---:|
 | 161 | Rino — Break Arrow | 29 (Actor 1 live) | 46.4 | 1.6000000000 |
 | 163 | Rino — Arrow Rain (per arrow) | 29 (Actor 1 live) | 4.698 | 0.1620000000 |
-| 164 | Priscilla — Power Slash | 19 | 52 | 2.7368421053 |
+| 164 | Saren — legacy Power Slash placeholder (Fire Slash AoE conversion pending) | 19 | 52 | 2.7368421053 |
 | 167 | Michelle — Arcane Nova (reserved Mage) | 12 | 38 | 3.1666666667 |
 
-Rino's rows use Actor 1's live Level 1 ATK of 29 after Long Bow #38 is equipped (Hunter Class 17 + Bow 12). Arrow Rain's 0.162 coefficient is per arrow, for 1.62 total across all ten projectiles if all ten hit the same target. Priscilla and Michelle retain their existing Class level-1 calibration anchors. All raw references are before enemy DEF, variance, Critical and Skill Chain. `referenceDamage` is a calibration / compatibility anchor; the live formula uses the coefficient and current Actor ATK. See [Rino Skill Balance v1](RINO_SKILL_BALANCE_V1.md) for the complete tuning and MZ playtest checklist.
+Rino's rows use Actor 1's live Level 1 ATK of 29 after Long Bow #38 is equipped (Hunter Class 17 + Bow 12). Arrow Rain's 0.162 coefficient is per arrow, for 1.62 total across all ten projectiles if all ten hit the same target. Actor 2's row records the previous single-target Power Slash placeholder only; it is not the proposed Fire Slash AoE balance. Saren Skill Balance v1 will replace this calibration. Michelle retains her existing Class level-1 calibration anchor. All raw references are before enemy DEF, variance, Critical and Skill Chain. `referenceDamage` is a calibration / compatibility anchor; the live formula uses the coefficient and current Actor ATK. See [Rino Skill Balance v1](RINO_SKILL_BALANCE_V1.md) for the complete tuning and MZ playtest checklist.
 
 
 ## 9. Current implementation
