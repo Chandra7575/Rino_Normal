@@ -3,7 +3,7 @@
 **Status:** Actor integration and Ground Pivot Guides are confirmed in RPG Maker MZ 1.8.0 Playtest. The user has also tested add-on v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone after LRU atlas eviction was removed. This confirms the reported stutter fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.  
 **Current implementation branch:** `feature/rpgmaker-class-role-integration`  
 **Latest user-confirmed core behavior baseline:** `CC_Prototype.js` v0.9.9.72. The M4C2 skill-execution handoff in v0.9.9.73 is a separate source candidate and remains MZ-pending.  
-**Current Actor animation add-on:** `CC_ActorAnimation.js` v0.9.1.8  
+**Current Actor animation add-on:** `CC_ActorAnimation.js` v0.9.1.12  
 **Target:** RPG Maker MZ 1.8.0, 1280×720, Windows and Android
 
 This document defines the common animation format and runtime architecture for future actors and enemies. Actor profile configuration is now data-driven through `project/data/CC_AnimationProfiles.json`. The runtime validates the manifest, resolves profiles from RPG Maker database Actor IDs using configurable IDs supplied by `CC_DatabaseBridge`, and uses stable profile IDs for scale and alignment caches. Rino and Saren use one generic fixed-pivot renderer. Per-state grounding and visual offsets live in profile data, not character-specific JavaScript branches. Animated enemy adapters and enemy mappings remain future work.
