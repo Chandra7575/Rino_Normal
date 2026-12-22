@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "definitionSet": "cc-leader-skill-definitions",
+  "leaderSkills": {
+    "1": {
+      "name": "Sharpshooter's Resolve",
+      "description": "All allied units deal 5% more damage.",
+      "effect": { "type": "partyAtkUp", "percent": 5 }
+    },
+    "2": {
+      "name": "Vanguard's Resolve",
+      "description": "All allied units take 5% less damage.",
+      "effect": { "type": "partyDamageReduction", "percent": 5 }
+    }
+  }
+}
