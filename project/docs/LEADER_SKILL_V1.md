@@ -46,4 +46,4 @@ The Leader Skill line is integrated into the right-hand area of the existing 54p
 
 ## Validation
 
-JavaScript syntax passes for `CC_Prototype.js` v0.9.9.98 and `CC_LeaderSkill.js` v0.1.2. The extracted top-HUD method harness passes 8/8 assertions for status / leader row separation, portrait placement, cached redraw, and hiding the row when no Leader Skill is active. The underlying party effects were user-confirmed in RPG Maker MZ 1.8.0 on 2026-12-23; the revised top-HUD location still requires an MZ 1.8.0 playtest.
+JavaScript syntax passes for `CC_Prototype.js` v0.9.9.98 and `CC_LeaderSkill.js` v0.1.2. The extracted top-HUD method harness passes 8/8 assertions for status / leader row separation, portrait placement, cached redraw, and hiding the row when no Leader Skill is active. The underlying party effects and revised integrated top-HUD location were user-confirmed in RPG Maker MZ 1.8.0 on 2026-12-23; the user reported that the revised placement looks good. The Party / formation menu display remains future work.
