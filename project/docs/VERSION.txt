@@ -4,7 +4,7 @@ CURRENT SOURCE UPDATE — DAMAGE FORMULA V1 / M4C9 (2026-12-22)
 - Runtime candidates: #3 CC_SkillChain.js v0.5.2; #5 CC_Critical.js v0.7.3; #8 CC_BuffDebuff.js v0.9.3.1; #10 CC_ArrowProjectile.js v0.3.20; #17 CC_BattleSkillDefinitions.js v0.2.4; #18 CC_ActorSkillExecution.js v0.4.9.
 - Updated data/CC_BattleSkillDefinitions.json formula modes for Skill IDs 161 / 163 / 164 and reserved 167. Level-1 raw references are calibrated against current Class ATK values (17 / 17 / 19 / 12).
 - Plugin order #1–#18, MZ Actors / Classes / Enemies / Skills database files, Actor Notes, saved progression, Mana / cooldown rules, animations and projectile assets remain unchanged.
-- Source syntax PASS for all six modified JS plugins; JSON parse PASS; exact-source effect-schema validation PASS for all six definitions (zero errors / warnings); exact-source formula helper harness PASS (16/16 assertions), including variance edges, DEF / penetration, skill level, passive once, ATK / DEF state modifiers and deterministic preview.
+- Source syntax PASS for all six modified JS plugins; JSON parse PASS; exact-source effect-array validation PASS for all six definitions (zero errors / warnings; full MZ loader readiness awaits in-engine diagnostics); exact-source formula helper harness PASS (16/16 assertions), including variance edges, DEF / penetration, skill level, passive once, ATK / DEF state modifiers and deterministic preview.
 - Actual RPG Maker MZ 1.8.0 Playtest: PENDING. Do not mark as accepted before completing docs/PLAYTEST_DAMAGE_FORMULA_V1.md.
 - [Formula specification](DAMAGE_FORMULA_V1.md) · [Changelog](CHANGELOG_DAMAGE_FORMULA_V1.md) · [MZ Playtest checklist](PLAYTEST_DAMAGE_FORMULA_V1.md)
 
