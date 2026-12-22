@@ -187,14 +187,14 @@ The schema-v1 loader now accepts both `power.mode: "flat"` (legacy compatibility
 
 Current direct-damage definitions have been converted:
 
-| Skill ID | Skill | Class level-1 ATK | Raw reference | ATK multiplier |
+| Skill ID | Skill | Calibration ATK | Raw reference | ATK multiplier |
 |---:|---|---:|---:|---:|
-| 161 | Reid — Break Arrow | 17 | 52 | 3.0588235294 |
-| 163 | Reid — Arrow Rain (per arrow) | 17 | 34 | 2.0000000000 |
+| 161 | Rino — Break Arrow | 29 (Actor 1 live) | 46.4 | 1.6000000000 |
+| 163 | Rino — Arrow Rain (per arrow) | 29 (Actor 1 live) | 4.698 | 0.1620000000 |
 | 164 | Priscilla — Power Slash | 19 | 52 | 2.7368421053 |
 | 167 | Michelle — Arcane Nova (reserved Mage) | 12 | 38 | 3.1666666667 |
 
-These values are calibrated against each Actor's Class level-1 ATK and are raw references before enemy DEF, variance, Critical and Skill Chain. `referenceDamage` is a calibration / compatibility anchor; the live formula uses the coefficient and current Actor ATK. Skill IDs, slots, targeting, Mana, cooldowns and effect order are unchanged.
+Rino's rows use Actor 1's live Level 1 ATK of 29 after Long Bow #38 is equipped (Hunter Class 17 + Bow 12). Arrow Rain's 0.162 coefficient is per arrow, for 1.62 total across all ten projectiles if all ten hit the same target. Priscilla and Michelle retain their existing Class level-1 calibration anchors. All raw references are before enemy DEF, variance, Critical and Skill Chain. `referenceDamage` is a calibration / compatibility anchor; the live formula uses the coefficient and current Actor ATK. See [Rino Skill Balance v1](RINO_SKILL_BALANCE_V1.md) for the complete tuning and MZ playtest checklist.
 
 
 ## 9. Current implementation
