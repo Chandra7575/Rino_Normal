@@ -12,15 +12,37 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
 | #1 | `CC_Prototype.js` | 0.9.9.95 | Adds saved Show FPS option and prototype-battle-only FPS badge; source / ConfigManager / Options checks passed; MZ playtest pending |
+| #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
+| #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
-| #8 | `CC_BuffDebuff.js` | 0.9.2.2 | Retains confirmed indicator optimization; Actor-owned buff/debuff wrapper compatibility; source / M4C8 harness PASS, MZ pending |
+| #8 | `CC_BuffDebuff.js` | 0.9.3.1 | Shared ATK / DEF resolver, variance, basic coefficient mapping and deterministic formula previews; source syntax / 16 helper assertions PASS, MZ pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
-| #10 | `CC_ArrowProjectile.js` | 0.3.19 | Boss HP HUD refresh after delayed impacts; v0.3.18 fixed trajectory retained; user-confirmed MZ 1.8.0 playtest passed 2026-12-22 |
+| #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.3 | Schema v1 definition validation including per-skill projectile impact areas; source checks passed, MZ recheck pending |
-| #18 | `CC_ActorSkillExecution.js` | 0.4.7 | Ordered damage, buff, status and debuff execution; parameter-backed effects |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.4 | Schema v1 formula-mode / flat-mode damage validation; source syntax PASS, MZ playtest pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.4.9 | Actor-owned formula damage, ordered effects and formula-aware skill preview; source syntax PASS, MZ pending |
 
-The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; M4C8 replaces only plugins #6, #8 and #18 and does not add, remove, or reorder plugins.
+The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; M4C9 replaces six existing plugin files and one tactical JSON file, without adding, removing or reordering plugins.
+
+## Installing Damage Formula v1 — M4C9 source candidate
+
+Back up the deployed project, then replace only these files:
+
+| Position | File | Required version |
+|---:|---|---:|
+| #3 | `CC_SkillChain.js` | v0.5.2 |
+| #5 | `CC_Critical.js` | v0.7.3 |
+| #8 | `CC_BuffDebuff.js` | v0.9.3.1 |
+| #10 | `CC_ArrowProjectile.js` | v0.3.20 |
+| #17 | `CC_BattleSkillDefinitions.js` | v0.2.4 |
+| #18 | `CC_ActorSkillExecution.js` | v0.4.9 |
+| Data | `data/CC_BattleSkillDefinitions.json` | schema v1 formula-mode definitions |
+
+Keep Plugin Manager positions #1–#18 unchanged. Do not replace Actor / Class / Enemy / Skill database files, Actor Notes, saves, animation profiles, projectile assets, unrelated plugin files or existing Plugin Manager parameters. The x2.00 Critical minimum is enforced by the v0.7.3 code even when the deployed Plugin Manager value is older and lower.
+
+The change converts Reid's Break Arrow / Arrow Rain, Priscilla's Power Slash and reserved future Mage Arcane Nova to ATK-coefficient formula damage. Basic attacks also use live Actor ATK. Enemy database DEF applies through the DEF/300 denominator. Each direct packet rolls 85%–115% variance; Critical and Skill Chain are applied once after formula resolution. Poison / Burn retain their status-specific behavior. Element matchup factors remain neutral until their separate design is approved.
+
+Source syntax passed for all six changed plugins; JSON and six-definition formula validation pass; the exact-source helper harness passes 16/16 assertions. Actual RPG Maker MZ 1.8.0 Playtest is **pending**. Follow [the Damage Formula v1 checklist](PLAYTEST_DAMAGE_FORMULA_V1.md) and see [the changelog](CHANGELOG_DAMAGE_FORMULA_V1.md). Do not treat this source candidate as MZ-accepted until the checklist is completed.
 
 ## Installing M4C8 — Actor-owned status / debuff execution
 
