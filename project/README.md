@@ -18,6 +18,12 @@
 
 Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. The latest skill metadata / definition validation hardening is recorded in [CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md](docs/CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md). Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
 
+## Damage formula v1 (design baseline; runtime migration pending)
+
+Rino's approved design baseline uses one unified ATK / DEF model inspired by Princess Connect: Re:Dive, adapted to the project's existing stat scale. Skill damage combines an Effective ATK coefficient with flat skill power, uses diminishing-return DEF mitigation `300 / (300 + DEF)`, retains +10% skill damage per Skill Level above Level 1, and rolls **85%–115% variance independently for every damage packet**. The target critical multiplier is x2.00; current runtime critical settings remain unchanged until migration.
+
+See [Damage Formula v1](docs/DAMAGE_FORMULA_V1.md) for the complete formula, multi-hit rules, status exceptions, legacy conversion requirements and test plan. This is a design-only update: no plugin JavaScript, tactical JSON, database records, saves or plugin order have changed. The current runtime still uses its existing flat-damage path and x1.50 default critical multiplier.
+
 ## Reusable projectile impact areas
 
 Projectile skills can declare an optional `impactArea` object in `data/CC_BattleSkillDefinitions.json`. `spreadOnly` provides visual scatter with assigned-target-only damage. `damageArea` evaluates each projectile impact independently against valid enemy footprints, so one arrow may hit multiple enemies and multiple arrows may hit the same enemy.
