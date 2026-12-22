@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.4 Validates formula-mode damage powers and projectile impact areas (MZ 1.8.0).
+ * @plugindesc v0.2.5 Validates PriConne-style formation target policies (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.2.4
+ * CC_BattleSkillDefinitions.js v0.2.5
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
@@ -40,11 +40,11 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.2.4";
+    const VERSION = "0.2.5";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
-    const PRIMARY_TARGET_MODES = ["source", "nearestValidInActorStrikeRange"];
+    const PRIMARY_TARGET_MODES = ["source", "nearestValidInActorStrikeRange", "frontmostValidInActorStrikeRange"];
     const EFFECT_TARGET_MODES = [
         "primaryTarget", "allValidInActorStrikeRange",
         "areaAroundPrimary", "allAlliesInSameLane"
