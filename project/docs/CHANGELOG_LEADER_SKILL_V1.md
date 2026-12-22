@@ -38,3 +38,12 @@ Validation: JavaScript syntax PASS; Leader Skill definitions JSON parse PASS; fo
 - Keep Party / formation menu presentation as future UI work.
 
 Validation: core and Leader Skill plugin syntax PASS; extracted top-HUD method harness PASS (8/8). The previous Leader Skill effects remain user-confirmed in MZ 1.8.0; revised top-HUD placement needs its own MZ 1.8.0 playtest.
+
+
+## 2026-12-23 — Integrated top HUD v0.1.2 MZ playtest accepted
+
+- User confirmed that the revised integrated Leader Skill row looks good in the actual RPG Maker MZ 1.8.0 project.
+- Accept the v0.1.2 location: the persistent Leader Skill portrait, leader name, skill name and party effect remain in the second row of the existing top HUD beneath temporary status text.
+- The floating v0.1.1 badge remains removed; no new battlefield sprite is introduced.
+- No plugin code, effect values, plugin order, battle layout or skill behavior changed for this playtest confirmation.
+- The Party / formation menu display remains future UI work.
