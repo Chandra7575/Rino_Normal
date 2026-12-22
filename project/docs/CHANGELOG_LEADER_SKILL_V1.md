@@ -13,3 +13,15 @@
 - Leaves plugins #1–#18, their order, Actor Notes, database records, three active skill slots, battle-start passive assignments, progression, saves, Mana, cooldowns, skill data and assets unchanged.
 
 Validation: plugin syntax PASS; definition JSON parse PASS; exact-source harness PASS (16/16). Actual RPG Maker MZ 1.8.0 playtest: PENDING.
+
+
+## 2026-12-23 — Persistent battle HUD v0.1.1
+
+- Bump `CC_LeaderSkill.js` to v0.1.1 and update its public API version.
+- Add a compact persistent indicator beside the top boss HUD showing the leader's RPG Maker face portrait, leader name, Leader Skill name and party effect.
+- Use a first-letter fallback while the face is unavailable or not configured.
+- Keep the existing 1.8-second battle-start status message.
+- Preserve Leader Skill activation, party damage modifiers, targeting, skills, party cards and plugin order.
+- Record native Party / formation menu display as future work, not part of this change.
+
+Validation: JavaScript syntax PASS; Leader Skill definitions JSON parse PASS; focused exact-source HUD / effect harness PASS (32/32). The underlying Leader Skill effects were user-confirmed in MZ 1.8.0 on 2026-12-23. The new persistent HUD needs its own MZ 1.8.0 playtest.
