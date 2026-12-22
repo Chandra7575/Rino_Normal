@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.2 Critical passives and temporary Physical Crit Rate buffs at hit time (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.3 x2 critical damage with final packet rounding (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableCriticalHits
@@ -22,14 +22,18 @@
  * @text Critical Damage Multiplier
  * @type number
  * @decimals 2
- * @min 1
+ * @min 2
  * @max 3
- * @default 1.5
- * @desc Damage multiplier applied to a critical hit, before final HP capping.
+ * @default 2.0
+ * @desc Base critical multiplier for Damage Formula v1; passive ranks add +0.02x.
  *
  * @help
  * CC_Critical.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.7.3 - DAMAGE FORMULA V1 CRITICAL TARGET
+ * - Set the base critical multiplier to x2.00 and retain +0.02x per passive rank.
+ * - Defer rounding to the Skill Chain damage sink so the combined hit floors once.
+ *
  * VERSION 0.7.2 - TEMPORARY PHYSICAL CRIT RATE BUFFS
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Intended resolution: 1280x720 (16:9).
@@ -45,7 +49,7 @@
  * - Each allied normal hit rolls independently for a critical hit.
  * - Each enemy hit by an offensive skill also rolls independently. Volley
  *   and Arcane Nova can therefore critically hit some targets but not others.
- * - Default critical chance is 10% and default damage is x1.50.
+ * - Default critical chance is 10% and default damage is x2.00.
  * - WARRIOR / ARCHER / MAGE passive ranks add +1 percentage point of chance
  *   and +0.02x critical multiplier per rank. At Rank 5 defaults become 15% / x1.60.
  * - Critical bonuses are read from the attacking Database Actor at each hit.
@@ -53,8 +57,8 @@
  * - The passive-adjusted multiplier is capped at x3.50.
  * - Critical damage stacks multiplicatively with the active Skill Chain bonus.
  *   For example, a Chain 2 critical applies x1.20 * x1.50 to base skill damage.
- * - Damage is rounded to an integer before being applied. The damage popup
- *   displays the actual HP lost after all multipliers and the target HP cap.
+ * - Final rounding is deferred until after the Skill Chain multiplier. The
+ *   damage popup displays actual HP lost after all multipliers and the HP cap.
  * - Critical hits use the existing gold CRITICAL popup style. Critical skill
  *   hits also retain their chain tier label when the chain multiplier is above
  *   x1.00 (for example, CRITICAL · CHAIN 2 x1.20).
@@ -84,7 +88,7 @@
 
     const ENABLED = boolParam(params.EnableCriticalHits, true);
     const CRITICAL_CHANCE = numberParam(params.CriticalChance, 0, 100, 10);
-    const CRITICAL_MULTIPLIER = numberParam(params.CriticalMultiplier, 1, 3, 1.5);
+    const CRITICAL_MULTIPLIER = Math.max(2, numberParam(params.CriticalMultiplier, 1, 3, 2.0));
     const MAX_CRITICAL_MULTIPLIER_WITH_PASSIVES = 3.5;
 
     function attackerForDamage(scene) {
@@ -148,12 +152,9 @@
         }
 
         const scaledCriticalAmount = numericAmount * effectiveMultiplier;
-        // When a skill chain is active, leave the value unrounded so the chain
-        // wrapper can apply its multiplier and round the combined result once.
-        // Basic attacks have no chain wrapper adjustment, so round them here.
-        const criticalAmount = this._ccChainDamageActive
-            ? scaledCriticalAmount
-            : Math.max(1, Math.round(scaledCriticalAmount));
+        // Leave the value fractional. CC_SkillChain is the final damage sink
+        // and floors only after applying the captured chain multiplier.
+        const criticalAmount = scaledCriticalAmount;
         const applyCriticalDamage = () => originalDamageEnemy.call(this, enemy, criticalAmount);
 
         // CC_DamagePopup owns the type context and measures the real HP delta.
@@ -195,12 +196,12 @@
     }
 
     window.CC_Critical = Object.freeze({
-        version: "0.7.2",
+        version: "0.7.3",
         enabled: ENABLED,
         chance: CRITICAL_CHANCE,
         multiplier: CRITICAL_MULTIPLIER,
         maxMultiplierWithPassives: MAX_CRITICAL_MULTIPLIER_WITH_PASSIVES
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.7.2. Base chance=${CRITICAL_CHANCE}%, base multiplier=x${CRITICAL_MULTIPLIER.toFixed(2)}; progression adds +1pp chance and +0.02x damage per rank.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.7.3. Base chance=${CRITICAL_CHANCE}%, base multiplier=x${CRITICAL_MULTIPLIER.toFixed(2)}; progression adds +1pp chance and +0.02x damage per rank.`);
 })();
