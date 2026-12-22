@@ -12,8 +12,6 @@ CURRENT SOURCE UPDATE — BOSS HP HUD REFRESH AFTER DELAYED PROJECTILE IMPACTS v
 
 PREVIOUS CANDIDATE — BREAK ARROW FIXED-TRAJECTORY TARGET-DEATH HANDLING v0.3.18 (2026-12-22; superseded by v0.3.19)
 
-PREVIOUS CANDIDATE — BREAK ARROW FIXED-TRAJECTORY TARGET-DEATH HANDLING v0.3.18 (2026-12-22; superseded by v0.3.19)
-
 - CC_ArrowProjectile.js is updated to v0.3.18 at optional plugin #10.
 - If the original target dies before animation frame 15, the release reacquires the nearest currently valid enemy from Reid's normal in-range targeting list. If there is no in-range replacement but the original target is confirmed dead and its coordinates remain finite, the shot still launches toward that retained position.
 - If the original target dies after release, Break Arrow preserves its original launch direction and straight trajectory. The swept segment collision hits only the first valid enemy physically intersecting that original ray. No off-path enemy is selected; there is no mid-flight redirect, homing, or second trajectory.
