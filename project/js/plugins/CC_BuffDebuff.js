@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.2.2 Actor-owned buff/debuff execution with legacy compatibility and cached battlefield indicators (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.3.0 Shared ATK / DEF damage formula with per-hit variance (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -132,6 +132,13 @@
  * @help
  * CC_BuffDebuff.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.3.0 - SHARED DAMAGE FORMULA V1
+ * - Resolve formula-mode Actor skills and mapped Actor basic attacks from live
+ *   RPG Maker Actor ATK, equipment, ATK passives, skill level and enemy DEF.
+ * - Apply independent 85%–115% variance to every direct damage packet.
+ * - Preserve Critical / Skill Chain wrappers, legacy damage compatibility,
+ *   and status ticks that bypass direct-damage formula / variance.
+ *
  * VERSION 0.9.2.2 - ACTOR-OWNED BUFF / DEBUFF EXECUTION COMPATIBILITY
  * - Skip legacy Warrior / Mage class wrappers for configured Actor-owned
  *   skills so no class effect is inherited outside the skill definition.
@@ -229,6 +236,8 @@
     const MAGE_SKILL_SLOW_PERCENT = numberParam(params.MageSkillSlowPercent, 1, 75, 20);
     const MAGE_SKILL_SLOW_DURATION = numberParam(params.MageSkillSlowDuration, 0.5, 30, 4);
     const EPSILON = 1e-7;
+    const DAMAGE_VARIANCE_MIN = 85;
+    const DAMAGE_VARIANCE_MAX = 115;
 
     const SceneClass = window.Scene_CCPrototype;
     if (!SceneClass || !SceneClass.prototype) {
@@ -273,6 +282,118 @@
         if (stat === "def") return clamp(1 - upRate + downRate, 0.1, 3);
         if (stat === "spd") return clamp(1 + upRate - downRate, 0.25, 2);
         return clamp(1 + upRate - downRate, 0.1, 2.5);
+    }
+
+    function rollDamageVariance() {
+        const wholePercent = DAMAGE_VARIANCE_MIN +
+            Math.floor(Math.random() * (DAMAGE_VARIANCE_MAX - DAMAGE_VARIANCE_MIN + 1));
+        return wholePercent / 100;
+    }
+
+    function databaseActorForUnit(unit) {
+        const actorId = Math.floor(Number(unit && unit.databaseActorId) || 0);
+        if (actorId <= 0 || !window.$gameActors ||
+            typeof window.$gameActors.actor !== "function") return null;
+        try {
+            return window.$gameActors.actor(actorId) || null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function levelOneClassAttack(actor, unit) {
+        const actorData = Array.isArray(window.$dataActors)
+            ? window.$dataActors[Math.floor(Number(unit && unit.databaseActorId) || 0)]
+            : null;
+        const classId = Math.floor(Number(actor && actor._classId) ||
+            Number(actorData && actorData.classId) ||
+            Number(unit && unit.databaseClassId) || 0);
+        const classData = Array.isArray(window.$dataClasses)
+            ? window.$dataClasses[classId] : null;
+        const attackCurve = classData && Array.isArray(classData.params)
+            ? classData.params[2] : null;
+        const value = attackCurve && Number(attackCurve[1]);
+        return Number.isFinite(value) && value > 0 ? value : NaN;
+    }
+
+    function effectiveActorAttack(source) {
+        const actor = databaseActorForUnit(source);
+        const actorAttack = actor && typeof actor.param === "function"
+            ? Number(actor.param(2)) : Number(source && source.atk);
+        if (!Number.isFinite(actorAttack) || actorAttack < 0) return NaN;
+        const actorId = Math.floor(Number(source && source.databaseActorId) || 0);
+        const progression = window.CC_SkillProgression;
+        const atkRank = actorId > 0 && progression &&
+            typeof progression.getPassiveRank === "function"
+            ? Math.max(0, Math.min(5, Math.floor(Number(
+                progression.getPassiveRank(actorId, "atk", String(source.className || "").toUpperCase())
+            ) || 0)))
+            : 0;
+        return actorAttack * (1 + atkRank * 0.01) * statMultiplier(source, "atk");
+    }
+
+    function effectiveEnemyDefense(enemy) {
+        const enemyId = Math.floor(Number(enemy && enemy.databaseEnemyId) || 0);
+        const databaseEnemy = enemyId > 0 && Array.isArray(window.$dataEnemies)
+            ? window.$dataEnemies[enemyId] : null;
+        const parameters = databaseEnemy && Array.isArray(databaseEnemy.params)
+            ? databaseEnemy.params : null;
+        const databaseDefense = parameters ? Number(parameters[3]) : NaN;
+        const tacticalDefense = Number(enemy && enemy.def);
+        const baseDefense = Number.isFinite(databaseDefense) && databaseDefense >= 0
+            ? databaseDefense
+            : (Number.isFinite(tacticalDefense) && tacticalDefense >= 0 ? tacticalDefense : 0);
+        return Math.max(0, baseDefense * statMultiplier(enemy, "def"));
+    }
+
+    function calculateFormulaDamage(enemy, source, formula) {
+        if (!source || !formula || typeof formula !== "object") return NaN;
+        const effectiveAtk = effectiveActorAttack(source);
+        const atkMultiplier = Number(formula.atkMultiplier);
+        const flatPower = Math.max(0, Number(formula.flatPower) || 0);
+        if (!Number.isFinite(effectiveAtk) || !Number.isFinite(atkMultiplier) ||
+            atkMultiplier < 0 || !Number.isFinite(flatPower)) return NaN;
+
+        const level = Math.max(1, Math.min(5, Math.floor(Number(formula.skillLevel) || 1)));
+        const levelFactor = formula.skillLevelScaling === false
+            ? 1 : 1 + (level - 1) * 0.10;
+        const penetration = clamp(Number(formula.defensePenetration) || 0, 0, 1);
+        const defense = effectiveEnemyDefense(enemy) * (1 - penetration);
+        const defenseFactor = 300 / (300 + defense);
+        const elementFactor = Number.isFinite(Number(formula.elementFactor))
+            ? Math.max(0, Number(formula.elementFactor)) : 1;
+        const otherMultiplier = Number.isFinite(Number(formula.otherDamageMultiplier))
+            ? Math.max(0, Number(formula.otherDamageMultiplier)) : 1;
+        const rawDamage = (effectiveAtk * atkMultiplier + flatPower) * levelFactor;
+        if (!(rawDamage > 0)) return 0;
+
+        // Variance is rolled before the outer Critical and Skill Chain wrappers.
+        // The innermost chain wrapper performs the final floor after both.
+        const variedDamage = rawDamage * defenseFactor * elementFactor *
+            otherMultiplier * rollDamageVariance();
+        return Math.max(1, variedDamage);
+    }
+
+    function makeBasicAttackFormula(unit) {
+        const actor = databaseActorForUnit(unit);
+        if (!actor) return null;
+        const baseStats = unit && unit._ccBuffDebuffBaseStats;
+        const legacyBaseDamage = Number(baseStats && baseStats.damage);
+        const baseDamage = Number.isFinite(legacyBaseDamage) && legacyBaseDamage > 0
+            ? legacyBaseDamage : Number(unit && unit.damage);
+        const levelOneAtk = levelOneClassAttack(actor, unit);
+        if (!Number.isFinite(baseDamage) || baseDamage <= 0 ||
+            !Number.isFinite(levelOneAtk) || levelOneAtk <= 0) return null;
+        const boost = Number(unit && unit.damageBoostTimer) > 0
+            ? Math.max(0, Number(unit && unit.damageBoost) || 1) : 1;
+        return {
+            atkMultiplier: baseDamage / levelOneAtk,
+            flatPower: 0,
+            defensePenetration: 0,
+            skillLevel: 1,
+            skillLevelScaling: false,
+            otherDamageMultiplier: boost
+        };
     }
 
     function captureBaseStats(unit, isPlayer) {
@@ -586,34 +707,83 @@
         updateBuffDebuffEffectGroup(this, this._enemies, step);
     };
 
-    // Direct damage to enemies is modified by the acting ally's ATK and the
-    // target's DEF. Status damage is intentionally excluded from both stats.
+    // Formula context is scoped to one damage packet. Delayed projectiles carry
+    // the same numeric descriptor until impact, so every arrow rolls separately.
+    proto.withDamageFormulaContext = function(source, formula, callback) {
+        if (typeof callback !== "function") return undefined;
+        const previousFormula = this._ccDamageFormulaContext;
+        const previousSource = this._ccBuffDebuffCurrentAttacker;
+        this._ccDamageFormulaContext = Object.assign({}, formula || {}, { source });
+        if (source) this._ccBuffDebuffCurrentAttacker = source;
+        try {
+            return callback.call(this);
+        } finally {
+            this._ccDamageFormulaContext = previousFormula || null;
+            this._ccBuffDebuffCurrentAttacker = previousSource || null;
+        }
+    };
+
+    proto.createBasicDamageFormulaContext = function(unit) {
+        return makeBasicAttackFormula(unit);
+    };
+
+    // Mapped Actor normal attacks use the Actor's live MZ ATK, including level
+    // and equipment. The level-one class curve converts the old basic-attack
+    // baseline into a coefficient, preserving its starting damage scale.
+    const originalBasicAttack = proto.performPlayerBasicAttack;
+    if (typeof originalBasicAttack === "function") {
+        proto.performPlayerBasicAttack = function(player, enemy, amount) {
+            const formula = makeBasicAttackFormula(player);
+            if (!formula) return originalBasicAttack.call(this, player, enemy, amount);
+            return this.withDamageFormulaContext(player, formula,
+                () => originalBasicAttack.call(this, player, enemy, amount));
+        };
+    }
+
+    // Resolve formula-mode hits before the existing Critical / Popup / Chain
+    // wrappers. Legacy flat definitions remain compatible and also receive
+    // one independent variance roll. Status ticks bypass this entire path.
     const originalDamageEnemy = proto.damageEnemy;
     proto.damageEnemy = function(enemy, amount) {
         let adjusted = Number(amount);
-        if (ENABLED && Number.isFinite(adjusted) && adjusted > 0 && enemy && enemy.alive) {
-            const popupType = this._ccDamagePopupContext && this._ccDamagePopupContext.type;
-            if (popupType !== "status") {
-                const source = this._ccBuffDebuffCurrentAttacker;
-                if (source && source.alive) adjusted *= statMultiplier(source, "atk");
-                adjusted *= statMultiplier(enemy, "def");
-                // Preserve fractional damage until the existing Critical / Skill
-                // Chain layers have applied their multipliers and final rounding.
-                adjusted = Math.max(0, adjusted);
+        const popupType = this._ccDamagePopupContext && this._ccDamagePopupContext.type;
+        if (popupType !== "status" && Number.isFinite(adjusted) &&
+            adjusted > 0 && enemy && enemy.alive) {
+            const formula = this._ccDamageFormulaContext;
+            if (formula && formula.source && formula.source.alive) {
+                const resolved = calculateFormulaDamage(enemy, formula.source, formula);
+                if (Number.isFinite(resolved)) {
+                    adjusted = resolved;
+                } else {
+                    adjusted *= rollDamageVariance();
+                }
+            } else {
+                if (ENABLED) {
+                    const source = this._ccBuffDebuffCurrentAttacker ||
+                        this._ccCriticalCurrentAttacker || null;
+                    if (source && source.alive) adjusted *= statMultiplier(source, "atk");
+                    adjusted *= statMultiplier(enemy, "def");
+                }
+                adjusted *= rollDamageVariance();
             }
+            adjusted = Math.max(0, adjusted);
         }
         return originalDamageEnemy.call(this, enemy, adjusted);
     };
 
-    // Direct damage to allies is modified by their DEF before the core applies
-    // its existing Guard reduction. Poison/Burn still bypass DEF, but Guard is
-    // preserved inside the original method and continues to mitigate those ticks.
+    // Incoming direct hits retain the progression plugin's DEF / DMG RES
+    // calculation, then receive exactly one variance roll and DEF status
+    // modifier before the core applies Guard. Poison / Burn remain predictable
+    // and bypass DEF / DMG RES / variance; Guard still mitigates them in core.
     const originalDamagePlayer = proto.damagePlayer;
     proto.damagePlayer = function(player, amount) {
         let adjusted = Number(amount);
-        if (ENABLED && Number.isFinite(adjusted) && adjusted > 0 && player && player.alive) {
+        if (Number.isFinite(adjusted) && adjusted > 0 && player && player.alive) {
             const popupType = this._ccDamagePopupContext && this._ccDamagePopupContext.type;
-            if (popupType !== "status") adjusted = roundDamage(adjusted * statMultiplier(player, "def"));
+            if (popupType !== "status") {
+                if (ENABLED) adjusted *= statMultiplier(player, "def");
+                adjusted = Math.max(1, Math.floor(adjusted * rollDamageVariance()));
+            }
         }
         return originalDamagePlayer.call(this, player, adjusted);
     };
@@ -1099,7 +1269,12 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.2.2",
+        version: "0.9.3.0",
+        damageFormula: Object.freeze({ defenseScale: 300, varianceMin: DAMAGE_VARIANCE_MIN, varianceMax: DAMAGE_VARIANCE_MAX }),
+        rollDamageVariance,
+        createBasicDamageFormulaContext(unit) {
+            return makeBasicAttackFormula(unit);
+        },
         enabled: ENABLED,
         types: Object.freeze(Object.keys(DEFINITIONS)),
         defaults: Object.freeze({
@@ -1117,5 +1292,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.9.2.2. Enabled=${ENABLED}; default duration=${DEFAULT_DURATION}s; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.9.3.0. Enabled=${ENABLED}; direct damage formula=ATK / (300 + DEF) with 85%–115% variance; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
 })();
