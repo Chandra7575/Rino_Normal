@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.93 Universal Actor hit-stun immunity with explicit enemy control effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.94 Single-pass enemy target selection; preserves existing combat priorities (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,13 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.94 - SINGLE-PASS ENEMY TARGET SELECTION
+ * - Replace per-enemy filter/map/sort/find allocations with one target-selection pass.
+ * - Preserve boss invasion priority, nearest-distance ordering and stable party-order ties.
+ * - Preserve the 0.35-lane current-target retention margin.
+ * - Read live Actor alive state during each enemy iteration so same-frame deaths are excluded.
+ * - Preserve target-distance semantics, attack checks, movement, telegraphs and plugin order.
+ *
  * VERSION 0.9.9.93 - UNIVERSAL ACTOR HIT-STUN IMMUNITY + EXPLICIT ENEMY CONTROL EFFECTS
  * - Ordinary enemy damage no longer adds movement hit-stun or damage-flinch to any Actor.
  * - Remove the old ranged-every-hit / melee-five-hit-cycle inconsistency.
@@ -8057,46 +8064,60 @@
                     continue;
                 }
 
-                const livingPlayers = this._players.filter(player => player && player.alive);
-                let target = null;
-                if (livingPlayers.length > 0) {
-                    const ranked = livingPlayers
-                        .filter(player => this.enemyCanAcquirePlayer(enemy, player))
-                        .map(player => ({
-                            player,
-                            // Every enemy can acquire any living ally using continuous 2D
-                            // distance. Ranged SCOUT damage still has its separate
-                            // vertical-band limit at the actual attack check.
-                            distance: this.enemyCombatDistanceToPlayer(enemy, player),
-                            invading: enemy.isBoss && this.isPlayerInsideEnemyDeployment(player)
-                        })).filter(entry => entry.player && Number.isFinite(entry.distance))
-                        .sort((a, b) => {
-                            if (enemy.isBoss && a.invading !== b.invading) return a.invading ? -1 : 1;
-                            return a.distance - b.distance;
-                        });
+                // Select the best living ally in one pass. Do not cache a
+                // living-player snapshot across enemies: an earlier telegraph in
+                // this same loop can defeat an Actor, which later enemies must skip.
+                let bestPlayer = null;
+                let bestDistance = Infinity;
+                let bestInvading = false;
+                const previousTarget = enemy.targetPlayer;
+                let previousTargetDistance = Infinity;
+                let previousTargetEligible = false;
 
-                    if (ranked.length > 0) {
-                        const best = ranked[0];
-                        const current = enemy.targetPlayer && enemy.targetPlayer.alive
-                            ? ranked.find(entry => entry.player === enemy.targetPlayer) : null;
-                        // A small target-retention margin prevents enemies from
-                        // oscillating between nearby allies as they move around.
-                        const selected = current && current.distance <= best.distance +
-                            this._layout.laneHeight * 0.35 ? current : best;
-                        target = selected && selected.player
-                            ? { player: selected.player, distance: selected.distance }
-                            : null;
+                for (const player of this._players) {
+                    if (!this.enemyCanAcquirePlayer(enemy, player)) continue;
+
+                    // Every enemy can acquire any living ally using continuous 2D
+                    // distance. Ranged SCOUT damage retains its separate
+                    // vertical-band limit at the actual attack check.
+                    const distance = this.enemyCombatDistanceToPlayer(enemy, player);
+                    if (!Number.isFinite(distance)) continue;
+
+                    const invading = enemy.isBoss &&
+                        this.isPlayerInsideEnemyDeployment(player);
+
+                    if (player === previousTarget) {
+                        previousTargetDistance = distance;
+                        previousTargetEligible = true;
+                    }
+
+                    // This is the same ordering as the former stable sort:
+                    // bosses prefer invading allies first, then shortest distance.
+                    // Strict "<" keeps the first party member on equal distances.
+                    const outranksBest = !bestPlayer ||
+                        (enemy.isBoss && invading !== bestInvading
+                            ? invading
+                            : distance < bestDistance);
+                    if (outranksBest) {
+                        bestPlayer = player;
+                        bestDistance = distance;
+                        bestInvading = invading;
                     }
                 }
 
-                // Normalize once before combat logic. Every path below uses this
-                // validated player reference instead of dereferencing target.player
-                // independently, so a stale or empty target can never crash battle.
-                const targetPlayer = target && target.player && target.player.alive
-                    ? target.player : null;
-                const targetDistance = targetPlayer && Number.isFinite(target.distance)
-                    ? target.distance : Infinity;
+                // Keep the current living target inside the original 0.35-lane
+                // retention margin, even when another candidate ranks first.
+                let targetPlayer = bestPlayer;
+                let targetDistance = bestDistance;
+                if (bestPlayer && previousTargetEligible &&
+                    previousTargetDistance <= bestDistance + this._layout.laneHeight * 0.35) {
+                    targetPlayer = previousTarget;
+                    targetDistance = previousTargetDistance;
+                }
                 enemy.targetPlayer = targetPlayer;
+                if (!targetPlayer || !Number.isFinite(targetDistance)) {
+                    targetDistance = Infinity;
+                }
                 let holdingAttackPosition = false;
 
                 if (targetPlayer && this.enemyCanAttackPlayer(enemy, targetPlayer)) {
