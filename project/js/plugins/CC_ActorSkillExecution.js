@@ -1,11 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.8 Actor-owned formula damage and ordered buff, status and debuff effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.9 Actor-owned formula damage with formula-aware skill previews (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
+ * M4C9.1 - FORMULA-AWARE SKILL PREVIEW
+ * - Estimate formula-mode per-hit damage from live Actor ATK and target DEF.
+ * - Preview is deterministic and excludes variance, Critical and Skill Chain.
+ *
  * M4C9 - DAMAGE FORMULA V1 INTEGRATION
  * - Carry validated ATK coefficient / flat power / DEF penetration and Skill
  *   Level through immediate hits and delayed Break Arrow / Arrow Rain impacts.
@@ -86,7 +90,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.4.8";
+    const VERSION = "0.4.9";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -833,6 +837,71 @@
         sceneHookInstalled = true;
     }
 
+    // Keep the existing skill preview useful after damage becomes Actor-stat
+    // driven. The displayed value is the deterministic pre-critical average;
+    // combat hits still roll variance / critical / Skill Chain independently.
+    if (proto && typeof proto.skillPreviewSummary === "function" &&
+        !proto._ccActorSkillFormulaPreviewInstalled) {
+        const originalSkillPreviewSummary = proto.skillPreviewSummary;
+        proto.skillPreviewSummary = function(unit, config, slotIndex) {
+            const summary = originalSkillPreviewSummary.call(this, unit, config, slotIndex);
+            if (!summary || !unit || !config || config.actorOwnedDefinition !== true) {
+                return summary;
+            }
+            const damageEffect = Array.isArray(config.effects)
+                ? config.effects.find(effect => effect && effect.type === "damage" &&
+                    effect.power && effect.power.mode === "formula")
+                : null;
+            const previewApi = window.CC_BuffDebuff;
+            if (!damageEffect || !previewApi ||
+                typeof previewApi.previewFormulaDamage !== "function") return summary;
+
+            const power = damageEffect.power;
+            const formula = {
+                atkMultiplier: Number(power.atkMultiplier),
+                flatPower: Number(power.flatPower) || 0,
+                defensePenetration: Number(power.defensePenetration) || 0,
+                skillLevel: Math.max(1, Math.min(5, Math.floor(Number(config.skillLevel) || 1))),
+                skillLevelScaling: power.skillLevelScaling !== false
+            };
+            const estimateFor = target => {
+                if (!target) return NaN;
+                return Number(previewApi.previewFormulaDamage(target, unit, formula));
+            };
+            const key = String(config.legacyBattleKey || config.effect || "");
+            if (config.targetType === "singleEnemy") {
+                const target = typeof this.currentSkillTarget === "function"
+                    ? this.currentSkillTarget(unit, config) : null;
+                const estimate = estimateFor(target);
+                if (Number.isFinite(estimate)) {
+                    summary.result = "EXPECTED DAMAGE: " + Math.floor(estimate) +
+                        " ±15% · " + String(target.name || "TARGET");
+                }
+                return summary;
+            }
+
+            if (config.targetType === "multipleEnemies") {
+                const targets = typeof this.skillEffectTargets === "function"
+                    ? this.skillEffectTargets(unit, config) : [];
+                const firstTarget = Array.isArray(targets) ? targets.find(Boolean) : null;
+                const estimate = estimateFor(firstTarget);
+                if (Number.isFinite(estimate)) {
+                    summary.result = key === "archerPiercingShot"
+                        ? "EXPECTED " + Math.floor(estimate) + " / ARROW · 10 ARROWS"
+                        : "EXPECTED " + Math.floor(estimate) + " × " +
+                            (Array.isArray(targets) ? targets.length : 0) + " ENEMY(IES) · ±15%";
+                }
+            }
+            return summary;
+        };
+        Object.defineProperty(proto, "_ccActorSkillFormulaPreviewInstalled", {
+            value: true,
+            configurable: false,
+            enumerable: false,
+            writable: false
+        });
+    }
+
     if (proto && typeof proto.executeActorOwnedSkillDefinition !== "function") {
         proto.executeActorOwnedSkillDefinition = function(unit, primaryTarget, slotIndex, config) {
             return executeDefinitionEffects(this, unit, primaryTarget, slotIndex, config);
@@ -1065,6 +1134,7 @@
                 hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
                 executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition",
                 genericExecutionMode: "orderedFormulaDamageBuffStatusDebuff",
+                formulaPreviewHookInstalled: !!proto._ccActorSkillFormulaPreviewInstalled,
                 nativePresentationMode: "databaseSkillNameDescriptionIconAndAnimation",
                 configuredActorCount: dependenciesReady ? configuredKits.size : 0,
                 assignedSlotCount,
