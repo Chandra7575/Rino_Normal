@@ -640,6 +640,11 @@
                 if (loop.fadeAge >= fadeTicks) {
                     removeSprite(loop.sprite);
                     sequence.loops.delete(componentId);
+                    const loopEntry = sequence.loopVisualEntries.get(componentId);
+                    if (loopEntry) {
+                        const visualIndex = sequence.visuals.indexOf(loopEntry);
+                        if (visualIndex >= 0) sequence.visuals.splice(visualIndex, 1);
+                    }
                     sequence.loopVisualEntries.delete(componentId);
                 }
             } else {
@@ -744,6 +749,7 @@
     }
 
     function resolvePresetSequence(scene, unit, target, config, presetId, preset) {
+        if (config && config.targetType !== "self" && !target) return null;
         const animation = unit && unit._ccActorAnimation;
         if (!animation || animation.state !== "skill" ||
             !Number.isInteger(animation.skillSlot)) return null;
