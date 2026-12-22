@@ -1,3 +1,16 @@
+CURRENT SOURCE UPDATE — BUFF / DEBUFF INDICATOR PERFORMANCE (2026-12-22)
+
+- CC_BuffDebuff.js is updated to v0.9.2.1 at stable plugin #8. The update reduces repeated work in timed buff / debuff effect updates and battlefield indicator synchronization.
+- The per-frame indicator path no longer creates filtered / mapped effect records, sorts those records, or allocates panel-placement candidate arrays. It uses the same alphabetic effect order and retains existing text, colors, chip sizing, duration display signature, and layout priority.
+- Badge anchor inputs are cached by battler sprite, Database Bridge plate, badge size, Character Info panel rectangle, and viewport dimensions. Position calculations run again only when those inputs change. The movement and sprite-refresh hooks and per-frame countdown / panel-slide fallback remain.
+- Timed effects continue decrementing at 1/60 second. Effect application / refresh, stronger-rate retention, opposing-effect cancellation, expiration, stat recalculation, and selected Character Info panel refresh remain unchanged.
+- Player and enemy lists are traversed separately. The timed-effect / indicator update paths do not concatenate roster arrays or create per-call update helper closures.
+- JavaScript syntax PASS. Differential suites PASS: 10,000 randomized indicator order / signature / text cases, 10,000 timer / expiration cases, and 10,000 panel-placement / bounds cases. Hot-path inspection confirms no filter / map / sort / array spread in the relevant render / timer paths.
+- Actual RPG Maker MZ 1.8.0 playtest: pending. Follow the manual checklist before accepting the update.
+- Replace only plugin #8 CC_BuffDebuff.js. Preserve plugin order #1–#18 and all other plugin files, parameters, database records, skill definitions, profiles, and assets.
+- Source commit: 1c088169da97268aa8363cdb0dcfb0d05388237c.
+- [Changelog](CHANGELOG_BUFF_DEBUFF_INDICATOR_OPTIMIZATION_0.9.2.1.md) · [MZ playtest checklist](PLAYTEST_BUFF_DEBUFF_INDICATOR_OPTIMIZATION_0.9.2.1.md)
+
 CURRENT SOURCE UPDATE — SINGLE-PASS ENEMY TARGET SELECTION (2026-12-22)
 
 - CC_Prototype.js is updated to v0.9.9.94. The per-enemy filter / map / filter / sort / find target-ranking pipeline is replaced with one pass over the live Actor roster.
