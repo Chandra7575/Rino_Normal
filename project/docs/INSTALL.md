@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.97 | PriConne-style frontmost enemy / frontline ally target priority; MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.97 | PriConne-style frontmost enemy / frontline ally target priority; user-confirmed MZ 1.8.0 playtest PASS (2026-12-23) |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
@@ -39,7 +39,7 @@ Keep Plugin Manager positions #1–#18 and all other files unchanged. No plugin 
 
 Automatic attacks and primary skill acquisition select the most advanced valid enemy in strike range. Balanced Auto Battle melee pursuit uses the same rule. Enemy basic attacks choose the allied front formation column, then distance and stable party order. Bosses retain invasion priority. Valid manual focus and queued target locks remain authoritative. Arrow Rain still affects every valid enemy in range; only assignment order becomes frontmost-first.
 
-JavaScript syntax, JSON parsing and deterministic target-priority assertions pass. Actual RPG Maker MZ 1.8.0 playtest is pending. Follow [the Target Priority v1 checklist](PLAYTEST_TARGET_PRIORITY_V1.md), see [the design specification](TARGET_PRIORITY_V1.md), and review [the changelog](CHANGELOG_TARGET_PRIORITY_V1.md).
+JavaScript syntax, JSON parsing and deterministic target-priority assertions pass. User-confirmed actual RPG Maker MZ 1.8.0 playtest PASS on 2026-12-23. Follow [the Target Priority v1 checklist](PLAYTEST_TARGET_PRIORITY_V1.md), see [the design specification](TARGET_PRIORITY_V1.md), and review [the changelog](CHANGELOG_TARGET_PRIORITY_V1.md).
 
 ## Installing Rino's Actor 1 name + skill balance v1
 
