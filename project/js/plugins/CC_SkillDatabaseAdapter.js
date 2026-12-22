@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.2 Maps RPG Maker database skill names, icons and descriptions to custom battle skills (MZ 1.8.0).
+ * @plugindesc v0.1.3 Maps RPG Maker database skill names, icons and descriptions to custom battle skills (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -56,12 +56,13 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillDatabaseAdapter";
-    const VERSION = "0.1.2";
+    const VERSION = "0.1.3";
     const PROGRESSION = window.CC_SkillProgression;
     const SCENE = window.Scene_CCPrototype;
 
     const SKILL_KEYS = Object.freeze([
         "warriorPowerSlash",
+        "warriorElegantAir",
         "knightGuard",
         "archerVolley",
         "archerPiercingShot",
@@ -73,6 +74,7 @@
     );
     const SHORT_LABELS = Object.freeze({
         warriorPowerSlash: "SLASH",
+        warriorElegantAir: "AIR",
         knightGuard: "GUARD",
         archerVolley: "CONC",
         archerPiercingShot: "RAIN",
