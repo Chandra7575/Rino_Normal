@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.96 Rino skill balance anchors aligned with Damage Formula v1 (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.97 PriConne-style formation-based target priority (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,13 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.97 - PRICONNE-STYLE FORMATION TARGET PRIORITY
+ * - Allies select the most advanced valid enemy in strike range; distance and stable enemy order break ties.
+ * - Enemy attacks prioritize allied front formation column, then distance and stable party order.
+ * - Preserve manual focus, queued target locks, boss invasion priority and same-tier target hysteresis.
+ * - Balanced Auto Battle uses frontmost priority; Aggressive retains boss / threat / execute weighting.
+ * - Keep strike ranges, skill effects, damage, movement geometry and plugin order unchanged.
+ *
  * VERSION 0.9.9.96 - RINO SKILL BALANCE ANCHOR ALIGNMENT
  * - Align Archer legacy fallback / preview anchors with Rino's formula-mode definitions.
  * - Break Arrow reference: 46.4 raw at Actor ATK 29; Arrow Rain: 4.698 per arrow.
@@ -3541,6 +3548,27 @@
             }
         }
 
+        compareEnemyTargetPriority(a, b, originX = null, originY = null) {
+            if (a === b) return 0;
+            if (!a) return 1;
+            if (!b) return -1;
+            // The enemy furthest forward toward the allied base is the normal
+            // first target; large footprints use their actual leading edge.
+            const frontA = this.enemyFrontEdge(a);
+            const frontB = this.enemyFrontEdge(b);
+            if (Number.isFinite(frontA) && Number.isFinite(frontB) &&
+                Math.abs(frontA - frontB) > 0.5) return frontB - frontA;
+            // Distance breaks effectively equal forward-position ties.
+            if (Number.isFinite(originX) && Number.isFinite(originY)) {
+                const distanceA = this.enemyDistanceToPosition(a, originX, originY);
+                const distanceB = this.enemyDistanceToPosition(b, originX, originY);
+                if (Math.abs(distanceA - distanceB) > 0.5) return distanceA - distanceB;
+            }
+            const indexA = Array.isArray(this._enemies) ? this._enemies.indexOf(a) : -1;
+            const indexB = Array.isArray(this._enemies) ? this._enemies.indexOf(b) : -1;
+            return indexA - indexB;
+        }
+
         enemiesInPlayerRange(unit, ignoreManualTarget = false) {
             const candidates = unit && unit.manualTargetEnemy && !ignoreManualTarget
                 ? [unit.manualTargetEnemy]
@@ -3548,10 +3576,10 @@
             return candidates
                 .filter(enemy => enemy && enemy.active && enemy.alive && !enemy.isEntering &&
                     this.canPlayerTargetEnemyFromLane(unit, enemy, unit.lane))
-                .map(enemy => ({ enemy, distance: this.playerAttackDistanceToEnemy(enemy, unit) }))
-                .filter(entry => entry.distance <= this.playerStrikeRangePx(unit))
-                .sort((a, b) => a.distance - b.distance)
-                .map(entry => entry.enemy);
+                .filter(enemy =>
+                    this.playerAttackDistanceToEnemy(enemy, unit) <= this.playerStrikeRangePx(unit)
+                )
+                .sort((a, b) => this.compareEnemyTargetPriority(a, b, unit.x, unit.y));
         }
 
         performPlayerBasicAttack(player, enemy, amount) {
@@ -7189,8 +7217,10 @@
                             (unit.className !== "WARRIOR" ||
                                 this.isWarriorOnFrontSideOfEnemy(unit, enemy)));
                         const target = rowTargets.slice().sort((a, b) =>
-                            this.autoMeleeTargetScore(b, unit, candidateX, candidateY) -
-                            this.autoMeleeTargetScore(a, unit, candidateX, candidateY)
+                            aggressive
+                                ? this.autoMeleeTargetScore(b, unit, candidateX, candidateY) -
+                                    this.autoMeleeTargetScore(a, unit, candidateX, candidateY)
+                                : this.compareEnemyTargetPriority(a, b, candidateX, candidateY)
                         )[0];
                         if (target) {
                             const used = pursuitCounts.get(target) || { front: 0, rear: 0 };
@@ -8095,6 +8125,82 @@
                 player && player.alive);
         }
 
+        playerFormationColumnPriority(player) {
+            const maximumColumn = Math.max(0, (Number(this._playerCols) || 3) - 1);
+            const assignedColumn = Number(player && player.col);
+            if (Number.isInteger(assignedColumn)) {
+                return Math.max(0, Math.min(maximumColumn, assignedColumn));
+            }
+            // Defensive fallback uses fixed formation X, never melee-pursuit X.
+            const columns = this._layout && this._layout.playerGridXs;
+            if (!Array.isArray(columns) || !Number.isFinite(Number(player && player.x))) {
+                return maximumColumn + 1;
+            }
+            let nearestColumn = maximumColumn + 1;
+            let nearestGap = Infinity;
+            for (let col = 0; col < columns.length; col++) {
+                const gap = Math.abs(Number(player.x) - Number(columns[col]));
+                if (Number.isFinite(gap) && gap < nearestGap) {
+                    nearestGap = gap;
+                    nearestColumn = col;
+                }
+            }
+            return nearestColumn;
+        }
+
+        selectEnemyTargetPlayer(enemy) {
+            let bestPlayer = null;
+            let bestDistance = Infinity;
+            let bestInvading = false;
+            let bestFormationColumn = Infinity;
+            const previousTarget = enemy && enemy.targetPlayer;
+            let previousTargetDistance = Infinity;
+            let previousTargetEligible = false;
+            let previousTargetInvading = false;
+            let previousTargetFormationColumn = Infinity;
+            for (const player of this._players) {
+                if (!this.enemyCanAcquirePlayer(enemy, player)) continue;
+                const distance = this.enemyCombatDistanceToPlayer(enemy, player);
+                if (!Number.isFinite(distance)) continue;
+                const invading = !!(enemy.isBoss && this.isPlayerInsideEnemyDeployment(player));
+                const formationColumn = this.playerFormationColumnPriority(player);
+                if (player === previousTarget) {
+                    previousTargetDistance = distance;
+                    previousTargetEligible = true;
+                    previousTargetInvading = invading;
+                    previousTargetFormationColumn = formationColumn;
+                }
+                // Boss invasion remains the strongest exception. Otherwise
+                // front column (0) outranks middle (1) and rear (2).
+                const outranksBest = !bestPlayer ||
+                    (enemy.isBoss && invading !== bestInvading
+                        ? invading
+                        : (formationColumn !== bestFormationColumn
+                            ? formationColumn < bestFormationColumn
+                            : distance < bestDistance));
+                if (outranksBest) {
+                    bestPlayer = player;
+                    bestDistance = distance;
+                    bestInvading = invading;
+                    bestFormationColumn = formationColumn;
+                }
+            }
+            // Retain a previous target only inside the same priority tier.
+            let targetPlayer = bestPlayer;
+            let targetDistance = bestDistance;
+            if (bestPlayer && previousTargetEligible &&
+                previousTargetFormationColumn === bestFormationColumn &&
+                (!enemy.isBoss || previousTargetInvading === bestInvading) &&
+                previousTargetDistance <= bestDistance + this._layout.laneHeight * 0.35) {
+                targetPlayer = previousTarget;
+                targetDistance = previousTargetDistance;
+            }
+            if (!targetPlayer || !Number.isFinite(targetDistance)) {
+                return { player: null, distance: Infinity };
+            }
+            return { player: targetPlayer, distance: targetDistance };
+        }
+
         updateEnemyAttacksAndMovement(dt) {
             // Every enemy must evaluate collisions against the same frame-start
             // positions. Reading live positions while this loop moves enemies
@@ -8174,60 +8280,12 @@
                     continue;
                 }
 
-                // Select the best living ally in one pass. Do not cache a
-                // living-player snapshot across enemies: an earlier telegraph in
-                // this same loop can defeat an Actor, which later enemies must skip.
-                let bestPlayer = null;
-                let bestDistance = Infinity;
-                let bestInvading = false;
-                const previousTarget = enemy.targetPlayer;
-                let previousTargetDistance = Infinity;
-                let previousTargetEligible = false;
-
-                for (const player of this._players) {
-                    if (!this.enemyCanAcquirePlayer(enemy, player)) continue;
-
-                    // Every enemy can acquire any living ally using continuous 2D
-                    // distance. Ranged SCOUT damage retains its separate
-                    // vertical-band limit at the actual attack check.
-                    const distance = this.enemyCombatDistanceToPlayer(enemy, player);
-                    if (!Number.isFinite(distance)) continue;
-
-                    const invading = enemy.isBoss &&
-                        this.isPlayerInsideEnemyDeployment(player);
-
-                    if (player === previousTarget) {
-                        previousTargetDistance = distance;
-                        previousTargetEligible = true;
-                    }
-
-                    // This is the same ordering as the former stable sort:
-                    // bosses prefer invading allies first, then shortest distance.
-                    // Strict "<" keeps the first party member on equal distances.
-                    const outranksBest = !bestPlayer ||
-                        (enemy.isBoss && invading !== bestInvading
-                            ? invading
-                            : distance < bestDistance);
-                    if (outranksBest) {
-                        bestPlayer = player;
-                        bestDistance = distance;
-                        bestInvading = invading;
-                    }
-                }
-
-                // Keep the current living target inside the original 0.35-lane
-                // retention margin, even when another candidate ranks first.
-                let targetPlayer = bestPlayer;
-                let targetDistance = bestDistance;
-                if (bestPlayer && previousTargetEligible &&
-                    previousTargetDistance <= bestDistance + this._layout.laneHeight * 0.35) {
-                    targetPlayer = previousTarget;
-                    targetDistance = previousTargetDistance;
-                }
+                // Resolve formation priority centrally; read live state for
+                // every enemy so same-frame Actor defeats are respected.
+                const targetSelection = this.selectEnemyTargetPlayer(enemy);
+                const targetPlayer = targetSelection.player;
+                let targetDistance = targetSelection.distance;
                 enemy.targetPlayer = targetPlayer;
-                if (!targetPlayer || !Number.isFinite(targetDistance)) {
-                    targetDistance = Infinity;
-                }
                 let holdingAttackPosition = false;
 
                 if (targetPlayer && this.enemyCanAttackPlayer(enemy, targetPlayer)) {
