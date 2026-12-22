@@ -3,7 +3,7 @@
 **Date:** 2026-12-23  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Target:** RPG Maker MZ 1.8.0  
-**Status:** Source implementation candidate; actual MZ playtest pending
+**Status:** User-confirmed working normally in RPG Maker MZ 1.8.0 (2026-12-23)
 
 ## Locked effect
 
@@ -40,3 +40,8 @@ No changes are made to `CC_Prototype.js`, plugin order, universal Mana rules, Sa
 ## Validation status
 
 Source syntax / JSON parse / schema-shape and focused nearest-target / tie-break / no-target / cooldown-clamp / slot-isolation assertions pass. This does not substitute for actual RPG Maker MZ 1.8.0 playtesting. Use [PLAYTEST_ELEGANT_AIR_V1.md](PLAYTEST_ELEGANT_AIR_V1.md).
+
+
+## MZ 1.8.0 playtest confirmation
+
+On 2026-12-23, the user reported that Elegant Air works normally in the deployed RPG Maker MZ 1.8.0 project. This confirms the feature's overall operation. The individual scenario checklist is intentionally not marked complete because the user did not provide separate results for each case. No implementation change was required after this confirmation.
