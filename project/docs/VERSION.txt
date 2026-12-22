@@ -1,3 +1,13 @@
+CURRENT SOURCE UPDATE — INITIAL MZ DATABASE INTEGRATION PASS (2026-12-22)
+
+- Added the native MZ database integration audit at docs/MZ_DATABASE_INTEGRATION.md.
+- Updated data/Actors.json: Reid now starts with Long Bow #38 (Hunter-compatible, same +12 ATK); Michelle with Force Wand #9 (Sorcerer-compatible, same +5 ATK); Gale with Leather Cap #52 (Martial Artist-compatible).
+- Confirmed that CC_BuffDebuff reads mapped Enemy params[3] for damage dealt and live Actor param(2) for ATK; CC_SkillProgression uses live Actor param(3) for DEF received. No JavaScript plugin changes were needed for these paths.
+- Enemy HP / ATK, tactical Troop spawning, items and arbitrary MZ states are not silently imported into the custom battle. Prototype enemy HP / basic attack damage / movement and cadence remain current balance sources.
+- Native database JSON and equipment cross-reference checks PASS; five Troops and Enemy action references resolve. 18 Class learning references above Skills.json ID 200 remain unresolved and are preserved without fabricated Skill definitions.
+- Actual RPG Maker MZ 1.8.0 new-game / existing-save playtest: PENDING. Existing saves may retain their saved equipment.
+- [Database integration audit](MZ_DATABASE_INTEGRATION.md) · [Damage Formula v1 specification](DAMAGE_FORMULA_V1.md)
+
 CURRENT SOURCE UPDATE — DAMAGE FORMULA V1 / M4C9 (2026-12-22)
 
 - Implemented a shared ATK / DEF direct-damage resolver with per-packet 85%–115% variance, formula-mode skill definitions, formula-aware preview, x2.00 base Critical and final Skill Chain flooring.
