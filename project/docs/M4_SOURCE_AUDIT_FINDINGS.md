@@ -1,6 +1,6 @@
 # M4 Source Audit — Skill Execution and Integration Findings
 
-**Date:** 2026-12-19  
+**Date:** 2026-12-22 (updated for M4C8)  
 **Branch:** feature/rpgmaker-class-role-integration  
 **Scope:** Existing skill configuration, execution, targeting, Auto Skill, status/buff/debuff, chain, popup and progression hooks.
 
@@ -9,9 +9,9 @@
 | Priority | Finding | Source behavior | Required migration |
 |---|---|---|---|
 | High | Class-dependent skill identity | Core CC_Prototype.getSkillSlotConfig() retains its legacy Class fallback. M4C1.1 wraps this resolver for configured Database Bridge Actors and resolves their slot data by unit.databaseActorId. | M4C1.1 returns the Actor's own definition-backed slot; a null slot returns null and cannot inherit a Class skill. Preserve prototype fallback only for Actors outside configured Database Bridge slots. User-confirmed actual MZ 1.8.0 Playtest passed on 2026-12-19: all three configured Actors and five occupied slots resolved with no issues; tested skill slots / battle behavior worked. |
-| High | Class-dependent effect dispatch | Legacy branches remain in activateSkill() and skillEffectTargets(). M4C2 adds an opt-in definition callback inside the original activateSkill() path and currently handles one flat single-target damage effect. | Expand the executor by validated definition effect type / selector, one family at a time. Keep Combat Archetype for movement, strike range and positioning only. Preserve legacy fallback for any definition shape not yet migrated. |
+| High | Class-dependent effect dispatch | Actor Skill Execution v0.4.7 handles ordered flat damage, timed buffs, Burn / Poison status and supported enemy debuffs through validated definitions, including parameter references. Unsupported protection / Guard still returns to its established legacy path. | Migrate the remaining protection / Guard behavior and full per-Actor Auto Skill evaluator. Keep Combat Archetype for movement, strike range and positioning only; preserve legacy behavior for non-Actor-owned prototype units and unsupported definition shapes. |
 | High | Class-dependent Auto Skill AI | updateAutoSkills() searches for one unit of each Class and applies hardcoded role-specific activation thresholds. | Evaluate each living Actor's assigned active slots, cooldown and Mana against its definition's typed Auto Skill condition expression. Preserve current priorities and thresholds. |
-| High | Class-dependent secondary effects | CC_StatusEffects v0.7.2 now selects Poison / Burn by resolved skill key (archerVolley / mageNova). CC_BuffDebuff still selects Warrior ATK UP and Mage SPD DOWN from unit.className. | Migrate status, buff and debuff effects to ordered per-skill definitions. Preserve Plugin Manager toggles, chances, durations, values and target geometry; keep legacy handlers only for not-yet-migrated skills. |
+| High | Class-dependent secondary effects | Actor Skill Execution v0.4.7 now owns ordered status / debuff effects for configured definitions. CC_StatusEffects v0.7.4 and CC_BuffDebuff v0.9.2.2 bypass the matching legacy Burn / SPD DOWN / ATK UP wrapper only when the Actor-owned definition contains that effect; their legacy paths remain for non-Actor-owned prototype units. | Preserve Plugin Manager toggles, chances, durations, values and target geometry in the generic path. Complete MZ regression; retain legacy handlers only for non-Actor-owned skills or unsupported definitions. |
 | High | Guard chain classification | CC_SkillChain decides Guard behavior using unit.className === KNIGHT. | Detect the definition's Guard / protection effect, not the Actor's Class. Preserve the current base duration and chain-step extension. |
 | High | Legacy progression ownership | CC_SkillProgression stores levels under legacy effect strings and exposes class-based skill lists. | Keep legacyBattleKey compatibility during M4. M5 migrates saved ranks to Actor-owned Skill IDs with an idempotent mapping and preserves old fields / all SP and passive ranks. |
 | Medium | Class-dependent preview | Core skill preview labels and damage estimates branch by Class and use hardcoded values. | Build preview data from the native Skill identity and validated definition. Keep preview read-only and resource-free. |
@@ -24,6 +24,14 @@
 - CC_BuffDebuff API version now matches its plugin version (0.9.1.3).
 
 These fixes only correct metadata reported by the exported APIs.
+
+## M4C8 ordered Actor-owned status / debuff execution candidate
+
+- Actor Skill Execution v0.4.7 extends the generic ordered executor to support flat direct damage, timed buffs, status effects and the supported SPD DOWN enemy debuff. It resolves Plugin Manager parameter references at activation, applies percent-to-fraction conversion only to configured percentage values, honors per-effect enable parameters and honors the global Status Effects / Buff-Debuff enable state.
+- Arcane Nova / Skill ID 167 now follows its definition order: direct damage against the main 125 px area, Burn against the narrower 125 px / maximum one-row status area, then SPD DOWN against that same secondary area. Burn and SPD DOWN roll independently for each eligible enemy. Their existing chance, duration, interval, damage rate and percent values remain configurable through Plugin Manager.
+- Power Slash / Skill ID 164 now resolves its source ATK UP magnitude, duration and enable switch through the existing CC_BuffDebuff Plugin Manager references. Actor Skill Progression damage scaling, existing damageEnemy() handling, critical / chain / popup context, Mana and cooldown ownership remain in their existing paths.
+- CC_StatusEffects v0.7.4 and CC_BuffDebuff v0.9.2.2 skip only duplicate post-activation effects already handled by a matching configured Actor-owned definition. Non-Actor-owned prototype wrappers remain intact. Guard / protection remains unsupported by plugin #18 and returns null for its legacy handler.
+- Source syntax passed for all three changed plugins; tactical definition JSON parses unchanged. An exact-source executor harness passed 17/17 assertions for area boundaries, effect ordering, per-target chance miss behavior, parameter overrides / switches, Power Slash and Guard deferral. Actual RPG Maker MZ 1.8.0 Playtest is pending. See [M4C8 changelog](CHANGELOG_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md) and [Playtest checklist](PLAYTEST_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md).
 
 ## Preserved integration requirements
 
