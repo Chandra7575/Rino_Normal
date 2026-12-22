@@ -40,7 +40,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.2.6";
+    const VERSION = "0.2.7";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -579,13 +579,21 @@
         } else {
             validateCondition(definition.autoUse.when, skillId, "autoUse.when");
         }
-        if (definition.presentation !== undefined &&
-            (!definition.presentation || typeof definition.presentation !== "object" ||
-             (definition.presentation.actionCue !== undefined &&
-              definition.presentation.actionCue !== "skill"))) {
-            issue("error", "presentation-invalid",
-                "presentation.actionCue is unsupported by schema v1.",
-                skillId, "presentation");
+        if (definition.presentation !== undefined) {
+            const presentation = definition.presentation;
+            if (!presentation || typeof presentation !== "object" ||
+                Array.isArray(presentation) ||
+                (presentation.actionCue !== undefined && presentation.actionCue !== "skill")) {
+                issue("error", "presentation-invalid",
+                    "presentation must be an object and actionCue must be skill when supplied.",
+                    skillId, "presentation");
+            } else if (presentation.vfxPreset !== undefined &&
+                (typeof presentation.vfxPreset !== "string" ||
+                 !/^[A-Za-z][A-Za-z0-9_]*$/.test(presentation.vfxPreset))) {
+                issue("error", "presentation-vfx-preset-invalid",
+                    "presentation.vfxPreset must be a valid preset identifier.",
+                    skillId, "presentation.vfxPreset");
+            }
         }
     }
 
