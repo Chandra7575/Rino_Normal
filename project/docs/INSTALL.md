@@ -29,7 +29,7 @@ Keep the arrow asset `img/projectiles/arrow_steel_blue.png` unchanged. Preserve 
 
 If the original target dies before Reid's frame-15 release, Break Arrow reacquires the nearest currently valid enemy in the normal in-range target set. If none is in range but the original target is confirmed dead, the arrow still releases toward its retained position. Once the arrow has been released, it never changes direction: swept collision can hit the first valid enemy physically intersecting the original straight path, while enemies outside that path are ignored. If nothing intersects, it continues in a straight line until its full sprite clears the battlefield edge. A surviving original target is still hit once and is never pierced.
 
-JavaScript syntax and 9 focused source-structure assertions passed. Actual RPG Maker MZ 1.8.0 playtest is pending; run [the v0.3.18 checklist](PLAYTEST_BREAK_ARROW_FIXED_TRAJECTORY_0.3.18.md) and see [the changelog](CHANGELOG_BREAK_ARROW_FIXED_TRAJECTORY_0.3.18.md).
+JavaScript syntax, 9 focused source-structure assertions, and 9 exact-source update-method harness assertions passed. Actual RPG Maker MZ 1.8.0 playtest is pending; run [the v0.3.18 checklist](PLAYTEST_BREAK_ARROW_FIXED_TRAJECTORY_0.3.18.md) and see [the changelog](CHANGELOG_BREAK_ARROW_FIXED_TRAJECTORY_0.3.18.md).
 
 ## Installing the v0.9.9.95 optional FPS display
 
