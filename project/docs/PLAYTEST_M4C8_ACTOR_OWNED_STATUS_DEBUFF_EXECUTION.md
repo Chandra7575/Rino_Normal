@@ -36,8 +36,8 @@ Expected:
 - `ready: true`, `dependenciesReady: true`
 - `sceneHookInstalled: true`, `executionHookInstalled: true`
 - `genericExecutionMode: "orderedDamageBuffStatusDebuff"`
-- Three configured Actors, five assigned and resolved occupied slots
-- `issues: []`
+- Actor counts / assigned-slot counts matching the actual current project. Do not add or configure Actor 4 / Michelle merely to reproduce an older three-Actor / five-slot diagnostic snapshot.
+- `issues: []` for the Actors actually configured in the current project.
 - Status Effects version: `0.7.4`
 - Buff / Debuff version: `0.9.2.2`
 
@@ -58,7 +58,7 @@ Harness-verified behavior to retain for that future test: ordered damage → Bur
 
 ## 5. Legacy compatibility and existing skills
 
-- Test an unconfigured prototype Mage / Warrior skill, where present, and confirm the legacy wrappers still operate.
+- Test an unconfigured prototype Warrior skill, where present, and confirm the legacy wrapper still operates. Mage wrapper compatibility is covered by the source harness until a Mage Actor is introduced.
 - Confirm Concentration / Skill ID 162 still applies its two self-buffs, uses Slot 2 cooldown and does not damage an enemy.
 - Confirm Break Arrow / Skill ID 161 keeps its frame-15 projectile, fixed trajectory and existing damage / popup / critical / chain behavior.
 - Confirm Arrow Rain / Skill ID 163 keeps its ten projectiles, 3 / 3 / 4 release cadence, per-impact damage / popups, scatter, Mana and cooldown.
@@ -69,7 +69,7 @@ Harness-verified behavior to retain for that future test: ordered damage → Bur
 Test at least one normal battle and one boss battle. Check:
 - manual targeting, queued target lock and Auto Battle;
 - Critical, Skill Chain and typed damage popups;
-- Burn ticks, SPD DOWN movement / attack-speed reduction and effect indicators;
+- Existing buff / debuff indicator and timer behavior on effects available to the current playable Actors; do not expect Arcane Nova Burn / SPD DOWN from the current roster;
 - Mana-on-kill, cooldown ownership and result transitions;
 - defeated / entering enemies are never given a new status or debuff;
 - F8 console has no errors.
@@ -78,10 +78,9 @@ Test at least one normal battle and one boss battle. Check:
 
 Send:
 1. Full `CC_ActorSkillExecution.diagnostics()` output.
-2. Whether Arcane Nova applies damage to the main area and Burn / SPD DOWN only inside the one-row secondary area.
-3. Whether Power Slash uses its configured Plugin Manager buff values and switch correctly. Do not report Arcane Nova / Mage toggles as MZ-tested; that content is deferred.
-4. Whether Power Slash uses its configured buff magnitude / duration with no duplicate buff.
-5. Whether Concentration, Break Arrow, Arrow Rain and Guard regressions pass.
-6. Any console errors or regressions.
+2. Whether Power Slash uses its configured Plugin Manager buff magnitude, duration and enable switch correctly, with no duplicate buff.
+3. Whether Concentration, Break Arrow, Arrow Rain and existing Guard behavior regressions pass.
+4. Whether the current Actor counts / slot mappings in diagnostics match the current project without adding a Mage.
+5. Any console errors or regressions.
 
 M4C8 remains pending until the current playable-Actor checks pass in MZ 1.8.0. Arcane Nova / Burn / SPD DOWN remain deferred until a Mage Actor is introduced.
