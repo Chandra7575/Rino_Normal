@@ -7,7 +7,7 @@ CURRENT SOURCE UPDATE — SAREN ELEGANT AIR ULTIMATE COOLDOWN SUPPORT V1 (2026-1
 - Updated #14 CC_SkillDatabaseAdapter.js to v0.1.3, #17 CC_BattleSkillDefinitions.js to v0.2.6 and #18 CC_ActorSkillExecution.js to v0.5.1. No plugin positions or Plugin Manager parameters change.
 - The tactical validator accepts only the nearest-eligible-ally selector and a positive cooldown reduction up to 10 seconds. The executor resolves by battlefield distance with stable party-order ties, applies the change to Slot 3 only and refreshes the ally-card UI.
 - Manual activation is rejected immediately when there is no eligible ally; an already-queued activation that loses its candidate waits without consuming its retry allowance.
-- Source syntax, data JSON parsing, seven-definition schema shape and focused exact-source selection / cooldown clamping checks: PASS. Actual RPG Maker MZ 1.8.0 playtest: PENDING.
+- Source syntax, data JSON parsing, seven-definition schema shape and focused exact-source selection / cooldown clamping checks: PASS. User-confirmed actual RPG Maker MZ 1.8.0 playtest: PASS (2026-12-23; overall functional confirmation, not a claim that every checklist case was separately reported).
 - See [Elegant Air v1 changelog](CHANGELOG_ELEGANT_AIR_V1.md), [playtest checklist](PLAYTEST_ELEGANT_AIR_V1.md) and [installation instructions](INSTALL.md).
 
 CURRENT SOURCE UPDATE — SAREN ACTOR 2 IDENTITY AND STRATEGIC ROLE (2026-12-23)
