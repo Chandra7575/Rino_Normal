@@ -9,7 +9,7 @@
       "targeting": {
         "type": "singleEnemy",
         "primaryTarget": {
-          "mode": "nearestValidInActorStrikeRange"
+          "mode": "frontmostValidInActorStrikeRange"
         },
         "effectTargets": {
           "mode": "primaryTarget"
@@ -115,7 +115,7 @@
       "targeting": {
         "type": "multipleEnemies",
         "primaryTarget": {
-          "mode": "nearestValidInActorStrikeRange"
+          "mode": "frontmostValidInActorStrikeRange"
         },
         "effectTargets": {
           "mode": "allValidInActorStrikeRange",
@@ -185,7 +185,7 @@
       "targeting": {
         "type": "singleEnemy",
         "primaryTarget": {
-          "mode": "nearestValidInActorStrikeRange"
+          "mode": "frontmostValidInActorStrikeRange"
         },
         "effectTargets": {
           "mode": "primaryTarget"
@@ -280,7 +280,7 @@
       "targeting": {
         "type": "multipleEnemies",
         "primaryTarget": {
-          "mode": "nearestValidInActorStrikeRange"
+          "mode": "frontmostValidInActorStrikeRange"
         },
         "effectTargets": {
           "mode": "areaAroundPrimary",
