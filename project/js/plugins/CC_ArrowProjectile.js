@@ -1539,9 +1539,7 @@
             const releaseTarget = isValidTarget(pending.target)
                 ? pending.target
                 : findBreakArrowReleaseFallback(this, player, pending.target);
-            if (!releaseTarget) return;
-
-            this.launchArrowProjectile(player, releaseTarget, pending.amount, {
+            const launchOptions = {
                 straightPath: true,
                 continueAfterTargetDeath: true,
                 scaleMultiplier: BREAK_ARROW_SCALE,
@@ -1549,7 +1547,22 @@
                 chainDamageActive: pending.chainDamageActive,
                 chainDamageMultiplier: pending.chainDamageMultiplier,
                 chainStep: pending.chainStep
-            });
+            };
+
+            if (releaseTarget) {
+                this.launchArrowProjectile(player, releaseTarget, pending.amount, launchOptions);
+            } else if (pending.target && pending.target.alive === false &&
+                Number.isFinite(Number(pending.target.x)) &&
+                Number.isFinite(Number(pending.target.y))) {
+                // If there is no other enemy in Reid's current strike range,
+                // still release toward the defeated target's retained position.
+                // The in-flight fallback can then acquire any remaining valid
+                // enemy after the arrow crosses that original point.
+                this.launchArrowProjectile(player, pending.target, pending.amount, {
+                    ...launchOptions,
+                    allowInvalidTarget: true
+                });
+            }
         }
 
         if (isArcher(player) && Number(player.databaseActorId) === 1 &&
