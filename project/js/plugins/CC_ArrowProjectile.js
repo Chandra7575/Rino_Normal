@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.19 Refreshes the boss HP HUD after delayed projectile impacts (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.20 Carries formula damage context through delayed arrow impacts (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.19
+ * CC_ArrowProjectile.js v0.3.20
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -46,8 +46,8 @@
  *   Rain arrow that damages one or more valid enemies disappears immediately.
  *   A miss stays visible on the ground for 1.0 second, then fades over 0.7s.
  *   Missed arrows receive a subtle, rotation-aligned contact shadow beneath them.
- * - Critical passives and the Skill Chain multiplier / step captured at skill
- *   activation are restored for each delayed impact.
+ * - Formula-mode damage context, Critical passives and the Skill Chain
+ *   multiplier / step captured at skill activation are restored per impact.
  * - Mana and cooldown are committed once when the skill activates. Interrupted
  *   Arrow Rain clips stop releasing later waves, but every arrow already
  *   released continues to its landing point. Hits disappear on impact; misses
@@ -70,6 +70,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ArrowProjectile";
+    const VERSION = "0.3.20";
     const IMAGE_FOLDER = "img/projectiles/";
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
@@ -241,16 +242,31 @@
             }
         }
         try {
-            if (projectile && projectile.isSkill &&
-                typeof scene.damageEnemyWithPopupType === "function") {
-                return scene.damageEnemyWithPopupType(
-                    enemy,
-                    projectile.amount,
-                    "skill",
-                    String(projectile.popupLabel || "BREAK ARROW")
+            const applyImpactDamage = () => {
+                if (projectile && projectile.isSkill &&
+                    typeof scene.damageEnemyWithPopupType === "function") {
+                    return scene.damageEnemyWithPopupType(
+                        enemy,
+                        projectile.amount,
+                        "skill",
+                        String(projectile.popupLabel || "BREAK ARROW")
+                    );
+                }
+                return scene.damageEnemy(enemy, projectile.amount);
+            };
+            let formulaContext = projectile && projectile.formulaContext || null;
+            if (!formulaContext && projectile && !projectile.isSkill &&
+                typeof scene.createBasicDamageFormulaContext === "function") {
+                formulaContext = scene.createBasicDamageFormulaContext(
+                    projectile.player, projectile.amount
                 );
             }
-            return scene.damageEnemy(enemy, projectile.amount);
+            if (formulaContext && typeof scene.withDamageFormulaContext === "function") {
+                return scene.withDamageFormulaContext(
+                    projectile.player, formulaContext, applyImpactDamage
+                );
+            }
+            return applyImpactDamage();
         } finally {
             scene._ccCriticalCurrentAttacker = previousAttacker || null;
             scene._ccChainDamageActive = previousChainActive === true;
@@ -840,6 +856,9 @@
             landedElapsed: 0,
             impactResolved: false,
             amount: Math.max(0, Math.round(Number(amount) || 0)),
+            formulaContext: launchOptions.formulaContext &&
+                typeof launchOptions.formulaContext === "object"
+                ? Object.assign({}, launchOptions.formulaContext) : null,
             x: start.x,
             y: start.y,
             startX: start.x,
@@ -1178,12 +1197,14 @@
 
     proto.queueArrowProjectile = function(player, enemy, amount) {
         if (!isArcher(player) || !player.alive || !isValidTarget(enemy)) return false;
+        const formulaContext = typeof this.createBasicDamageFormulaContext === "function"
+            ? this.createBasicDamageFormulaContext(player, amount) : null;
 
         // If the optional animation add-on is disabled, retain a usable
         // fallback rather than leaving the Archer attack without a result.
         const animation = player._ccActorAnimation;
         if (!animation) {
-            return this.launchArrowProjectile(player, enemy, amount);
+            return this.launchArrowProjectile(player, enemy, amount, { formulaContext });
         }
 
         if (!Array.isArray(player._ccPendingArrowAttacks)) {
@@ -1191,12 +1212,13 @@
         }
         player._ccPendingArrowAttacks.push({
             target: enemy,
-            amount: Math.max(0, Math.round(Number(amount) || 0))
+            amount: Math.max(0, Math.round(Number(amount) || 0)),
+            formulaContext
         });
         return true;
     };
 
-    proto.queueBreakArrowSkillProjectile = function(player, enemy, amount) {
+    proto.queueBreakArrowSkillProjectile = function(player, enemy, amount, formulaContext = null) {
         if (!isArcher(player) || Number(player.databaseActorId) !== 1 ||
             !player.alive || !isValidTarget(enemy)) return false;
 
@@ -1214,6 +1236,8 @@
         player._ccPendingBreakArrowSkills.push({
             target: enemy,
             amount: Math.max(0, Math.round(Number(amount) || 0)),
+            formulaContext: formulaContext && typeof formulaContext === "object"
+                ? Object.assign({}, formulaContext) : null,
             chainDamageActive: this._ccChainDamageActive === true,
             chainDamageMultiplier: Math.max(1, Number(this._ccChainDamageMultiplier) || 1),
             chainStep: this._ccChainDamageActive === true &&
@@ -1223,7 +1247,7 @@
         return true;
     };
 
-    proto.queueArrowRainSkillBarrage = function(player, targets, amount, impactArea = null) {
+    proto.queueArrowRainSkillBarrage = function(player, targets, amount, impactArea = null, formulaContext = null) {
         if (!isArcher(player) || Number(player.databaseActorId) !== 1 ||
             !player.alive || !Array.isArray(targets)) return false;
 
@@ -1255,6 +1279,8 @@
                 }];
             })),
             amount: Math.max(0, Math.round(Number(amount) || 0)),
+            formulaContext: formulaContext && typeof formulaContext === "object"
+                ? Object.assign({}, formulaContext) : null,
             impactArea: normalizedImpactArea,
             initialTargetCount: uniqueTargets.length,
             targetArrowCounts: new Map(),
@@ -1395,6 +1421,7 @@
                     endOffsetY,
                     impactArea: areaConfig,
                     scaleMultiplier: 1,
+                    formulaContext: pending.formulaContext,
                     chainDamageActive: pending.chainDamageActive,
                     chainDamageMultiplier: pending.chainDamageMultiplier,
                     chainStep: pending.chainStep
@@ -1430,7 +1457,7 @@
             const pending = queue.shift();
             if (queue.length === 0) player._ccPendingArrowAttacks = [];
             if (player.alive && isValidTarget(pending.target)) {
-                this.launchArrowProjectile(player, pending.target, pending.amount);
+                this.launchArrowProjectile(player, pending.target, pending.amount, { formulaContext: pending.formulaContext });
             }
             return;
         }
@@ -1455,6 +1482,7 @@
                 continueAfterTargetDeath: true,
                 scaleMultiplier: BREAK_ARROW_SCALE,
                 isSkill: true,
+                formulaContext: pending.formulaContext,
                 chainDamageActive: pending.chainDamageActive,
                 chainDamageMultiplier: pending.chainDamageMultiplier,
                 chainStep: pending.chainStep
@@ -1543,7 +1571,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.19",
+        version: VERSION,
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1585,6 +1613,6 @@
     });
 
     console.info(
-`[${PLUGIN_NAME}] Installed v0.3.19. Projectile impacts refresh the boss HP HUD before battle-result checks; Break Arrow keeps its fixed trajectory and Arrow Rain behavior remains unchanged.`
+`[${PLUGIN_NAME}] Installed v${VERSION}. Delayed impacts retain formula, variance, Critical and Skill Chain context; projectile timing / trajectories are unchanged.`
     );
 })();
