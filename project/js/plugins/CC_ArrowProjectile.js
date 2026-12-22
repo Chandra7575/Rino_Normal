@@ -1633,6 +1633,9 @@
             scaleMultiplier: BREAK_ARROW_SCALE,
             continueAfterTargetDeath: true,
             continuationCollision: "swept-segment-first-valid-enemy",
+            preReleaseFallback: "nearest-valid-in-range",
+            inFlightFallback: "nearest-valid-after-original-endpoint",
+            maximumFallbackRedirects: 1,
             stopAfterNextHit: true
         }),
         arrowRainSkill: Object.freeze({
