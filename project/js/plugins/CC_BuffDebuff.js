@@ -856,7 +856,13 @@
             positionState.panelLeft === panelLeft && positionState.panelTop === panelTop &&
             positionState.panelWidth === panelWidth && positionState.panelHeight === panelHeight &&
             positionState.screenWidth === screenWidth && positionState.screenHeight === screenHeight;
-        if (positionUnchanged) return;
+        if (positionUnchanged) {
+            // A badge can be hidden while its effect is absent or the unit is
+            // defeated, then become active again without any anchor movement.
+            // Restore the cached layout result instead of leaving it hidden.
+            sprite.visible = positionState.visible !== false;
+            return;
+        }
 
         positionState.unitSprite = unitSprite;
         positionState.unitX = unitX;
@@ -951,10 +957,12 @@
                 sprite.y = candidateY;
             } else {
                 sprite.visible = false;
+                positionState.visible = false;
                 return;
             }
         }
         sprite.visible = true;
+        positionState.visible = true;
     };
 
     function updateBuffDebuffIndicatorGroup(scene, units) {
