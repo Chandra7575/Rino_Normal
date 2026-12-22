@@ -11,11 +11,11 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.95 | Adds saved Show FPS option and prototype-battle-only FPS badge; source / ConfigManager / Options checks passed; MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.96 | Retains the saved FPS option and aligns Rino Break Arrow / Arrow Rain fallback anchors with the formula definitions; MZ playtest pending |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
-| #8 | `CC_BuffDebuff.js` | 0.9.3.1 | Shared ATK / DEF resolver, variance, basic coefficient mapping and deterministic formula previews; source syntax / 16 helper assertions PASS, MZ pending |
+| #8 | `CC_BuffDebuff.js` | 0.9.3.2 | Shared ATK / DEF resolver, variance and formula previews; explicit skill buff duration cap raised to 120s for Rino's 99s Crit Rate buff; MZ pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
@@ -23,6 +23,22 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #18 | `CC_ActorSkillExecution.js` | 0.4.9 | Actor-owned formula damage, ordered effects and formula-aware skill preview; source syntax PASS, MZ pending |
 
 The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; M4C9 replaces six existing plugin files and one tactical JSON file, without adding, removing or reordering plugins.
+
+## Installing Rino's Actor 1 name + skill balance v1
+
+Replace these current-branch files in the deployed RPG Maker MZ 1.8.0 project:
+
+| Position | File | Required version / data |
+|---:|---|---|
+| #1 | `CC_Prototype.js` | v0.9.9.96 |
+| #8 | `CC_BuffDebuff.js` | v0.9.3.2 |
+| Data | `data/Actors.json` | Actor 1 name becomes Rino; Actor ID / Class / equipment / slot tags unchanged |
+| Data | `data/Skills.json` | Native descriptions for Skills 161–163 |
+| Data | `data/CC_BattleSkillDefinitions.json` | Rino Skills 161–163 only |
+
+Keep Plugin Manager positions #1–#18 unchanged. The Buff/Debuff update raises the maximum explicit skill-buff duration to 120 seconds so Concentration's 99-second Crit Rate effect is not clipped by the former 60-second cap. The Plugin Manager default and all existing shorter skill effects remain unchanged.
+
+Only Actor 1 / Rino's three skills are rebalanced. No other Actor skill definition is changed. See [Rino Skill Balance v1](RINO_SKILL_BALANCE_V1.md) for the PriConne comparison, exact values and the MZ playtest checklist. Actual RPG Maker MZ 1.8.0 balance acceptance is pending.
 
 ## Installing Damage Formula v1 — M4C9 source candidate
 
@@ -32,7 +48,7 @@ Back up the deployed project, then replace only these files:
 |---:|---|---:|
 | #3 | `CC_SkillChain.js` | v0.5.2 |
 | #5 | `CC_Critical.js` | v0.7.3 |
-| #8 | `CC_BuffDebuff.js` | v0.9.3.1 |
+| #8 | `CC_BuffDebuff.js` | v0.9.3.2 |
 | #10 | `CC_ArrowProjectile.js` | v0.3.20 |
 | #17 | `CC_BattleSkillDefinitions.js` | v0.2.4 |
 | #18 | `CC_ActorSkillExecution.js` | v0.4.9 |
@@ -40,7 +56,7 @@ Back up the deployed project, then replace only these files:
 
 Keep Plugin Manager positions #1–#18 unchanged. Do not replace Actor / Class / Enemy / Skill database files, Actor Notes, saves, animation profiles, projectile assets, unrelated plugin files or existing Plugin Manager parameters. The x2.00 Critical minimum is enforced by the v0.7.3 code even when the deployed Plugin Manager value is older and lower.
 
-The change converts Reid's Break Arrow / Arrow Rain, Priscilla's Power Slash and reserved future Mage Arcane Nova to ATK-coefficient formula damage. Basic attacks also use live Actor ATK. Enemy database DEF applies through the DEF/300 denominator. Each direct packet rolls 85%–115% variance; Critical and Skill Chain are applied once after formula resolution. Poison / Burn retain their status-specific behavior. Element matchup factors remain neutral until their separate design is approved.
+The formula conversion covers Rino's Break Arrow / Arrow Rain, Priscilla's Power Slash and reserved future Mage Arcane Nova using ATK-coefficient damage. Basic attacks also use live Actor ATK. Enemy database DEF applies through the DEF/300 denominator. Each direct packet rolls 85%–115% variance; Critical and Skill Chain are applied once after formula resolution. Poison / Burn retain their status-specific behavior. Element matchup factors remain neutral until their separate design is approved.
 
 Source syntax passed for all six changed plugins; JSON parse and exact-source effect-array validation pass; the formula helper harness passes 16/16 assertions. Actual RPG Maker MZ 1.8.0 Playtest is **pending**. Follow [the Damage Formula v1 checklist](PLAYTEST_DAMAGE_FORMULA_V1.md) and see [the changelog](CHANGELOG_DAMAGE_FORMULA_V1.md). Do not treat this source candidate as MZ-accepted until the checklist is completed.
 
