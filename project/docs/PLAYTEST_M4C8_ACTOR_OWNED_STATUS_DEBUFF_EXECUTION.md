@@ -4,7 +4,7 @@
 **Resolution:** 1280×720 (16:9)  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Milestone:** M4C8  
-**Status:** Awaiting actual MZ Playtest  
+**Status:** Awaiting actual MZ Playtest; reserved Mage definition is harness-only  
 **Date:** 2026-12-22
 
 ## 1. Replace three plugin files
@@ -41,29 +41,13 @@ Expected:
 - Status Effects version: `0.7.4`
 - Buff / Debuff version: `0.9.2.2`
 
-## 3. Primary pilot — Michelle / Arcane Nova / Skill ID 167
+## 3. Reserved Mage definition — Arcane Nova / Skill ID 167 (NOT A CURRENT MZ TEST)
 
-Use a cluster with enemies inside the 125 px main damage area and both inside and outside the one-row secondary-effect band.
+The branch contains Actor 4 / Michelle and an Arcane Nova definition, but the current playable roster has no Mage Actor. Do not attempt to assign or deploy Michelle just to run this checklist. Arcane Nova, Burn and SPD DOWN are covered by the exact-source executor harness only. Defer all in-game checks for this section until a Mage Actor is formally added to the playable roster.
 
-1. Activate Arcane Nova manually and confirm the selected primary target remains the area center.
-2. Confirm the main direct-damage area retains its 125 px limit and damages each eligible enemy once.
-3. Confirm Burn and SPD DOWN use the narrower 125 px plus maximum one-row area; enemies outside that row band must not receive either secondary effect.
-4. Confirm each eligible enemy rolls Burn chance and SPD DOWN chance independently. Do not expect every target to proc at the default 25% chance.
-5. Confirm Burn uses the current `MageBurnChance`, `BurnDuration`, `BurnTickInterval`, and `BurnDamageRate` Plugin Manager values.
-6. Confirm SPD DOWN uses the current `MageSkillSlowChance`, `MageSkillSlowPercent`, and `MageSkillSlowDuration` values.
-7. Change the Burn and Slow values temporarily in Plugin Manager and confirm the runtime effects follow the configured values rather than the JSON fallback values.
-8. Confirm Mana is paid once, the active slot receives one cooldown, and the usual status message / HUD refresh occurs.
-9. Confirm a chance miss does not cancel direct damage, refund Mana or prevent the slot cooldown.
+Harness-verified behavior to retain for that future test: ordered damage → Burn → SPD DOWN; 125 px main damage area; separate 125 px / one-row secondary area; independent per-enemy chance rolls; existing Burn / Slow Plugin Manager values and enable switches; single Mana / cooldown commit.
 
-## 4. Plugin Manager switches
-
-Test each toggle independently:
-- Disable `EnableStatusEffects`: Arcane Nova still damages enemies; Burn is not applied.
-- Re-enable status effects, disable `EnableMageSkillSlow`: direct damage and Burn still work; SPD DOWN is not applied.
-- Disable the Buff / Debuff master switch: direct damage and enabled Burn remain; SPD DOWN is not applied.
-- Restore all switches to their original values after testing.
-
-## 5. Parameter-backed Power Slash / Skill ID 164
+## 4. Current playable pilot — Parameter-backed Power Slash / Skill ID 164
 
 1. Activate Priscilla's Power Slash against a valid enemy.
 2. Confirm direct damage is applied once.
@@ -72,7 +56,7 @@ Test each toggle independently:
 5. With `EnableWarriorSkillBuff` OFF, confirm damage still works and no ATK UP is applied.
 6. Confirm no duplicate Warrior ATK UP is added by the legacy class wrapper.
 
-## 6. Legacy compatibility and existing skills
+## 5. Legacy compatibility and existing skills
 
 - Test an unconfigured prototype Mage / Warrior skill, where present, and confirm the legacy wrappers still operate.
 - Confirm Concentration / Skill ID 162 still applies its two self-buffs, uses Slot 2 cooldown and does not damage an enemy.
@@ -80,7 +64,7 @@ Test each toggle independently:
 - Confirm Arrow Rain / Skill ID 163 keeps its ten projectiles, 3 / 3 / 4 release cadence, per-impact damage / popups, scatter, Mana and cooldown.
 - Confirm Guard / Skill ID 168 remains on the existing Guard / protection path; this slice does not migrate Guard chain classification.
 
-## 7. Battle regression
+## 6. Battle regression
 
 Test at least one normal battle and one boss battle. Check:
 - manual targeting, queued target lock and Auto Battle;
@@ -90,14 +74,14 @@ Test at least one normal battle and one boss battle. Check:
 - defeated / entering enemies are never given a new status or debuff;
 - F8 console has no errors.
 
-## 8. Report
+## 7. Report
 
 Send:
 1. Full `CC_ActorSkillExecution.diagnostics()` output.
 2. Whether Arcane Nova applies damage to the main area and Burn / SPD DOWN only inside the one-row secondary area.
-3. Whether the Plugin Manager values and switches work as expected.
+3. Whether Power Slash uses its configured Plugin Manager buff values and switch correctly. Do not report Arcane Nova / Mage toggles as MZ-tested; that content is deferred.
 4. Whether Power Slash uses its configured buff magnitude / duration with no duplicate buff.
 5. Whether Concentration, Break Arrow, Arrow Rain and Guard regressions pass.
 6. Any console errors or regressions.
 
-M4C8 remains pending until the actual MZ 1.8.0 Playtest is confirmed.
+M4C8 remains pending until the current playable-Actor checks pass in MZ 1.8.0. Arcane Nova / Burn / SPD DOWN remain deferred until a Mage Actor is introduced.
