@@ -522,6 +522,53 @@
         }
     };
 
+    function updateBuffDebuffEffectGroup(scene, units, step) {
+        if (!Array.isArray(units)) return;
+        for (let i = 0; i < units.length; i++) {
+            const unit = units[i];
+            const effects = unit && unit._ccBuffDebuffs;
+            if (!effects) continue;
+
+            let changed = false;
+            let hasEntries = false;
+            for (const key in effects) {
+                if (!Object.prototype.hasOwnProperty.call(effects, key)) continue;
+                hasEntries = true;
+                const effect = effects[key];
+                if (!effect) continue;
+                effect.remaining = Math.max(0, effect.remaining - step);
+                if (effect.remaining <= EPSILON) {
+                    delete effects[key];
+                    changed = true;
+                }
+            }
+            if (!hasEntries || changed) {
+                let remainingEntries = false;
+                for (const key in effects) {
+                    if (Object.prototype.hasOwnProperty.call(effects, key)) {
+                        remainingEntries = true;
+                        break;
+                    }
+                }
+                if (!remainingEntries) delete unit._ccBuffDebuffs;
+            }
+
+            if (changed) {
+                recalculateUnit(scene, unit);
+                const isPlayer = unitIsPlayer(scene, unit);
+                if (typeof scene.refreshUnitSprite === "function" && unit.sprite) {
+                    if (!isPlayer && unit._ccDatabasePlateSprite) unit._ccDatabasePlateSignature = "";
+                    scene.refreshUnitSprite(unit, isPlayer);
+                }
+                if (scene._ccInfoPanelOpen && scene._ccInfoUnit === unit &&
+                    typeof scene.refreshCharacterInfoPanel === "function") {
+                    scene._ccInfoSignature = "";
+                    scene.refreshCharacterInfoPanel(true);
+                }
+            }
+        }
+    }
+
     proto.updateBuffDebuffEffects = function(dt) {
         if (this._result) {
             this.clearAllBuffDebuffs();
@@ -529,55 +576,8 @@
         }
         const step = Math.max(0, Math.min(1, Number(dt) || 0));
         if (step <= 0) return;
-
-        const updateGroup = units => {
-            if (!Array.isArray(units)) return;
-            for (let i = 0; i < units.length; i++) {
-                const unit = units[i];
-                const effects = unit && unit._ccBuffDebuffs;
-                if (!effects) continue;
-
-                let changed = false;
-                let hasEntries = false;
-                for (const key in effects) {
-                    if (!Object.prototype.hasOwnProperty.call(effects, key)) continue;
-                    hasEntries = true;
-                    const effect = effects[key];
-                    if (!effect) continue;
-                    effect.remaining = Math.max(0, effect.remaining - step);
-                    if (effect.remaining <= EPSILON) {
-                        delete effects[key];
-                        changed = true;
-                    }
-                }
-                if (!hasEntries || changed) {
-                    let remainingEntries = false;
-                    for (const key in effects) {
-                        if (Object.prototype.hasOwnProperty.call(effects, key)) {
-                            remainingEntries = true;
-                            break;
-                        }
-                    }
-                    if (!remainingEntries) delete unit._ccBuffDebuffs;
-                }
-
-                if (changed) {
-                    recalculateUnit(this, unit);
-                    const isPlayer = unitIsPlayer(this, unit);
-                    if (typeof this.refreshUnitSprite === "function" && unit.sprite) {
-                        if (!isPlayer && unit._ccDatabasePlateSprite) unit._ccDatabasePlateSignature = "";
-                        this.refreshUnitSprite(unit, isPlayer);
-                    }
-                    if (this._ccInfoPanelOpen && this._ccInfoUnit === unit && typeof this.refreshCharacterInfoPanel === "function") {
-                        this._ccInfoSignature = "";
-                        this.refreshCharacterInfoPanel(true);
-                    }
-                }
-            }
-        };
-
-        updateGroup(this._players);
-        updateGroup(this._enemies);
+        updateBuffDebuffEffectGroup(this, this._players, step);
+        updateBuffDebuffEffectGroup(this, this._enemies, step);
     };
 
     // Direct damage to enemies is modified by the acting ally's ATK and the
@@ -957,19 +957,20 @@
         sprite.visible = true;
     };
 
+    function updateBuffDebuffIndicatorGroup(scene, units) {
+        if (!Array.isArray(units)) return;
+        for (let i = 0; i < units.length; i++) {
+            const unit = units[i];
+            if (unit && (unit._ccBuffDebuffIndicatorSprite || unit._ccBuffDebuffs)) {
+                scene.drawBuffDebuffIndicatorForUnit(unit);
+            }
+        }
+    }
+
     proto.updateBuffDebuffIndicators = function() {
         this.ensureBuffDebuffIndicatorLayer();
-        const updateGroup = units => {
-            if (!Array.isArray(units)) return;
-            for (let i = 0; i < units.length; i++) {
-                const unit = units[i];
-                if (unit && (unit._ccBuffDebuffIndicatorSprite || unit._ccBuffDebuffs)) {
-                    this.drawBuffDebuffIndicatorForUnit(unit);
-                }
-            }
-        };
-        updateGroup(this._players);
-        updateGroup(this._enemies);
+        updateBuffDebuffIndicatorGroup(this, this._players);
+        updateBuffDebuffIndicatorGroup(this, this._enemies);
     };
 
     // Track units at the point where the battle engine actually moves their
