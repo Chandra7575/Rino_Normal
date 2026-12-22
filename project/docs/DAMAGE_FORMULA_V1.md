@@ -1,7 +1,7 @@
 # Damage Formula v1 — Unified ATK / DEF Model
 
-**Status:** Approved design baseline; runtime implementation pending  
-**Revision:** 2026-12-22  
+**Status:** Implemented in source candidate; source validation passed; actual RPG Maker MZ 1.8.0 playtest pending  
+**Revision:** 2026-12-22 (M4C9 source integration)  
 **Engine target:** RPG Maker MZ 1.8.0  
 **Scope:** Direct basic-attack and active-skill damage, including projectile and multi-hit damage events
 
@@ -23,39 +23,40 @@ This borrows the structure of PriConne's ATK-plus-skill-power damage and DEF-den
 
 ### Effective ATK
 
-The mapped RPG Maker Actor's `param(2)` is the intended base ATK source. It already reflects the Actor's level, Class and equipped database items.
+The mapped RPG Maker Actor's `param(2)` is the base ATK source. It already includes the Actor's current level, Class curve and equipped database items.
 
 ```
 ATKPassiveMultiplier = 1 + (0.01 * ATKPassiveRank)
 
 EffectiveATK =
-    max(0, BaseATK + FlatATKBonus)
+    max(0, $gameActors.actor(databaseActorId).param(2))
     * ATKPassiveMultiplier
     * ActiveATKModifier
 ```
 
-- ATK passive remains **+1% per rank**, up to the current five ranks.
-- `ActiveATKModifier` applies active ATK UP / ATK DOWN effects once, using their stored buff/debuff rates and existing caps.
-- Equipment or other systems must not be added again as a separate bonus if they are already included in `BaseATK`.
+- ATK passive remains **+1% per rank**, up to the current five ranks, and is applied once.
+- `ActiveATKModifier` applies existing ATK UP / ATK DOWN effects once.
+- Basic attacks derive an ATK coefficient from their original prototype damage baseline divided by the Class level-1 ATK. The pre-passive base value is used so passive ranks are not counted twice.
+- Do not add equipment or another stat contribution again when it is already reflected in MZ `param(2)`.
 
-### Effective DEF
+### Effective enemy DEF
 
-The mapped target Actor's `param(3)` is the intended base DEF source.
-
-```
-EffectiveDEF =
-    max(0, BaseDEF after DEF passive and active DEF modifiers)
-```
-
-- DEF passive remains **+1% DEF rating per rank**, up to the current five ranks.
-- Active DEF effects are resolved once. Do not apply a DEF buff both to the stored stat and again as a damage multiplier.
-- For a skill with DEF penetration, calculate the DEF used by that hit as:
+Direct damage to enemies reads the mapped RPG Maker Enemy database entry:
 
 ```
-DEFForHit = EffectiveDEF * (1 - clamp(DEF_Penetration, 0, 1))
+BaseEnemyDEF =
+    max(0, $dataEnemies[enemy.databaseEnemyId].params[3])
+
+DEFForHit = BaseEnemyDEF * (1 - clamp(DEF_Penetration, 0, 1))
+DefenseFactor = 300 / (300 + DEFForHit)
 ```
 
-A penetration value of `0.70` ignores 70% of the target's DEF. The default for ordinary direct damage is `0.00`.
+If a mapped database record is unavailable, the resolver falls back to the tactical enemy's `def` value, or zero when absent.
+
+- Enemy database DEF feeds the denominator. Existing target DEF UP / DEF DOWN stays a separate damage-taken modifier **after** the denominator: `clamp(1 - DEF_UP_rate + DEF_DOWN_rate, 0.1, 3.0)`. This preserves the established meaning of those effects.
+- Actor DEF passive applies to incoming damage received by the Actor through the existing Skill Progression wrapper; it is not read as enemy DEF.
+- A penetration value of `0.70` ignores 70% of enemy database DEF. Ordinary direct damage uses `0.00`.
+
 
 ## 3. Raw skill damage
 
@@ -86,50 +87,50 @@ The shared DEF scale is **300**:
 DefenseFactor = 300 / (300 + DEFForHit)
 ```
 
-This is equivalent to `1 / (1 + DEFForHit / 300)`. It preserves the project's existing DEF/300 scale while making its role in the full formula explicit.
+This is equivalent to `1 / (1 + DEFForHit / 300)` and preserves the project's existing DEF/300 scale.
 
-Examples:
-- DEF 0: 100% of damage remains after DEF.
+Examples before the separate target DEF state modifier:
+- DEF 0: 100% of damage remains after the denominator.
 - DEF 300: 50% remains.
 - DEF 683: approximately 30.5% remains.
 
-The full direct-damage calculation is:
+The resolver applies its factors in this order:
 
 ```
 PreVarianceDamage =
     RawDamage
     * DefenseFactor
+    * TargetDEFStateModifier
     * ElementFactor
-    * SkillChainMultiplier
     * OtherDamageMultiplier
-    * DamageTakenMultiplier
-    * CriticalMultiplier
 
-FinalDamage =
-    max(1, floor(PreVarianceDamage * VarianceFactor))
+VariedDamage = PreVarianceDamage * VarianceFactor
+FinalDamage = max(1, floor(VariedDamage * CriticalMultiplier * SkillChainMultiplier))
 ```
 
-If `RawDamage` is zero or negative, the result is zero. Otherwise, apply all multipliers before rounding and round only once at the end.
+Critical is applied by the existing Critical wrapper after the variance roll. Skill Chain is applied by its existing wrapper and performs the final floor once. If `RawDamage` is zero or negative, the result is zero.
 
 ### Damage modifiers
 
 | Modifier | v1 rule |
 |---|---|
-| Element weakness | x1.30 |
-| Element resistance | x0.80 |
+| Element weakness | x1.30 (reserved; not active until matchup chart is approved) |
+| Element resistance | x0.80 (reserved; not active until matchup chart is approved) |
 | Neutral matchup | x1.00 |
-| Skill Chain | Retain the existing chain multiplier and apply it once |
+| Skill Chain | Retain the existing chain multiplier and apply it once, after Critical |
 | DMG RES passive | Reduce direct damage taken by 1 percentage point per rank, after DEF; current maximum rank 5 |
+| Target DEF UP / DOWN | Apply the existing damage-taken modifier once after the DEF denominator |
 | Guard / protection | Remain a separate incoming-damage modifier and apply once |
 | Critical hit | x2.00 base critical multiplier |
 | CRIT DAMAGE passive | Retain +0.02x critical multiplier per rank |
 | ATK UP / DOWN | Included in Effective ATK; do not multiply again in OtherDamageMultiplier |
 
-The weakness/resistance multipliers are approved factor values, not an elemental matchup chart. Which Attribute is weak or resistant to another remains a separate design decision. Do not infer a matchup from the FIRE/WATER/WIND/LIGHT/DARK color mapping or assume a circular element order.
+Element matchups are not yet active; the current resolver uses ElementFactor = 1.00. Do not infer a matchup from the FIRE/WATER/WIND/LIGHT/DARK color mapping or assume a circular element order.
 
-The critical chance keeps the current baseline of 10%, with the existing +1 percentage point per eligible CRIT RATE passive rank and temporary critical-rate buffs. Critical chance and critical damage are separate rolls/modifiers.
+The critical chance keeps the current baseline of 10%, with the existing +1 percentage point per eligible CRIT RATE passive rank and temporary critical-rate buffs. Critical chance and critical damage are separate rolls / modifiers.
 
-The x2.00 critical multiplier is the v1 target. The current `CC_Critical.js` default is x1.50, so this difference is **not live** until the later runtime migration is implemented and playtested.
+The runtime candidate uses a minimum base Critical multiplier of **x2.00** in `CC_Critical.js` v0.7.3. Existing Plugin Manager values below x2.00 are clamped upward. Eligible CRIT DAMAGE passive ranks still add +0.02x each. MZ playtesting remains pending.
+
 
 ## 5. Damage variance
 
@@ -168,40 +169,43 @@ Damage-over-time effects are not silently converted into direct-hit damage.
 
 This separation keeps predictable periodic damage from fluctuating on every timer tick.
 
-## 8. Definition fields and legacy conversion
+## 8. Definition fields and current conversion
 
-The future skill-definition contract should expose these concepts:
+The schema-v1 loader now accepts both `power.mode: "flat"` (legacy compatibility) and `power.mode: "formula"`. Formula-mode fields are `atkMultiplier`, `flatPower`, optional `defensePenetration`, optional `referenceDamage`, and optional `skillLevelScaling`.
 
-| Field | Meaning |
-|---|---|
-| `atkMultiplier` | Effective ATK coefficient for one hit |
-| `flatPower` | Additional flat power for one hit |
-| `defensePenetration` | Fraction of DEF ignored, 0.00–1.00 |
-| `skillLevelScaling` | Uses the shared +10% per level above Level 1 unless a later design explicitly overrides it |
+Current direct-damage definitions have been converted:
 
-The current Actor-owned definitions use `power.mode: "flat"`. Keep a compatibility adapter during migration. Do not simply map every existing number to flat power and accidentally remove ATK passive / ATK buff behavior. Convert each legacy skill against a documented Actor level, ATK, target DEF and equipment baseline so its initial expected output is preserved before further balance adjustments.
+| Skill ID | Skill | Class level-1 ATK | Raw reference | ATK multiplier |
+|---:|---|---:|---:|---:|
+| 161 | Reid — Break Arrow | 17 | 52 | 3.0588235294 |
+| 163 | Reid — Arrow Rain (per arrow) | 17 | 34 | 2.0000000000 |
+| 164 | Priscilla — Power Slash | 19 | 52 | 2.7368421053 |
+| 167 | Michelle — Arcane Nova (reserved Mage) | 12 | 38 | 3.1666666667 |
 
-Do not change the current JSON schema or live skill values as part of this design-only document update.
+These values are calibrated against each Actor's Class level-1 ATK and are raw references before enemy DEF, variance, Critical and Skill Chain. `referenceDamage` is a calibration / compatibility anchor; the live formula uses the coefficient and current Actor ATK. Skill IDs, slots, targeting, Mana, cooldowns and effect order are unchanged.
 
-## 9. Current implementation boundary
 
-The active branch currently has several separate damage responsibilities:
+## 9. Current implementation
 
-- `CC_ActorSkillExecution.js` v0.4.7 reads the current flat damage value from Actor-owned definitions and sends the resolved amount into `Scene_CCPrototype.damageEnemy()`.
-- `CC_SkillProgression.js` v0.3.4 applies the existing +10% per skill level rule and ATK / DEF passive ranks.
-- `CC_Critical.js` v0.7.2 currently applies a default x1.50 critical multiplier and +0.02x per eligible CRIT DAMAGE rank.
-- `CC_Prototype.js` `damageEnemy()` is the HP-application sink; it receives an amount and does not itself calculate the shared ATK-versus-DEF formula.
+- `CC_BuffDebuff.js` v0.9.3.1 owns the shared formula helper, reads live MZ Actor ATK and mapped Enemy DEF, applies ATK / DEF state modifiers once, and rolls 85%–115% variance per direct packet. It also exposes a deterministic average-damage preview that does not consume random values.
+- `CC_ActorSkillExecution.js` v0.4.9 passes formula contexts to immediate Actor-owned skill hits and previews expected per-hit damage. Skill Level remains 1–5 with +10% per level above 1.
+- `CC_ArrowProjectile.js` v0.3.20 carries formula context across delayed Break Arrow and Arrow Rain queues; each arrow uses its own variance and Critical roll at impact. Normal Archer projectiles also retain their basic-attack formula context.
+- `CC_Critical.js` v0.7.3 applies x2.00 base Critical and the existing +0.02x per eligible passive rank. `CC_SkillChain.js` v0.5.2 applies its skill multiplier and performs the final floor after Critical.
+- `CC_BattleSkillDefinitions.js` v0.2.4 validates formula-mode power while retaining flat-mode compatibility. Skills 161, 163, 164 and reserved 167 now use formula-mode coefficients.
+- Enemy-to-Actor hits retain the existing progression DEF / DMG RES calculation and Guard ordering; Buff/Debuff applies the DEF state modifier and variance once before core Guard. Poison / Burn remain outside direct formula, Critical and variance; Guard continues to mitigate them as before.
 
-The implementation step must introduce one authoritative direct-damage resolver and route each relevant source through it exactly once. Critical, Skill Chain, DEF, DMG RES, element and variance must not be applied again by a later wrapper. Mana, cooldown, target selection, projectile timing, popup behavior and existing Actor Skill ID/slot identity must remain intact.
+The implementation preserves Mana, cooldown, target selection, projectile timing, popup behavior, Actor Skill ID / slot identity, Skill Chain context and status effect ordering. It does not add element multipliers until the Attribute matchup chart is approved. Actual RPG Maker MZ 1.8.0 Playtest is **pending**.
+
 
 ## 10. Migration and acceptance plan
 
-1. Add the shared resolver and connect basic attacks, Actor-owned direct skills, projectile impacts and applicable enemy direct attacks.
-2. Add `atkMultiplier`, `flatPower` and `defensePenetration` to the validated skill-definition contract, retaining a tested legacy adapter.
-3. Convert existing skills one at a time. Record the reference Actor level, ATK, skill level, target DEF and equipment state used for calibration.
-4. Test DEF 0 / 300 / 683, no buff / ATK buff / ATK debuff, neutral / weakness / resistance, critical / non-critical, and the full 85–115 variance range.
-5. Test multi-target, multi-hit, projectile impacts, defeated targets, popup values, Mana / cooldown commits, Skill Chain behavior and DoT exclusions.
-6. Run source-level tests, then record actual RPG Maker MZ 1.8.0 Playtest results. Windows validation does not replace Android performance testing.
+1. Implemented: shared resolver, Actor basic attacks, Actor-owned direct skills, Break Arrow and Arrow Rain delayed impacts.
+2. Implemented: formula-mode validation with flat-mode compatibility; converted current damage skills 161, 163, 164 and reserved 167.
+3. Implemented: coefficients calibrated to current Actor / Class level-1 ATK; basic coefficients derive from the original pre-passive prototype baseline.
+4. Source-validated: DEF 0 / 300 / 683, 70% penetration, passive ATK applied once, ATK buffs, DEF state modifiers, skill-level scaling, variance boundaries and deterministic preview.
+5. Pending MZ: multi-target / multi-hit / projectile hits, defeated attacker during delayed impacts, popup values, Mana / cooldown, Skill Chain, Critical, DoT exclusions and incoming Guard / DEF regression.
+6. Actual RPG Maker MZ 1.8.0 Playtest remains required; Windows validation does not replace Android performance testing.
+
 
 ### Worked reference example
 
@@ -221,5 +225,9 @@ Maximum: floor(312 * 1.15) = 358
 The final damage changes from hit to hit, while the expected value remains 312.
 
 ## 11. Change boundary for this revision
+
+The source candidate changes six plugins and `data/CC_BattleSkillDefinitions.json`. It does not modify the MZ Actors, Classes, Enemies or Skills database files, save data, animation profiles, projectile artwork, plugin Manager order or slot assignments. Actual runtime acceptance is not claimed until the checklist is completed in RPG Maker MZ 1.8.0.
+
+
 
 This revision documents and locks the design baseline only. It does **not** modify plugin JavaScript, tactical JSON, RPG Maker database files, plugin order, saves, skill coefficients, or live critical settings. Current in-game behavior remains on the existing implementation until the runtime migration receives its own source tests and MZ 1.8.0 Playtest.
