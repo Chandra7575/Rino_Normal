@@ -4,7 +4,7 @@
 **Date:** 2026-12-22  
 **Engine target:** RPG Maker MZ 1.8.0  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Status:** Source syntax and differential checks PASS; actual MZ playtest pending.
+**Status:** Source checks PASS; user-confirmed RPG Maker MZ 1.8.0 playtest PASS on 2026-12-22.
 
 ## Summary
 
@@ -32,7 +32,7 @@ No changes were made to enemy movement, collision resolution, ranged attack vert
 - JavaScript syntax parsing: PASS.
 - Differential comparison against the former stable-sort selection logic: 12,000 generated cases PASS.
 - Focused checks: boss invasion priority, stable party-order ties, current-target retention, and same-update Actor death handling PASS.
-- Actual RPG Maker MZ 1.8.0 runtime playtest: pending. The source checks do not substitute for the MZ checklist.
+- Actual RPG Maker MZ 1.8.0 runtime playtest: PASS — on 2026-12-22 the user reported all requested target-selection and combat checks were good and normal. The detailed checklist records the confirmed result.
 
 ## Installation
 
