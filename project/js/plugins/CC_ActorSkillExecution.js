@@ -1,11 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.6 Actor-owned skills with data-configured projectile impact areas (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.7 Actor-owned ordered damage, buff, status and debuff effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
+ * M4C8 - PARAMETER-BACKED ORDERED EFFECT EXECUTION
+ * - Execute data-defined direct damage, literal/Plugin Manager-backed buffs,
+ *   status effects and debuffs in authored order.
+ * - Preserve independent per-target Burn / SPD Down rolls, the configured
+ *   125px / one-row secondary-effect area and each plugin existing settings.
+ * - Keep legacy class wrappers for non-Actor-owned prototype skills only.
+ *
  * M4C7 - IMPACT-DEFERRED 10-ARROW RAIN BARRAGE
  * - Queue Reid / Actor 1, Skill ID 163 in Slot 3 through CC_ArrowProjectile.
  * - Commit Mana and Slot 3 cooldown once on activation; defer each of the ten
@@ -45,10 +52,10 @@
  *
  * EXECUTION SCOPE
  * - Actor-owned slots and empty-slot isolation remain unchanged.
- * - The generic executor handles ordered flat direct-damage and timed ally-buff
- *   effects, including self-targeted skills and all-enemy front-strike-range
- *   targeting. Unsupported status, debuff, protection and parameter-driven
- *   effects continue through their established legacy handlers.
+ * - The generic executor handles ordered flat damage, timed ally buffs,
+ *   status effects and enemy debuffs, including Plugin Manager parameter
+ *   overrides and per-effect enable switches. Protection / Guard remains on
+ *   its established handler until the dedicated migration slice.
  * - Generic damage calls Scene_CCPrototype.damageEnemy, preserving Critical,
  *   Skill Chain, popups, Mana-on-kill, defeat handling and Actor context.
  * - Slot identity is universal: slots 1-2 are normal skills, slot 3 is the
@@ -74,7 +81,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.4.6";
+    const VERSION = "0.4.7";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -273,6 +280,90 @@
         return buildDefinitionConfig(id, slotIndex, configuredKits.get(id), null, false);
     }
 
+    function pluginParameterValue(reference) {
+        if (!reference || typeof reference !== "object") return undefined;
+        const pluginName = String(reference.plugin || "");
+        const parameterName = String(reference.name || "");
+        if (!pluginName || !parameterName ||
+            typeof PluginManager === "undefined" ||
+            typeof PluginManager.parameters !== "function") return undefined;
+        let parameters = null;
+        try {
+            parameters = PluginManager.parameters(pluginName);
+        } catch (error) {
+            return undefined;
+        }
+        if (!parameters || !Object.prototype.hasOwnProperty.call(parameters, parameterName)) {
+            return undefined;
+        }
+        const raw = parameters[parameterName];
+        return raw === undefined || raw === null || raw === "" ? undefined : raw;
+    }
+
+    function resolveEffectNumber(effect, valueKey, parameterKey) {
+        const fallback = Number(effect && effect[valueKey]);
+        let value = fallback;
+        let usedParameter = false;
+        const reference = effect && effect[parameterKey];
+        const raw = pluginParameterValue(reference);
+        if (raw !== undefined) {
+            const configured = Number(raw);
+            if (Number.isFinite(configured)) {
+                value = configured;
+                usedParameter = true;
+            }
+        }
+        if (usedParameter && reference && reference.transform === "percentToFraction") {
+            value /= 100;
+        }
+        return value;
+    }
+
+    function isEffectEnabled(effect) {
+        const references = Array.isArray(effect && effect.enabledParameters)
+            ? effect.enabledParameters : [];
+        for (const reference of references) {
+            const raw = pluginParameterValue(reference);
+            if (raw !== undefined && String(raw).trim().toLowerCase() === "false") {
+                return false;
+            }
+        }
+        if (effect && effect.type === "status" &&
+            window.CC_StatusEffects && window.CC_StatusEffects.enabled === false) {
+            return false;
+        }
+        if (effect && (effect.type === "buff" || effect.type === "debuff") &&
+            window.CC_BuffDebuff && window.CC_BuffDebuff.enabled === false) {
+            return false;
+        }
+        return true;
+    }
+
+    function resolveAreaTargets(scene, primaryTarget, shape) {
+        if (!shape || shape.mode !== "areaAroundPrimary" || !primaryTarget ||
+            !Array.isArray(scene._enemies) ||
+            typeof scene.enemyAreaDistance !== "function") return null;
+        const maxDistance = Number(shape.maxDistancePx);
+        const maxRowDistance = shape.maxRowDistance === undefined
+            ? null : Number(shape.maxRowDistance);
+        if (!Number.isFinite(maxDistance) || maxDistance <= 0 ||
+            (maxRowDistance !== null &&
+                (!Number.isFinite(maxRowDistance) || maxRowDistance < 0 ||
+                 typeof scene.enemyRowDistance !== "function"))) {
+            return null;
+        }
+        return scene._enemies.filter(enemy => {
+            if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
+            const distance = Number(scene.enemyAreaDistance(enemy, primaryTarget));
+            if (!Number.isFinite(distance) || distance > maxDistance) return false;
+            if (maxRowDistance !== null) {
+                const rowDistance = Number(scene.enemyRowDistance(enemy, primaryTarget));
+                if (!Number.isFinite(rowDistance) || rowDistance > maxRowDistance) return false;
+            }
+            return true;
+        });
+    }
+
     function executeDefinitionEffects(scene, unit, primaryTarget, slotIndex, config) {
         if (!config || config.actorOwnedDefinition !== true) return null;
         const definition = config.definition;
@@ -283,9 +374,9 @@
             return null;
         }
 
-        // This pilot handles ordered flat damage + timed ally buffs. Status,
-        // debuff, protection and parameter-driven legacy effects intentionally
-        // remain on their established handlers until their own migration slice.
+        // Generic ordered execution supports damage, timed buffs, status
+        // effects and enemy debuffs. Protection / Guard remains on its legacy
+        // handler until the dedicated migration slice.
         const supported = effects.every(effect => {
             if (!effect || typeof effect !== "object") return false;
             if (effect.type === "damage") {
@@ -298,10 +389,29 @@
                 return ["atk_up", "crit_rate_up"].includes(effect.buffKey) &&
                     ["source", "primaryTarget", "effectTargets"].includes(effect.targetSelector) &&
                     Number.isFinite(Number(effect.percent)) && Number(effect.percent) > 0 &&
+                    Number.isFinite(Number(effect.durationSeconds)) && Number(effect.durationSeconds) > 0;
+            }
+            if (effect.type === "status") {
+                return ["poison", "burn"].includes(effect.statusKey) &&
+                    effect.targetSelector === "statusAreaAroundPrimary" &&
+                    effect.targetShape && effect.targetShape.mode === "areaAroundPrimary" &&
+                    Number.isFinite(Number(effect.chancePercent)) &&
+                    Number(effect.chancePercent) >= 0 && Number(effect.chancePercent) <= 100 &&
                     Number.isFinite(Number(effect.durationSeconds)) && Number(effect.durationSeconds) > 0 &&
-                    effect.percentParameter === undefined &&
-                    effect.durationParameter === undefined &&
-                    effect.enabledParameters === undefined;
+                    Number.isFinite(Number(effect.tickIntervalSeconds)) && Number(effect.tickIntervalSeconds) > 0 &&
+                    Number.isFinite(Number(effect.damageRateMaxHp)) &&
+                    Number(effect.damageRateMaxHp) > 0 && Number(effect.damageRateMaxHp) <= 0.25 &&
+                    (effect.rollMode === undefined || effect.rollMode === "independentPerTarget");
+            }
+            if (effect.type === "debuff") {
+                return effect.debuffKey === "spd_down" &&
+                    effect.targetSelector === "statusAreaAroundPrimary" &&
+                    effect.targetShape && effect.targetShape.mode === "areaAroundPrimary" &&
+                    Number.isFinite(Number(effect.chancePercent)) &&
+                    Number(effect.chancePercent) >= 0 && Number(effect.chancePercent) <= 100 &&
+                    Number.isFinite(Number(effect.percent)) && Number(effect.percent) > 0 &&
+                    Number.isFinite(Number(effect.durationSeconds)) && Number(effect.durationSeconds) > 0 &&
+                    (effect.rollMode === undefined || effect.rollMode === "independentPerTarget");
             }
             return false;
         });
@@ -343,42 +453,36 @@
                     enemy && enemy.active && enemy.alive && !enemy.isEntering);
             } else if (targeting.type === "multipleEnemies" &&
                 targeting.effectTargets.mode === "areaAroundPrimary") {
-                const maxDistance = Number(targeting.effectTargets.maxDistancePx);
-                const maxRowDistance = targeting.effectTargets.maxRowDistance === undefined
-                    ? null : Number(targeting.effectTargets.maxRowDistance);
-                if (!Number.isFinite(maxDistance) || maxDistance <= 0 ||
-                    typeof scene.enemyAreaDistance !== "function" ||
-                    (maxRowDistance !== null &&
-                        (!Number.isFinite(maxRowDistance) || maxRowDistance < 0 ||
-                         typeof scene.enemyRowDistance !== "function"))) {
-                    return false;
-                }
-                effectTargets = scene._enemies.filter(enemy => {
-                    if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
-                    const distance = Number(scene.enemyAreaDistance(enemy, resolvedPrimary));
-                    if (!Number.isFinite(distance) || distance > maxDistance) return false;
-                    if (maxRowDistance !== null) {
-                        const rowDistance = Number(scene.enemyRowDistance(enemy, resolvedPrimary));
-                        if (!Number.isFinite(rowDistance) || rowDistance > maxRowDistance) return false;
-                    }
-                    return true;
-                });
+                effectTargets = resolveAreaTargets(scene, resolvedPrimary, targeting.effectTargets);
+                if (!Array.isArray(effectTargets)) return false;
             } else {
                 return null;
             }
         }
 
-        const targetsForSelector = selector => {
-            if (selector === "source") return [unit];
-            if (selector === "primaryTarget") return resolvedPrimary ? [resolvedPrimary] : [];
-            if (selector === "effectTargets") return effectTargets.slice();
+        const targetsForSelector = effect => {
+            if (effect.targetSelector === "statusAreaAroundPrimary") {
+                return resolveAreaTargets(scene, resolvedPrimary, effect.targetShape);
+            }
+            if (effect.targetSelector === "source") return [unit];
+            if (effect.targetSelector === "primaryTarget") return resolvedPrimary ? [resolvedPrimary] : [];
+            if (effect.targetSelector === "effectTargets") return effectTargets.slice();
             return [];
         };
 
         const effectActions = [];
         for (const effect of effects) {
-            const targets = targetsForSelector(effect.targetSelector);
-            if (targets.length === 0) return false;
+            // A disabled secondary effect must not suppress other ordered
+            // effects; Nova still deals damage when Burn or Slow is disabled.
+            if (!isEffectEnabled(effect)) continue;
+
+            const targets = targetsForSelector(effect);
+            if (!Array.isArray(targets)) return false;
+            if (targets.length === 0) {
+                if (effect.type === "status" || effect.type === "debuff") continue;
+                return false;
+            }
+
             if (effect.type === "damage") {
                 const power = Number(effect.power.value);
                 const configDamage = Number(config.damage);
@@ -390,19 +494,84 @@
                     return false;
                 }
                 effectActions.push({ type: "damage", targets, damage });
-            } else {
-                if (targets.some(target => !Array.isArray(scene._players) ||
-                    !scene._players.includes(target) ||
-                    typeof scene.canApplyBuffDebuff !== "function" ||
-                    !scene.canApplyBuffDebuff(target, effect.buffKey))) {
+                continue;
+            }
+
+            if (effect.type === "buff") {
+                const percent = resolveEffectNumber(effect, "percent", "percentParameter");
+                const duration = resolveEffectNumber(effect, "durationSeconds", "durationParameter");
+                if (!Number.isFinite(percent) || percent <= 0 ||
+                    !Number.isFinite(duration) || duration <= 0 ||
+                    targets.some(target => !Array.isArray(scene._players) ||
+                        !scene._players.includes(target) ||
+                        typeof scene.canApplyBuffDebuff !== "function" ||
+                        !scene.canApplyBuffDebuff(target, effect.buffKey))) {
                     return false;
                 }
                 effectActions.push({
                     type: "buff",
                     targets,
                     key: effect.buffKey,
-                    percent: Number(effect.percent),
-                    duration: Number(effect.durationSeconds)
+                    percent,
+                    duration,
+                    skipIfBattleResult: effect.skipIfBattleResult === true
+                });
+                continue;
+            }
+
+            if (effect.type === "status") {
+                if (typeof scene.applyStatusEffect !== "function" ||
+                    targets.some(target => !Array.isArray(scene._enemies) ||
+                        !scene._enemies.includes(target))) {
+                    return null;
+                }
+                const chance = resolveEffectNumber(effect, "chancePercent", "chanceParameter");
+                const duration = resolveEffectNumber(effect, "durationSeconds", "durationParameter");
+                const interval = resolveEffectNumber(effect, "tickIntervalSeconds", "tickIntervalParameter");
+                const damageRate = resolveEffectNumber(effect, "damageRateMaxHp", "damageRateParameter");
+                if (!Number.isFinite(chance) || chance < 0 || chance > 100 ||
+                    !Number.isFinite(duration) || duration <= 0 ||
+                    !Number.isFinite(interval) || interval <= 0 ||
+                    !Number.isFinite(damageRate) || damageRate <= 0 || damageRate > 0.25) {
+                    return false;
+                }
+                effectActions.push({
+                    type: "status",
+                    targets,
+                    key: effect.statusKey,
+                    chance,
+                    duration,
+                    interval,
+                    damageRate,
+                    skipIfBattleResult: effect.skipIfBattleResult === true
+                });
+                continue;
+            }
+
+            if (effect.type === "debuff") {
+                if (typeof scene.applyBuffDebuff !== "function" ||
+                    typeof scene.canApplyBuffDebuff !== "function" ||
+                    targets.some(target => !Array.isArray(scene._enemies) ||
+                        !scene._enemies.includes(target) ||
+                        !scene.canApplyBuffDebuff(target, effect.debuffKey))) {
+                    return null;
+                }
+                const chance = resolveEffectNumber(effect, "chancePercent", "chanceParameter");
+                const percent = resolveEffectNumber(effect, "percent", "percentParameter");
+                const duration = resolveEffectNumber(effect, "durationSeconds", "durationParameter");
+                if (!Number.isFinite(chance) || chance < 0 || chance > 100 ||
+                    !Number.isFinite(percent) || percent <= 0 ||
+                    !Number.isFinite(duration) || duration <= 0) {
+                    return false;
+                }
+                effectActions.push({
+                    type: "debuff",
+                    targets,
+                    key: effect.debuffKey,
+                    chance,
+                    percent,
+                    duration,
+                    skipIfBattleResult: effect.skipIfBattleResult === true
                 });
             }
         }
@@ -414,8 +583,10 @@
             typeof scene.spendMana !== "function" ||
             typeof scene.damageEnemy !== "function" ||
             typeof scene.ensureSkillCooldowns !== "function" ||
-            (effectActions.some(action => action.type === "buff") &&
-                typeof scene.applyBuffDebuff !== "function")) {
+            (effectActions.some(action => action.type === "buff" || action.type === "debuff") &&
+                typeof scene.applyBuffDebuff !== "function") ||
+            (effectActions.some(action => action.type === "status") &&
+                typeof scene.applyStatusEffect !== "function")) {
             return false;
         }
 
@@ -428,10 +599,12 @@
         let damageHitCount = 0;
         let deferredDamageCount = 0;
         let buffCount = 0;
+        let statusAttemptCount = 0;
+        let debuffAttemptCount = 0;
         const messages = [];
 
         // Execute effects in the exact order authored in the tactical definition.
-        // All targets and APIs were preflighted above, before Mana was spent.
+        // All targets, parameter values and APIs were preflighted before Mana.
         const damageActionCount = effectActions.filter(action => action.type === "damage").length;
         const isBreakArrowSkill =
             Number(unit && unit.databaseActorId) === 1 &&
@@ -459,6 +632,10 @@
             typeof scene.queueArrowRainSkillBarrage === "function";
 
         for (const action of effectActions) {
+            if (action.skipIfBattleResult && (scene._result || scene._pendingBattleResult)) {
+                continue;
+            }
+
             if (action.type === "damage") {
                 let actionHitCount = 0;
                 let actionDeferredCount = 0;
@@ -468,9 +645,6 @@
                     scene.queueArrowRainSkillBarrage(
                         unit, action.targets, action.damage, definition.impactArea
                     ) === true) {
-                    // The ten impacts resolve independently from the projectile
-                    // update loop. Mana and the Slot 3 cooldown are still committed
-                    // once below, when the skill activation itself succeeds.
                     deferredDamageCount += 10;
                     actionDeferredCount += 10;
                     messages.push("ARROW RAIN RELEASED · 10 ARROWS");
@@ -504,28 +678,70 @@
                 continue;
             }
 
-            let actionBuffCount = 0;
-            for (const target of action.targets) {
-                if (scene.applyBuffDebuff(target, action.key, {
-                    duration: action.duration,
-                    percent: action.percent
-                })) {
-                    actionBuffCount++;
-                    buffCount++;
+            if (action.type === "buff") {
+                let actionBuffCount = 0;
+                for (const target of action.targets) {
+                    if (scene.applyBuffDebuff(target, action.key, {
+                        duration: action.duration,
+                        percent: action.percent
+                    })) {
+                        actionBuffCount++;
+                        buffCount++;
+                    }
                 }
+                if (actionBuffCount > 0) {
+                    if (action.key === "atk_up") {
+                        messages.push("PHYSICAL ATK UP " + action.percent + "%");
+                    } else if (action.key === "crit_rate_up") {
+                        messages.push("PHYSICAL CRIT RATE +" + action.percent + "pp");
+                    }
+                }
+                continue;
             }
-            if (actionBuffCount > 0) {
-                if (action.key === "atk_up") {
-                    messages.push("PHYSICAL ATK UP " + action.percent + "%");
-                } else if (action.key === "crit_rate_up") {
-                    messages.push("PHYSICAL CRIT RATE +" + action.percent + "pp");
+
+            if (action.type === "status") {
+                let applied = 0;
+                for (const target of action.targets) {
+                    if (!target || !target.active || !target.alive || target.isEntering) continue;
+                    statusAttemptCount++;
+                    if (Math.random() * 100 < action.chance &&
+                        scene.applyStatusEffect(target, action.key, {
+                            duration: action.duration,
+                            interval: action.interval,
+                            damageRate: action.damageRate
+                        })) {
+                        applied++;
+                    }
+                }
+                if (applied > 0) {
+                    messages.push(String(action.key).toUpperCase() +
+                        " APPLIED TO " + applied + " ENEMY(IES)");
+                }
+                continue;
+            }
+
+            if (action.type === "debuff") {
+                let applied = 0;
+                for (const target of action.targets) {
+                    if (!target || !target.active || !target.alive || target.isEntering) continue;
+                    debuffAttemptCount++;
+                    if (Math.random() * 100 < action.chance &&
+                        scene.applyBuffDebuff(target, action.key, {
+                            duration: action.duration,
+                            percent: action.percent
+                        })) {
+                        applied++;
+                    }
+                }
+                if (applied > 0) {
+                    messages.push(String(action.key).toUpperCase() +
+                        " APPLIED TO " + applied + " ENEMY(IES)");
                 }
             }
         }
 
-        if (damageHitCount <= 0 && deferredDamageCount <= 0 && buffCount <= 0) {
-            // Defensive rollback: no effect resolved, so restore the Mana and
-            // leave this slot's cooldown untouched.
+        if (damageHitCount <= 0 && deferredDamageCount <= 0 && buffCount <= 0 &&
+            statusAttemptCount <= 0 && debuffAttemptCount <= 0) {
             const currentMana = Math.max(0, Number(scene._mana) || 0);
             const maxMana = Math.max(0, Number(scene._manaMax) || 0);
             scene._mana = Math.min(maxMana, currentMana + cost);
@@ -810,7 +1026,7 @@
                 nativeSkillAnimationHookInstalled,
                 hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
                 executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition",
-                genericExecutionMode: "singleAndAreaFlatDamage",
+                genericExecutionMode: "orderedDamageBuffStatusDebuff",
                 nativePresentationMode: "databaseSkillNameDescriptionIconAndAnimation",
                 configuredActorCount: dependenciesReady ? configuredKits.size : 0,
                 assignedSlotCount,
@@ -825,5 +1041,5 @@
         " installed; slot hook=" + (sceneHookInstalled ? "ready" : "missing") +
         "; execution hook=" + (executionHookInstalled ? "ready" : "missing") +
         "; native animation hook=" + (nativeSkillAnimationHookInstalled ? "ready" : "missing") +
-        "; generic mode=singleAndAreaFlatDamage.");
+        "; generic mode=orderedDamageBuffStatusDebuff.");
 })();
