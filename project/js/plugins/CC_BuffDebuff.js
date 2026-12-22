@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.2.1 Timed ATK/DEF/SPD and Physical Crit Rate buffs and debuffs with movement-tracking battlefield indicators for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.2.2 Actor-owned buff/debuff execution with legacy compatibility and cached battlefield indicators (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
