@@ -12,4 +12,4 @@
 
 No change to formulas, range, effect geometry, Mana, cooldown, animation, projectile, saves, Actor Notes, plugin order or Plugin Manager parameters. Manual focus, queued locks and Arrow Rain's all-valid-enemies set remain intact.
 
-Validation: JavaScript syntax PASS (3 plugins); JSON parse PASS; focused target-priority assertions PASS (8/8). Actual MZ 1.8.0 playtest: PENDING.
+Validation: JavaScript syntax PASS (3 plugins); JSON parse PASS; focused target-priority assertions PASS (8/8). User-confirmed actual RPG Maker MZ 1.8.0 playtest PASS on 2026-12-23. Individual checklist cases remain unchecked because only the overall feature result was reported.
