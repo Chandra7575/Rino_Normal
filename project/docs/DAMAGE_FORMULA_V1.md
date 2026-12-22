@@ -53,6 +53,18 @@ DefenseFactor = 300 / (300 + DEFForHit)
 
 If a mapped database record is unavailable, the resolver falls back to the tactical enemy's `def` value, or zero when absent.
 
+### Current mapped Enemy DEF values
+
+| Tactical role | Database Enemy | ID | DEF |
+|---|---|---:|---:|
+| Regular | Goblin | 1 | 20 |
+| Scout | Gnome | 2 | 25 |
+| Brute | Crow | 3 | 20 |
+| Boss | Hi_monster | 5 | 20 |
+| Unmapped | Treant | 4 | 20 |
+
+DEF 20 retains 93.75% of a direct hit after the denominator; DEF 25 retains approximately 92.31%. These are the current database values, not a recommendation to rebalance them. The prototype continues to supply enemy HP, basic ATK damage, speed and attack cadence; only the database DEF value is consumed by the direct-damage formula at this stage.
+
 - Enemy database DEF feeds the denominator. Existing target DEF UP / DEF DOWN stays a separate damage-taken modifier **after** the denominator: `clamp(1 - DEF_UP_rate + DEF_DOWN_rate, 0.1, 3.0)`. This preserves the established meaning of those effects.
 - Actor DEF passive applies to incoming damage received by the Actor through the existing Skill Progression wrapper; it is not read as enemy DEF.
 - A penetration value of `0.70` ignores 70% of enemy database DEF. Ordinary direct damage uses `0.00`.
@@ -224,10 +236,6 @@ Maximum: floor(312 * 1.15) = 358
 
 The final damage changes from hit to hit, while the expected value remains 312.
 
-## 11. Change boundary for this revision
+## 11. Change boundary for the formula implementation
 
-The source candidate changes six plugins and `data/CC_BattleSkillDefinitions.json`. It does not modify the MZ Actors, Classes, Enemies or Skills database files, save data, animation profiles, projectile artwork, plugin Manager order or slot assignments. Actual runtime acceptance is not claimed until the checklist is completed in RPG Maker MZ 1.8.0.
-
-
-
-This revision documents and locks the design baseline only. It does **not** modify plugin JavaScript, tactical JSON, RPG Maker database files, plugin order, saves, skill coefficients, or live critical settings. Current in-game behavior remains on the existing implementation until the runtime migration receives its own source tests and MZ 1.8.0 Playtest.
+The Damage Formula v1 runtime integration changed six plugins and `data/CC_BattleSkillDefinitions.json`. It did not change the native MZ Actors, Classes, Enemies or Skills records at that time. This subsequent database integration pass changes `data/Actors.json` only to correct three class-incompatible starting equipment assignments; see [MZ Database Integration](MZ_DATABASE_INTEGRATION.md). No plugin JavaScript, enemy HP / ATK tuning, tactical skill definitions, Plugin Manager order, saved data or planned six-slot equipment progression is changed by that follow-up. Actual RPG Maker MZ 1.8.0 acceptance remains pending.
