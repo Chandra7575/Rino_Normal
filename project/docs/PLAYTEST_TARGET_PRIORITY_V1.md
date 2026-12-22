@@ -1,7 +1,7 @@
 # Target Priority v1 — RPG Maker MZ 1.8.0 playtest checklist
 
 **Candidate:** core v0.9.9.97 · definitions v0.2.5 · executor v0.5.0  
-**Status:** SOURCE-CHECKED — MZ PLAYTEST PENDING
+**Status:** USER-CONFIRMED MZ 1.8.0 PLAYTEST PASS — 2026-12-23
 
 ## Install
 - [ ] Replace plugins #1, #17 and #18 plus `data/CC_BattleSkillDefinitions.json`.
@@ -42,4 +42,4 @@
 - [ ] New game and existing save load; no Actor Note / save migration is required.
 
 **MZ build:** __________  **Date:** __________  **Outcome:** __________  
-**User confirmation:** PENDING
+**User confirmation:** PASS — user reported on 2026-12-23 that Target Priority v1 was tested in the project and works properly. Individual scenario checkboxes remain unchecked because separate results were not reported.
