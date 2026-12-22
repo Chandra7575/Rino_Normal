@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.94 | Single-pass enemy target selection; source syntax and 12,000 differential checks passed; MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.94 | Single-pass enemy target selection; source checks passed; user-confirmed MZ 1.8.0 playtest passed on 2026-12-22 |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.16 | Break Arrow continuation after target death; all 29 documented MZ 1.8.0 checks user-confirmed passed on 2026-12-22 |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
@@ -28,7 +28,7 @@ Keep all other plugin files, parameters, database records, saved data, animation
 
 The change affects only enemy target selection inside `updateEnemyAttacksAndMovement()`. It preserves boss invasion priority, nearest-distance ordering, stable party-order ties, the existing 0.35-lane current-target retention margin, and same-update Actor death handling.
 
-Source validation passed: JavaScript syntax, 12,000 differential comparisons against the previous target-selection logic, and focused priority / tie / retention / death checks. Actual RPG Maker MZ 1.8.0 playtest remains pending. Follow [the v0.9.9.94 playtest checklist](PLAYTEST_ENEMY_TARGET_SELECTION_OPTIMIZATION_0.9.9.94.md) and see [the changelog](CHANGELOG_ENEMY_TARGET_SELECTION_OPTIMIZATION_0.9.9.94.md).
+Source validation passed: JavaScript syntax, 12,000 differential comparisons against the previous target-selection logic, and focused priority / tie / retention / death checks. The user confirmed the RPG Maker MZ 1.8.0 playtest on 2026-12-22, reporting all requested target-selection and combat checks good / normal. Follow [the completed v0.9.9.94 playtest checklist](PLAYTEST_ENEMY_TARGET_SELECTION_OPTIMIZATION_0.9.9.94.md) and see [the changelog](CHANGELOG_ENEMY_TARGET_SELECTION_OPTIMIZATION_0.9.9.94.md).
 
 ## Current skill architecture
 
