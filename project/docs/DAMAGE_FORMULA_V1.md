@@ -15,7 +15,7 @@ Rino uses a Princess Connect: Re:Dive-inspired damage structure, adapted to this
 - Skill damage has both an ATK-scaling component and optional flat skill power.
 - DEF has diminishing returns through a shared denominator.
 - Direct damage is dynamic, with a controlled random variance roll for every damage packet.
-- All direct-damage paths use one resolver. A plugin wrapper must not apply the same multiplier twice.
+- All allied outgoing direct-damage packets flow through the shared `damageEnemy()` calculation path. Formula-mode Actor skills and basic attacks use Damage Formula v1; legacy non-Actor-owned prototype skills retain a guarded compatibility calculation. Incoming Enemy-to-Actor hits keep their existing raw enemy damage source and Actor DEF / DMG RES / Guard path, with variance added.
 
 This borrows the structure of PriConne's ATK-plus-skill-power damage and DEF-denominator model; it does not copy its separate physical/magic stat split or exact balance values.
 
