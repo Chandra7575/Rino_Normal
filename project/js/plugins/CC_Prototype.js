@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.97 PriConne-style formation-based target priority (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.98 PriConne target priority and integrated Leader Skill HUD (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,11 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.98 - INTEGRATED LEADER SKILL HUD
+ * - Keep the active Leader Skill identity / effect in the right side of the top HUD.
+ * - Show its portrait, leader name, skill name and party effect below temporary status text.
+ * - Keep this information out of the battlefield, boss HP bar and lower party cards.
+ *
  * VERSION 0.9.9.97 - PRICONNE-STYLE FORMATION TARGET PRIORITY
  * - Allies select the most advanced valid enemy in strike range; distance and stable enemy order break ties.
  * - Enemy attacks prioritize allied front formation column, then distance and stable party order.
@@ -8692,12 +8697,26 @@
             const manaTotal = this.getManaTotal();
             const status = this._statusMessage ||
                 (this._selectedEnemy && this._selectedEnemy.active && this._selectedEnemy.alive
-                    ? `SELECTED: ${this._selectedEnemy.name} · ${this.enemyPatternLabel(this._selectedEnemy)}`
-                    : (this._selectedPlayer ? `${this._selectedPlayer.name} SELECTED · TAP ENEMY TO FOCUS OR DRAG TO MOVE`
+                    ? "SELECTED: " + this._selectedEnemy.name + " · " + this.enemyPatternLabel(this._selectedEnemy)
+                    : (this._selectedPlayer ? this._selectedPlayer.name + " SELECTED · TAP ENEMY TO FOCUS OR DRAG TO MOVE"
                         : "TAP ENEMY TO INSPECT · DRAG ALLIES TO REPOSITION"));
+            const leaderSkill = this._ccLeaderSkillActive || null;
+            let leaderEffectText = "";
+            if (leaderSkill && leaderSkill.effectType === "partyAtkUp") {
+                leaderEffectText = "PARTY ATK +" + (Math.round(Number(leaderSkill.percent) * 10) / 10) + "%";
+            } else if (leaderSkill && leaderSkill.effectType === "partyDamageReduction") {
+                leaderEffectText = "PARTY DAMAGE TAKEN -" + (Math.round(Number(leaderSkill.percent) * 10) / 10) + "%";
+            }
+            const leaderFaceKey = leaderSkill
+                ? [leaderSkill.actorId, leaderSkill.faceName || "", leaderSkill.faceIndex || 0].join(":")
+                : "";
+            const leaderHudText = leaderSkill
+                ? ["LEADER", leaderSkill.leaderName || "", leaderSkill.name || "", leaderEffectText].join(" · ")
+                : "";
             const text = [
                 this._baseHp, remaining, this._kills, manaTotal, this._currentWaveIndex,
-                waveCount, status, this._autoBattle, this._autoSkill, this._autoStrategy
+                waveCount, status, leaderHudText, leaderFaceKey,
+                this._autoBattle, this._autoSkill, this._autoStrategy
             ].join("|");
             if (text === this._lastHudText) return;
             this._lastHudText = text;
@@ -8716,16 +8735,72 @@
                 bitmap.textColor = "#f4f7fa";
                 bitmap.drawText(value, x + 8, 23, width - 14, 20, "left");
             };
-            drawMetric(10, 126, "BASE HP", `${Math.max(0, this._baseHp)}/${baseMax}`, "#d7a56a");
-            drawMetric(146, 126, "WAVE", `${this._currentWaveIndex + 1}/${waveCount}`, "#8ac4df");
+            drawMetric(10, 126, "BASE HP", String(Math.max(0, this._baseHp)) + "/" + baseMax, "#d7a56a");
+            drawMetric(146, 126, "WAVE", String(this._currentWaveIndex + 1) + "/" + waveCount, "#8ac4df");
             drawMetric(282, 126, "ENEMIES LEFT", String(remaining), "#d58a82");
-            drawMetric(418, 126, "MANA", `${manaTotal}/${this._manaMax}`, "#6cb8de");
+            drawMetric(418, 126, "MANA", String(manaTotal) + "/" + this._manaMax, "#6cb8de");
 
+            const infoX = 554;
+            const infoWidth = Math.max(180, this._autoModeRect.x - 566);
             bitmap.fontSize = 10;
             bitmap.textColor = this._statusMessage ? "#ffe5a8" : "#b9cbd8";
-            bitmap.drawText(status, 554, 17, Math.max(180, this._autoModeRect.x - 566), 22, "left");
-        }
+            bitmap.drawText(status, infoX, 5, infoWidth, 18, "left");
 
+            if (leaderSkill && leaderHudText) {
+                // Reserve the second row of the existing top HUD for a
+                // persistent Leader Skill line. No extra battlefield sprite.
+                bitmap.fillRect(infoX, 26, infoWidth, 1, "#344b5e");
+                bitmap.fillRect(infoX, 30, 18, 18, "#40596b");
+                bitmap.fontSize = 10;
+                bitmap.textColor = "#f4d9a5";
+                bitmap.drawText(String(leaderSkill.leaderName || "L").charAt(0).toUpperCase(),
+                    infoX, 30, 18, 18, "center");
+
+                const faceName = String(leaderSkill.faceName || "");
+                const faceIndex = Math.max(0, Math.min(7, Math.floor(Number(leaderSkill.faceIndex) || 0)));
+                if (faceName && typeof ImageManager !== "undefined" &&
+                    typeof ImageManager.loadFace === "function") {
+                    const faceKey = leaderFaceKey;
+                    if (this._ccLeaderHudFaceKey !== faceKey) {
+                        this._ccLeaderHudFaceKey = faceKey;
+                        this._ccLeaderHudFaceBitmap = null;
+                        try {
+                            const faceBitmap = ImageManager.loadFace(faceName);
+                            if (faceBitmap && typeof faceBitmap.isReady === "function" &&
+                                faceBitmap.isReady()) {
+                                this._ccLeaderHudFaceBitmap = faceBitmap;
+                            } else if (faceBitmap && typeof faceBitmap.addLoadListener === "function") {
+                                faceBitmap.addLoadListener(() => {
+                                    if (this._ccLeaderHudFaceKey !== faceKey) return;
+                                    this._ccLeaderHudFaceBitmap = faceBitmap;
+                                    this._lastHudText = "";
+                                    if (typeof this.refreshHud === "function") this.refreshHud();
+                                });
+                            }
+                        } catch (error) {
+                            console.warn("[CC_Prototype] Leader HUD portrait could not be loaded.", error);
+                        }
+                    }
+                    const faceBitmap = this._ccLeaderHudFaceBitmap;
+                    if (faceBitmap && faceBitmap.width > 0 && faceBitmap.height > 0) {
+                        const sourceX = (faceIndex % 4) * 144;
+                        const sourceY = Math.floor(faceIndex / 4) * 144;
+                        bitmap.blt(faceBitmap, sourceX, sourceY, 144, 144, infoX, 30, 18, 18);
+                    }
+                } else {
+                    this._ccLeaderHudFaceKey = leaderFaceKey;
+                    this._ccLeaderHudFaceBitmap = null;
+                }
+
+                bitmap.fontSize = 9;
+                bitmap.textColor = "#f0cc86";
+                bitmap.drawText(leaderHudText, infoX + 24, 28,
+                    Math.max(120, infoWidth - 24), 21, "left");
+            } else {
+                this._ccLeaderHudFaceKey = "";
+                this._ccLeaderHudFaceBitmap = null;
+            }
+        }
         checkBattleResult() {
             if (this._result) return;
             const livingEnemies = this._enemies.some(enemy => enemy.active && enemy.alive);
