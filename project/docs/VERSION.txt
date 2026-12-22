@@ -1,3 +1,15 @@
+CURRENT SOURCE UPDATE — PRICONNE-STYLE TARGET PRIORITY V1 (2026-12-23)
+
+- CC_Prototype.js v0.9.9.97: automatic ally attacks and primary skill acquisition choose the most advanced valid enemy in strike range; leading-edge priority is followed by distance and stable enemy-array order.
+- Balanced Auto Battle melee pursuit uses the same frontmost order. Aggressive retains boss / special-threat / execute weighting.
+- Enemy basic target acquisition prioritizes allied formation column (front → middle → rear), then body distance and stable party order. Bosses retain invasion priority; hysteresis applies only within the same priority tier.
+- Manual focus, queued locks, effect ranges, multi-target resolution, damage, Mana, cooldowns, movement geometry and plugin order are preserved.
+- CC_BattleSkillDefinitions.js v0.2.5 and CC_ActorSkillExecution.js v0.5.0 accept frontmostValidInActorStrikeRange. Skills 161 / 163 / 164 / 167 use it; self skills 162 / 168 remain on source mode.
+- JavaScript syntax PASS for all three modified plugins; tactical JSON parse PASS; focused deterministic target-priority assertions PASS (8/8).
+- Actual RPG Maker MZ 1.8.0 playtest: PENDING. Complete [PLAYTEST_TARGET_PRIORITY_V1.md](PLAYTEST_TARGET_PRIORITY_V1.md) before acceptance.
+- Replace plugins #1 / #17 / #18 and data/CC_BattleSkillDefinitions.json only; keep plugin order #1–#18 unchanged.
+- [Design specification](TARGET_PRIORITY_V1.md) · [Changelog](CHANGELOG_TARGET_PRIORITY_V1.md) · [MZ playtest checklist](PLAYTEST_TARGET_PRIORITY_V1.md)
+
 USER-CONFIRMED MZ PLAYTEST — RINO ACTOR 1 NAME + SKILL BALANCE V1 (2026-12-22)
 
 - User confirmed that Actor 1's display name change from Reid to Rino and all three rebalanced skills work correctly in the actual RPG Maker MZ 1.8.0 project.
