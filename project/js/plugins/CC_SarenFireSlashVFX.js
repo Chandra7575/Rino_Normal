@@ -265,7 +265,7 @@
 
     function ensureVfxLayer(scene) {
         if (!scene || scene._ccSarenFireSlashVfxLayer) return;
-        const layer = new Sprite();
+        const layer = new PIXI.Container();
         layer._ccSarenFireSlashVfxLayer = true;
         layer.interactive = false;
         layer.interactiveChildren = false;
@@ -365,13 +365,13 @@
 
     function addSprite(scene, sequence, texture, x, y, kind, duration) {
         if (!scene._ccSarenFireSlashVfxLayer) return null;
-        const sprite = new Sprite(texture);
+        const sprite = new PIXI.Sprite(texture);
         if (sprite.anchor && typeof sprite.anchor.set === "function") {
             sprite.anchor.set(0.5, 0.5);
         }
         sprite.x = x;
         sprite.y = y;
-        sprite.opacity = 0;
+        sprite.alpha = 0;
         if (window.PIXI && PIXI.BLEND_MODES) {
             sprite.blendMode = PIXI.BLEND_MODES.ADD;
         }
@@ -383,7 +383,7 @@
 
     function addParticle(scene, sequence, x, y, vx, vy, life, scale, rotation) {
         const texture = textures().flame;
-        const sprite = new Sprite(texture);
+        const sprite = new PIXI.Sprite(texture);
         if (sprite.anchor && typeof sprite.anchor.set === "function") {
             sprite.anchor.set(0.5, 0.5);
         }
@@ -391,7 +391,7 @@
         sprite.y = y;
         sprite.rotation = rotation || 0;
         sprite.scale.set(scale, scale);
-        sprite.opacity = 220;
+        sprite.alpha = 220;
         if (window.PIXI && PIXI.BLEND_MODES) {
             sprite.blendMode = PIXI.BLEND_MODES.ADD;
         }
@@ -495,15 +495,14 @@
 
             if (entry.kind === "slash") {
                 const envelope = Math.sin(Math.PI * progress);
-                sprite.opacity = Math.round(238 * Math.pow(Math.max(0, envelope), 0.72));
-                sprite.scale.x *= 1 + (entry.age === 1 ? 0 : 0);
+                sprite.alpha = Math.round(238 * Math.pow(Math.max(0, envelope), 0.72));
                 sprite.scale.y = 0.76 + 0.06 * progress;
             } else if (entry.kind === "groundBurst") {
-                sprite.opacity = Math.round(220 * Math.pow(1 - progress, 1.28));
+                sprite.alpha = Math.round(220 * Math.pow(1 - progress, 1.28));
                 sprite.scale.x = 0.34 + 1.06 * progress;
                 sprite.scale.y = 0.44 + 0.34 * progress;
             } else if (entry.kind === "dust") {
-                sprite.opacity = Math.round(118 * Math.pow(1 - progress, 1.45));
+                sprite.alpha = Math.round(118 * Math.pow(1 - progress, 1.45));
                 sprite.scale.x = 0.62 + 0.85 * progress;
                 sprite.scale.y = 0.58 + 0.52 * progress;
             }
@@ -524,7 +523,7 @@
             sprite.y += particle.vy;
             particle.vy -= 0.012;
             sprite.rotation += particle.rotationSpeed;
-            sprite.opacity = Math.round(218 * Math.pow(1 - progress, 1.25));
+            sprite.alpha = Math.round(218 * Math.pow(1 - progress, 1.25));
             const size = particle.baseScale * (1 - 0.30 * progress);
             sprite.scale.set(size, size);
             if (progress >= 1) {
@@ -560,7 +559,7 @@
             const chargeProgress = clamp(
                 (sequence.age - CHARGE_AT_TICK) / (SLASH_AT_TICK - CHARGE_AT_TICK), 0, 1);
             const fade = chargeProgress < 0.68 ? 1 : (1 - chargeProgress) / 0.32;
-            sequence.plumeSprite.opacity = Math.round(148 * clamp(fade, 0, 1));
+            sequence.plumeSprite.alpha = Math.round(148 * clamp(fade, 0, 1));
             const pulse = 0.92 + Math.sin(sequence.age * 0.28) * 0.07;
             sequence.plumeSprite.scale.set(pulse, pulse * 0.92);
             sequence.plumeSprite.rotation = -sequence.direction * 0.05;
