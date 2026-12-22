@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.3.1 Shared ATK / DEF damage formula, variance and formula-aware previews (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.3.2 Shared ATK / DEF damage formula, variance, previews and extended skill buff timers (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -132,6 +132,11 @@
  * @help
  * CC_BuffDebuff.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.3.2 - EXTENDED ACTOR-OWNED SKILL BUFF TIMERS
+ * - Allow explicit tactical skill buff durations up to 120 seconds; Rino's
+ *   99-second Concentration Crit Rate buff is no longer clipped to 60 seconds.
+ * - Keep the Plugin Manager default duration and all current shorter buffs unchanged.
+ *
  * VERSION 0.9.3.1 - FORMULA-AWARE DAMAGE PREVIEW API
  * - Expose a deterministic average-damage preview that excludes variance,
  *   critical hits and Skill Chain without consuming random rolls.
@@ -539,8 +544,11 @@
         const definition = DEFINITIONS[key];
         if (!definition) return false;
         const settings = options && typeof options === "object" ? options : {};
+        // Actor-owned skill data may deliberately use longer timed effects
+        // (Rino's Concentration Crit Rate buff lasts 99 seconds). Existing
+        // definitions remain unchanged; this only raises the explicit cap.
         const duration = isFinitePositive(settings.duration)
-            ? clamp(Number(settings.duration), 0.5, 60) : DEFAULT_DURATION;
+            ? clamp(Number(settings.duration), 0.5, 120) : DEFAULT_DURATION;
         const percent = isFinitePositive(settings.percent)
             ? Number(settings.percent) : definition.percent;
         const maxPercent = definition.stat === "critRate" ? 100 :
