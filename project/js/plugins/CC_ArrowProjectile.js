@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.18 Preserves Break Arrow's original flight path after target death (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.19 Refreshes the boss HP HUD after delayed projectile impacts (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.18
+ * CC_ArrowProjectile.js v0.3.19
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -59,6 +59,8 @@
  *   intersecting that path. It never redirects toward an off-path enemy; if
  *   nothing intersects, it flies straight until its full sprite clears the
  *   battlefield edge.
+ * - Delayed projectile impacts refresh the boss HP HUD before checking battle
+ *   results, so victory-delay presentation cannot leave a stale boss HP value.
  * - Concentration, other Actors, other skills and non-Archer attacks are unchanged.
  *
  * Target engine: RPG Maker MZ 1.8.0.
@@ -424,8 +426,17 @@
         } else {
             removeProjectile(scene, projectile);
         }
-        if (appliedCount > 0 && typeof scene.checkBattleResult === "function") {
-            scene.checkBattleResult();
+        if (appliedCount > 0) {
+            // Projectile impacts are delayed and may deliver the final hit that
+            // starts the victory presentation delay. The core update loop
+            // freezes before its regular HUD refresh during that delay, so sync
+            // the boss bar now to avoid leaving its previous HP visible.
+            if (typeof scene.refreshBossHud === "function") {
+                scene.refreshBossHud();
+            }
+            if (typeof scene.checkBattleResult === "function") {
+                scene.checkBattleResult();
+            }
         }
         return appliedCount;
     }
@@ -1532,7 +1543,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.18",
+        version: "0.3.19",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1574,6 +1585,6 @@
     });
 
     console.info(
-`[${PLUGIN_NAME}] Installed v0.3.18. Basic arrows remain homing; Break Arrow preserves its original frame-15 straight path after target death and hits only the first valid enemy intersecting that path; Arrow Rain remains unchanged.`
+`[${PLUGIN_NAME}] Installed v0.3.19. Projectile impacts refresh the boss HP HUD before battle-result checks; Break Arrow keeps its fixed trajectory and Arrow Rain behavior remains unchanged.`
     );
 })();
