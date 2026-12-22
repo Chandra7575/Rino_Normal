@@ -12,6 +12,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
 | #1 | `CC_Prototype.js` | 0.9.9.94 | Single-pass enemy target selection; source checks passed; user-confirmed MZ 1.8.0 playtest passed on 2026-12-22 |
+| #8 | `CC_BuffDebuff.js` | 0.9.2.1 | Buff / Debuff indicator and timer-update optimization; source checks passed; MZ playtest pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.16 | Break Arrow continuation after target death; all 29 documented MZ 1.8.0 checks user-confirmed passed on 2026-12-22 |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
@@ -19,6 +20,14 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #18 | `CC_ActorSkillExecution.js` | 0.4.6 | Actor-owned effect execution and validated impact-area handoff |
 
 The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; this optimization does not add, remove, or reorder plugins.
+
+## Installing the v0.9.2.1 Buff / Debuff optimization
+
+Replace only stable plugin **#8 `CC_BuffDebuff.js`** with v0.9.2.1.
+
+Keep plugins #1–#7 and optional plugins #9–#18 unchanged and preserve their existing load order. No Plugin Manager parameter, Skill database, battle-skill JSON, animation profile, or asset changes are required.
+
+The update reduces per-frame allocations in the timed-effect and battlefield-indicator paths and caches badge placement until its anchor or overlay inputs change. Effect durations, stat modifiers, refresh / expiry behavior, indicator text / order / colors, movement tracking, panel avoidance, and draw-layer ordering remain unchanged. JavaScript syntax and 10,000-case differential tests for indicator rendering, timer behavior, and panel placement passed. Actual RPG Maker MZ 1.8.0 playtest is pending; follow [the v0.9.2.1 checklist](PLAYTEST_BUFF_DEBUFF_INDICATOR_OPTIMIZATION_0.9.2.1.md) and see [the changelog](CHANGELOG_BUFF_DEBUFF_INDICATOR_OPTIMIZATION_0.9.2.1.md).
 
 ## Installing the v0.9.9.94 core optimization
 
