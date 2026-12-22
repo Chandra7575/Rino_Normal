@@ -4,7 +4,7 @@
 **Date:** 2026-12-22  
 **Engine target:** RPG Maker MZ 1.8.0  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Status:** Source syntax and differential checks PASS; actual MZ playtest pending.
+**Status:** User-confirmed RPG Maker MZ 1.8.0 playtest PASS on 2026-12-22; source / differential checks also PASS.
 
 ## Summary
 
@@ -37,7 +37,7 @@ This update reduces repeated work in timed buff / debuff updates and the battlef
 - Timer checks: 10,000 randomized cases matched the previous duration decrement, expiry, and effect-map cleanup behavior.
 - Layout checks: 10,000 randomized cases matched the previous panel-avoidance candidate order, visibility result, and screen bounds.
 - Hot-path source inspection: no `.filter()`, `.map()`, `.sort()`, roster spread, or per-call update helper closure remains in the timed-effect / battlefield-indicator update paths.
-- Actual RPG Maker MZ 1.8.0 playtest: pending. Source and differential checks do not replace the manual checklist.
+- Actual RPG Maker MZ 1.8.0 playtest: PASS — user confirmed on 2026-12-22 that the v0.9.2.1 build works great in the live project. No specific regression was reported.
 
 ## Installation
 
