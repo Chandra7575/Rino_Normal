@@ -1,3 +1,16 @@
+CURRENT SOURCE UPDATE — LEADER SKILL V1 (2026-12-23)
+
+- Added optional plugin #19 CC_LeaderSkill.js v0.1.0 and data/CC_LeaderSkillDefinitions.json schema v1.
+- The first Actor in $gameParty.battleMembers() is the only leader. The leader must also be deployed in Scene_CCPrototype; there is no fallback to another member if the leader has no definition or is not deployed.
+- Rino / Actor 1: Sharpshooter's Resolve — all deployed allies deal +5% damage.
+- Priscilla / Actor 2: Vanguard's Resolve — all deployed allies take 5% less damage.
+- Party ATK modifies allied basic attacks and active skill damage, including formula-based skills and delayed projectile impacts. Damage reduction modifies incoming damage routed through damagePlayer().
+- Effects are party-wide and multiplicative with the existing damage / buff / Guard pipeline. No Mana, cooldown, active skill slot, battle-start passive, Actor Note, native Skill record or save migration is introduced.
+- Source validation: plugin syntax PASS; definition JSON parse PASS; exact-source harness PASS (16/16), covering first-party-member selection, no fallback, Rino ATK scaling, Priscilla damage reduction, party-wide application, source / target isolation and formula-context restoration.
+- Actual RPG Maker MZ 1.8.0 playtest: PENDING. Complete [PLAYTEST_LEADER_SKILL_V1.md](PLAYTEST_LEADER_SKILL_V1.md) before acceptance.
+- Add plugin #19 after #18 and copy data/CC_LeaderSkillDefinitions.json. Existing plugin order #1–#18 remains unchanged.
+- [Design specification](LEADER_SKILL_V1.md) · [Changelog](CHANGELOG_LEADER_SKILL_V1.md) · [MZ playtest checklist](PLAYTEST_LEADER_SKILL_V1.md)
+
 USER-CONFIRMED MZ PLAYTEST — PRICONNE-STYLE TARGET PRIORITY V1 (2026-12-23)
 
 - User confirmed that Target Priority v1 works properly after testing in the actual RPG Maker MZ project.
