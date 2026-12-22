@@ -15,9 +15,9 @@ The active branch now contains the RPG Maker MZ database files needed for the cu
 | Classes.json | 8 |
 | Enemies.json | 5 |
 | Skills.json | 200 |
-| Weapons.json | 40 |
-| Armors.json | 86 |
-| Items.json | 23 |
+| Weapons.json | 50 |
+| Armors.json | 100 |
+| Items.json | 30 |
 | States.json | 30 |
 | Troops.json | 5 |
 | Animations.json | 120 |
