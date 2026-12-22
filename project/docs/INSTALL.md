@@ -5,13 +5,13 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-## Current branch install state — 2026-12-22
+## Current branch install state — 2026-12-23
 
 Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](VERSION.txt) as the source of truth. The current runtime candidates relevant to the latest work are:
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.96 | Retains the saved FPS option and aligns Rino Break Arrow / Arrow Rain fallback anchors with the formula definitions; MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.97 | PriConne-style frontmost enemy / frontline ally target priority; MZ playtest pending |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
@@ -19,10 +19,27 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.4 | Schema v1 formula-mode / flat-mode damage validation; source syntax PASS, MZ playtest pending |
-| #18 | `CC_ActorSkillExecution.js` | 0.4.9 | Actor-owned formula damage, ordered effects and formula-aware skill preview; source syntax PASS, MZ pending |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.5 | Accepts the frontmost primary-target mode; source syntax PASS, MZ playtest pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.0 | Actor-owned execution accepts frontmost primary targets; source syntax PASS, MZ pending |
 
 The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; M4C9 replaces six existing plugin files and one tactical JSON file, without adding, removing or reordering plugins.
+
+## Installing PriConne-style Target Priority v1
+
+Replace only these files:
+
+| Position | File | Required version / data |
+|---:|---|---|
+| #1 | `CC_Prototype.js` | v0.9.9.97 |
+| #17 | `CC_BattleSkillDefinitions.js` | v0.2.5 |
+| #18 | `CC_ActorSkillExecution.js` | v0.5.0 |
+| Data | `data/CC_BattleSkillDefinitions.json` | Skills 161 / 163 / 164 / 167 use the frontmost primary-target mode |
+
+Keep Plugin Manager positions #1–#18 and all other files unchanged. No plugin parameters, Actor Notes, saves, equipment, animation profiles, projectile assets or skill values change.
+
+Automatic attacks and primary skill acquisition select the most advanced valid enemy in strike range. Balanced Auto Battle melee pursuit uses the same rule. Enemy basic attacks choose the allied front formation column, then distance and stable party order. Bosses retain invasion priority. Valid manual focus and queued target locks remain authoritative. Arrow Rain still affects every valid enemy in range; only assignment order becomes frontmost-first.
+
+JavaScript syntax, JSON parsing and deterministic target-priority assertions pass. Actual RPG Maker MZ 1.8.0 playtest is pending. Follow [the Target Priority v1 checklist](PLAYTEST_TARGET_PRIORITY_V1.md), see [the design specification](TARGET_PRIORITY_V1.md), and review [the changelog](CHANGELOG_TARGET_PRIORITY_V1.md).
 
 ## Installing Rino's Actor 1 name + skill balance v1
 
