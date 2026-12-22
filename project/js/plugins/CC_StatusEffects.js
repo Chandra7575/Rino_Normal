@@ -85,8 +85,8 @@
  * CC_StatusEffects.js
  * ---------------------------------------------------------------------------
  * VERSION 0.7.4 - ACTOR-OWNED STATUS EXECUTION COMPATIBILITY
- * - Skip the legacy Mage Nova Burn wrapper when the validated Actor-owned
- *   definition contains its Burn effect; plugin #18 now executes it.
+ * - Skip the legacy Mage Nova Burn wrapper for configured Actor-owned skills;
+ *   only effects explicitly present in the skill definition are executed.
  * - Keep legacy Mage Nova Burn behavior for non-Actor-owned prototype units.
  * - Preserve all status defaults, Plugin Manager values, tick behavior and
  *   per-target chance semantics.
@@ -389,11 +389,8 @@
             : (typeof this.skillConfig === "function" ? this.skillConfig(unit.className) : null);
 
         const skillKey = String(config && (config.legacyBattleKey || config.effect) || "");
-        const actorOwnedBurnDefinition = config && config.actorOwnedDefinition === true &&
-            Array.isArray(config.effects) &&
-            config.effects.some(effect => effect && effect.type === "status" &&
-                effect.statusKey === "burn");
-        if (skillKey === "mageNova" && !actorOwnedBurnDefinition) {
+        const actorOwnedDefinition = config && config.actorOwnedDefinition === true;
+        if (skillKey === "mageNova" && !actorOwnedDefinition) {
             statusType = "burn";
             statusChance = MAGE_BURN_CHANCE;
             statusSource = config && config.name ? config.name : "ARCANE NOVA";
