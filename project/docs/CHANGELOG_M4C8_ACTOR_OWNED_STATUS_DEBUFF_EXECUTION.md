@@ -52,6 +52,6 @@ Protection / Guard effects are intentionally unsupported by this slice and conti
 - Total focused executor / edge / wrapper assertions: **31 PASS**.
 - Harness coverage: Arcane Nova ordered damage / Burn / SPD DOWN; full damage-area vs narrower status-area targeting; max-row exclusion; Plugin Manager override values; Burn percentage-to-fraction conversion; per-target chance miss behavior; Mana / cooldown accounting; status / debuff enable switches; parameter-backed Power Slash buff; and Guard fallback remaining deferred.
 - Structural checks confirm both class-based secondary-effect wrappers stand down for all configured Actor-owned skills, preserve non-Actor-owned compatibility, and retain both existing projectile queue hooks.
-- Actual RPG Maker MZ 1.8.0 Playtest: **pending**. The current playtest can validate Power Slash and existing-Actor regressions only; Arcane Nova / Burn / SPD DOWN must remain marked deferred until a Mage Actor is actually introduced into the playable roster.
+- Actual RPG Maker MZ 1.8.0 Playtest: **pending**. The current playtest checklist should validate Power Slash and existing-Actor regressions only; Arcane Nova / Burn / SPD DOWN must remain marked deferred until a Mage Actor is actually introduced into the playable roster.
 
 See [the M4C8 MZ Playtest checklist](PLAYTEST_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md).
