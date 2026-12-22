@@ -20,8 +20,11 @@
           "type": "damage",
           "targetSelector": "primaryTarget",
           "power": {
-            "mode": "flat",
-            "value": 52
+            "mode": "formula",
+            "atkMultiplier": 3.0588235294,
+            "flatPower": 0,
+            "defensePenetration": 0,
+            "referenceDamage": 52
           },
           "element": "source"
         }
@@ -124,8 +127,11 @@
           "type": "damage",
           "targetSelector": "effectTargets",
           "power": {
-            "mode": "flat",
-            "value": 34
+            "mode": "formula",
+            "atkMultiplier": 2,
+            "flatPower": 0,
+            "defensePenetration": 0,
+            "referenceDamage": 34
           },
           "element": "source"
         }
@@ -190,8 +196,11 @@
           "type": "damage",
           "targetSelector": "primaryTarget",
           "power": {
-            "mode": "flat",
-            "value": 52
+            "mode": "formula",
+            "atkMultiplier": 2.7368421053,
+            "flatPower": 0,
+            "defensePenetration": 0,
+            "referenceDamage": 52
           },
           "element": "source"
         },
@@ -283,8 +292,11 @@
           "type": "damage",
           "targetSelector": "effectTargets",
           "power": {
-            "mode": "flat",
-            "value": 38
+            "mode": "formula",
+            "atkMultiplier": 3.1666666667,
+            "flatPower": 0,
+            "defensePenetration": 0,
+            "referenceDamage": 38
           },
           "element": "source"
         },
