@@ -199,7 +199,7 @@ Rino's rows use Actor 1's live Level 1 ATK of 29 after Long Bow #38 is equipped 
 
 ## 9. Current implementation
 
-- `CC_BuffDebuff.js` v0.9.3.1 owns the shared formula helper, reads live MZ Actor ATK and mapped Enemy DEF, applies ATK / DEF state modifiers once, and rolls 85%–115% variance per direct packet. It also exposes a deterministic average-damage preview that does not consume random values.
+- `CC_BuffDebuff.js` v0.9.3.2 owns the shared formula helper, reads live MZ Actor ATK and mapped Enemy DEF, applies ATK / DEF state modifiers once, and rolls 85%–115% variance per direct packet. It also exposes a deterministic average-damage preview and supports explicit skill-buff durations up to 120 seconds; the Plugin Manager default and existing shorter effects are unchanged.
 - `CC_ActorSkillExecution.js` v0.4.9 passes formula contexts to immediate Actor-owned skill hits and previews expected per-hit damage. Skill Level remains 1–5 with +10% per level above 1.
 - `CC_ArrowProjectile.js` v0.3.20 carries formula context across delayed Break Arrow and Arrow Rain queues; each arrow uses its own variance and Critical roll at impact. Normal Archer projectiles also retain their basic-attack formula context.
 - `CC_Critical.js` v0.7.3 applies x2.00 base Critical and the existing +0.02x per eligible passive rank. `CC_SkillChain.js` v0.5.2 applies its skill multiplier and performs the final floor after Critical.
