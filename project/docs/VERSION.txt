@@ -1,3 +1,12 @@
+USER-CONFIRMED MZ PLAYTEST — ARROW RAIN BOSS HP HUD REFRESH v0.3.19 (2026-12-22)
+
+- User confirmed that the v0.3.19 build now works in the actual RPG Maker MZ 1.8.0 project.
+- All documented boss HUD synchronization and combat regression checks are recorded as passed in PLAYTEST_ARROW_RAIN_BOSS_HUD_REFRESH_0.3.19.md.
+- The boss HP HUD now updates immediately after successful delayed projectile impacts and before the battle-result check. The lethal-hit case no longer leaves stale non-zero boss HP visible through the victory presentation delay; surviving-boss HP remains current.
+- Arrow Rain's ten-arrow waves, 34 base damage per arrow, 26px impact circle, 1.0-cell scatter, Mana / cooldown handling, and Break Arrow fixed trajectory remain unchanged.
+- Only optional plugin #10 CC_ArrowProjectile.js was replaced; plugin order #1–#18 and all other project files remain unchanged.
+- See [the changelog](CHANGELOG_ARROW_RAIN_BOSS_HUD_REFRESH_0.3.19.md) and [completed MZ playtest checklist](PLAYTEST_ARROW_RAIN_BOSS_HUD_REFRESH_0.3.19.md).
+
 CURRENT SOURCE UPDATE — BOSS HP HUD REFRESH AFTER DELAYED PROJECTILE IMPACTS v0.3.19 (2026-12-22)
 
 - CC_ArrowProjectile.js is updated to v0.3.19 at optional plugin #10.
@@ -5,7 +14,7 @@ CURRENT SOURCE UPDATE — BOSS HP HUD REFRESH AFTER DELAYED PROJECTILE IMPACTS v
 - The core intentionally returns early from its regular update loop while _pendingBattleResult is active, before reaching its usual refreshBossHud() call. A final Arrow Rain impact could therefore defeat the boss and queue victory while leaving the last non-zero boss HP display on screen throughout the victory delay.
 - The immediate refresh updates a surviving boss's displayed HP and hides the bar when the boss is defeated. It does not change boss HP, Arrow Rain damage (34 per arrow), scatter, projectile timing, critical / Skill Chain handling, or battle-result timing.
 - Break Arrow's v0.3.18 fixed trajectory and frame-15 pre-release fallback are preserved. Arrow Rain misses do not cause a HUD refresh or battle-result check.
-- JavaScript syntax PASS; 4 focused source-structure assertions PASS; 8 exact-source impact-resolution harness assertions PASS, covering lethal and surviving boss HP display, refresh-before-result ordering, and miss behavior. Actual RPG Maker MZ 1.8.0 playtest is pending.
+- JavaScript syntax PASS; 4 focused source-structure assertions PASS; 8 exact-source impact-resolution harness assertions PASS, covering lethal and surviving boss HP display, refresh-before-result ordering, and miss behavior. User-confirmed RPG Maker MZ 1.8.0 playtest PASS on 2026-12-22; all manual checklist items passed.
 - Replace only optional plugin #10 CC_ArrowProjectile.js. Preserve plugin order #1–#18, arrow asset, skill JSON, all other plugins and project data.
 - Source commit: f2041b62363c80dd0a748d4a25babcfebeab3b25.
 - [Changelog](CHANGELOG_ARROW_RAIN_BOSS_HUD_REFRESH_0.3.19.md) · [MZ playtest checklist](PLAYTEST_ARROW_RAIN_BOSS_HUD_REFRESH_0.3.19.md)
