@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — SAREN ACTOR 2 IDENTITY AND STRATEGIC ROLE (2026-12-23)
+
+- Renamed native RPG Maker Actor 2 from Priscilla to Saren in `data/Actors.json`; Actor ID 2, face / character animation mapping, Class ID 1, equipment and existing Skill ID 164 assignment are unchanged.
+- Class 1 remains Swordsman with the existing WARRIOR combat-archetype tag. Added `<CCBattleStrategicRole:BOOSTER>` to Actor 2; strategic role and combat archetype remain separate fields.
+- Skill Slot 1 / ID 164 remains the current legacy placeholder. Slots 2 and 3 are not assigned until Elegant Air (165) and Sword of Phoenix (166) definitions are designed and implemented.
+- The existing Actor 2 Leader Skill remains keyed by Actor ID 2; the battle HUD now obtains the displayed leader name as Saren from the native Actor record.
+- No skill formula, Mana cost, cooldown, targeting or combat execution values changed in this identity update.
+- See [Saren Actor Identity v1](CHANGELOG_SAREN_ACTOR_IDENTITY_V1.md); Saren's three-skill balance design remains in progress.
+
 CURRENT SOURCE UPDATE — INTEGRATED LEADER SKILL TOP HUD (2026-12-23)
 
 - Core plugin #1 CC_Prototype.js updated to v0.9.9.98; optional Leader Skill plugin #19 updated to v0.1.2.
@@ -15,7 +24,7 @@ CURRENT SOURCE UPDATE — LEADER SKILL BATTLE HUD V0.1.1 (2026-12-23)
 - Added a persistent 320×50 battle HUD badge beside the boss HP HUD, displaying the active leader's RPG Maker face portrait, leader name, Leader Skill name and party effect.
 - The badge uses the existing Database Bridge faceName / faceIndex metadata and immediately displays a first-letter fallback while the portrait loads or when no face is configured.
 - The existing short battle-start status message remains.
-- Rino / Actor 1 party ATK +5% and Priscilla / Actor 2 party damage taken -5% effects are unchanged.
+- Rino / Actor 1 party ATK +5% and Saren / Actor 2 party damage taken -5% effect is unchanged.
 - User reported no problems with the underlying Leader Skill effects during actual MZ 1.8.0 playtest on 2026-12-23. Persistent HUD v0.1.1 still needs an MZ playtest.
 - Party / formation menu Leader Skill display is recorded as later UI work; not included in v0.1.1.
 - Source validation: JavaScript syntax PASS; Leader Skill definitions JSON schema parse PASS; focused exact-source HUD / effect harness PASS (32/32).
@@ -26,7 +35,7 @@ CURRENT SOURCE UPDATE — LEADER SKILL V1 (2026-12-23)
 - Added optional plugin #19 CC_LeaderSkill.js v0.1.0 and data/CC_LeaderSkillDefinitions.json schema v1.
 - The first Actor in $gameParty.battleMembers() is the only leader. The leader must also be deployed in Scene_CCPrototype; there is no fallback to another member if the leader has no definition or is not deployed.
 - Rino / Actor 1: Sharpshooter's Resolve — all deployed allies deal +5% damage.
-- Priscilla / Actor 2: Vanguard's Resolve — all deployed allies take 5% less damage.
+- Saren / Actor 2: Vanguard's Resolve — all deployed allies take 5% less damage.
 - Party ATK modifies allied basic attacks and active skill damage, including formula-based skills and delayed projectile impacts. Damage reduction modifies incoming damage routed through damagePlayer().
 - Effects are party-wide and multiplicative with the existing damage / buff / Guard pipeline. No Mana, cooldown, active skill slot, battle-start passive, Actor Note, native Skill record or save migration is introduced.
 - Source validation: plugin syntax PASS; definition JSON parse PASS; exact-source harness PASS (16/16), covering first-party-member selection, no fallback, Rino ATK scaling, Priscilla damage reduction, party-wide application, source / target isolation and formula-context restoration.
