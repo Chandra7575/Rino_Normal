@@ -140,11 +140,11 @@ Stable positions #1–#8 and existing optional positions #9–#19 remain unchang
 | #11 | `CC_SkillProgression.js` | 0.3.4 | Concentration buff levels scale correctly; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 | Distinguishes buff potency from damage upgrades; MZ validation pending |
 | #13 | `CC_ProgressionMenu.js` | 0.7.2 | Updates Rino skill descriptions and buff upgrade preview; MZ validation pending |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge, stable legacy-key labels and database ID integrity checks; source regression passed, MZ recheck pending |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.3 | Native Skill metadata bridge, stable legacy-key labels and database ID integrity checks; source regression passed, MZ recheck pending |
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.7 | Schema v1 loader validates impact areas and optional presentation VFX preset identifiers; Actor mapping / slot cross-validation preserved; syntax PASS, MZ recheck pending |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.0 | Actor-owned execution with frontmost primary-target policy; source syntax PASS, MZ pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.1 | Actor-owned execution with cooldown reduction and ordered skill effects; syntax / focused harness PASS, MZ visual recheck pending |
 
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill party effects user-confirmed; integrated top-HUD display source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.2.0 | Shared renderer driven by skill definitions and reusable preset JSON; syntax / frame-event lifecycle harness PASS (9/9), MZ playtest pending |
