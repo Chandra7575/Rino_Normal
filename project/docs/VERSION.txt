@@ -1,3 +1,11 @@
+USER-CONFIRMED MZ PLAYTEST — PRICONNE-STYLE TARGET PRIORITY V1 (2026-12-23)
+
+- User confirmed that Target Priority v1 works properly after testing in the actual RPG Maker MZ project.
+- Accepted source candidate: CC_Prototype.js v0.9.9.97, CC_BattleSkillDefinitions.js v0.2.5, CC_ActorSkillExecution.js v0.5.0 and data/CC_BattleSkillDefinitions.json.
+- Source checks: three plugin syntax checks PASS, tactical JSON parse PASS, focused target-priority harness PASS (8/8).
+- Individual checklist entries remain unchecked because the user confirmed the feature overall rather than reporting each scenario separately.
+- See [Target Priority v1 playtest checklist](PLAYTEST_TARGET_PRIORITY_V1.md), [design specification](TARGET_PRIORITY_V1.md), and [changelog](CHANGELOG_TARGET_PRIORITY_V1.md).
+
 CURRENT SOURCE UPDATE — PRICONNE-STYLE TARGET PRIORITY V1 (2026-12-23)
 
 - CC_Prototype.js v0.9.9.97: automatic ally attacks and primary skill acquisition choose the most advanced valid enemy in strike range; leading-edge priority is followed by distance and stable enemy-array order.
