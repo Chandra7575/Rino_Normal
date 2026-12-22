@@ -5,7 +5,7 @@ CURRENT SOURCE UPDATE — INTEGRATED LEADER SKILL TOP HUD (2026-12-23)
 - The top HUD now uses two rows in its existing 54px band: temporary battle status in the first row, persistent Leader Skill information in the second.
 - The second row displays an 18×18 RPG Maker face portrait, leader name, Leader Skill name and party effect in the right-side HUD area.
 - No separate sprite covers the battlefield. Boss HP bar, FPS overlay, bottom party cards, three active skill buttons, Leader Skill effects, targeting and plugin order remain unchanged.
-- The underlying Leader Skill effects were user-confirmed in actual MZ 1.8.0 on 2026-12-23. The revised HUD location still needs its own MZ 1.8.0 playtest.
+- The underlying Leader Skill effects and revised integrated top-HUD location were user-confirmed in actual MZ 1.8.0 on 2026-12-23; the user reported that the revised placement looks good.
 - Source validation: both plugin syntax checks PASS; extracted top-HUD method harness PASS (8/8).
 - The future Party / formation menu Leader Skill display remains documented as a later UI task.
 
