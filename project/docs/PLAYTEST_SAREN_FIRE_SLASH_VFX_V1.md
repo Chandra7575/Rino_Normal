@@ -1,6 +1,6 @@
 # Saren Fiery Slash VFX v1 — RPG Maker MZ 1.8.0 Playtest
 
-**Status:** Pending user playtest  
+**Status:** Superseded; do not use this Actor-specific plugin checklist  
 **Branch:** `feature/rpgmaker-class-role-integration`
 
 ## Install
@@ -29,3 +29,6 @@ Append optional plugin #20 `CC_SarenFireSlashVFX.js` after `CC_LeaderSkill.js` (
 - [ ] Leader Skill HUD, skill queue, buff indicators and damage popups remain unchanged.
 
 Record deployed plugin versions and any visible timing / positioning issue. Do not mark MZ acceptance until the user playtest is complete.
+
+
+This checklist belongs to the removed CC_SarenFireSlashVFX.js prototype. Use the shared-engine checklist instead: [PLAYTEST_BATTLE_VFX_ENGINE_V1.md](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
