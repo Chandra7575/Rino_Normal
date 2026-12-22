@@ -1,11 +1,12 @@
 # Leader Skill v1 — RPG Maker MZ 1.8.0 playtest checklist
 
-**Candidate:** `CC_LeaderSkill.js` v0.1.1 · `CC_LeaderSkillDefinitions.json` schema v1  
-**Status:** LEADER EFFECTS USER-CONFIRMED MZ PASS (2026-12-23); PERSISTENT HUD PLAYTEST PENDING
+**Candidate:** `CC_Prototype.js` v0.9.9.98 + `CC_LeaderSkill.js` v0.1.2 · definitions JSON schema v1  
+**Status:** LEADER EFFECTS USER-CONFIRMED MZ PASS (2026-12-23); REVISED TOP-HUD LOCATION PLAYTEST PENDING
 
 ## Install
-- [ ] Enable optional plugin #19 `CC_LeaderSkill.js` immediately after #18 `CC_ActorSkillExecution.js`.
-- [ ] Copy `data/CC_LeaderSkillDefinitions.json` into the project's `data/` directory.
+- [ ] Replace plugin #1 `CC_Prototype.js` with v0.9.9.98.
+- [ ] Replace optional plugin #19 `CC_LeaderSkill.js` with v0.1.2 immediately after #18 `CC_ActorSkillExecution.js`.
+- [ ] Keep `data/CC_LeaderSkillDefinitions.json` unchanged (schema v1).
 - [ ] Preserve plugin order #1–#18 and all existing Plugin Manager parameters.
 
 ## Leader selection
@@ -15,15 +16,18 @@
 - [ ] Put an unmapped / undeployed Actor first. Confirm no other deployed Actor's Leader Skill activates.
 - [ ] Confirm exactly one Leader Skill is active in any battle.
 - [ ] Confirm the battle-start status message names the leader and effect.
-- [ ] Confirm the persistent HUD badge remains visible throughout battle.
+- [ ] Confirm the persistent Leader Skill row remains visible in the existing top HUD throughout battle.
 
-## Persistent battle HUD — v0.1.1
-- [ ] The badge is visible beside the boss HP area without covering the boss bar or FPS badge.
-- [ ] The correct leader face portrait appears; if the face image is unavailable, a letter fallback remains visible.
+## Integrated top HUD — v0.1.2
+- [ ] The Leader Skill row appears in the existing top HUD, directly below temporary status text.
+- [ ] The temporary battle status remains readable in the first row.
+- [ ] The leader face portrait renders at the left of the second row; the first-letter fallback appears if the face is unavailable.
 - [ ] Leader name, Leader Skill name and party effect are readable at 1280×720.
-- [ ] The badge remains visible while temporary status messages, wave messages and battle events update.
-- [ ] No badge appears when no Leader Skill is active.
-- [ ] The bottom party cards and all three active skill buttons remain unchanged.
+- [ ] The row stays visible while temporary status and wave messages change.
+- [ ] The row does not cover the battlefield, boss HP bar, FPS badge or bottom party cards.
+- [ ] No Leader Skill row appears when no Leader Skill is active.
+- [ ] The old floating badge is no longer created.
+- [ ] All three active skill buttons remain unchanged.
 
 ## Rino — Sharpshooter's Resolve
 - [ ] Confirm all deployed allies' basic attacks deal approximately 5% more damage, allowing for normal variance.
@@ -46,7 +50,7 @@
 
 ## Confirmed v0.1.0 effect playtest
 
-On 2026-12-23, the user reported no issues during the actual RPG Maker MZ 1.8.0 Leader Skill effect playtest. This confirms the underlying party leader selection / effect behavior. Individual scenario boxes above remain unchecked because separate results were not provided. The persistent HUD added in v0.1.1 has not yet been playtested.
+On 2026-12-23, the user reported no issues during the actual RPG Maker MZ 1.8.0 Leader Skill effect playtest. This confirms the underlying party leader selection / effect behavior. Individual scenario boxes above remain unchecked because separate results were not provided. The v0.1.1 floating-badge location was reported by the user as a poor placement and is replaced by the integrated top-HUD row in v0.1.2. The revised location has not yet been playtested.
 
 ## Result
 - MZ build: ____________________
