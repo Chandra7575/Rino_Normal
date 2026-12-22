@@ -347,7 +347,7 @@
         const baseDefense = Number.isFinite(databaseDefense) && databaseDefense >= 0
             ? databaseDefense
             : (Number.isFinite(tacticalDefense) && tacticalDefense >= 0 ? tacticalDefense : 0);
-        return Math.max(0, baseDefense * statMultiplier(enemy, "def"));
+        return Math.max(0, baseDefense);
     }
 
     function calculateFormulaDamage(enemy, source, formula) {
@@ -364,6 +364,9 @@
         const penetration = clamp(Number(formula.defensePenetration) || 0, 0, 1);
         const defense = effectiveEnemyDefense(enemy) * (1 - penetration);
         const defenseFactor = 300 / (300 + defense);
+        // DEF UP / DOWN keeps its established damage-taken meaning: it
+        // multiplies the post-DEF hit rather than reversing its sign as a
+        // rating multiplier would do.
         const elementFactor = Number.isFinite(Number(formula.elementFactor))
             ? Math.max(0, Number(formula.elementFactor)) : 1;
         const otherMultiplier = Number.isFinite(Number(formula.otherDamageMultiplier))
@@ -374,8 +377,9 @@
         // Variance is rolled before the outer Critical and Skill Chain wrappers.
         // The innermost chain wrapper performs the final floor after both.
         const varianceFactor = formula.rollVariance === false ? 1 : rollDamageVariance();
-        const variedDamage = rawDamage * defenseFactor * elementFactor *
-            otherMultiplier * varianceFactor;
+        const targetDefenseModifier = statMultiplier(enemy, "def");
+        const variedDamage = rawDamage * defenseFactor * targetDefenseModifier *
+            elementFactor * otherMultiplier * varianceFactor;
         return Math.max(1, variedDamage);
     }
 
