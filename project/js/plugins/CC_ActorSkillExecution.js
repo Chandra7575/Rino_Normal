@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.0 Actor-owned execution with PriConne-style target policies (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.1 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -20,8 +20,8 @@
  * - Keep the existing Mana, cooldown, target, effect-order and projectile rules.
  *
  * M4C8 - PARAMETER-BACKED ORDERED EFFECT EXECUTION
- * - Execute data-defined direct damage, literal/Plugin Manager-backed buffs,
- *   status effects and debuffs in authored order.
+ * - Execute data-defined direct damage, buffs, status effects, debuffs and
+ *   nearest-ally Ultimate cooldown reduction in authored order.
  * - Preserve independent per-target Burn / SPD Down rolls, the configured
  *   125px / one-row secondary-effect area and each plugin existing settings.
  * - Keep legacy class wrappers for non-Actor-owned prototype skills only.
@@ -66,9 +66,9 @@
  * EXECUTION SCOPE
  * - Actor-owned slots and empty-slot isolation remain unchanged.
  * - The generic executor handles ordered flat / formula damage, timed ally buffs,
- *   status effects and enemy debuffs, including Plugin Manager parameter
- *   overrides and per-effect enable switches. Protection / Guard remains on
- *   its established handler until the dedicated migration slice.
+ *   status effects, enemy debuffs and fixed-time ally Ultimate cooldown
+ *   reduction, including Plugin Manager parameter overrides and per-effect
+ *   enable switches. Protection / Guard remains on its established handler.
  * - Generic damage calls Scene_CCPrototype.damageEnemy, preserving Critical,
  *   Skill Chain, popups, Mana-on-kill, defeat handling and Actor context.
  * - Slot identity is universal: slots 1-2 are normal skills, slot 3 is the
@@ -94,7 +94,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.0";
+    const VERSION = "0.5.1";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -379,6 +379,41 @@
         });
     }
 
+    function findNearestAllyWithUltimateCooldown(scene, source) {
+        const players = scene && Array.isArray(scene._players) ? scene._players : [];
+        if (!source || typeof scene.ensureSkillCooldowns !== "function" ||
+            typeof scene.getSkillSlotConfig !== "function") return null;
+
+        let nearest = null;
+        let nearestDistance = Infinity;
+        for (const ally of players) {
+            if (!ally || ally === source || ally.alive !== true || ally.isEntering === true) {
+                continue;
+            }
+            const ultimateConfig = scene.getSkillSlotConfig(ally, 2);
+            if (!ultimateConfig || ultimateConfig.passive === true ||
+                ultimateConfig.type === "passive" || ultimateConfig.active === false) {
+                continue;
+            }
+            const cooldowns = scene.ensureSkillCooldowns(ally);
+            const remaining = Number(cooldowns && cooldowns[2]);
+            if (!Number.isFinite(remaining) || remaining <= 0) continue;
+
+            const sourceX = Number(source.x);
+            const sourceY = Number(source.y);
+            const allyX = Number(ally.x);
+            const allyY = Number(ally.y);
+            if (![sourceX, sourceY, allyX, allyY].every(Number.isFinite)) continue;
+            const distance = Math.hypot(allyX - sourceX, allyY - sourceY);
+            // Keep the first candidate on ties so deployed-party order is stable.
+            if (distance < nearestDistance) {
+                nearest = ally;
+                nearestDistance = distance;
+            }
+        }
+        return nearest;
+    }
+
     function executeDefinitionEffects(scene, unit, primaryTarget, slotIndex, config) {
         if (!config || config.actorOwnedDefinition !== true) return null;
         const definition = config.definition;
@@ -427,6 +462,11 @@
                     Number.isFinite(Number(effect.damageRateMaxHp)) &&
                     Number(effect.damageRateMaxHp) > 0 && Number(effect.damageRateMaxHp) <= 0.25 &&
                     (effect.rollMode === undefined || effect.rollMode === "independentPerTarget");
+            }
+            if (effect.type === "cooldownReduction") {
+                return effect.targetSelector === "nearestAllyWithUltimateCooldown" &&
+                    Number.isFinite(Number(effect.seconds)) &&
+                    Number(effect.seconds) > 0 && Number(effect.seconds) <= 10;
             }
             if (effect.type === "debuff") {
                 return effect.debuffKey === "spd_down" &&
@@ -492,6 +532,10 @@
             if (effect.targetSelector === "source") return [unit];
             if (effect.targetSelector === "primaryTarget") return resolvedPrimary ? [resolvedPrimary] : [];
             if (effect.targetSelector === "effectTargets") return effectTargets.slice();
+            if (effect.targetSelector === "nearestAllyWithUltimateCooldown") {
+                const ally = findNearestAllyWithUltimateCooldown(scene, unit);
+                return ally ? [ally] : [];
+            }
             return [];
         };
 
@@ -532,6 +576,25 @@
                     };
                 }
                 effectActions.push({ type: "damage", targets, damage, formulaContext });
+                continue;
+            }
+
+            if (effect.type === "cooldownReduction") {
+                const seconds = Number(effect.seconds);
+                if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 10 ||
+                    targets.length !== 1 ||
+                    targets.some(target => !Array.isArray(scene._players) ||
+                        !scene._players.includes(target) || target === unit ||
+                        target.alive !== true || target.isEntering === true)) {
+                    return false;
+                }
+                const targetCooldowns = scene.ensureSkillCooldowns(targets[0]);
+                if (!Array.isArray(targetCooldowns) ||
+                    !Number.isFinite(Number(targetCooldowns[2])) ||
+                    Number(targetCooldowns[2]) <= 0) {
+                    return false;
+                }
+                effectActions.push({ type: "cooldownReduction", targets, seconds });
                 continue;
             }
 
@@ -639,6 +702,7 @@
         let buffCount = 0;
         let statusAttemptCount = 0;
         let debuffAttemptCount = 0;
+        let cooldownReductionCount = 0;
         const messages = [];
 
         // Execute effects in the exact order authored in the tactical definition.
@@ -724,6 +788,22 @@
                 continue;
             }
 
+            if (action.type === "cooldownReduction") {
+                const target = action.targets[0];
+                const targetCooldowns = scene.ensureSkillCooldowns(target);
+                const before = Math.max(0, Number(targetCooldowns[2]) || 0);
+                const after = Math.max(0, before - action.seconds);
+                const reduced = before - after;
+                if (reduced > 0) {
+                    targetCooldowns[2] = after;
+                    cooldownReductionCount++;
+                    const shownReduction = Math.round(reduced * 10) / 10;
+                    messages.push(String(target.name || "ALLY") + " ULTIMATE CD -" +
+                        shownReduction.toFixed(1) + "s");
+                }
+                continue;
+            }
+
             if (action.type === "buff") {
                 let actionBuffCount = 0;
                 for (const target of action.targets) {
@@ -787,7 +867,8 @@
         }
 
         if (damageHitCount <= 0 && deferredDamageCount <= 0 && buffCount <= 0 &&
-            statusAttemptCount <= 0 && debuffAttemptCount <= 0) {
+            statusAttemptCount <= 0 && debuffAttemptCount <= 0 &&
+            cooldownReductionCount <= 0) {
             const currentMana = Math.max(0, Number(scene._mana) || 0);
             const maxMana = Math.max(0, Number(scene._manaMax) || 0);
             scene._mana = Math.min(maxMana, currentMana + cost);
@@ -850,6 +931,18 @@
         proto.skillPreviewSummary = function(unit, config, slotIndex) {
             const summary = originalSkillPreviewSummary.call(this, unit, config, slotIndex);
             if (!summary || !unit || !config || config.actorOwnedDefinition !== true) {
+                return summary;
+            }
+            const cooldownEffect = Array.isArray(config.effects)
+                ? config.effects.find(effect => effect && effect.type === "cooldownReduction")
+                : null;
+            if (cooldownEffect) {
+                const ally = findNearestAllyWithUltimateCooldown(this, unit);
+                summary.description = config.description || "Reduce nearest eligible ally Ultimate cooldown.";
+                summary.result = ally
+                    ? "ULTIMATE CD -" + Number(cooldownEffect.seconds).toFixed(1) +
+                        "s · " + String(ally.name || "ALLY")
+                    : "NO ALLY ULTIMATE ON COOLDOWN";
                 return summary;
             }
             const damageEffect = Array.isArray(config.effects)
@@ -1137,7 +1230,7 @@
                 nativeSkillAnimationHookInstalled,
                 hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
                 executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition",
-                genericExecutionMode: "orderedFormulaDamageBuffStatusDebuff",
+                genericExecutionMode: "orderedFormulaDamageBuffStatusDebuffCooldownReduction",
                 formulaPreviewHookInstalled: !!proto._ccActorSkillFormulaPreviewInstalled,
                 nativePresentationMode: "databaseSkillNameDescriptionIconAndAnimation",
                 configuredActorCount: dependenciesReady ? configuredKits.size : 0,
@@ -1153,5 +1246,5 @@
         " installed; slot hook=" + (sceneHookInstalled ? "ready" : "missing") +
         "; execution hook=" + (executionHookInstalled ? "ready" : "missing") +
         "; native animation hook=" + (nativeSkillAnimationHookInstalled ? "ready" : "missing") +
-        "; generic mode=orderedDamageBuffStatusDebuff.");
+        "; generic mode=orderedDamageBuffStatusDebuffCooldownReduction.");
 })();
