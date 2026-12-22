@@ -386,10 +386,17 @@
     function makeBasicAttackFormula(unit) {
         const actor = databaseActorForUnit(unit);
         if (!actor) return null;
-        const baseStats = unit && unit._ccBuffDebuffBaseStats;
-        const legacyBaseDamage = Number(baseStats && baseStats.damage);
-        const baseDamage = Number.isFinite(legacyBaseDamage) && legacyBaseDamage > 0
-            ? legacyBaseDamage : Number(unit && unit.damage);
+        const progressionBaseStats = unit && unit._ccSkillProgressionBaseStats;
+        const buffBaseStats = unit && unit._ccBuffDebuffBaseStats;
+        // Skill Progression updates _ccBuffDebuffBaseStats.damage with the
+        // passive-adjusted basic damage. Use its original captured baseline
+        // here because EffectiveATK applies the ATK passive exactly once.
+        const originalBaseDamage = Number(progressionBaseStats && progressionBaseStats.damage);
+        const legacyBaseDamage = Number(buffBaseStats && buffBaseStats.damage);
+        const baseDamage = Number.isFinite(originalBaseDamage) && originalBaseDamage > 0
+            ? originalBaseDamage
+            : (Number.isFinite(legacyBaseDamage) && legacyBaseDamage > 0
+                ? legacyBaseDamage : Number(unit && unit.damage));
         const levelOneAtk = levelOneClassAttack(actor, unit);
         if (!Number.isFinite(baseDamage) || baseDamage <= 0 ||
             !Number.isFinite(levelOneAtk) || levelOneAtk <= 0) return null;
