@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.95 Optional in-battle FPS display; preserves existing combat priorities (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.96 Rino skill balance anchors aligned with Damage Formula v1 (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,11 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.96 - RINO SKILL BALANCE ANCHOR ALIGNMENT
+ * - Align Archer legacy fallback / preview anchors with Rino's formula-mode definitions.
+ * - Break Arrow reference: 46.4 raw at Actor ATK 29; Arrow Rain: 4.698 per arrow.
+ * - Preserve the FPS option, skill timing, projectile presentation and combat flow.
+ *
  * VERSION 0.9.9.95 - OPTIONAL PROTOTYPE BATTLE FPS DISPLAY
  * - Add a saved Show FPS ON/OFF option to the normal MZ Options menu (default OFF).
  * - Display the engine's live Graphics._fpsCounter.fps value in a compact upper-right battlefield badge.
@@ -1138,7 +1143,7 @@
     const ARCHER_SKILL_CONFIGS = Object.freeze([
         Object.freeze({
             name: "BREAK ARROW", cost: 1, cooldown: 10, color: "#397b9b",
-            targetType: "singleEnemy", effect: "archerArrowStorm", damage: 52,
+            targetType: "singleEnemy", effect: "archerArrowStorm", damage: 46.4,
             description: "Inflicts Physical Damage to one enemy in front."
         }),
         Object.freeze({
@@ -1148,7 +1153,7 @@
         }),
         Object.freeze({
             name: "ARROW RAIN", cost: 2, cooldown: 14, color: "#397b9b",
-            targetType: "multipleEnemies", effect: "archerPiercingShot", damage: 34,
+            targetType: "multipleEnemies", effect: "archerPiercingShot", damage: 4.698,
             description: "Inflicts Physical Damage to all enemies in front range."
         })
     ]);
