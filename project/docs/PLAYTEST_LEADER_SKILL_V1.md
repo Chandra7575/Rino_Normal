@@ -1,7 +1,7 @@
 # Leader Skill v1 — RPG Maker MZ 1.8.0 playtest checklist
 
 **Candidate:** `CC_Prototype.js` v0.9.9.98 + `CC_LeaderSkill.js` v0.1.2 · definitions JSON schema v1  
-**Status:** LEADER EFFECTS USER-CONFIRMED MZ PASS (2026-12-23); REVISED TOP-HUD LOCATION PLAYTEST PENDING
+**Status:** LEADER EFFECTS AND REVISED TOP-HUD LOCATION USER-CONFIRMED MZ PASS (2026-12-23)
 
 ## Install
 - [ ] Replace plugin #1 `CC_Prototype.js` with v0.9.9.98.
@@ -50,10 +50,10 @@
 
 ## Confirmed v0.1.0 effect playtest
 
-On 2026-12-23, the user reported no issues during the actual RPG Maker MZ 1.8.0 Leader Skill effect playtest. This confirms the underlying party leader selection / effect behavior. Individual scenario boxes above remain unchecked because separate results were not provided. The v0.1.1 floating-badge location was reported by the user as a poor placement and is replaced by the integrated top-HUD row in v0.1.2. The revised location has not yet been playtested.
+On 2026-12-23, the user reported no issues during the actual RPG Maker MZ 1.8.0 Leader Skill effect playtest. This confirms the underlying party leader selection / effect behavior. Individual scenario boxes above remain unchecked because separate results were not provided. The v0.1.1 floating-badge location was reported by the user as a poor placement and is replaced by the integrated top-HUD row in v0.1.2. On 2026-12-23, the user confirmed that the revised v0.1.2 integrated top-HUD placement looks good in actual RPG Maker MZ 1.8.0. This completes acceptance of the revised HUD location. Individual scenario boxes remain unchecked where the user did not report each scenario separately.
 
 ## Result
-- MZ build: ____________________
-- Test date: ____________________
-- Outcome / issues: ____________________
-- User confirmation: **PENDING**
+- MZ build: **1.8.0**
+- Test date: **2026-12-23**
+- Outcome / issues: **Revised v0.1.2 integrated top-HUD placement looks good; no issues reported.**
+- User confirmation: **CONFIRMED**
