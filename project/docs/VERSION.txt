@@ -442,7 +442,7 @@ Optional add-ons #9–#18:
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
    - Remains a read-only loader; plugin #18 consumes the optional impactArea configuration for projectile skills. Schema version remains 1.
    - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md and docs/CHANGELOG_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md.
-18. CC_ActorSkillExecution.js v0.4.7 (ordered damage / timed buffs / status / debuffs; Plugin Manager parameter resolution; 17 exact-source assertions PASS; MZ Playtest pending)
+18. CC_ActorSkillExecution.js v0.4.7 (ordered damage / timed buffs / status / debuffs; Plugin Manager parameter resolution; 25 executor + 6 wrapper assertions PASS; MZ Playtest pending)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
    - Passes each skill's optional impactArea configuration to the projectile queue. Arrow Rain / Skill ID 163 uses damageArea circle with 1.0-cell scatter; future projectile skills can select other supported impact modes.
