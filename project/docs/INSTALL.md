@@ -22,7 +22,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.6 | Validates nearest-ally Ultimate cooldown reduction effects |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.1 | Executes Elegant Air's nearest-ally Ultimate cooldown reduction |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_SarenFireSlashVFX.js` | 0.1.0 | Procedural Fire Slash visuals; source candidate, MZ playtest pending |
+| #20 | `CC_SarenFireSlashVFX.js` | 0.1.0 | Procedural Fire Slash visuals; syntax / mock harness PASS (15/15), MZ playtest pending |
 
 The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; optional VFX plugin #20 is appended after #19. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
 
