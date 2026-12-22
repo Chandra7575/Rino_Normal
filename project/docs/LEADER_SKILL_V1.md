@@ -1,7 +1,7 @@
 # Leader Skill v1 — Party Leader Passive
 
 **Target:** RPG Maker MZ 1.8.0 · 1280×720 · active branch `feature/rpgmaker-class-role-integration`  
-**Candidate:** optional plugin `CC_LeaderSkill.js` v0.1.1, appended as plugin #19
+**Candidate:** `CC_Prototype.js` v0.9.9.98 plus optional plugin `CC_LeaderSkill.js` v0.1.2 at plugin #19
 
 ## Design
 
@@ -25,18 +25,19 @@ Definitions live in `data/CC_LeaderSkillDefinitions.json`, keyed by stable RPG M
 - Both effects apply to every deployed ally, not only the leader.
 - Effects multiply with existing ATK / DEF buffs, Critical, Skill Chain and Guard through the normal damage pipeline. They do not replace or rewrite those systems.
 - Leader Skills require no Mana, cooldown, skill slot, skill rank or battle-start passive assignment.
-- The active Leader Skill is announced in the existing battlefield status message area and remains visible in a compact HUD badge beside the boss HP bar. The badge shows the leader's database face portrait, name, Leader Skill name and party effect.
-- A persistent Leader Skill entry in the native Party / formation menu is planned for a later UI pass; it is not part of this battle-HUD update.
+- The active Leader Skill is announced in the existing temporary status message and remains visible in a second row of the existing top HUD, directly beneath that message. It shows the leader's database face portrait, name, Leader Skill name and party effect.
+- The indicator is not a separate battlefield sprite and does not overlap the boss HP bar, enemy field or bottom party cards.
+- A persistent Leader Skill entry in the native Party / formation menu is planned for a later UI pass; it is not part of this HUD relocation.
 
 ## Technical boundary
 
-Plugin #19 loads after existing plugins #1–#18 and wraps the resolved `Scene_CCPrototype.createPlayers()`, `damageEnemy()` and `damagePlayer()` methods. Its v0.1.1 HUD is created after Database Bridge has bound Actor face metadata, so it reuses the current faceName / faceIndex without changing database records. Because it is last in the existing plugin order, it can apply the party multiplier around both formula-based damage and legacy damage without changing the existing formula or executor plugins.
+Plugin #19 loads after existing plugins #1–#18 and wraps the resolved `Scene_CCPrototype.createPlayers()`, `damageEnemy()` and `damagePlayer()` methods. It exposes the active leader's identity and face metadata on the battle scene. Core plugin #1 v0.9.9.98 reads that state while refreshing the existing top HUD and draws the second row after Database Bridge has bound Actor faceName / faceIndex. The leader indicator therefore uses the existing HUD bitmap rather than allocating a separate battlefield sprite. Because plugin #19 remains last in the existing plugin order, it continues to apply the party multiplier around formula-based and legacy damage.
 
 There is no save migration, Plugin Manager parameter, Actor database edit, Actor Note edit, active skill edit or plugin reordering. Existing plugins #1–#18 remain in place. The Party / formation menu display remains future work.
 
 ## Battle HUD layout
 
-The persistent badge is 320×50px at the upper-right strip (x is right-aligned with a reserved gap for the optional FPS badge; y defaults to 58px). It is placed to the right of the boss HP bar where the 1280×720 layout allows. It does not use the bottom party cards, which retain all three active skill buttons. If the expected database face cannot be loaded, the badge keeps a first-letter fallback.
+The Leader Skill line is integrated into the right-hand area of the existing 54px top HUD. The temporary battle status occupies the first row; a thin separator and the Leader Skill row sit beneath it. A small 18×18px face crop appears at the left of that row, followed by leader name, skill name and effect text. The first-letter fallback remains visible until the database face loads. No independent sprite is positioned over the battlefield.
 
 ## Future UI work
 
@@ -45,4 +46,4 @@ The persistent badge is 320×50px at the upper-right strip (x is right-aligned w
 
 ## Validation
 
-JavaScript syntax passes. The exact-source harness passes 32/32 assertions for first-member leader selection, party-order switching, party-wide attack scaling on formula and non-formula damage, incoming damage reduction, non-party source / target isolation, no second-member fallback and formula-context restoration. Actual RPG Maker MZ 1.8.0 playtest is pending.
+JavaScript syntax passes for `CC_Prototype.js` v0.9.9.98 and `CC_LeaderSkill.js` v0.1.2. The extracted top-HUD method harness passes 8/8 assertions for status / leader row separation, portrait placement, cached redraw, and hiding the row when no Leader Skill is active. The underlying party effects were user-confirmed in RPG Maker MZ 1.8.0 on 2026-12-23; the revised top-HUD location still requires an MZ 1.8.0 playtest.
