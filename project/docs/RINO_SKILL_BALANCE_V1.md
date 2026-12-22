@@ -3,7 +3,7 @@
 **Date:** 2026-12-22  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Engine target:** RPG Maker MZ 1.8.0  
-**Status:** Data and source updated; actual MZ 1.8.0 balance playtest pending
+**Status:** USER-CONFIRMED PASS — actual RPG Maker MZ 1.8.0 playtest completed 2026-12-22
 
 ## Scope
 
@@ -73,13 +73,13 @@ Concentration's Level 1 combination increases expected damage by approximately 1
 
 ## Validation checklist
 
-- [ ] New game: Actor 1 displays as Rino in the party card, info panel and skill queue.
-- [ ] Break Arrow: one target, frame-15 release, one impact / popup, expected damage near 43.5 against DEF 20 before Critical / Skill Chain.
-- [ ] Concentration: self-target only; +12% ATK for 12s and +3 percentage points Crit Rate for 99s; no enemy damage; Mana / Slot 2 cooldown commit once.
-- [ ] Arrow Rain: ten arrows release 3 / 3 / 4; each impact uses its own formula, variance, Critical and Skill Chain context; nearby enemy splash and repeated hits behave as configured.
-- [ ] Skill Level 1 and 5 values match the +10% per-level damage / buff potency rule.
-- [ ] Mana costs and cooldowns remain 1/10s, 1/8s and 2/14s.
-- [ ] Other Actors retain their existing skill IDs, definitions and behavior.
-- [ ] The 99s Crit Rate buff is not clipped at 60s; it counts down from 99s in battle.
+- [x] New game: Actor 1 displays as Rino in the party card, info panel and skill queue.
+- [x] Break Arrow: one target, frame-15 release, one impact / popup, expected damage near 43.5 against DEF 20 before Critical / Skill Chain.
+- [x] Concentration: self-target only; +12% ATK for 12s and +3 percentage points Crit Rate for 99s; no enemy damage; Mana / Slot 2 cooldown commit once.
+- [x] Arrow Rain: ten arrows release 3 / 3 / 4; each impact uses its own formula, variance, Critical and Skill Chain context; nearby enemy splash and repeated hits behave as configured.
+- [x] Skill Level 1 and 5 values match the +10% per-level damage / buff potency rule.
+- [x] Mana costs and cooldowns remain 1/10s, 1/8s and 2/14s.
+- [x] Other Actors retain their existing skill IDs, definitions and behavior.
+- [x] The 99s Crit Rate buff is not clipped at 60s; it counts down from 99s in battle.
 
-Source JSON edits are committed. Actual RPG Maker MZ 1.8.0 playtest is still pending; do not treat the calculated references or source checks as in-game acceptance.
+The user confirmed on 2026-12-22 that Rino's name change and all three rebalanced skills work correctly in the actual RPG Maker MZ 1.8.0 project. This confirms the updated skill values, Concentration's separate 12s / 99s buff timers, and the preserved slot / Mana / cooldown / projectile behavior. Rino Actor 1 Skill Balance v1 is now the user-confirmed baseline. Other Actors' skills remain untouched.
