@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.3.0 Shared ATK / DEF damage formula with per-hit variance (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.3.1 Shared ATK / DEF damage formula, variance and formula-aware previews (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -132,6 +132,10 @@
  * @help
  * CC_BuffDebuff.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.3.1 - FORMULA-AWARE DAMAGE PREVIEW API
+ * - Expose a deterministic average-damage preview that excludes variance,
+ *   critical hits and Skill Chain without consuming random rolls.
+ *
  * VERSION 0.9.3.0 - SHARED DAMAGE FORMULA V1
  * - Resolve formula-mode Actor skills and mapped Actor basic attacks from live
  *   RPG Maker Actor ATK, equipment, ATK passives, skill level and enemy DEF.
@@ -369,8 +373,9 @@
 
         // Variance is rolled before the outer Critical and Skill Chain wrappers.
         // The innermost chain wrapper performs the final floor after both.
+        const varianceFactor = formula.rollVariance === false ? 1 : rollDamageVariance();
         const variedDamage = rawDamage * defenseFactor * elementFactor *
-            otherMultiplier * rollDamageVariance();
+            otherMultiplier * varianceFactor;
         return Math.max(1, variedDamage);
     }
 
@@ -1269,9 +1274,13 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.3.0",
+        version: "0.9.3.1",
         damageFormula: Object.freeze({ defenseScale: 300, varianceMin: DAMAGE_VARIANCE_MIN, varianceMax: DAMAGE_VARIANCE_MAX }),
         rollDamageVariance,
+        previewFormulaDamage(enemy, source, formula) {
+            return calculateFormulaDamage(enemy, source,
+                Object.assign({}, formula || {}, { rollVariance: false }));
+        },
         createBasicDamageFormulaContext(unit) {
             return makeBasicAttackFormula(unit);
         },
@@ -1292,5 +1301,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.9.3.0. Enabled=${ENABLED}; direct damage formula=ATK / (300 + DEF) with 85%–115% variance; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.9.3.1. Enabled=${ENABLED}; direct damage formula=ATK / (300 + DEF) with 85%–115% variance; formula-aware preview enabled; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
 })();
