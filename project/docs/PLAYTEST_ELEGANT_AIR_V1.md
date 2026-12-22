@@ -1,6 +1,6 @@
 # Elegant Air v1 — RPG Maker MZ 1.8.0 Playtest
 
-**Status:** Pending user playtest  
+**Status:** User-confirmed working normally in RPG Maker MZ 1.8.0 (2026-12-23)  
 **Branch:** `feature/rpgmaker-class-role-integration`
 
 ## Install
@@ -29,4 +29,6 @@ Replace only the files listed in [INSTALL.md](INSTALL.md) under “Installing Sa
 
 ## Acceptance
 
-Record any failed case with the deployed plugin versions and the observed cooldown values. Do not mark this feature user-confirmed until the deployed MZ 1.8.0 test is complete.
+**User confirmation:** On 2026-12-23, the user reported that Elegant Air works normally in the deployed RPG Maker MZ 1.8.0 project. The feature is accepted as working at the overall functional level. Individual checklist items remain unchecked because the user did not report each scenario separately.
+
+For any later regression, record the deployed plugin versions and the observed cooldown values.
