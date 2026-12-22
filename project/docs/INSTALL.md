@@ -20,9 +20,27 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.5 | Accepts the frontmost primary-target mode; source syntax PASS, MZ playtest pending |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.0 | Actor-owned execution accepts frontmost primary targets; source syntax PASS, MZ pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.0 | Actor-owned execution accepts frontmost primary targets; current target-priority regression accepted |
+| #19 | `CC_LeaderSkill.js` | 0.1.0 | Party Leader Skill v1; source syntax / exact-source harness PASS, MZ playtest pending |
 
-The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; M4C9 replaces six existing plugin files and one tactical JSON file, without adding, removing or reordering plugins.
+The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#18; optional Leader Skill plugin #19 is appended after them. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
+
+## Installing Leader Skill v1 — optional plugin #19
+
+Add `CC_LeaderSkill.js` to `js/plugins/` and enable it immediately after `CC_ActorSkillExecution.js` at position #18. Copy `CC_LeaderSkillDefinitions.json` into the project's `data/` directory.
+
+| Position | File | Required version / data |
+|---:|---|---|
+| #19 | `CC_LeaderSkill.js` | v0.1.0 |
+| Data | `data/CC_LeaderSkillDefinitions.json` | schema v1 |
+
+Do not replace or reorder plugins #1–#18. No Plugin Manager parameters, Actor Notes, native database records, save data, active skills, battle-start passives, progression, animation profiles or projectile assets change.
+
+The first Actor in RPG Maker's `$gameParty.battleMembers()` list is the only Leader. Rino / Actor 1 gives all deployed allies +5% damage; Priscilla / Actor 2 reduces damage taken by all deployed allies by 5%. Only the selected leader's effect activates. If the first party member has no Leader Skill or is not deployed, the system does not fall through to the next party member.
+
+The active effect is announced through the existing battlefield status message. Leader Skill data is validated during boot; a missing / invalid optional file disables this feature without blocking normal battle startup.
+
+Source syntax PASS and exact-source harness PASS (16/16). Actual RPG Maker MZ 1.8.0 playtest is **pending**. Follow [the playtest checklist](PLAYTEST_LEADER_SKILL_V1.md), see [the design specification](LEADER_SKILL_V1.md), and review [the changelog](CHANGELOG_LEADER_SKILL_V1.md).
 
 ## Installing PriConne-style Target Priority v1
 
