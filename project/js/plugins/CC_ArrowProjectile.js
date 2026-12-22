@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.16 Adds conditional straight-line continuation to Break Arrow (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.17 Prevents Break Arrow target-death skill waste with one fallback retarget (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.16
+ * CC_ArrowProjectile.js v0.3.17
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -52,8 +52,12 @@
  *   Arrow Rain clips stop releasing later waves, but every arrow already
  *   released continues to its landing point. Hits disappear on impact; misses
  *   remain visible for the ground hold / fade so they can be counted.
- * - Break Arrow continuation is conditional on the original target dying; it
- *   does not pierce a surviving target or steer toward another enemy.
+ * - If Break Arrow's original target dies during its skill animation, the
+ *   frame-15 release reacquires the nearest remaining valid in-range enemy.
+ * - If the original target dies in flight, the arrow first preserves its
+ *   original straight path and first-intersection behavior. If that path is
+ *   clear when it reaches the original target point, it redirects once toward
+ *   the nearest remaining enemy. It does not pierce a surviving target.
  * - Concentration, other Actors, other skills and non-Archer attacks are unchanged.
  *
  * Target engine: RPG Maker MZ 1.8.0.
@@ -695,6 +699,89 @@
         return best;
     }
 
+    // When Break Arrow's original target is already dead at frame-15 release,
+    // keep the committed shot useful by reacquiring the nearest currently
+    // valid enemy in the Actor's normal strike range. This does not change the
+    // skill's initial target-selection or range rules.
+    function findBreakArrowReleaseFallback(scene, player, originalTarget) {
+        if (!scene || !player || typeof scene.enemiesInPlayerRange !== "function") {
+            return null;
+        }
+        const candidates = scene.enemiesInPlayerRange(player, true);
+        if (!Array.isArray(candidates)) return null;
+        for (const candidate of candidates) {
+            if (candidate !== originalTarget && isValidTarget(candidate)) return candidate;
+        }
+        return null;
+    }
+
+    // After an in-flight shot reaches the original dead target's position,
+    // redirect it at most once if the original straight continuation line
+    // contained no enemy. Prefer a living enemy in front of the arrow; use the
+    // nearest remaining valid enemy as a last-resort fallback.
+    function findBreakArrowFlightFallback(scene, projectile) {
+        const enemies = Array.isArray(scene && scene._enemies) ? scene._enemies : [];
+        const directionX = Number(projectile && projectile.pathDirectionX);
+        const directionY = Number(projectile && projectile.pathDirectionY);
+        const originX = Number(projectile && projectile.x);
+        const originY = Number(projectile && projectile.y);
+        if (![directionX, directionY, originX, originY].every(Number.isFinite)) return null;
+
+        let nearestForward = null;
+        let nearestForwardDistance = Infinity;
+        let nearestAny = null;
+        let nearestAnyDistance = Infinity;
+        for (const enemy of enemies) {
+            if (!isValidTarget(enemy) || enemy === projectile.target) continue;
+            const dx = Number(enemy.x) - originX;
+            const dy = Number(enemy.y) - originY;
+            if (!Number.isFinite(dx) || !Number.isFinite(dy)) continue;
+            const distanceSquared = dx * dx + dy * dy;
+            if (distanceSquared < nearestAnyDistance) {
+                nearestAny = enemy;
+                nearestAnyDistance = distanceSquared;
+            }
+            const forwardDistance = dx * directionX + dy * directionY;
+            if (forwardDistance > 0 && distanceSquared < nearestForwardDistance) {
+                nearestForward = enemy;
+                nearestForwardDistance = distanceSquared;
+            }
+        }
+        return nearestForward || nearestAny;
+    }
+
+    function retargetBreakArrowAfterDeath(scene, projectile) {
+        if (!projectile || projectile.retargetedAfterTargetDeath === true) return false;
+        const target = findBreakArrowFlightFallback(scene, projectile);
+        if (!target) return false;
+
+        const targetX = Number(target.x);
+        const targetY = Number(target.y);
+        const dx = targetX - projectile.x;
+        const dy = targetY - projectile.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        if (!Number.isFinite(distance) || distance <= 0.001) return false;
+
+        projectile.target = target;
+        projectile.endX = targetX;
+        projectile.endY = targetY;
+        projectile.pathDirectionX = dx / distance;
+        projectile.pathDirectionY = dy / distance;
+        projectile.fixedRotation = Math.atan2(dy, dx) + Math.PI / 2;
+        projectile.straightPath = true;
+        projectile.continuingAfterTargetDeath = false;
+        projectile.retargetedAfterTargetDeath = true;
+        projectile.targetLastX = targetX;
+        projectile.targetLastY = targetY;
+        if (projectile.sprite) {
+            projectile.sprite.x = projectile.x;
+            projectile.sprite.y = projectile.y;
+            projectile.sprite.rotation = projectile.fixedRotation;
+            projectile.sprite.visible = true;
+        }
+        return true;
+    }
+
     function projectileOutsideBattlefield(scene, projectile) {
         const layout = scene && scene._layout;
         const graphics = window.Graphics;
@@ -832,6 +919,7 @@
             pathDirectionY: initialDistance > 0 ? initialDy / initialDistance : 0,
             continueAfterTargetDeath: launchOptions.continueAfterTargetDeath === true,
             continuingAfterTargetDeath: false,
+            retargetedAfterTargetDeath: false,
             isSkill: launchOptions.isSkill === true,
             popupLabel: String(launchOptions.popupLabel || ""),
             scaleMultiplier: Math.max(1, Math.min(2, Number(launchOptions.scaleMultiplier) || 1)),
@@ -935,6 +1023,8 @@
                     this, startX, startY, nextX, nextY
                 );
 
+                // Keep the established first-physical-intersection behavior
+                // ahead of any fallback retarget.
                 if (collision) {
                     projectile.target = collision.enemy;
                     projectile.x = collision.x;
@@ -949,6 +1039,40 @@
                     continue;
                 }
 
+                // Do not redirect before the arrow has crossed the original
+                // target's launch-time position. This preserves every possible
+                // first hit on the original straight continuation ray.
+                const originalEndX = Number(projectile.endX);
+                const originalEndY = Number(projectile.endY);
+                const launchX = Number(projectile.startX);
+                const launchY = Number(projectile.startY);
+                const originalEndProjection =
+                    (originalEndX - launchX) * directionX +
+                    (originalEndY - launchY) * directionY;
+                const currentProjection =
+                    (startX - launchX) * directionX +
+                    (startY - launchY) * directionY;
+                const nextProjection =
+                    (nextX - launchX) * directionX +
+                    (nextY - launchY) * directionY;
+                const crossedOriginalTarget = Number.isFinite(originalEndProjection) &&
+                    Number.isFinite(currentProjection) &&
+                    Number.isFinite(nextProjection) &&
+                    nextProjection >= originalEndProjection;
+
+                if (crossedOriginalTarget) {
+                    // Clamp the handoff point to the original target position
+                    // when this frame crosses it; otherwise retain the current
+                    // position if the target was already behind the projectile.
+                    const remainingToEnd = originalEndProjection - currentProjection;
+                    const handoffTravel = Math.max(0, Math.min(travel, remainingToEnd));
+                    projectile.x = startX + directionX * handoffTravel;
+                    projectile.y = startY + directionY * handoffTravel;
+                    if (retargetBreakArrowAfterDeath(this, projectile)) {
+                        continue;
+                    }
+                }
+
                 projectile.x = nextX;
                 projectile.y = nextY;
                 projectile.sprite.x = nextX;
@@ -956,8 +1080,9 @@
                 projectile.sprite.rotation = projectile.fixedRotation;
                 projectile.sprite.visible = true;
 
-                // A continuation with no valid enemy must not linger off-board.
-                // The existing five-second age limit remains a second safeguard.
+                // A continuation with no valid enemy and no fallback must not
+                // linger off-board. The existing five-second age limit remains
+                // a second safeguard.
                 if (projectileOutsideBattlefield(this, projectile)) {
                     removeProjectile(this, projectile);
                 }
@@ -1405,8 +1530,18 @@
             if (!Array.isArray(queue) || queue.length === 0) return;
             const pending = queue.shift();
             if (queue.length === 0) player._ccPendingBreakArrowSkills = [];
-            if (!player.alive || !isValidTarget(pending.target)) return;
-            this.launchArrowProjectile(player, pending.target, pending.amount, {
+            if (!player.alive) return;
+
+            // Another ally can defeat the selected low-HP target while Reid's
+            // skill clip is playing. Reacquire the nearest currently valid
+            // in-range enemy at the release frame instead of discarding the
+            // already-committed Break Arrow.
+            const releaseTarget = isValidTarget(pending.target)
+                ? pending.target
+                : findBreakArrowReleaseFallback(this, player, pending.target);
+            if (!releaseTarget) return;
+
+            this.launchArrowProjectile(player, releaseTarget, pending.amount, {
                 straightPath: true,
                 continueAfterTargetDeath: true,
                 scaleMultiplier: BREAK_ARROW_SCALE,
@@ -1484,7 +1619,7 @@
     }
 
     window.CC_ArrowProjectile = Object.freeze({
-        version: "0.3.16",
+        version: "0.3.17",
         image: IMAGE_FOLDER + IMAGE_NAME + ".png",
         impactAreaModes: Object.freeze(["spreadOnly", "damageArea"]),
         normalizeImpactArea,
@@ -1523,6 +1658,6 @@
     });
 
     console.info(
-`[${PLUGIN_NAME}] Installed v0.3.16. Basic arrows remain homing; Break Arrow continues along its frame-15 straight path only if its original target dies, using swept collision for the first valid enemy; Arrow Rain remains unchanged.`
+`[${PLUGIN_NAME}] Installed v0.3.17. Basic arrows remain homing; Break Arrow continues along its frame-15 straight path only if its original target dies, using swept collision for the first valid enemy; Arrow Rain remains unchanged.`
     );
 })();
