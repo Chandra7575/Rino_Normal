@@ -1,11 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.9 Actor-owned formula damage with formula-aware skill previews (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.0 Actor-owned execution with PriConne-style target policies (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
+ * M4C10 - PRICONNE-STYLE PRIMARY TARGET POLICY
+ * - Accept frontmostValidInActorStrikeRange for primary-target acquisition.
+ * - Preserve manual focus, queued target locks and all-in-range multi-target sets.
+ *
  * M4C9.1 - FORMULA-AWARE SKILL PREVIEW
  * - Estimate formula-mode per-hit damage from live Actor ATK and target DEF.
  * - Preview is deterministic and excludes variance, Critical and Skill Chain.
@@ -90,7 +94,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.4.9";
+    const VERSION = "0.5.0";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -447,7 +451,7 @@
             resolvedPrimary = unit;
             effectTargets = [unit];
         } else {
-            if (targeting.primaryTarget.mode !== "nearestValidInActorStrikeRange" ||
+            if (!["nearestValidInActorStrikeRange", "frontmostValidInActorStrikeRange"].includes(targeting.primaryTarget.mode) ||
                 !primaryTarget || Array.isArray(primaryTarget) ||
                 !Array.isArray(scene._enemies) ||
                 !scene._enemies.includes(primaryTarget) ||
