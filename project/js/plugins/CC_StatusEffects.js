@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.3 Explicit skill-identity-owned Poison and Burn status effects for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.4 Actor-owned status definition execution with legacy compatibility (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableStatusEffects
@@ -84,6 +84,13 @@
  * @help
  * CC_StatusEffects.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.7.4 - ACTOR-OWNED STATUS EXECUTION COMPATIBILITY
+ * - Skip the legacy Mage Nova Burn wrapper when the validated Actor-owned
+ *   definition contains its Burn effect; plugin #18 now executes it.
+ * - Keep legacy Mage Nova Burn behavior for non-Actor-owned prototype units.
+ * - Preserve all status defaults, Plugin Manager values, tick behavior and
+ *   per-target chance semantics.
+ *
  * VERSION 0.7.3 - REMOVE LEGACY CONCENTRATION POISON
  * - Burn remains explicitly eligible only for mageNova / Arcane Nova.
  * - Concentration is now a self-buff and is no longer Poison-eligible.
@@ -382,7 +389,11 @@
             : (typeof this.skillConfig === "function" ? this.skillConfig(unit.className) : null);
 
         const skillKey = String(config && (config.legacyBattleKey || config.effect) || "");
-        if (skillKey === "mageNova") {
+        const actorOwnedBurnDefinition = config && config.actorOwnedDefinition === true &&
+            Array.isArray(config.effects) &&
+            config.effects.some(effect => effect && effect.type === "status" &&
+                effect.statusKey === "burn");
+        if (skillKey === "mageNova" && !actorOwnedBurnDefinition) {
             statusType = "burn";
             statusChance = MAGE_BURN_CHANCE;
             statusSource = config && config.name ? config.name : "ARCANE NOVA";
@@ -441,7 +452,7 @@
     }
 
     window.CC_StatusEffects = Object.freeze({
-        version: "0.7.3",
+        version: "0.7.4",
         enabled: ENABLED,
         types: Object.freeze(["poison", "burn"]),
         defaults: Object.freeze({
@@ -459,5 +470,5 @@
         chances: Object.freeze({ archerPoison: ARCHER_POISON_CHANCE, mageBurn: MAGE_BURN_CHANCE })
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.7.3. Enabled=${ENABLED}; Poison=${EFFECTS.poison.duration}s/${(EFFECTS.poison.damageRate * 100).toFixed(1)}% per tick; Burn=${EFFECTS.burn.duration}s/${(EFFECTS.burn.damageRate * 100).toFixed(1)}% per tick.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.7.4. Enabled=${ENABLED}; Poison=${EFFECTS.poison.duration}s/${(EFFECTS.poison.damageRate * 100).toFixed(1)}% per tick; Burn=${EFFECTS.burn.duration}s/${(EFFECTS.burn.damageRate * 100).toFixed(1)}% per tick.`);
 })();
