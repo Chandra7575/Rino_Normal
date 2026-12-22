@@ -3,7 +3,7 @@ CURRENT SOURCE UPDATE — RINO ACTOR NAME + SKILL BALANCE V1 (2026-12-22)
 - Renamed native MZ Actor 1 from Reid to Rino; Actor ID, Class, equipped items, Skill IDs and slot tags are unchanged.
 - Rebalanced only Actor 1 / Rino Skills 161–163: Break Arrow 1.60 × Effective ATK; Arrow Rain 0.162 × Effective ATK per arrow (1.62 total across ten impacts); Concentration +12% ATK for 12s and +3 percentage points Crit Rate for 99s.
 - Custom Damage Formula v1 remains the resolver: Skill Level +10% damage per level above Level 1, DEF/300, independent 85%–115% packet variance, x2.00 base Critical and existing Skill Chain behavior.
-- Updated native MZ skill descriptions and CC_Prototype.js v0.9.9.96 Archer fallback / preview references; Mana, cooldowns, Auto Skill conditions, projectile timing / geometry and other Actors' skills remain unchanged.
+- Updated native MZ skill descriptions and CC_Prototype.js v0.9.9.96 Archer fallback / preview references. CC_BuffDebuff.js v0.9.3.2 raises the maximum explicit skill-buff duration from 60s to 120s so the 99s Crit Rate effect is applied fully; the default and existing shorter effects remain unchanged. Mana, cooldowns, Auto Skill conditions, projectile timing / geometry and other Actors' skills remain unchanged.
 - Added [Rino Skill Balance v1](RINO_SKILL_BALANCE_V1.md) and updated [Damage Formula v1](DAMAGE_FORMULA_V1.md), [MZ database audit](MZ_DATABASE_INTEGRATION.md), and [README](../README.md).
 - Source validation and actual RPG Maker MZ 1.8.0 balance playtest are tracked separately; in-game balance playtest remains PENDING.
 
