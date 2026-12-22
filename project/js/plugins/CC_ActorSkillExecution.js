@@ -1,11 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.7 Actor-owned ordered damage, buff, status and debuff effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.8 Actor-owned formula damage and ordered buff, status and debuff effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js
  * ---------------------------------------------------------------------------
+ * M4C9 - DAMAGE FORMULA V1 INTEGRATION
+ * - Carry validated ATK coefficient / flat power / DEF penetration and Skill
+ *   Level through immediate hits and delayed Break Arrow / Arrow Rain impacts.
+ * - Keep the existing Mana, cooldown, target, effect-order and projectile rules.
+ *
  * M4C8 - PARAMETER-BACKED ORDERED EFFECT EXECUTION
  * - Execute data-defined direct damage, literal/Plugin Manager-backed buffs,
  *   status effects and debuffs in authored order.
@@ -52,7 +57,7 @@
  *
  * EXECUTION SCOPE
  * - Actor-owned slots and empty-slot isolation remain unchanged.
- * - The generic executor handles ordered flat damage, timed ally buffs,
+ * - The generic executor handles ordered flat / formula damage, timed ally buffs,
  *   status effects and enemy debuffs, including Plugin Manager parameter
  *   overrides and per-effect enable switches. Protection / Guard remains on
  *   its established handler until the dedicated migration slice.
@@ -81,7 +86,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.4.7";
+    const VERSION = "0.4.8";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -194,10 +199,12 @@
         const skillData = Array.isArray(window.$dataSkills) ? window.$dataSkills[skillId] : null;
         const damageEffect = Array.isArray(definition.effects)
             ? definition.effects.find(effect => effect && effect.type === "damage") : null;
-        const definitionDamage = damageEffect && damageEffect.power &&
-            damageEffect.power.mode === "flat"
-            ? Math.max(0, Number(damageEffect.power.value) || 0)
-            : 0;
+        const damagePower = damageEffect && damageEffect.power;
+        const definitionDamage = damagePower && damagePower.mode === "flat"
+            ? Math.max(0, Number(damagePower.value) || 0)
+            : (damagePower && damagePower.mode === "formula"
+                ? Math.max(0, Number(damagePower.referenceDamage) || Number(damagePower.flatPower) || 0)
+                : 0);
         // CC_SkillProgression #11 resolves skill-level and passive ATK
         // scaling in the legacy slot config before this adapter runs.
         // Preserve that runtime result; use schema power only when there is
@@ -380,9 +387,19 @@
         const supported = effects.every(effect => {
             if (!effect || typeof effect !== "object") return false;
             if (effect.type === "damage") {
+                const power = effect.power;
+                const validFlat = power && power.mode === "flat" &&
+                    Number.isFinite(Number(power.value)) && Number(power.value) >= 0;
+                const validFormula = power && power.mode === "formula" &&
+                    Number.isFinite(Number(power.atkMultiplier)) && Number(power.atkMultiplier) >= 0 &&
+                    Number.isFinite(Number(power.flatPower)) && Number(power.flatPower) >= 0 &&
+                    (power.defensePenetration === undefined ||
+                        (Number.isFinite(Number(power.defensePenetration)) &&
+                         Number(power.defensePenetration) >= 0 &&
+                         Number(power.defensePenetration) <= 1));
                 return (effect.targetSelector === "primaryTarget" ||
                         effect.targetSelector === "effectTargets") &&
-                    effect.power && effect.power.mode === "flat" &&
+                    (validFlat || validFormula) &&
                     effect.element === "source";
             }
             if (effect.type === "buff") {
@@ -484,16 +501,29 @@
             }
 
             if (effect.type === "damage") {
-                const power = Number(effect.power.value);
+                const power = effect.power || {};
                 const configDamage = Number(config.damage);
+                const referenceDamage = power.mode === "formula"
+                    ? Number(power.referenceDamage === undefined ? power.flatPower : power.referenceDamage)
+                    : Number(power.value);
                 const damage = Number.isFinite(configDamage) && configDamage > 0
-                    ? configDamage : power;
+                    ? configDamage : referenceDamage;
                 if (!Number.isFinite(damage) || damage <= 0 ||
                     targets.some(target => !Array.isArray(scene._enemies) ||
                         !scene._enemies.includes(target))) {
                     return false;
                 }
-                effectActions.push({ type: "damage", targets, damage });
+                let formulaContext = null;
+                if (power.mode === "formula") {
+                    formulaContext = {
+                        atkMultiplier: Number(power.atkMultiplier),
+                        flatPower: Number(power.flatPower),
+                        defensePenetration: Number(power.defensePenetration) || 0,
+                        skillLevel: Math.max(1, Math.min(5, Math.floor(Number(config.skillLevel) || 1))),
+                        skillLevelScaling: power.skillLevelScaling !== false
+                    };
+                }
+                effectActions.push({ type: "damage", targets, damage, formulaContext });
                 continue;
             }
 
@@ -643,7 +673,8 @@
                 if (isArrowRainBarrage &&
                     action === damageActions[0] &&
                     scene.queueArrowRainSkillBarrage(
-                        unit, action.targets, action.damage, definition.impactArea
+                        unit, action.targets, action.damage, definition.impactArea,
+                        action.formulaContext
                     ) === true) {
                     deferredDamageCount += 10;
                     actionDeferredCount += 10;
@@ -655,13 +686,20 @@
                     if (!target || !target.active || !target.alive || target.isEntering) continue;
                     if (isBreakArrowSkill && action.targets.length === 1 &&
                         target === resolvedPrimary &&
-                        scene.queueBreakArrowSkillProjectile(unit, target, action.damage) === true) {
+                        scene.queueBreakArrowSkillProjectile(
+                            unit, target, action.damage, action.formulaContext
+                        ) === true) {
                         actionHitCount++;
                         actionDeferredCount++;
                         deferredDamageCount++;
                         continue;
                     }
-                    if (scene.damageEnemy(target, action.damage) !== false) {
+                    const applyDamage = () => scene.damageEnemy(target, action.damage);
+                    const result = action.formulaContext &&
+                        typeof scene.withDamageFormulaContext === "function"
+                        ? scene.withDamageFormulaContext(unit, action.formulaContext, applyDamage)
+                        : applyDamage();
+                    if (result !== false) {
                         actionHitCount++;
                         damageHitCount++;
                     }
@@ -1026,7 +1064,7 @@
                 nativeSkillAnimationHookInstalled,
                 hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
                 executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition",
-                genericExecutionMode: "orderedDamageBuffStatusDebuff",
+                genericExecutionMode: "orderedFormulaDamageBuffStatusDebuff",
                 nativePresentationMode: "databaseSkillNameDescriptionIconAndAnimation",
                 configuredActorCount: dependenciesReady ? configuredKits.size : 0,
                 assignedSlotCount,
