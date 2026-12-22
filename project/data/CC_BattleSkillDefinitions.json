@@ -21,10 +21,10 @@
           "targetSelector": "primaryTarget",
           "power": {
             "mode": "formula",
-            "atkMultiplier": 3.0588235294,
+            "atkMultiplier": 1.6,
             "flatPower": 0,
             "defensePenetration": 0,
-            "referenceDamage": 52
+            "referenceDamage": 46.4
           },
           "element": "source"
         }
@@ -85,15 +85,15 @@
           "type": "buff",
           "buffKey": "atk_up",
           "targetSelector": "source",
-          "percent": 20,
+          "percent": 12,
           "durationSeconds": 12
         },
         {
           "type": "buff",
           "buffKey": "crit_rate_up",
           "targetSelector": "source",
-          "percent": 10,
-          "durationSeconds": 12
+          "percent": 3,
+          "durationSeconds": 99
         }
       ],
       "autoUse": {
@@ -128,10 +128,10 @@
           "targetSelector": "effectTargets",
           "power": {
             "mode": "formula",
-            "atkMultiplier": 2,
+            "atkMultiplier": 0.162,
             "flatPower": 0,
             "defensePenetration": 0,
-            "referenceDamage": 34
+            "referenceDamage": 4.698
           },
           "element": "source"
         }
