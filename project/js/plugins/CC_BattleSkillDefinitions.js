@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.3 Validates configurable projectile scatter and impact-area definitions (MZ 1.8.0).
+ * @plugindesc v0.2.4 Validates formula-mode damage powers and projectile impact areas (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.2.3
+ * CC_BattleSkillDefinitions.js v0.2.4
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
@@ -13,7 +13,7 @@
  *
  * PURPOSE
  * - Load schema-versioned tactical definitions keyed by native MZ Skill ID.
- * - Validate costs, cooldowns, target selectors, ordered effects, parameter
+ * - Validate costs, cooldowns, flat / ATK-scaled damage powers, target selectors, ordered effects, parameter
  *   references, Auto Skill conditions, native Skill records and Actor mappings.
  * - Expose immutable definitions to CC_ActorSkillExecution.js (#18).
  *
@@ -40,7 +40,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.2.3";
+    const VERSION = "0.2.4";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -311,11 +311,35 @@
             }
 
             if (effect.type === "damage") {
-                if (!effect.power || effect.power.mode !== "flat" ||
-                    !finiteNumber(effect.power.value) || effect.power.value < 0) {
+                const power = effect.power;
+                if (!power || typeof power !== "object" || Array.isArray(power)) {
                     issue("error", "damage-power-invalid",
-                        "Damage effects currently require a non-negative flat power value.",
+                        "Damage effects require a valid flat or formula power object.",
                         skillId, field + ".power");
+                } else if (power.mode === "flat") {
+                    if (!finiteNumber(power.value) || power.value < 0) {
+                        issue("error", "damage-power-invalid",
+                            "Flat damage power requires a non-negative numeric value.",
+                            skillId, field + ".power.value");
+                    }
+                } else if (power.mode === "formula") {
+                    if (!finiteNumber(power.atkMultiplier) || power.atkMultiplier < 0 ||
+                        !finiteNumber(power.flatPower) || power.flatPower < 0 ||
+                        (power.defensePenetration !== undefined &&
+                            (!finiteNumber(power.defensePenetration) ||
+                             power.defensePenetration < 0 || power.defensePenetration > 1)) ||
+                        (power.referenceDamage !== undefined &&
+                            (!finiteNumber(power.referenceDamage) || power.referenceDamage < 0)) ||
+                        (power.skillLevelScaling !== undefined &&
+                            typeof power.skillLevelScaling !== "boolean")) {
+                        issue("error", "damage-formula-power-invalid",
+                            "Formula power requires non-negative atkMultiplier / flatPower, optional 0–1 defensePenetration, optional referenceDamage, and optional boolean skillLevelScaling.",
+                            skillId, field + ".power");
+                    }
+                } else {
+                    issue("error", "damage-power-mode-invalid",
+                        "Damage power mode must be flat or formula.",
+                        skillId, field + ".power.mode");
                 }
                 if (effect.element !== "source" && effect.element !== undefined) {
                     issue("error", "damage-element-invalid",
