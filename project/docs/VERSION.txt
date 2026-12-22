@@ -1,3 +1,15 @@
+CURRENT SOURCE UPDATE — BREAK ARROW TARGET-DEATH FALLBACK RETARGET (2026-12-22)
+
+- CC_ArrowProjectile.js is updated to v0.3.17 at optional plugin #10.
+- If the original Break Arrow target dies before animation frame 15, the release reacquires the nearest currently valid enemy from Reid's normal in-range targeting list. If there is no in-range replacement but the original target is confirmed dead and its coordinates remain finite, the shot still launches toward that retained position so an in-flight fallback remains possible.
+- If the original target dies after release, Break Arrow preserves its original straight path and swept first-valid-enemy collision. If no enemy intersects that ray by the original target's launch-time position, the projectile redirects once toward the nearest valid enemy ahead (or nearest remaining valid enemy when none is ahead).
+- The redirected shot remains a fixed straight segment; there is no continuous homing, repeated steering, or unrestricted piercing. A surviving original target still receives exactly one hit and prevents all fallback behavior.
+- Damage / popup / critical / captured Skill Chain / Mana / cooldown and existing projectile cleanup remain on their previous pipelines. Arrow Rain, normal Archer arrows, Concentration and other skills are unchanged.
+- JavaScript syntax PASS; exact-source helper harness PASS (12 assertions); exact-source frame-15 release / continuation-branch harness PASS (5 assertions). Actual RPG Maker MZ 1.8.0 playtest is pending.
+- Replace only optional plugin #10 CC_ArrowProjectile.js. Preserve plugin order #1–#18, arrow asset, skill JSON, all other plugins and project data.
+- Source commit: c4a97ff42b75dc9e1b7ffa6ca09ecc078fbd6de4.
+- [Changelog](CHANGELOG_BREAK_ARROW_TARGET_DEATH_FALLBACK_0.3.17.md) · [MZ playtest checklist](PLAYTEST_BREAK_ARROW_TARGET_DEATH_FALLBACK_0.3.17.md)
+
 CURRENT SOURCE UPDATE — OPTIONAL PROTOTYPE BATTLE FPS DISPLAY (2026-12-22)
 
 - CC_Prototype.js is updated to v0.9.9.95. The release retains v0.9.9.94's single-pass enemy target selection and adds a saved Show FPS ON/OFF option to RPG Maker MZ Options. Default is OFF.
