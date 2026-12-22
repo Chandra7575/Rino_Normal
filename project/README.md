@@ -109,7 +109,7 @@ Stable positions #1–#8 and optional positions #9–#18 remain unchanged.
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.94 | Single-pass enemy target selection; boss invasion priority, stable ties, target retention and same-frame death handling preserved; syntax + 12,000 differential cases pass, MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.94 | Single-pass enemy target selection; boss invasion priority, stable ties, target retention and same-frame death handling preserved; syntax + 12,000 differential cases pass; MZ 1.8.0 playtest user-confirmed passed on 2026-12-22 |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.1 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.3 | Preserves the newest final-hit popup above the VICTORY panel; defeat still clears stale popups; mock runtime check passed, MZ Playtest pending |
