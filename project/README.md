@@ -24,7 +24,7 @@ The shared PriConne-inspired ATK / DEF resolver is now implemented in the active
 
 Current formula-mode skills: Reid / Actor 1 — Break Arrow (161) and Arrow Rain (163); Priscilla / Actor 2 — Power Slash (164); reserved Mage — Arcane Nova (167). Element matchups remain neutral until the Attribute chart is approved. Poison / Burn remain status-specific.
 
-Source validation: six changed plugin files pass syntax checks; all six skill definitions validate with zero effect-schema issues; the exact-source formula helper harness passes 16/16 assertions. Actual RPG Maker MZ 1.8.0 playtest is **pending**. Replace only the six plugin files and tactical skill-definition JSON listed in [INSTALL.md](docs/INSTALL.md). See [the implementation changelog](docs/CHANGELOG_DAMAGE_FORMULA_V1.md) and [the playtest checklist](docs/PLAYTEST_DAMAGE_FORMULA_V1.md).
+Source validation: six changed plugin files pass syntax checks; the six damage / effect arrays pass the extracted exact-source effect validator with zero issues; the exact-source formula helper harness passes 16/16 assertions. Actual RPG Maker MZ 1.8.0 playtest is **pending**. Replace only the six plugin files and tactical skill-definition JSON listed in [INSTALL.md](docs/INSTALL.md). See [the implementation changelog](docs/CHANGELOG_DAMAGE_FORMULA_V1.md) and [the playtest checklist](docs/PLAYTEST_DAMAGE_FORMULA_V1.md).
 
 ## Reusable projectile impact areas
 
