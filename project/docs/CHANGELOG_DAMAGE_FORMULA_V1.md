@@ -7,7 +7,7 @@
 
 ## Summary
 
-The unified ATK / DEF formula is implemented as a source candidate. Direct damage now scales from live Actor ATK, mapped Enemy DEF, Skill Level, passive ranks and existing ATK / DEF state effects. Each damage packet receives an independent 85%–115% variance roll.
+The unified ATK / DEF formula is implemented as a source candidate for allied outgoing direct damage. Formula-mode skills and basic attacks scale from live Actor ATK, mapped Enemy DEF, Skill Level, passive ranks and existing ATK / DEF state effects. Incoming Enemy hits retain their existing raw damage source and Actor DEF / DMG RES / Guard path, with one variance roll added. Each damage packet receives an independent 85%–115% variance roll.
 
 ```
 RawDamage = (EffectiveATK * atkMultiplier + flatPower)
