@@ -1,0 +1,93 @@
+# Shared Battle VFX Engine v1
+
+**Engine:** RPG Maker MZ 1.8.0  
+**Branch:** feature/rpgmaker-class-role-integration  
+**Implementation:** CC_BattleVFX.js v0.2.0, optional plugin #20  
+**Preset data:** data/CC_BattleVFXPresets.json, schema v1  
+**Status:** Source and mock-harness validation passed; actual MZ visual playtest pending
+
+## Ownership
+
+The system separates data selection from visual rendering:
+
+- CC_BattleSkillDefinitions.json assigns an optional preset ID through presentation.vfxPreset.
+- CC_BattleVFXPresets.json stores reusable components, event frames, offsets, sizes, particle counts and lifetimes.
+- CC_BattleVFX.js loads the preset library, validates its restricted schema, generates / caches procedural textures, draws effects, updates particles, manages layer order and cleans up.
+- CC_ActorAnimation.js emits the generic completed-frame callback for attack / skill playback.
+- Actor IDs, Skill IDs, class names and per-character conditions do not belong in the shared VFX engine.
+
+A skill without presentation.vfxPreset has no VFX. Several skills or Actors may reference the same preset. Preset variations belong in data; new renderer component types are implemented in the shared engine once, not in a separate plugin per Actor.
+
+## Data contract
+
+A skill definition may contain:
+
+```json
+{
+  "presentation": {
+    "actionCue": "skill",
+    "vfxPreset": "fiery_slash"
+  }
+}
+```
+
+The battle-skill validator checks that vfxPreset is a valid identifier. The VFX engine resolves that identifier against the loaded preset library. An unknown or missing preset is reported and ignored; gameplay execution continues unchanged.
+
+A preset has a presets object with named entries. Each preset contains:
+
+- components: a dictionary of named reusable visual components.
+- events: ordered, one-based animation frame events referencing those components.
+
+Supported v1 event actions are start, stop and play. Events are processed once when the matching completed animation frame is reported. Event frame numbers must be positive integers in non-decreasing order and cannot exceed 60.
+
+Supported v0.2 component renderers are:
+
+| Type | Purpose | Event use |
+|---|---|---|
+| flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
+| slashArc | Short horizontal tapered energy arc between source and target | play |
+| groundBurst | Flattened target-ground flare, sparks and dust | play |
+
+Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
+
+## Animation timing
+
+CC_ActorAnimation.js v0.9.1.12 reports each completed attack / skill frame through:
+
+```js
+scene.onActorAnimationFrame(unit, state, frameNumber, skillSlot)
+```
+
+The callback occurs after the current frame has remained visible for its full configured duration. Frame number is one-based. Skill slot is zero-based. The existing selective onActorAnimationFrameComplete callback remains unchanged for normal attack frame 20, Break Arrow frame 15 and Arrow Rain frames 11 / 12 / 13. Existing projectile release timing therefore remains independent from the new VFX events.
+
+Component lifetimes, particle cadence and fade durations use 60-Hz scene update ticks. Trigger timing uses animation frames, so VFX release points follow the actual clip FPS rather than a separate wall-clock delay.
+
+## First preset: fiery_slash
+
+Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
+
+| Completed skill frame | Action |
+|---:|---|
+| 8 | Start the orange charge flame behind the Actor and emit embers |
+| 24 | Stop / fade the charge; play the bright tapered slash arc |
+| 26 | Play the flattened golden ground burst, outward fire fragments and dust |
+
+The preset is based on the supplied 1280×720 reference clip. It intentionally uses a flattened energy flare rather than a hard outlined circular shockwave.
+
+All textures are generated lazily from Canvas and reused for the plugin session. No additional PNG files or Plugin Manager parameters are required.
+
+## Layering and lifecycle
+
+The VFX container is placed at the bottom of the existing damage-popup layer. Effects therefore render above battlefield units but below damage numbers. The VFX layer does not capture pointer input.
+
+Sequences are started only after successful skill activation and only when a target is available for non-self skills. Source / target coordinates are refreshed while the effect is active. Animation completion stops persistent emitters; animation interruption cancels future events and fades active components. Battle result and scene termination clear all remaining sprites.
+
+## Installation
+
+Enable CC_BattleVFX.js as optional plugin #20 after CC_LeaderSkill.js (#19), and copy data/CC_BattleVFXPresets.json into the deployed project's data folder. Use CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7.
+
+If the earlier CC_SarenFireSlashVFX.js prototype is present, disable and remove it. Do not load both plugins.
+
+## Validation boundary
+
+JavaScript syntax, JSON parsing and a focused shared-engine mock harness pass (9/9). The harness covers preset loading, frame 8 charge start, frame 24 charge stop / slash, frame 26 ground impact, particle emission, completion cleanup, scene termination and no-target rejection. It does not render pixels in RPG Maker MZ. Actual MZ 1.8.0 visual and regression playtesting remains required.
