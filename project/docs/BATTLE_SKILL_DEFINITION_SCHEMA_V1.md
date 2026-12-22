@@ -29,7 +29,15 @@ schemaVersion is currently 1. definitionSet must be cc-battle-skill-definitions.
 - impactArea: optional projectile impact behavior (spreadOnly or damageArea); this does not replace targeting or direct-effect AoE selection.
 - effects: ordered list of registered effect types.
 - autoUse: enable flag, priority and a validated condition expression.
-- presentation: optional action cue; schema v1 currently accepts the existing skill cue.
+- presentation: optional action cue plus an optional vfxPreset identifier. The VFX engine resolves the identifier against data/CC_BattleVFXPresets.json; presentation changes are visual-only and do not alter ordered gameplay effects.
+
+### Visual effect presets
+
+presentation.vfxPreset is an optional identifier for the shared CC_BattleVFX.js renderer. The ID must match the form /^[A-Za-z][A-Za-z0-9_]*$/ and resolve to a preset in data/CC_BattleVFXPresets.json. The skill-definition validator checks identifier shape; the VFX engine loads and validates the preset library at runtime.
+
+A preset defines reusable visual components and an ordered list of completed animation-frame events. Supported event actions are start, stop and play. Events fire once after the corresponding attack / skill frame has remained visible for its full configured duration. A skill without vfxPreset creates no VFX. The presentation layer does not change target selection, damage, buffs, Mana, cooldowns, skill execution or the selective projectile release callbacks.
+
+Fire Slash / Skill ID 164 is the first preset consumer: its presentation.vfxPreset is fiery_slash. Charge, slash and impact event frames are stored in the preset JSON, not in Actor-specific JavaScript.
 
 The definition loader does not read or activate native MP / TP costs, damage formulas, scopes, occasions, learned-skill restrictions or Game_Action.
 
