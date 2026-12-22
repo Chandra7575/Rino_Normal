@@ -3,7 +3,7 @@
 **Date:** 2026-12-22  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
-**Status:** Source syntax PASS; exact-source executor harness PASS (17 assertions); actual MZ Playtest pending
+**Status:** Source syntax PASS; exact-source executor harnesses PASS (17 main assertions + 7 additional edge assertions); exact-source wrapper harness PASS (6 assertions); actual MZ Playtest pending
 
 ## Scope
 
@@ -47,7 +47,9 @@ Protection / Guard effects are intentionally unsupported by this slice and conti
 
 - JavaScript syntax parse: PASS for all three changed plugins.
 - Tactical definition JSON parse: PASS; Skills 164 and 167 remain unchanged.
-- Exact-source executor harness: **17 / 17 assertions PASS**.
+- Exact-source executor harnesses: **17 main assertions + 7 additional edge assertions PASS**. The edge harness verifies different per-target Burn / SPD DOWN outcomes and that an empty one-row secondary area does not suppress the main damage area.
+- Exact-source legacy-wrapper harness: **6 / 6 assertions PASS**, confirming Actor-owned skills bypass class effects while non-Actor-owned prototype units retain them.
+- Total focused executor / edge / wrapper assertions: **30 PASS**.
 - Harness coverage: Arcane Nova ordered damage / Burn / SPD DOWN; full damage-area vs narrower status-area targeting; max-row exclusion; Plugin Manager override values; Burn percentage-to-fraction conversion; per-target chance miss behavior; Mana / cooldown accounting; status / debuff enable switches; parameter-backed Power Slash buff; and Guard fallback remaining deferred.
 - Structural checks confirm both legacy wrapper bypasses are limited to matching Actor-owned definitions, and both existing projectile queue hooks remain present.
 - Actual RPG Maker MZ 1.8.0 Playtest: **pending**. Do not mark M4C8 complete until the checklist is tested in the deployed project.
