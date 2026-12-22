@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.11 Actor-ID-owned profiles with Break Arrow and Arrow Rain frame events (MZ 1.8.0).
+ * @plugindesc v0.9.1.12 Actor-ID-owned profiles with generic animation-frame callbacks (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,12 +9,12 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.11
+ * CC_ActorAnimation.js v0.9.1.12
  * ---------------------------------------------------------------------------
- * VERSION 0.9.1.11 - SLOT 3 ARROW RAIN RELEASE FRAME CALLBACKS
- * - Report completion of Slot 3 skill frames 11, 12 and 13 to projectile add-ons.
- * - Preserve Slot 1 / Break Arrow's frame-15 callback and normal-attack frame-20 callback.
- * - Frame events fire after each requested frame has remained visible for its full duration.
+ * VERSION 0.9.1.12 - GENERIC ANIMATION FRAME CALLBACKS
+ * - Report every completed attack / skill frame through onActorAnimationFrame.
+ * - Preserve the existing selective onActorAnimationFrameComplete callbacks used by projectiles.
+ * - Generic frame callbacks fire after the frame has remained visible for its full duration.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.1.10 - SLOT 1 SKILL FRAME-15 CALLBACK
  * - Report completion of Slot 1's 15th visible skill frame to the projectile add-on.
@@ -1524,20 +1524,29 @@
             scene && typeof scene.onActorAnimationFrameComplete === "function") {
             scene.onActorAnimationFrameComplete(unit, "attack", 20);
         }
-        // Skill frame indexing is zero-based internally. Report only the
-        // explicit release frames used by the projectile add-on. The callback
-        // occurs after the requested frame has remained visible for its full duration.
-        const completedSkillFrame = animation.frame + 1;
+        // Generic visual listeners receive every completed one-shot action
+        // frame. The callback runs after the frame's full display duration.
+        const completedActionFrame = animation.frame + 1;
+        if ((animation.state === "attack" || animation.state === "skill") &&
+            scene && typeof scene.onActorAnimationFrame === "function") {
+            scene.onActorAnimationFrame(
+                unit, animation.state, completedActionFrame,
+                animation.state === "skill" ? animation.skillSlot : 0
+            );
+        }
+
+        // Preserve the selective release callback used by existing projectile
+        // skills. Its listeners still receive only their authored release frames.
         const isBreakArrowRelease = animation.state === "skill" &&
-            animation.skillSlot === 0 && completedSkillFrame === 15;
+            animation.skillSlot === 0 && completedActionFrame === 15;
         const isArrowRainRelease = animation.state === "skill" &&
             animation.skillSlot === 2 &&
-            (completedSkillFrame === 11 || completedSkillFrame === 12 ||
-             completedSkillFrame === 13);
+            (completedActionFrame === 11 || completedActionFrame === 12 ||
+             completedActionFrame === 13);
         if ((isBreakArrowRelease || isArrowRainRelease) &&
             scene && typeof scene.onActorAnimationFrameComplete === "function") {
             scene.onActorAnimationFrameComplete(
-                unit, "skill", completedSkillFrame, animation.skillSlot
+                unit, "skill", completedActionFrame, animation.skillSlot
             );
         }
         animation.frame += 1;
