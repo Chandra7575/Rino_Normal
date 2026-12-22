@@ -12,8 +12,6 @@ CURRENT SOURCE UPDATE — BREAK ARROW FIXED-TRAJECTORY TARGET-DEATH HANDLING v0.
 
 PREVIOUS CANDIDATE — BREAK ARROW TARGET-DEATH FALLBACK RETARGET v0.3.17 (2026-12-22; superseded by v0.3.18)
 
-PREVIOUS CANDIDATE — BREAK ARROW TARGET-DEATH FALLBACK RETARGET v0.3.17 (2026-12-22; superseded by v0.3.18)
-
 - CC_ArrowProjectile.js is updated to v0.3.17 at optional plugin #10.
 - If the original Break Arrow target dies before animation frame 15, the release reacquires the nearest currently valid enemy from Reid's normal in-range targeting list. If there is no in-range replacement but the original target is confirmed dead and its coordinates remain finite, the shot still launches toward that retained position so an in-flight fallback remains possible.
 - If the original target dies after release, Break Arrow preserves its original straight path and swept first-valid-enemy collision. If no enemy intersects that ray by the original target's launch-time position, the projectile redirects once toward the nearest valid enemy ahead (or nearest remaining valid enemy when none is ahead).
