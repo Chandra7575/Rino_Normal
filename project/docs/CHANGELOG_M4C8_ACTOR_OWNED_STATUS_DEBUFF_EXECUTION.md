@@ -7,7 +7,7 @@
 
 ## Scope
 
-M4C8 extends the generic Actor-owned definition executor from direct damage and timed buffs to ordered status and debuff effects. The main pilot is Michelle / Actor 4 / Arcane Nova / native Skill ID 167. The update also enables the already-defined parameter-backed Power Slash ATK buff / Skill ID 164 through the same generic path.
+M4C8 extends the generic Actor-owned definition executor from direct damage and timed buffs to ordered status and debuff effects. The status / debuff schema pilot is Arcane Nova / Skill ID 167, but the current playable roster has no Mage Actor. Actor 4 / Michelle and Skill 167 remain reserved branch data and are not a current MZ test target. Power Slash / Skill ID 164 is the current playable parameter-backed buff example.
 
 Only three runtime plugins changed:
 
@@ -19,9 +19,9 @@ Only three runtime plugins changed:
 
 Plugin order #1–#18, all Skill IDs, Actor slot mappings, definition JSON, native database records, save data, projectile assets and projectile plugins remain unchanged.
 
-## Arcane Nova / Skill ID 167
+## Reserved future definition — Arcane Nova / Skill ID 167
 
-The existing definition is executed in its authored order:
+The reserved definition is supported by the generic executor in its authored order, and is covered by exact-source harnesses only until a Mage Actor is available in the playable roster:
 
 1. Direct damage: 38 base power against the main `areaAroundPrimary` target set (125 px).
 2. Burn: independent per-target chance using `CC_StatusEffects.MageBurnChance`; only enemies inside its separate 125 px / maximum one-row status area are eligible. Duration, tick interval and max-HP damage rate are read from the existing Burn Plugin Manager parameters.
@@ -52,6 +52,6 @@ Protection / Guard effects are intentionally unsupported by this slice and conti
 - Total focused executor / edge / wrapper assertions: **31 PASS**.
 - Harness coverage: Arcane Nova ordered damage / Burn / SPD DOWN; full damage-area vs narrower status-area targeting; max-row exclusion; Plugin Manager override values; Burn percentage-to-fraction conversion; per-target chance miss behavior; Mana / cooldown accounting; status / debuff enable switches; parameter-backed Power Slash buff; and Guard fallback remaining deferred.
 - Structural checks confirm both class-based secondary-effect wrappers stand down for all configured Actor-owned skills, preserve non-Actor-owned compatibility, and retain both existing projectile queue hooks.
-- Actual RPG Maker MZ 1.8.0 Playtest: **pending**. Do not mark M4C8 complete until the checklist is tested in the deployed project.
+- Actual RPG Maker MZ 1.8.0 Playtest: **pending**. The current playtest can validate Power Slash and existing-Actor regressions only; Arcane Nova / Burn / SPD DOWN must remain marked deferred until a Mage Actor is actually introduced into the playable roster.
 
 See [the M4C8 MZ Playtest checklist](PLAYTEST_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md).
