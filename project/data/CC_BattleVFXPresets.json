@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "presetSet": "cc-battle-vfx-presets",
+  "presets": {
+    "fiery_slash": {
+      "events": [
+        {
+          "frame": 8,
+          "action": "start",
+          "component": "charge"
+        },
+        {
+          "frame": 24,
+          "action": "stop",
+          "component": "charge"
+        },
+        {
+          "frame": 24,
+          "action": "play",
+          "component": "slash"
+        },
+        {
+          "frame": 26,
+          "action": "play",
+          "component": "impact"
+        }
+      ],
+      "components": {
+        "charge": {
+          "type": "flameGather",
+          "anchor": "source",
+          "offsetX": -34,
+          "offsetY": -43,
+          "scale": 0.92,
+          "emitEveryTicks": 4,
+          "particleScale": 0.28,
+          "particleLifeTicks": 30,
+          "fadeTicks": 12
+        },
+        "slash": {
+          "type": "slashArc",
+          "anchor": "between",
+          "offsetY": -36,
+          "durationTicks": 17,
+          "scaleY": 0.76,
+          "minDistanceScale": 0.56,
+          "maxDistanceScale": 0.88,
+          "referenceDistancePx": 330
+        },
+        "impact": {
+          "type": "groundBurst",
+          "anchor": "target",
+          "offsetY": 5,
+          "durationTicks": 40,
+          "dustDurationTicks": 48,
+          "particleCount": 8,
+          "particleScale": 0.24,
+          "particleLifeTicks": 30,
+          "initialScaleX": 0.34,
+          "initialScaleY": 0.44,
+          "finalScaleX": 1.4,
+          "finalScaleY": 0.78
+        }
+      }
+    }
+  }
+}
