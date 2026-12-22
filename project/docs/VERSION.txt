@@ -1,3 +1,11 @@
+USER-CONFIRMED MZ PLAYTEST — RINO ACTOR 1 NAME + SKILL BALANCE V1 (2026-12-22)
+
+- User confirmed that Actor 1's display name change from Reid to Rino and all three rebalanced skills work correctly in the actual RPG Maker MZ 1.8.0 project.
+- Confirmed skill values: Break Arrow 1.60 × Effective ATK; Arrow Rain 0.162 × Effective ATK per projectile; Concentration +12% ATK for 12s and +3 percentage points Crit Rate for 99s.
+- The 99-second timed effect uses CC_BuffDebuff.js v0.9.3.2's 120-second explicit skill-buff timer ceiling. Mana costs, cooldowns, skill slots, damage formula, projectile timing / geometry and buff level scaling remain as documented.
+- Only Actor 1 / Rino was rebalanced. Other Actors' skill definitions and database records remain unchanged.
+- [Rino Skill Balance v1 — completed MZ checklist](RINO_SKILL_BALANCE_V1.md)
+
 CURRENT SOURCE UPDATE — RINO ACTOR NAME + SKILL BALANCE V1 (2026-12-22)
 
 - Renamed native MZ Actor 1 from Reid to Rino; Actor ID, Class, equipped items, Skill IDs and slot tags are unchanged.
