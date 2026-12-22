@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.1 Consecutive skill chain system for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.2 Consecutive skill chain with final damage flooring (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param ChainWindow
@@ -51,6 +51,10 @@
  * @help
  * CC_SkillChain.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.5.2 - DAMAGE FORMULA V1 FINAL ROUNDING
+ * - Apply the chain multiplier and floor every direct damage packet once at
+ *   the final damage sink, after Critical and formula variance.
+ *
  * VERSION 0.5.1 - SLOT-AWARE SKILL CHAIN SYSTEM
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Requires CC_Prototype.js and CC_CharacterInfo.js (if used) to be loaded ABOVE
@@ -253,9 +257,14 @@
 
     const originalDamageEnemy = proto.damageEnemy;
     proto.damageEnemy = function(enemy, amount) {
-        let adjustedAmount = amount;
-        if (this._ccChainDamageActive && Number.isFinite(Number(amount))) {
-            adjustedAmount = Math.max(0, Math.round(Number(amount) * this._ccChainDamageMultiplier));
+        let adjustedAmount = Number(amount);
+        if (Number.isFinite(adjustedAmount)) {
+            if (this._ccChainDamageActive) {
+                adjustedAmount *= Math.max(1, Number(this._ccChainDamageMultiplier) || 1);
+            }
+            // This is the innermost damage wrapper: Critical and variance have
+            // already been applied, so floor the combined packet exactly once.
+            adjustedAmount = Math.max(0, Math.floor(adjustedAmount));
         }
         return originalDamageEnemy.call(this, enemy, adjustedAmount);
     };
@@ -332,5 +341,5 @@
         return originalShowResult.call(this, title, message);
     };
 
-    console.info(`[${PLUGIN_NAME}] Skill chain system installed. Window=${CHAIN_WINDOW}s, multipliers=${JSON.stringify(CHAIN_MULTIPLIERS)}.`);
+    console.info(`[${PLUGIN_NAME}] v0.5.2 installed. Window=${CHAIN_WINDOW}s, multipliers=${JSON.stringify(CHAIN_MULTIPLIERS)}; final damage flooring enabled.`);
 })();
