@@ -51,7 +51,7 @@ Protection / Guard effects are intentionally unsupported by this slice and conti
 - Exact-source legacy-wrapper harness: **6 / 6 assertions PASS**, confirming Actor-owned skills bypass class effects while non-Actor-owned prototype units retain them.
 - Total focused executor / edge / wrapper assertions: **31 PASS**.
 - Harness coverage: Arcane Nova ordered damage / Burn / SPD DOWN; full damage-area vs narrower status-area targeting; max-row exclusion; Plugin Manager override values; Burn percentage-to-fraction conversion; per-target chance miss behavior; Mana / cooldown accounting; status / debuff enable switches; parameter-backed Power Slash buff; and Guard fallback remaining deferred.
-- Structural checks confirm both legacy wrapper bypasses are limited to matching Actor-owned definitions, and both existing projectile queue hooks remain present.
+- Structural checks confirm both class-based secondary-effect wrappers stand down for all configured Actor-owned skills, preserve non-Actor-owned compatibility, and retain both existing projectile queue hooks.
 - Actual RPG Maker MZ 1.8.0 Playtest: **pending**. Do not mark M4C8 complete until the checklist is tested in the deployed project.
 
 See [the M4C8 MZ Playtest checklist](PLAYTEST_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md).
