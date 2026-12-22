@@ -1,3 +1,15 @@
+CURRENT SOURCE UPDATE — M4C8 ACTOR-OWNED ORDERED STATUS / DEBUFF EXECUTION (2026-12-22)
+
+- CC_ActorSkillExecution.js is updated to v0.4.7 at optional plugin #18. It executes ordered direct damage, timed buffs, status effects and supported enemy debuffs from Actor-owned definitions; Plugin Manager parameter references and per-effect enable switches are resolved at activation.
+- CC_StatusEffects.js is updated to v0.7.4 at stable plugin #6 and CC_BuffDebuff.js to v0.9.2.2 at stable plugin #8. Their legacy class wrappers bypass only matching effects already owned by a validated Actor definition; non-Actor-owned prototype behavior remains available.
+- Arcane Nova / Skill ID 167 now executes damage, Burn and SPD DOWN in authored order. Damage retains its main 125 px area; Burn / SPD DOWN use the existing 125 px / maximum one-row secondary area and independent per-target chance rolls. Existing Burn / Slow Plugin Manager values and switches remain authoritative.
+- Power Slash / Skill ID 164 now resolves its existing ATK UP magnitude, duration and enable switch from CC_BuffDebuff Plugin Manager parameters.
+- Guard / protection remains on the existing legacy path. Guard chain classification and the per-Actor Auto Skill evaluator remain later M4 work. No save migration is included.
+- Only plugins #6, #8 and #18 were changed at runtime. Plugin order #1–#18, Skill IDs / slots, database records, Actor Notes, tactical definition JSON, saves, animations and projectile files remain unchanged.
+- Source syntax PASS for all three plugins; tactical JSON parse PASS; exact-source executor harness PASS (17 assertions). Actual RPG Maker MZ 1.8.0 playtest: pending.
+- Source snapshot commit: 6388c7c500fd5ce7ad873132fa218df780808f1c.
+- [Changelog](CHANGELOG_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md) · [MZ playtest checklist](PLAYTEST_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md)
+
 USER-CONFIRMED MZ PLAYTEST — ARROW RAIN BOSS HP HUD REFRESH v0.3.19 (2026-12-22)
 
 - User confirmed that the v0.3.19 build now works in the actual RPG Maker MZ 1.8.0 project.
@@ -369,9 +381,9 @@ Stable eight-plugin order (keep these positions unchanged):
 3. CC_SkillChain.js v0.5.1
 4. CC_DamagePopup.js v0.7.2
 5. CC_Critical.js v0.7.2 (temporary Physical Crit Rate buff support; syntax checked; MZ Playtest pending)
-6. CC_StatusEffects.js v0.7.3 (removes legacy Concentration Poison; Mage Nova Burn path retained; syntax checked)
+6. CC_StatusEffects.js v0.7.4 (Actor-owned Burn wrapper compatibility; M4C8 source / harness PASS; MZ pending)
 7. CC_DatabaseBridge.js v0.8.17 (Character Registry-driven canonical-first archetype resolution; legacy Class Notes retained)
-8. CC_BuffDebuff.js v0.9.2.0 (timed Physical Crit Rate UP + indicator)
+8. CC_BuffDebuff.js v0.9.2.2 (retains optimized indicators; Actor-owned buff/debuff wrapper compatibility; M4C8 source / harness PASS; MZ pending)
 
 Optional add-ons #9–#18:
 9. CC_ActorAnimation.js v0.9.1.9 (retains user-confirmed Actor-ID profile ownership and Saren frame-12 hit / 18px visual advance; adds skill-animation priority; MZ Playtest pending)
@@ -430,7 +442,7 @@ Optional add-ons #9–#18:
    - Exposes CC_BattleSkillDefinitions.isReady(), getDefinition(), getDefinitions() and diagnostics(). Returns deeply frozen records.
    - Remains a read-only loader; plugin #18 consumes the optional impactArea configuration for projectile skills. Schema version remains 1.
    - See docs/BATTLE_SKILL_DEFINITION_SCHEMA_V1.md and docs/CHANGELOG_PROJECTILE_IMPACT_AREA_MODES_0.3.2.md.
-18. CC_ActorSkillExecution.js v0.4.6 (ordered flat damage / timed buffs, self-targeting, progression-aware config and per-skill projectile impact-area forwarding; source harness passed; MZ Playtest pending)
+18. CC_ActorSkillExecution.js v0.4.7 (ordered damage / timed buffs / status / debuffs; Plugin Manager parameter resolution; 17 exact-source assertions PASS; MZ Playtest pending)
    - Connects deployed configured Actor IDs to their own three Skill Kit slots and validated battle definitions.
    - Empty slots remain null and never inherit class skills; unconfigured prototype Actors keep their legacy fallback.
    - Passes each skill's optional impactArea configuration to the projectile queue. Arrow Rain / Skill ID 163 uses damageArea circle with 1.0-cell scatter; future projectile skills can select other supported impact modes.
