@@ -1,3 +1,14 @@
+CURRENT SOURCE UPDATE — SAREN FIERY SLASH VFX V1 (2026-12-23)
+
+- Added optional plugin #20 CC_SarenFireSlashVFX.js v0.1.0 after existing plugin #19.
+- Reviewed the supplied 1280×720 / approximately 2.82-second reference clip. The skill title reads "Fiery Slash"; visible effects are a small orange charge flame, a bright tapered yellow-white / orange horizontal slash, a short lower follow-through, a flattened golden ground flare, embers and a soft dust puff.
+- Procedural Canvas textures are generated once and reused; no new PNG assets or Plugin Manager parameters are required.
+- VFX are bound only to successful Actor 2 / Skill ID 164 / Slot 1 activation. Timeline: charge 0.40s, slash 1.20s, ground impact 1.60s after activation.
+- The add-on is visual-only. Saren's 30-frame actor atlas, animation FPS, damage, buff, target selection, Mana, cooldown, and other Actors / skills are unchanged.
+- Source implementation candidate; RPG Maker MZ 1.8.0 playtest is PENDING.
+- Install as optional plugin #20 after #19. Existing positions #1–#19 remain unchanged.
+- See [VFX changelog](CHANGELOG_SAREN_FIRE_SLASH_VFX_V1.md), [playtest checklist](PLAYTEST_SAREN_FIRE_SLASH_VFX_V1.md) and [installation instructions](INSTALL.md).
+
 CURRENT SOURCE UPDATE — SAREN ELEGANT AIR ULTIMATE COOLDOWN SUPPORT V1 (2026-12-23)
 
 - Saren / Actor 2 now assigns Elegant Air / Skill ID 165 to Slot 2; Slot 1 / Fire Slash (164) remains unchanged and Slot 3 / Sword of Phoenix (166) is still unassigned.
