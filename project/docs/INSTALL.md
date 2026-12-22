@@ -18,12 +18,31 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #8 | `CC_BuffDebuff.js` | 0.9.3.2 | Shared ATK / DEF resolver, variance and formula previews; explicit skill buff duration cap raised to 120s for Rino's 99s Crit Rate buff; MZ pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.5 | Accepts the frontmost primary-target mode; source syntax PASS, MZ playtest pending |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.0 | Actor-owned execution accepts frontmost primary targets; current target-priority regression accepted |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.3 | Registers the native Elegant Air / Skill 165 adapter mapping |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.6 | Validates nearest-ally Ultimate cooldown reduction effects |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.1 | Executes Elegant Air's nearest-ally Ultimate cooldown reduction |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 
 The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#18; optional Leader Skill plugin #19 is appended after them. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
+
+## Installing Saren's Elegant Air cooldown support v1
+
+Replace only these files in the deployed RPG Maker MZ 1.8.0 project:
+
+| Position | File | Required version / data |
+|---:|---|---|
+| #14 | `CC_SkillDatabaseAdapter.js` | v0.1.3 |
+| #17 | `CC_BattleSkillDefinitions.js` | v0.2.6 |
+| #18 | `CC_ActorSkillExecution.js` | v0.5.1 |
+| Data | `data/Actors.json` | Actor 2 / Saren Slot 2 assigns Skill ID 165 |
+| Data | `data/Skills.json` | Skill 165 description and adapter Note tag |
+| Data | `data/CC_BattleSkillDefinitions.json` | Adds Skill 165 cooldown-reduction definition |
+
+Keep all plugin positions #1–#18 unchanged. Do not change the optional Leader Skill plugin #19. No new Plugin Manager parameters, save migration, battle Mana rules or native MP / TP costs are introduced.
+
+Elegant Air costs 0 Mana and starts an 18-second cooldown on Saren's Slot 2 after a successful activation. It selects the nearest other living deployed ally who has an assigned active Ultimate and a positive Slot 3 cooldown. It reduces that timer by up to 4 seconds; if less than 4 seconds remain, the timer becomes zero. It does not modify normal skill cooldowns. If no eligible ally exists, it does not activate and does not start Saren's cooldown.
+
+See [Elegant Air v1 source changelog](CHANGELOG_ELEGANT_AIR_V1.md) and [MZ playtest checklist](PLAYTEST_ELEGANT_AIR_V1.md).
 
 ## Installing Leader Skill v1 — optional plugin #19
 
