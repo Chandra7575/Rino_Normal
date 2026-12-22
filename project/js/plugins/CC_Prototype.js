@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.94 Single-pass enemy target selection; preserves existing combat priorities (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.95 Optional in-battle FPS display; preserves existing combat priorities (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,12 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.95 - OPTIONAL PROTOTYPE BATTLE FPS DISPLAY
+ * - Add a saved Show FPS ON/OFF option to the normal MZ Options menu (default OFF).
+ * - Display the engine's live Graphics._fpsCounter.fps value in a compact upper-right battlefield badge.
+ * - Update the badge only when the displayed whole-number FPS changes; keep it off normal maps and menus.
+ * - Leave the built-in F2 FPS / milliseconds meter and fixed 1/60 prototype simulation step unchanged.
+ *
  * VERSION 0.9.9.94 - SINGLE-PASS ENEMY TARGET SELECTION
  * - Replace per-enemy filter/map/sort/find allocations with one target-selection pass.
  * - Preserve boss invasion priority, nearest-distance ordering and stable party-order ties.
@@ -888,6 +894,8 @@
 
     const BATTLE_GRID_SYMBOL = "ccBattleGrid";
     const DEFAULT_BATTLE_GRID_VISIBLE = true;
+    const BATTLE_FPS_SYMBOL = "ccBattleFps";
+    const DEFAULT_BATTLE_FPS_VISIBLE = false;
 
     function isBattleGridVisible() {
         return typeof ConfigManager === "undefined"
@@ -895,9 +903,16 @@
             : ConfigManager[BATTLE_GRID_SYMBOL] !== false;
     }
 
+    function isBattleFpsVisible() {
+        return typeof ConfigManager === "undefined"
+            ? DEFAULT_BATTLE_FPS_VISIBLE
+            : ConfigManager[BATTLE_FPS_SYMBOL] === true;
+    }
+
     // Persist the visual grid preference using RPG Maker MZ's normal config.
     if (typeof ConfigManager !== "undefined") {
         let storedBattleGridVisible = DEFAULT_BATTLE_GRID_VISIBLE;
+        let storedBattleFpsVisible = DEFAULT_BATTLE_FPS_VISIBLE;
         Object.defineProperty(ConfigManager, BATTLE_GRID_SYMBOL, {
             configurable: true,
             enumerable: true,
@@ -908,12 +923,23 @@
                 storedBattleGridVisible = value !== false;
             }
         });
+        Object.defineProperty(ConfigManager, BATTLE_FPS_SYMBOL, {
+            configurable: true,
+            enumerable: true,
+            get() {
+                return storedBattleFpsVisible;
+            },
+            set(value) {
+                storedBattleFpsVisible = value === true;
+            }
+        });
 
         const originalMakeConfigData = ConfigManager.makeData;
         if (typeof originalMakeConfigData === "function") {
             ConfigManager.makeData = function() {
                 const config = originalMakeConfigData.apply(this, arguments);
                 config[BATTLE_GRID_SYMBOL] = this[BATTLE_GRID_SYMBOL];
+                config[BATTLE_FPS_SYMBOL] = this[BATTLE_FPS_SYMBOL];
                 return config;
             };
         }
@@ -924,12 +950,14 @@
                 const result = originalApplyConfigData.apply(this, arguments);
                 this[BATTLE_GRID_SYMBOL] = config && config[BATTLE_GRID_SYMBOL] != null
                     ? config[BATTLE_GRID_SYMBOL] : DEFAULT_BATTLE_GRID_VISIBLE;
+                this[BATTLE_FPS_SYMBOL] = config && config[BATTLE_FPS_SYMBOL] != null
+                    ? config[BATTLE_FPS_SYMBOL] : DEFAULT_BATTLE_FPS_VISIBLE;
                 return result;
             };
         }
     }
 
-    // Register a normal ON/OFF selector in MZ Options. This core option is
+    // Register normal ON/OFF selectors in MZ Options. These core options are
     // independent of the optional CC_ActorAnimation add-on.
     if (typeof Window_Options !== "undefined" && Window_Options.prototype) {
         const optionsProto = Window_Options.prototype;
@@ -938,14 +966,19 @@
             optionsProto.addGeneralOptions = function() {
                 originalAddGeneralOptions.apply(this, arguments);
                 this.addCommand("Battle Grid", BATTLE_GRID_SYMBOL);
+                this.addCommand("Show FPS", BATTLE_FPS_SYMBOL);
             };
         }
 
         const originalStatusText = optionsProto.statusText;
         if (typeof originalStatusText === "function") {
             optionsProto.statusText = function(index) {
-                if (this.commandSymbol(index) === BATTLE_GRID_SYMBOL) {
+                const symbol = this.commandSymbol(index);
+                if (symbol === BATTLE_GRID_SYMBOL) {
                     return isBattleGridVisible() ? "ON" : "OFF";
+                }
+                if (symbol === BATTLE_FPS_SYMBOL) {
+                    return isBattleFpsVisible() ? "ON" : "OFF";
                 }
                 return originalStatusText.apply(this, arguments);
             };
@@ -954,8 +987,13 @@
         const originalProcessOk = optionsProto.processOk;
         if (typeof originalProcessOk === "function") {
             optionsProto.processOk = function() {
-                if (this.commandSymbol(this.index()) === BATTLE_GRID_SYMBOL) {
+                const symbol = this.commandSymbol(this.index());
+                if (symbol === BATTLE_GRID_SYMBOL) {
                     this.changeValue(BATTLE_GRID_SYMBOL, !isBattleGridVisible());
+                    return;
+                }
+                if (symbol === BATTLE_FPS_SYMBOL) {
+                    this.changeValue(BATTLE_FPS_SYMBOL, !isBattleFpsVisible());
                     return;
                 }
                 return originalProcessOk.apply(this, arguments);
@@ -965,8 +1003,13 @@
         const originalCursorRight = optionsProto.cursorRight;
         if (typeof originalCursorRight === "function") {
             optionsProto.cursorRight = function(wrap) {
-                if (this.commandSymbol(this.index()) === BATTLE_GRID_SYMBOL) {
+                const symbol = this.commandSymbol(this.index());
+                if (symbol === BATTLE_GRID_SYMBOL) {
                     this.changeValue(BATTLE_GRID_SYMBOL, true);
+                    return;
+                }
+                if (symbol === BATTLE_FPS_SYMBOL) {
+                    this.changeValue(BATTLE_FPS_SYMBOL, true);
                     return;
                 }
                 return originalCursorRight.apply(this, arguments);
@@ -976,8 +1019,13 @@
         const originalCursorLeft = optionsProto.cursorLeft;
         if (typeof originalCursorLeft === "function") {
             optionsProto.cursorLeft = function(wrap) {
-                if (this.commandSymbol(this.index()) === BATTLE_GRID_SYMBOL) {
+                const symbol = this.commandSymbol(this.index());
+                if (symbol === BATTLE_GRID_SYMBOL) {
                     this.changeValue(BATTLE_GRID_SYMBOL, false);
+                    return;
+                }
+                if (symbol === BATTLE_FPS_SYMBOL) {
+                    this.changeValue(BATTLE_FPS_SYMBOL, false);
                     return;
                 }
                 return originalCursorLeft.apply(this, arguments);
@@ -1188,6 +1236,9 @@
             this._lastAutoDangerSignature = "";
             this._telegraphSignature = "";
             this._telegraphSequence = 0;
+            this._ccFpsOverlaySprite = null;
+            this._ccFpsOverlayBitmap = null;
+            this._ccFpsOverlayLastText = "";
         }
 
         create() {
@@ -1210,10 +1261,12 @@
             this.refreshBossHud();
             this.refreshSkillButtons();
             this.refreshAutoButtons();
+            this.createFpsOverlay();
         }
 
         update() {
             super.update();
+            this.updateFpsOverlay();
             if (this._result) {
                 this.clearSkillCommandQueue(false);
                 this.updateResultInput();
@@ -1253,6 +1306,58 @@
             this.refreshBossHud();
             this.refreshSkillButtons();
             this.checkBattleResult();
+        }
+
+        createFpsOverlay() {
+            if (!isBattleFpsVisible() || this._ccFpsOverlaySprite) return;
+            const width = 70;
+            const height = 22;
+            const bitmap = new Bitmap(width, height);
+            const sprite = new Sprite(bitmap);
+            sprite.x = Math.max(8, Graphics.width - width - 8);
+            // The top HUD ends at 54px; this small badge uses the clear strip
+            // immediately below it and stays to the right of the boss HUD.
+            sprite.y = 58;
+            sprite.opacity = 232;
+            sprite._ccPrototypeFpsOverlay = true;
+            this._ccFpsOverlayBitmap = bitmap;
+            this._ccFpsOverlaySprite = sprite;
+            this._ccFpsOverlayLastText = "";
+            this.addChild(sprite);
+            this.updateFpsOverlay(true);
+        }
+
+        updateFpsOverlay(force = false) {
+            if (!isBattleFpsVisible()) {
+                if (this._ccFpsOverlaySprite) this._ccFpsOverlaySprite.visible = false;
+                return;
+            }
+            if (!this._ccFpsOverlaySprite) {
+                this.createFpsOverlay();
+                return;
+            }
+
+            const counter = typeof Graphics !== "undefined" ? Graphics._fpsCounter : null;
+            const rawFps = counter ? Number(counter.fps) : NaN;
+            const text = Number.isFinite(rawFps)
+                ? "FPS " + Math.max(0, Math.round(rawFps))
+                : "FPS --";
+            const sprite = this._ccFpsOverlaySprite;
+            sprite.visible = true;
+            if (!force && text === this._ccFpsOverlayLastText) return;
+
+            const bitmap = this._ccFpsOverlayBitmap;
+            if (!bitmap) return;
+            bitmap.clear();
+            bitmap.fillRect(0, 0, 70, 22, "rgba(5, 13, 22, 0.88)");
+            bitmap.fillRect(0, 0, 2, 22, "#65b7d4");
+            bitmap.fillRect(2, 0, 68, 1, "#456477");
+            bitmap.fontSize = 10;
+            bitmap.textColor = "#e8f4fa";
+            bitmap.outlineColor = "rgba(0, 0, 0, 0.9)";
+            bitmap.outlineWidth = 2;
+            bitmap.drawText(text, 3, 2, 64, 18, "center");
+            this._ccFpsOverlayLastText = text;
         }
 
         createEngineBattlebackLayer() {
