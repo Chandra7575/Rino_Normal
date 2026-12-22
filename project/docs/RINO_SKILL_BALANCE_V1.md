@@ -56,7 +56,7 @@ Rino's Level 1 calibration uses **29 live ATK**: Hunter Class level-1 ATK 17 plu
 | 2 | 162 | Concentration | Self: +12% ATK for 12s and +3 percentage points Crit Rate for 99s; 1 Mana; 8s cooldown |
 | 3 | 163 | Arrow Rain | Ten arcing projectiles; `0.162 × EffectiveATK` per arrow, for a total coefficient of 1.62 if all ten impacts hit one enemy; 2 Mana; 14s cooldown |
 
-Buff magnitudes continue to scale by +10% relative potency per Skill Level above Level 1. Therefore, Concentration reaches +16.8% ATK and +4.2 percentage points Crit Rate at Skill Level 5. Durations do not scale.
+Buff magnitudes continue to scale by +10% relative potency per Skill Level above Level 1. Therefore, Concentration reaches +16.8% ATK and +4.2 percentage points Crit Rate at Skill Level 5. Durations do not scale. `CC_BuffDebuff.js` v0.9.3.2 raises the maximum explicit skill-buff timer from 60s to 120s so the 99s Crit Rate effect is fully applied; the Plugin Manager default duration and existing shorter effects are unchanged.
 
 Auto-use rules and the current target / projectile geometry are unchanged. Concentration remains manual-only. Arrow Rain retains its 10-arrow 3 / 3 / 4 release, 1.0-cell scatter, 26px impact circle and independently resolved per-arrow impacts. A projectile can hit multiple nearby enemy footprints; repeated impacts stack.
 
@@ -80,5 +80,6 @@ Concentration's Level 1 combination increases expected damage by approximately 1
 - [ ] Skill Level 1 and 5 values match the +10% per-level damage / buff potency rule.
 - [ ] Mana costs and cooldowns remain 1/10s, 1/8s and 2/14s.
 - [ ] Other Actors retain their existing skill IDs, definitions and behavior.
+- [ ] The 99s Crit Rate buff is not clipped at 60s; it counts down from 99s in battle.
 
 Source JSON edits are committed. Actual RPG Maker MZ 1.8.0 playtest is still pending; do not treat the calculated references or source checks as in-game acceptance.
