@@ -847,7 +847,7 @@
         }
 
         const originalActivateSkill = proto.activateSkill;
-        proto.activateSkill = function(unit, chosenTarget, slotIndex) {
+        proto.activateSkill = function(unit, chosenTarget = null, slotIndex = 0) {
             const config = unit && typeof this.getSkillSlotConfig === "function"
                 ? this.getSkillSlotConfig(unit, slotIndex) : null;
             const presetId = String(config && config.presentation &&
