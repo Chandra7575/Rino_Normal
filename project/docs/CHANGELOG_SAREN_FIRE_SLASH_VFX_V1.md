@@ -3,7 +3,7 @@
 **Date:** 2026-12-23  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Target:** RPG Maker MZ 1.8.0  
-**Status:** Source implementation candidate; MZ playtest pending
+**Status:** Superseded by the shared Battle VFX engine; retained as the original reference-analysis / prototype record
 
 ## Reference analysis
 
@@ -38,3 +38,8 @@ No changes to `CC_ActorAnimation.js`, Saren's actor atlas, animation frames / FP
 - Focused mock scene harness: PASS (15/15 assertions), covering successful activation, Actor / skill / slot guards, no-target and failed-activation rejection, charge / slash / impact stages, bounded cleanup and scene termination.
 - The harness confirms VFX lifecycle and trigger selection under mocked Pixi / MZ scene objects; it does not render the Canvas textures or replace an actual MZ playtest.
 - Actual RPG Maker MZ 1.8.0 visual playtest: PENDING. Use [PLAYTEST_SAREN_FIRE_SLASH_VFX_V1.md](PLAYTEST_SAREN_FIRE_SLASH_VFX_V1.md).
+
+
+## Superseded implementation note
+
+The Actor-specific plugin described in this historical prototype was removed during the shared-engine refactor. Do not install CC_SarenFireSlashVFX.js. Its visual reference observations were carried forward into the reusable fiery_slash preset. The active implementation is documented in [Battle VFX Engine v1](BATTLE_VFX_ENGINE_V1.md), [changelog](CHANGELOG_BATTLE_VFX_ENGINE_V1.md) and [playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
