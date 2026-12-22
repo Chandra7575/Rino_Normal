@@ -3,7 +3,7 @@
 **Plugin:** `CC_ArrowProjectile.js` v0.3.18  
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
-**Source checks:** JavaScript syntax PASS; 9 focused source-structure assertions PASS.  
+**Source checks:** JavaScript syntax PASS; 9 source-structure assertions PASS; 9 exact-source update-method harness assertions PASS.  
 **Actual MZ status:** Pending.
 
 ## Installation
@@ -15,6 +15,22 @@ Replace only optional plugin #10:
 | #10 | `CC_ArrowProjectile.js` | 0.3.18 |
 
 Keep `img/projectiles/arrow_steel_blue.png` unchanged. Preserve plugin positions #1–#18 and all other plugins, parameters, Skill definitions, actor profiles, database records and assets.
+
+## Automated source-harness coverage
+
+The exact-source harness extracts the production frame-15 fallback selector, swept collision helper, battlefield-edge check and projectile update method. It passes these focused assertions:
+
+- [x] Frame-15 fallback selects a valid in-range replacement.
+- [x] An enemy above / outside the original ray does not attract the arrow.
+- [x] Off-path enemies do not change the projectile direction or rotation.
+- [x] The arrow stays active while its full sprite has not cleared the battlefield boundary.
+- [x] The projectile is cleaned up after the full sprite clears the boundary.
+- [x] The first physical intersection wins even when a farther enemy appears earlier in the enemy array.
+- [x] A successful line collision resolves one impact and removes the projectile.
+- [x] Collision does not alter the original launch vector.
+- [x] The off-path enemy receives no hit.
+
+These are source-level harness results, not a substitute for the RPG Maker MZ 1.8.0 checks below. Damage resolution and removal are stubbed in the harness.
 
 ## Target dies before frame-15 release
 
