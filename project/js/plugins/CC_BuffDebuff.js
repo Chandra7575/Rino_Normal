@@ -132,6 +132,12 @@
  * @help
  * CC_BuffDebuff.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.2.2 - ACTOR-OWNED BUFF / DEBUFF EXECUTION COMPATIBILITY
+ * - Skip legacy Warrior / Mage class wrappers when the validated
+ *   Actor-owned definition contains the matching buff or debuff effect.
+ * - Keep legacy wrapper behavior for non-Actor-owned prototype units.
+ * - Preserve the damage-source context and all Plugin Manager parameters.
+ *
  * VERSION 0.9.2.1 - BUFF / DEBUFF INDICATOR PERFORMANCE
  * - Build battlefield badges directly from the fixed supported-effect order;
  *   avoid per-frame filter / map / object-spread / sort allocations.
@@ -622,7 +628,17 @@
         this._ccBuffDebuffCurrentAttacker = unit;
         let result;
         let mageSlowTargets = [];
-        if (unit.className === "MAGE" && MAGE_SKILL_SLOW && MAGE_SKILL_SLOW_CHANCE > 0 &&
+        const config = typeof this.getSkillSlotConfig === "function"
+            ? this.getSkillSlotConfig(unit, skillSlot) : null;
+        const actorOwnedEffects = config && config.actorOwnedDefinition === true &&
+            Array.isArray(config.effects) ? config.effects : [];
+        const actorOwnedAtkBuff = actorOwnedEffects.some(effect => effect &&
+            effect.type === "buff" && effect.buffKey === "atk_up" &&
+            effect.targetSelector === "source");
+        const actorOwnedMageSlow = actorOwnedEffects.some(effect => effect &&
+            effect.type === "debuff" && effect.debuffKey === "spd_down");
+        if (unit.className === "MAGE" && !actorOwnedMageSlow &&
+            MAGE_SKILL_SLOW && MAGE_SKILL_SLOW_CHANCE > 0 &&
             typeof this.enemiesInPlayerRange === "function") {
             const inRange = this.enemiesInPlayerRange(unit);
             const primary = inRange[0];
@@ -640,12 +656,12 @@
         }
 
         if (!ENABLED || !result || this._result) return result;
-        if (unit.className === "WARRIOR" && WARRIOR_SKILL_BUFF) {
+        if (unit.className === "WARRIOR" && !actorOwnedAtkBuff && WARRIOR_SKILL_BUFF) {
             this.applyBuffDebuff(unit, "atk_up", {
                 duration: WARRIOR_SKILL_BUFF_DURATION,
                 percent: WARRIOR_SKILL_ATK_PERCENT
             });
-        } else if (unit.className === "MAGE" && MAGE_SKILL_SLOW && MAGE_SKILL_SLOW_CHANCE > 0) {
+        } else if (unit.className === "MAGE" && !actorOwnedMageSlow && MAGE_SKILL_SLOW && MAGE_SKILL_SLOW_CHANCE > 0) {
             let applied = 0;
             for (const enemy of mageSlowTargets) {
                 if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) continue;
@@ -1089,7 +1105,7 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.2.1",
+        version: "0.9.2.2",
         enabled: ENABLED,
         types: Object.freeze(Object.keys(DEFINITIONS)),
         defaults: Object.freeze({
@@ -1107,5 +1123,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.9.2.1. Enabled=${ENABLED}; default duration=${DEFAULT_DURATION}s; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.9.2.2. Enabled=${ENABLED}; default duration=${DEFAULT_DURATION}s; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
 })();
