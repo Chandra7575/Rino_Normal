@@ -1,3 +1,15 @@
+CURRENT SOURCE UPDATE — SINGLE-PASS ENEMY TARGET SELECTION (2026-12-22)
+
+- CC_Prototype.js is updated to v0.9.9.94. The per-enemy filter / map / filter / sort / find target-ranking pipeline is replaced with one pass over the live Actor roster.
+- Boss invasion priority, nearest-distance ordering within each priority group, stable party-array tie order, and the existing 0.35-lane current-target retention margin are unchanged.
+- Actor alive state is checked during each enemy's own selection pass. A living-player snapshot is not cached across enemies, so an Actor defeated by an earlier telegraph in the same update is excluded by later enemies.
+- Target distance calculations, attack checks, enemy movement, enemy collision, telegraph behavior, damage, Guard, skill logic, projectile behavior, and plugin order are unchanged.
+- Source validation: JavaScript syntax PASS; 12,000 differential comparisons against the prior stable-sort behavior PASS; focused boss-priority / tie / retention / same-frame-death checks PASS.
+- Actual RPG Maker MZ 1.8.0 playtest: pending. Do not treat the source tests as an MZ playtest.
+- Replace only plugin #1 CC_Prototype.js. Keep plugin order #1–#18 and all other plugins / parameters / database records unchanged.
+- Source commit: 5f9c45a7aadee56c2b29decbd3cca2e8f2cc2b64.
+- [Changelog](CHANGELOG_ENEMY_TARGET_SELECTION_OPTIMIZATION_0.9.9.94.md) · [MZ playtest checklist](PLAYTEST_ENEMY_TARGET_SELECTION_OPTIMIZATION_0.9.9.94.md)
+
 USER-CONFIRMED MZ PLAYTEST — BREAK ARROW v0.3.16 COMPLETE (2026-12-22)
 - User confirmed all 29 items in docs/PLAYTEST_BREAK_ARROW_CONTINUATION_0.3.16.md passed in RPG Maker MZ 1.8.0 on 2026-12-22.
 - Original-target behavior passed: frame-15 release, one hit on a surviving target, and no piercing while the original target remains alive.
