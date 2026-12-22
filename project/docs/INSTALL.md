@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.97 | PriConne-style frontmost enemy / frontline ally target priority; user-confirmed MZ 1.8.0 playtest PASS (2026-12-23) |
+| #1 | `CC_Prototype.js` | 0.9.9.98 | Retains user-confirmed target priority; integrates Leader Skill portrait / name / effect into the existing top HUD; new HUD location pending MZ playtest |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
@@ -21,17 +21,18 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.5 | Accepts the frontmost primary-target mode; source syntax PASS, MZ playtest pending |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.0 | Actor-owned execution accepts frontmost primary targets; current target-priority regression accepted |
-| #19 | `CC_LeaderSkill.js` | 0.1.1 | Leader Skill effects user-confirmed MZ pass; persistent HUD source-checked, MZ playtest pending |
+| #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 
 The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#18; optional Leader Skill plugin #19 is appended after them. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
 
 ## Installing Leader Skill v1 — optional plugin #19
 
-Add `CC_LeaderSkill.js` to `js/plugins/` and enable it immediately after `CC_ActorSkillExecution.js` at position #18. Copy `CC_LeaderSkillDefinitions.json` into the project's `data/` directory.
+Replace plugin #1 `CC_Prototype.js` with v0.9.9.98. Replace plugin #19 `CC_LeaderSkill.js` with v0.1.2 and keep it immediately after `CC_ActorSkillExecution.js` at position #18. Keep `CC_LeaderSkillDefinitions.json` unchanged in the project's `data/` directory.
 
 | Position | File | Required version / data |
 |---:|---|---|
-| #19 | `CC_LeaderSkill.js` | v0.1.0 |
+| #1 | `CC_Prototype.js` | v0.9.9.98 |
+| #19 | `CC_LeaderSkill.js` | v0.1.2 |
 | Data | `data/CC_LeaderSkillDefinitions.json` | schema v1 |
 
 Do not replace or reorder plugins #1–#18. No Plugin Manager parameters, Actor Notes, native database records, save data, active skills, battle-start passives, progression, animation profiles or projectile assets change.
@@ -40,7 +41,7 @@ The first Actor in RPG Maker's `$gameParty.battleMembers()` list is the only Lea
 
 The active effect is announced through the existing battlefield status message and shown persistently in the battle HUD. Leader Skill data is validated during boot; a missing / invalid optional file disables this feature without blocking normal battle startup. A Party / formation menu display is planned for a later UI pass.
 
-The v0.1.1 battle HUD shows the leader's face portrait, name, Leader Skill name and effect beside the boss HP bar throughout battle. Source syntax and focused exact-source HUD / effect harness pass (32/32). The underlying Leader Skill effects were user-confirmed in actual RPG Maker MZ 1.8.0 on 2026-12-23; the new persistent HUD itself still needs an MZ playtest. Follow [the playtest checklist](PLAYTEST_LEADER_SKILL_V1.md), see [the design specification](LEADER_SKILL_V1.md), and review [the changelog](CHANGELOG_LEADER_SKILL_V1.md).
+The v0.1.2 display places the leader's 18×18 face portrait, name, Leader Skill name and effect in the second row of the existing top HUD beneath temporary status text. It replaces the v0.1.1 floating badge after the user reported that placement was poor. Core and Leader Skill plugin syntax pass; the extracted top-HUD method harness passes 8/8. The underlying Leader Skill effects were user-confirmed in actual RPG Maker MZ 1.8.0 on 2026-12-23; this revised top-HUD location still needs an MZ playtest. Follow [the playtest checklist](PLAYTEST_LEADER_SKILL_V1.md), see [the design specification](LEADER_SKILL_V1.md), and review [the changelog](CHANGELOG_LEADER_SKILL_V1.md).
 
 ## Installing PriConne-style Target Priority v1
 
