@@ -270,7 +270,8 @@
         }
       },
       "presentation": {
-        "actionCue": "skill"
+        "actionCue": "skill",
+        "vfxPreset": "fiery_slash"
       }
     },
     "165": {
