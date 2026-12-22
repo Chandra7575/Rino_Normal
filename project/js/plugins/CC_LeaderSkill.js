@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.0 Party Leader Skills for the custom real-time battle (MZ 1.8.0).
+ * @plugindesc v0.1.1 Persistent battle HUD for Party Leader Skills (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_LeaderSkill.js v0.1.0
+ * CC_LeaderSkill.js v0.1.1
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #19. Load immediately after CC_ActorSkillExecution.js (#18).
  *
@@ -31,6 +31,12 @@
  * - Missing / invalid optional data disables Leader Skills without preventing
  *   normal RPG Maker boot or custom battle startup.
  *
+ * BATTLE HUD
+ * - Show the active leader's face portrait, name, skill name and party effect
+ *   in a persistent compact badge beside the boss HP bar.
+ * - The temporary status message remains as a battle-start announcement.
+ * - Party-menu display is a later UI task and is not included in this version.
+ *
  * API
  *   CC_LeaderSkill.version
  *   CC_LeaderSkill.isReady()
@@ -44,7 +50,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_LeaderSkill";
-    const VERSION = "0.1.0";
+    const VERSION = "0.1.1";
     const DATA_FILE = "data/CC_LeaderSkillDefinitions.json";
 
     if (window.CC_LeaderSkill) {
@@ -290,6 +296,8 @@
         scene._ccLeaderSkillActive = Object.freeze({
             actorId: leaderActorId,
             leaderName: String(leaderUnit.databaseActorName || leaderUnit.name || definition.actorName),
+            faceName: String(leaderUnit.databaseFaceName || ""),
+            faceIndex: Math.max(0, Math.min(7, Math.floor(Number(leaderUnit.databaseFaceIndex) || 0))),
             name: definition.name,
             description: definition.description,
             effectType: effect.type,
@@ -313,6 +321,100 @@
                 "LEADER SKILL · " + scene._ccLeaderSkillActive.leaderName +
                 " · " + effectSummary(effect)
             );
+        }
+    }
+
+
+    function leaderSkillHudEffectText(active) {
+        if (!active) return "";
+        const percent = Math.round(Number(active.percent) * 10) / 10;
+        if (active.effectType === "partyAtkUp") return "PARTY ATK +" + percent + "%";
+        if (active.effectType === "partyDamageReduction") {
+            return "PARTY DAMAGE TAKEN -" + percent + "%";
+        }
+        return "";
+    }
+
+    function createLeaderSkillHud(scene) {
+        if (!scene) return;
+        const previousSprite = scene._ccLeaderSkillHudSprite;
+        if (previousSprite && previousSprite.parent === scene &&
+            typeof scene.removeChild === "function") {
+            scene.removeChild(previousSprite);
+        }
+        scene._ccLeaderSkillHudSprite = null;
+        scene._ccLeaderSkillHudBitmap = null;
+
+        const active = scene._ccLeaderSkillActive;
+        if (!active || typeof Bitmap !== "function" || typeof Sprite !== "function" ||
+            typeof scene.addChild !== "function") return;
+
+        const screenWidth = window.Graphics && Number(window.Graphics.width) > 0
+            ? Number(window.Graphics.width) : 1280;
+        const width = 320;
+        const height = 50;
+        const bossBitmapWidth = Number(scene._bossHudBitmap && scene._bossHudBitmap.width) || 460;
+        const bossRight = scene._bossHudSprite
+            ? Number(scene._bossHudSprite.x || 0) + bossBitmapWidth : 8;
+        // Reserve the upper-right 88px strip for the optional FPS badge.
+        const x = Math.max(8, screenWidth - width - 88);
+        const y = x >= bossRight + 12 ? 58 : 90;
+
+        const bitmap = new Bitmap(width, height);
+        bitmap.fillRect(0, 0, width, height, "#71899a");
+        bitmap.fillRect(1, 1, width - 2, height - 2, "#13283a");
+        bitmap.fillRect(1, 1, 3, height - 2, "#ddb36d");
+        bitmap.fillRect(6, 5, 40, 40, "#40596b");
+
+        // Draw a letter fallback immediately. The database face portrait
+        // replaces it when the MZ face sheet becomes ready.
+        const leaderName = String(active.leaderName || "LEADER");
+        bitmap.fontSize = 18;
+        bitmap.textColor = "#f4d9a5";
+        bitmap.drawText(leaderName.slice(0, 1).toUpperCase(), 6, 8, 40, 32, "center");
+
+        bitmap.fontSize = 9;
+        bitmap.textColor = "#9fb7c8";
+        bitmap.drawText("LEADER · " + leaderName, 53, 3, width - 61, 13, "left");
+        bitmap.fontSize = 13;
+        bitmap.textColor = "#ffffff";
+        bitmap.drawText(String(active.name || "Leader Skill"), 53, 15, width - 61, 17, "left");
+        bitmap.fontSize = 10;
+        bitmap.textColor = "#f0cc86";
+        bitmap.drawText(leaderSkillHudEffectText(active), 53, 33, width - 61, 13, "left");
+
+        const sprite = new Sprite(bitmap);
+        sprite.x = x;
+        sprite.y = y;
+        sprite.opacity = 248;
+        sprite._ccLeaderSkillHud = true;
+        scene._ccLeaderSkillHudBitmap = bitmap;
+        scene._ccLeaderSkillHudSprite = sprite;
+        scene.addChild(sprite);
+
+        const faceName = String(active.faceName || "");
+        const faceIndex = Math.max(0, Math.min(7, Math.floor(Number(active.faceIndex) || 0)));
+        if (faceName && window.ImageManager &&
+            typeof window.ImageManager.loadFace === "function") {
+            try {
+                const faceBitmap = window.ImageManager.loadFace(faceName);
+                const drawFace = () => {
+                    if (!faceBitmap || scene._ccLeaderSkillHudSprite !== sprite ||
+                        !sprite.parent || typeof bitmap.blt !== "function") return;
+                    const sourceX = (faceIndex % 4) * 144;
+                    const sourceY = Math.floor(faceIndex / 4) * 144;
+                    bitmap.blt(faceBitmap, sourceX, sourceY, 144, 144, 8, 7, 36, 36);
+                };
+                if (faceBitmap && typeof faceBitmap.isReady === "function" &&
+                    faceBitmap.isReady()) {
+                    drawFace();
+                } else if (faceBitmap &&
+                    typeof faceBitmap.addLoadListener === "function") {
+                    faceBitmap.addLoadListener(drawFace);
+                }
+            } catch (error) {
+                console.warn("[" + PLUGIN_NAME + "] Leader portrait could not be loaded.", error);
+            }
         }
     }
 
@@ -358,6 +460,7 @@
                     this._ccLeaderActorId = 0;
                     lastActivation = Object.freeze({ state: "definitions-not-ready", actorId: 0 });
                 }
+                createLeaderSkillHud(this);
                 return result;
             };
         } else {
