@@ -4,8 +4,8 @@
 **Engine target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms:** Windows / Android  
-**Status:** M1, M2, M2.1, M3, M4A/M4B, M4C1.1 and M4C2 are user-confirmed in RPG Maker MZ 1.8.0. M4C8 ordered Actor-owned damage / buff / status / debuff execution is source- and harness-verified; actual MZ Playtest is pending.  
-**Revision:** 2026-12-22 (M4C8 ordered Actor-owned status / debuff execution)
+**Status:** M1, M2, M2.1, M3, M4A/M4B, M4C1.1 and M4C2 are user-confirmed in RPG Maker MZ 1.8.0. M4C8 ordered Actor-owned damage / buff / status / debuff execution is source- and harness-verified; actual MZ Playtest is pending. Damage Formula v1 is now a documented design baseline; its runtime migration has not started.  
+**Revision:** 2026-12-22 (Damage Formula v1 design baseline)
 
 ## 1. Purpose
 
@@ -270,6 +270,8 @@ The existing critical/passive specialization rules are documented separately in 
 
 The order below is intentional. Do not add another roster Actor before the individual skill-kit architecture has passed regression testing.
 
+**Damage Formula v1 prerequisite (2026-12-22):** [DAMAGE_FORMULA_V1.md](DAMAGE_FORMULA_V1.md) now defines the unified ATK / DEF calculation, per-hit 85%–115% variance, critical and elemental factors, multi-hit behavior and status exceptions. This is a design baseline only. Before finalizing new damage-skill coefficients or expanding Actor 2's damage kit, implement the shared resolver, convert existing skills without losing their current progression/buff behavior, and pass the source and MZ 1.8.0 regression gates. Do not guess per-skill coefficients from the formula document alone.
+
 | Milestone | Scope | Exit criteria |
 |---|---|---|
 | **M1 — Character System Specification** | Finalize enums, tag names, data ownership, skill-kit assignment format, effect schema, diagnostics, fallback behavior, and save rules. | A reviewed specification with no conflicting use of Attribute, Strategic Role, or Combat Archetype. |
@@ -322,5 +324,6 @@ Do not enter the proposed future tags into the live database until M1 finalizes 
 - [Installation and plugin order](INSTALL.md)
 - [Version and validation manifest](VERSION.txt)
 - [Passive-stat system and role-specialization design](PASSIVE_STAT_SYSTEM_DESIGN.md)
+- [Unified ATK / DEF Damage Formula v1](DAMAGE_FORMULA_V1.md)
 - [Skill Database Adapter v0.1.0 changelog](CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md)
 - [Skill Database Adapter v0.1.0 Playtest checklist](PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md)
