@@ -14,22 +14,24 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #1 | `CC_Prototype.js` | 0.9.9.95 | Adds saved Show FPS option and prototype-battle-only FPS badge; source / ConfigManager / Options checks passed; MZ playtest pending |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.1 | Buff / Debuff indicator and timer-update optimization; source checks and user-confirmed MZ 1.8.0 playtest passed on 2026-12-22 |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
-| #10 | `CC_ArrowProjectile.js` | 0.3.18 | Fixed original-trajectory continuation after target death; pre-release reacquisition retained; source checks passed, MZ playtest pending |
+| #10 | `CC_ArrowProjectile.js` | 0.3.19 | Refreshes boss HP HUD after delayed projectile impacts; v0.3.18 fixed trajectory retained; source checks passed, MZ playtest pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.3 | Schema v1 definition validation including per-skill projectile impact areas; source checks passed, MZ recheck pending |
 | #18 | `CC_ActorSkillExecution.js` | 0.4.6 | Actor-owned effect execution and validated impact-area handoff |
 
 The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; this optimization does not add, remove, or reorder plugins.
 
-## Installing the v0.3.18 Break Arrow fixed-trajectory target-death handling
+## Installing the v0.3.19 projectile boss-HP HUD refresh
 
-Replace only optional plugin **#10 `CC_ArrowProjectile.js`** with v0.3.18.
+Replace only optional plugin **#10 `CC_ArrowProjectile.js`** with v0.3.19.
 
 Keep the arrow asset `img/projectiles/arrow_steel_blue.png` unchanged. Preserve plugin positions #1–#18 and all other plugin files, parameters, database records, skill definitions, animation profiles, and assets.
 
-If the original target dies before Reid's frame-15 release, Break Arrow reacquires the nearest currently valid enemy in the normal in-range target set. If none is in range but the original target is confirmed dead, the arrow still releases toward its retained position. Once the arrow has been released, it never changes direction: swept collision can hit the first valid enemy physically intersecting the original straight path, while enemies outside that path are ignored. If nothing intersects, it continues in a straight line until its full sprite clears the battlefield edge. A surviving original target is still hit once and is never pierced.
+The update preserves v0.3.18's Break Arrow behavior: a released arrow never changes direction after its target dies, and it can hit only the first valid enemy physically intersecting its original straight path. The frame-15 pre-release fallback remains enabled.
 
-JavaScript syntax, 9 focused source-structure assertions, and 9 exact-source update-method harness assertions passed. Actual RPG Maker MZ 1.8.0 playtest is pending; run [the v0.3.18 checklist](PLAYTEST_BREAK_ARROW_FIXED_TRAJECTORY_0.3.18.md) and see [the changelog](CHANGELOG_BREAK_ARROW_FIXED_TRAJECTORY_0.3.18.md).
+After a successful delayed projectile impact, the plugin now refreshes the boss HP HUD before checking the battle result. This is required because the core intentionally freezes its normal HUD refresh during the victory presentation delay. The boss bar therefore shows the current HP or disappears when the boss is defeated, rather than retaining its last pre-impact value. Arrow Rain damage (34 per arrow), scatter area, release frames, impact timing and boss HP values are unchanged.
+
+JavaScript syntax, 4 focused source-structure assertions, and 8 exact-source impact-resolution harness assertions passed. Actual RPG Maker MZ 1.8.0 playtest is pending; run [the v0.3.19 checklist](PLAYTEST_ARROW_RAIN_BOSS_HUD_REFRESH_0.3.19.md) and see [the changelog](CHANGELOG_ARROW_RAIN_BOSS_HUD_REFRESH_0.3.19.md).
 
 ## Installing the v0.9.9.95 optional FPS display
 
