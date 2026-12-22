@@ -206,9 +206,9 @@ The Database Bridge defaults on this branch are:
 | WARRIOR — Saren | 2 |
 | KNIGHT — reserved for a future defensive actor | 0 (unassigned) |
 | ARCHER — Rino | 1 |
-| MAGE | 4 |
+| MAGE — reserved future Actor, not currently playable | 4 (reserved) |
 
-RPG Maker may retain previously saved Plugin Manager parameters. Set `ArcherActorId = 1`, `WarriorActorId = 2`, `KnightActorId = 0`, and `MageActorId = 4` in your local Plugin Manager. This is important when upgrading from the old mapping (`KnightActorId = 2`, `WarriorActorId = 3`); saved values are not automatically replaced by new source defaults. Actor 2 / Saren's name and face portrait continue to come from your MZ database.
+RPG Maker may retain previously saved Plugin Manager parameters. The active playable mappings are `ArcherActorId = 1`, `WarriorActorId = 2`, and `KnightActorId = 0`. The branch retains `MageActorId = 4` as a reserved future mapping only; Actor 4 / Michelle is not currently part of the playable roster and must not be added just to satisfy this mapping. Saved Plugin Manager values are not automatically replaced by new source defaults. Actor names and face portraits continue to come from the local MZ database.
 
 ## Reid's three skills
 
