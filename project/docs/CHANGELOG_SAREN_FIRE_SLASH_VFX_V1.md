@@ -34,4 +34,7 @@ No changes to `CC_ActorAnimation.js`, Saren's actor atlas, animation frames / FP
 
 ## Validation
 
-Source syntax and isolated mock-harness validation are required before deployment. Actual RPG Maker MZ 1.8.0 playtest remains pending. Use [PLAYTEST_SAREN_FIRE_SLASH_VFX_V1.md](PLAYTEST_SAREN_FIRE_SLASH_VFX_V1.md).
+- JavaScript syntax compilation: PASS.
+- Focused mock scene harness: PASS (15/15 assertions), covering successful activation, Actor / skill / slot guards, no-target and failed-activation rejection, charge / slash / impact stages, bounded cleanup and scene termination.
+- The harness confirms VFX lifecycle and trigger selection under mocked Pixi / MZ scene objects; it does not render the Canvas textures or replace an actual MZ playtest.
+- Actual RPG Maker MZ 1.8.0 visual playtest: PENDING. Use [PLAYTEST_SAREN_FIRE_SLASH_VFX_V1.md](PLAYTEST_SAREN_FIRE_SLASH_VFX_V1.md).
