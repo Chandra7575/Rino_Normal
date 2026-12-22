@@ -1,3 +1,11 @@
+CURRENT DESIGN BASELINE — DAMAGE FORMULA V1 (2026-12-22)
+
+- Added docs/DAMAGE_FORMULA_V1.md as the approved unified ATK / DEF damage model for the active development branch.
+- Direct hits use ATK coefficient + flat skill power, +10% damage per Skill Level above Level 1, DEF mitigation 300 / (300 + DEF), x1.30 weakness / x0.80 resistance factors when an Attribute matchup is explicitly defined, and independent 85%–115% variance per damage packet.
+- The design target is x2.00 critical damage with the existing +0.02x per eligible CRIT DAMAGE passive rank. This is not live: CC_Critical.js remains at its current x1.50 default until runtime migration and MZ playtesting.
+- Poison and Burn remain status-specific exceptions; the elemental matchup chart remains a separate decision.
+- Design/specification only. No runtime JS, tactical JSON, RPG Maker database files, plugin order, saves or active skill values changed. Existing flat-damage execution remains live.
+
 CURRENT SOURCE UPDATE — M4C8 ACTOR-OWNED ORDERED STATUS / DEBUFF EXECUTION (2026-12-22)
 
 - CC_ActorSkillExecution.js is updated to v0.4.7 at optional plugin #18. It executes ordered direct damage, timed buffs, status effects and supported enemy debuffs from Actor-owned definitions; Plugin Manager parameter references and per-effect enable switches are resolved at activation.
