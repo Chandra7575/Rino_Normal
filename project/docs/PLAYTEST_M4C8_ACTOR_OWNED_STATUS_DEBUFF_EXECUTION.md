@@ -83,4 +83,4 @@ Send:
 4. Whether the current Actor counts / slot mappings in diagnostics match the current project without adding a Mage.
 5. Any console errors or regressions.
 
-M4C8 remains pending until the current playable-Actor checks pass in MZ 1.8.0. Arcane Nova / Burn / SPD DOWN remain deferred until a Mage Actor is introduced.
+Passing the Power Slash and existing-Actor regression checks validates only the currently playable buff / compatibility paths; it does not accept M4C8 status / debuff migration. Keep M4C8 open until a Mage Actor is introduced and Arcane Nova / Burn / SPD DOWN can be tested in actual RPG Maker MZ 1.8.0.
