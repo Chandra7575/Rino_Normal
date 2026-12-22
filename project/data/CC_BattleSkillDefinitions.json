@@ -273,6 +273,38 @@
         "actionCue": "skill"
       }
     },
+    "165": {
+      "legacyBattleKey": "warriorElegantAir",
+      "manaCost": 0,
+      "cooldownSeconds": 18,
+      "targeting": {
+        "type": "self",
+        "primaryTarget": {
+          "mode": "source"
+        },
+        "effectTargets": {
+          "mode": "primaryTarget"
+        }
+      },
+      "effects": [
+        {
+          "type": "cooldownReduction",
+          "targetSelector": "nearestAllyWithUltimateCooldown",
+          "seconds": 4
+        }
+      ],
+      "autoUse": {
+        "enabled": false,
+        "priority": 50,
+        "when": {
+          "type": "manaAtLeast",
+          "value": 0
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    },
     "167": {
       "legacyBattleKey": "mageNova",
       "manaCost": 1,
