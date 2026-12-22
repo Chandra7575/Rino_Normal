@@ -80,6 +80,7 @@ Schema v1 registers these effect families:
 | status | Poison or Burn with per-target chance, duration, tick interval and max-HP damage rate. |
 | buff | Existing supported ATK UP effect. |
 | debuff | Existing supported SPD DOWN effect. |
+| cooldownReduction | Reduce a deployed ally's remaining Ultimate (Slot 3) cooldown by a fixed number of seconds. |
 | protection | Existing same-lane Guard behavior and chain-duration rule. |
 
 Effects execute in their declared order in the future executor. skipIfBattleResult: true records existing behavior where a secondary effect is not applied after the damage effect has already ended the battle. rollMode: independentPerTarget records that each eligible target receives its own chance roll.
@@ -87,6 +88,12 @@ Effects execute in their declared order in the future executor. skipIfBattleResu
 Status damage rates are fractions of maximum HP: 0.03 means 3%. Plugin Manager overrides are preserved using explicit parameter references. A percentToFraction transform converts the existing whole-percent status parameter into the fraction expected by the status API. Other parameter references read their named Plugin Manager setting without changing the stored fallback.
 
 The loader validates plugin/name references but does not yet resolve or execute them. Runtime resolution belongs to the M4 effect executor.
+
+### Cooldown reduction target selector
+
+`nearestAllyWithUltimateCooldown` selects the nearest other living, deployed ally who has an active non-passive Slot 3 skill with a positive remaining cooldown. Distance uses current battlefield coordinates; stable deployed-party order breaks exact ties. The selector returns no target when no ally qualifies, so activation fails without spending Mana or starting the skill cooldown.
+
+A `cooldownReduction` effect requires `targetSelector: "nearestAllyWithUltimateCooldown"` and a positive `seconds` value no greater than 10. The executor clamps the target's Slot 3 timer to zero; Slots 1 and 2 are never changed.
 
 ## Auto Skill policy
 
@@ -104,7 +111,7 @@ autoUse is data-owned per skill. Its condition expression supports nested non-em
 
 Conditions are declarative data only. No JSON condition can execute JavaScript or evaluate arbitrary formulas. The loader validates the condition tree and value types; the M4 Auto Skill executor will interpret it.
 
-## Current six definitions
+## Current seven definitions
 
 These IDs and native names were read from the user's actual RPG Maker database and confirmed during M3:
 
@@ -114,6 +121,7 @@ These IDs and native names were read from the user's actual RPG Maker database a
 | 162 | Concentration | archerVolley | 1 | 8s |
 | 163 | Arrow Rain | archerPiercingShot | 1 | 10s |
 | 164 | Fire Slash | warriorPowerSlash | 1 | 7s |
+| 165 | Elegant Air | warriorElegantAir | 0 | 18s |
 | 167 | Arcane Nova | mageNova | 1 | 10s |
 | 168 | Guard | knightGuard | 1 | 12s |
 
