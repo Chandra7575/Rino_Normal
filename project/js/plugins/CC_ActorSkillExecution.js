@@ -922,6 +922,46 @@
         sceneHookInstalled = true;
     }
 
+    function isCooldownReductionConfig(config) {
+        return !!(config && config.actorOwnedDefinition === true &&
+            Array.isArray(config.effects) &&
+            config.effects.some(effect => effect && effect.type === "cooldownReduction"));
+    }
+
+    // Reject a manual activation immediately when no ally can benefit. If an
+    // already-queued command loses its candidate before execution, keep it in
+    // a readable wait state rather than burning its retry allowance.
+    if (proto && typeof proto.beginSkillTargeting === "function" &&
+        !proto._ccElegantAirTargetGateInstalled) {
+        const originalBeginSkillTargeting = proto.beginSkillTargeting;
+        proto.beginSkillTargeting = function(unit, slotIndex) {
+            const config = typeof this.getSkillSlotConfig === "function"
+                ? this.getSkillSlotConfig(unit, slotIndex) : null;
+            if (isCooldownReductionConfig(config) &&
+                !findNearestAllyWithUltimateCooldown(this, unit)) {
+                if (typeof this.showStatusMessage === "function") {
+                    this.showStatusMessage("NO ALLY ULTIMATE ON COOLDOWN");
+                }
+                return false;
+            }
+            return originalBeginSkillTargeting.apply(this, arguments);
+        };
+        if (typeof proto.skillCommandWaitReason === "function") {
+            const originalSkillCommandWaitReason = proto.skillCommandWaitReason;
+            proto.skillCommandWaitReason = function(command, config) {
+                const reason = originalSkillCommandWaitReason.apply(this, arguments);
+                if (reason === "READY" && command && isCooldownReductionConfig(config) &&
+                    !findNearestAllyWithUltimateCooldown(this, command.unit)) {
+                    return "ALLY ULTIMATE";
+                }
+                return reason;
+            };
+        }
+        Object.defineProperty(proto, "_ccElegantAirTargetGateInstalled", {
+            value: true, configurable: false, enumerable: false, writable: false
+        });
+    }
+
     // Keep the existing skill preview useful after damage becomes Actor-stat
     // driven. The displayed value is the deterministic pre-critical average;
     // combat hits still roll variance / critical / Skill Chain independently.
