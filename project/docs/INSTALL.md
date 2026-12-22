@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.94 | Single-pass enemy target selection; source checks passed; user-confirmed MZ 1.8.0 playtest passed on 2026-12-22 |
+| #1 | `CC_Prototype.js` | 0.9.9.95 | Adds saved Show FPS option and prototype-battle-only FPS badge; source / ConfigManager / Options checks passed; MZ playtest pending |
 | #8 | `CC_BuffDebuff.js` | 0.9.2.1 | Buff / Debuff indicator and timer-update optimization; source checks and user-confirmed MZ 1.8.0 playtest passed on 2026-12-22 |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.16 | Break Arrow continuation after target death; all 29 documented MZ 1.8.0 checks user-confirmed passed on 2026-12-22 |
@@ -21,6 +21,12 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; this optimization does not add, remove, or reorder plugins.
 
+## Installing the v0.9.9.95 optional FPS display
+
+Replace only stable plugin **#1 `CC_Prototype.js`** with v0.9.9.95.
+
+Keep plugins #2–#18 unchanged and preserve their existing Plugin Manager order. No Plugin Manager parameter, database, skill JSON, animation profile, or asset changes are required. The new **Show FPS** option appears in Options alongside Battle Grid, defaults to OFF, and saves through ConfigManager. When ON, the upper-right badge reads RPG Maker MZ's live FPS counter only during `Scene_CCPrototype`; it does not change the fixed 1/60 battle simulation step or the native F2 meter. Source syntax and focused config / menu / overlay tests passed; actual MZ 1.8.0 playtest is pending. Follow [the v0.9.9.95 checklist](PLAYTEST_PROTOTYPE_FPS_OVERLAY_0.9.9.95.md) and see [the changelog](CHANGELOG_PROTOTYPE_FPS_OVERLAY_0.9.9.95.md).
+
 ## Installing the v0.9.2.1 Buff / Debuff optimization
 
 Replace only stable plugin **#8 `CC_BuffDebuff.js`** with v0.9.2.1.
@@ -29,7 +35,7 @@ Keep plugins #1–#7 and optional plugins #9–#18 unchanged and preserve their 
 
 The update reduces per-frame allocations in the timed-effect and battlefield-indicator paths and caches badge placement until its anchor or overlay inputs change. Effect durations, stat modifiers, refresh / expiry behavior, indicator text / order / colors, movement tracking, panel avoidance, and draw-layer ordering remain unchanged. JavaScript syntax and 10,000-case differential tests for indicator rendering, timer behavior, and panel placement passed. The user confirmed the v0.9.2.1 build works great in actual RPG Maker MZ 1.8.0 on 2026-12-22; see the [completed v0.9.2.1 checklist](PLAYTEST_BUFF_DEBUFF_INDICATOR_OPTIMIZATION_0.9.2.1.md) and see [the changelog](CHANGELOG_BUFF_DEBUFF_INDICATOR_OPTIMIZATION_0.9.2.1.md).
 
-## Installing the v0.9.9.94 core optimization
+## Historical installation note — v0.9.9.94 core optimization
 
 Replace only **plugin #1 `CC_Prototype.js`** with v0.9.9.94.
 
