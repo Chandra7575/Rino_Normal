@@ -22,8 +22,9 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.6 | Validates nearest-ally Ultimate cooldown reduction effects |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.1 | Executes Elegant Air's nearest-ally Ultimate cooldown reduction |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
+| #20 | `CC_SarenFireSlashVFX.js` | 0.1.0 | Procedural Fire Slash visuals; source candidate, MZ playtest pending |
 
-The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#18; optional Leader Skill plugin #19 is appended after them. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
+The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; optional VFX plugin #20 is appended after #19. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
 
 ## Installing Saren's Elegant Air cooldown support v1
 
@@ -43,6 +44,14 @@ Keep all plugin positions #1–#18 unchanged. Do not change the optional Leader 
 Elegant Air costs 0 Mana and starts an 18-second cooldown on Saren's Slot 2 after a successful activation. It selects the nearest other living deployed ally who has an assigned active Ultimate and a positive Slot 3 cooldown. It reduces that timer by up to 4 seconds; if less than 4 seconds remain, the timer becomes zero. It does not modify normal skill cooldowns. If no eligible ally exists, it does not activate and does not start Saren's cooldown.
 
 See [Elegant Air v1 source changelog](CHANGELOG_ELEGANT_AIR_V1.md) and [MZ playtest checklist](PLAYTEST_ELEGANT_AIR_V1.md).
+
+## Installing Saren's Fiery Slash VFX v1 — optional plugin #20
+
+Copy `CC_SarenFireSlashVFX.js` into `js/plugins/` and enable it as plugin #20, immediately after `CC_LeaderSkill.js` (#19). Keep all existing plugin positions #1–#19 unchanged.
+
+This add-on uses procedural Canvas textures, so no additional images are required. It runs only after a successful Actor 2 / Skill ID 164 / Slot 1 activation. It adds an orange charge flame, a tapered horizontal slash arc, a flattened golden ground flare, embers and dust. It does not modify Saren's actor animation atlas, animation frames / FPS, damage formula, target selection, buff, Mana or cooldown.
+
+See [VFX changelog](CHANGELOG_SAREN_FIRE_SLASH_VFX_V1.md) and [MZ playtest checklist](PLAYTEST_SAREN_FIRE_SLASH_VFX_V1.md).
 
 ## Installing Leader Skill v1 — optional plugin #19
 
