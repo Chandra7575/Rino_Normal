@@ -13,8 +13,8 @@ Only three runtime plugins changed:
 
 | Position | File | Version | Change |
 |---:|---|---:|---|
-| #6 | `CC_StatusEffects.js` | v0.7.4 | Suppresses the legacy Mage Nova Burn wrapper only when the validated Actor-owned definition contains Burn. |
-| #8 | `CC_BuffDebuff.js` | v0.9.2.2 | Suppresses legacy Warrior ATK UP / Mage SPD DOWN class wrappers only when the validated Actor-owned definition contains the matching effect. |
+| #6 | `CC_StatusEffects.js` | v0.7.4 | Bypasses the legacy Mage Nova Burn wrapper for configured Actor-owned skills; only definition-authored effects execute. |
+| #8 | `CC_BuffDebuff.js` | v0.9.2.2 | Bypasses legacy Warrior / Mage class-based buff and debuff wrappers for configured Actor-owned skills. |
 | #18 | `CC_ActorSkillExecution.js` | v0.4.7 | Adds ordered status / debuff execution, Plugin Manager parameter resolution and per-effect enable switches; parameter-backed buffs are now supported. |
 
 Plugin order #1–#18, all Skill IDs, Actor slot mappings, definition JSON, native database records, save data, projectile assets and projectile plugins remain unchanged.
@@ -31,11 +31,11 @@ The default JSON values remain unchanged (25% chance, four-second duration, one-
 
 The secondary effects use the existing `applyStatusEffect()` and `applyBuffDebuff()` APIs. Each valid enemy receives its own chance roll. A chance miss does not cancel the direct damage, refund Mana or prevent the cooldown. Disabled status / debuff switches suppress only their corresponding secondary effects. A secondary status area with no valid targets does not suppress the primary skill damage.
 
-The legacy wrappers retain their prior behavior for non-Actor-owned prototype skills. For a configured Actor-owned definition with the matching Burn or SPD DOWN effect, the wrapper skips its old post-activation application so no duplicate chance roll or status is applied.
+The legacy wrappers retain their prior behavior for non-Actor-owned prototype skills. For every configured Actor-owned definition, the wrappers stand down entirely. The generic executor can apply only effects explicitly authored in that skill's definition, so an Actor-owned Mage / Warrior skill cannot accidentally inherit a class effect that its definition does not request.
 
 ## Power Slash / Skill ID 164
 
-Power Slash remains ordered damage followed by a source-target ATK UP buff. The executor now resolves its existing `WarriorSkillAtkUpPercent`, `WarriorSkillBuffDuration` and `EnableWarriorSkillBuff` references at activation. It no longer relies on the old Warrior-Class wrapper for configured Actor-owned definitions. The wrapper remains available to non-Actor-owned prototype units.
+Power Slash remains ordered damage followed by a source-target ATK UP buff. The executor now resolves its existing `WarriorSkillAtkUpPercent`, `WarriorSkillBuffDuration` and `EnableWarriorSkillBuff` references at activation. The old Warrior-Class wrapper is bypassed for configured Actor-owned definitions. The wrapper remains available to non-Actor-owned prototype units.
 
 The generic effect path continues to use the existing damage pipeline for direct damage. Critical, Skill Chain, popup, HP-delta, defeat, Mana-on-kill and battle-result integration remain in their existing layers. Mana is committed once and the activated slot cooldown is set once. Break Arrow / Arrow Rain projectile queue handling and Concentration remain supported.
 
