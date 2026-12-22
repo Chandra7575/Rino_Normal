@@ -5,79 +5,42 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-The FIFO skill queue was confirmed working by the user in actual RPG Maker MZ 1.8.0 on 2026-12-20 with `CC_Prototype.js` v0.9.9.80 and `CC_ActorSkillExecution.js` v0.4.2. The current source candidate is **CC_Prototype.js v0.9.9.90** with **CC_ActorSkillExecution.js v0.4.3**. Core v0.9.9.83 queue-target recovery / manual lock / repeat / removal behavior, v0.9.9.84 battlefield refinements and the v0.9.9.85 five-position Ally Party panel remain in place. v0.9.9.87 docks the 21px queue ribbon in the unused header row of the bottom Ally Party panel and prioritizes READY queue commands immediately after the current action animation completes. v0.9.9.88 adds a Break Arrow-only fallback through the existing damage pipeline. v0.9.9.89 added a Concentration guard, but the user's latest MZ report (2026-12-20) shows Concentration still damages an enemy and appears to put Slot 1 on cooldown; do not treat v0.9.9.89 as accepted.
+## Current branch install state — 2026-12-22
 
-Core v0.9.9.90 adds three safety checks:
-- Before skill activation, the requested slot and runtime Skill ID must match the configured Actor's Character Registry assignment. Empty Actor slots cannot inherit Class fallback skills. Mismatches display a diagnostic and return before Mana, damage, animation or cooldown.
-- Concentration is identified through Skill ID 162, name, legacy key or its exact two-buff signature, independently of Combat Archetype. It is valid only in Slot 2, as a self-targeted Actor-owned definition with exactly the two source buffs `atk_up` and `crit_rate_up`.
-- Unsupported Actor-owned effects fail closed. The explicit Break Arrow / Skill 161 / Slot 1 / singleEnemy fallback remains the only exception.
+Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](VERSION.txt) as the source of truth. The current runtime candidates relevant to the latest work are:
 
-The V8 JavaScript parser passed for the updated core. A focused execution harness and actual RPG Maker MZ 1.8.0 playtest are still pending. Keep Actor Skill Execution v0.4.3 and all other current plugin files / parameters unchanged for the first test; preserve plugin order #1–#18. Reid's database assignments remain Skill IDs 161 / 162 / 163. The user-uploaded Class ID 7 record is Hunter with `<CCBattleRole:ARCHER>`, which correctly controls Combat Archetype but does not own the Actor's individual skill kit. Use [VERSION.txt](VERSION.txt) as the authoritative version / validation manifest, [the locked skill-slot architecture](SKILL_SLOT_ARCHITECTURE_LOCK.md) as the permanent slot contract, and the [v0.9.9.90 changelog](CHANGELOG_ACTOR_SKILL_SLOT_IDENTITY_GUARD_0.9.9.90.md) / [playtest checklist](PLAYTEST_ACTOR_SKILL_SLOT_IDENTITY_GUARD_0.9.9.90.md) for this correction.
+| Position | Plugin | Version | Current status |
+|---:|---|---:|---|
+| #1 | `CC_Prototype.js` | 0.9.9.94 | Single-pass enemy target selection; source syntax and 12,000 differential checks passed; MZ playtest pending |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
+| #10 | `CC_ArrowProjectile.js` | 0.3.16 | Break Arrow continuation after target death; all 29 documented MZ 1.8.0 checks user-confirmed passed on 2026-12-22 |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 | Native Skill metadata bridge and ID integrity checks |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.3 | Schema v1 definition validation including per-skill projectile impact areas; source checks passed, MZ recheck pending |
+| #18 | `CC_ActorSkillExecution.js` | 0.4.6 | Actor-owned effect execution and validated impact-area handoff |
 
-The versioned pursuit / collision sections that follow preserve historical candidate notes. Do not copy an older core version from a historical section as the current install target. The optional progression installation instructions are near the end of this guide.
+The remaining plugins are listed in the README manifest. Preserve the established plugin order #1–#18; this optimization does not add, remove, or reorder plugins.
 
-> **Current animation add-on validation (2026-12-14):** On `checkpoint/0.9.9.35`, the user confirmed that `CC_ActorAnimation.js` v0.9.0 and `CC_AnimationProfiles.json` schema v2 work together in an actual RPG Maker MZ 1.8.0 Playtest, including Ground Pivot Guides. The v0.9.1.1 plugin keeps schema v2 and the same profile values; it adds idle-first loading, batched alpha bounds and stricter profile validation. The 48 MiB LRU eviction was removed after it was associated with repeated atlas reload stutter. The user has now tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone. This confirms the reported fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.
+## Installing the v0.9.9.94 core optimization
 
-> **Current skill-animation priority candidate — `CC_ActorAnimation.js` v0.9.1.9:** A nonlethal hit no longer replaces an in-progress skill clip with the damage-flinch clip. HP loss, typed damage popup generation, hit-stun timers, status effects and skill execution remain active; lethal damage still switches to death immediately. Normal basic-attack interruption is unchanged. The plugin passes JavaScript syntax validation and 15/15 focused source-path checks; actual MZ 1.8.0 Playtest is pending. `CC_DamagePopup.js` v0.7.2 remains unchanged because inspection confirms its layer is already above the queue strip and its popup anchor is clamped below the HUD. See [the changelog](CHANGELOG_SKILL_ANIMATION_PRIORITY_0.9.1.9.md) and [the Playtest checklist](PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md).
+Replace only **plugin #1 `CC_Prototype.js`** with v0.9.9.94.
 
-## Universal skill-slot architecture, Reid kit and skill queue (v0.9.9.90 / Actor Skill Execution v0.4.3) — SOURCE PARSE PASS / MZ PLAYTEST PENDING
+Keep all other plugin files, parameters, database records, saved data, animation profiles, projectile assets, and plugin positions unchanged. No JSON or asset replacement is required.
 
-Manual skill commands use a six-entry FIFO. Commands remain queued while the Actor is moving, action-locked, waiting for the assigned slot cooldown, short of Mana, or waiting for a legal target. Automatic commands replace defeated / removed targets with the nearest valid in-range enemy; explicitly manual-focused commands keep their assigned target even while it is outside strike range and cancel if it dies. The same Actor / slot may be queued repeatedly. Clicking an occupied queue segment removes that exact command. The y=84 strip retains its full-opacity dark backing; Escape cancels the head command. Manual queue entries suppress Auto Skill until the queue is empty. This adds no plugin and does not change slot or animation assignments.
+The change affects only enemy target selection inside `updateEnemyAttacksAndMovement()`. It preserves boss invasion priority, nearest-distance ordering, stable party-order ties, the existing 0.35-lane current-target retention margin, and same-update Actor death handling.
 
-Replace only `CC_Prototype.js` #1 with v0.9.9.90 and keep `CC_ActorSkillExecution.js` #18 at v0.4.3 in its existing position. Keep plugin order #1–#18 and all other plugin files unchanged. No plugin reorder is required. `CC_DatabaseBridge.js` #7 has a help-text-only wording update from six-card to five-card; that file is optional to replace because its runtime code is unchanged. The original queue behavior and display refinement are documented in their existing changelog / Playtest files. The v0.9.9.84 battlefield refinement and v0.9.9.85 five-card panel are documented in [the layout changelog](CHANGELOG_BATTLEFIELD_LAYOUT_0.9.9.84.md), [the five-card panel changelog](CHANGELOG_ALLY_PARTY_PANEL_0.9.9.85.md) and [its MZ Playtest checklist](PLAYTEST_ALLY_PARTY_PANEL_0.9.9.85.md). Target recovery, repeatable entries and click removal are tracked in [the v0.1.2 changelog](CHANGELOG_SKILL_COMMAND_QUEUE_0.1.2.md) and [its Playtest checklist](PLAYTEST_SKILL_COMMAND_QUEUE_0.1.2.md). Also see [the architecture contract](SKILL_SLOT_ARCHITECTURE_LOCK.md), [Reid kit changelog](CHANGELOG_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md), and [Reid kit playtest checklist](PLAYTEST_REID_SKILL_KIT_AND_SLOT_LOCK_0.9.9.77.md).
+Source validation passed: JavaScript syntax, 12,000 differential comparisons against the previous target-selection logic, and focused priority / tie / retention / death checks. Actual RPG Maker MZ 1.8.0 playtest remains pending. Follow [the v0.9.9.94 playtest checklist](PLAYTEST_ENEMY_TARGET_SELECTION_OPTIMIZATION_0.9.9.94.md) and see [the changelog](CHANGELOG_ENEMY_TARGET_SELECTION_OPTIMIZATION_0.9.9.94.md).
 
-The global rule for every ally is Slot 1 = Normal Skill 1 / Actor sheet `skill0`; Slot 2 = Normal Skill 2 / `skill1`; Slot 3 = Ultimate / `skill2`. Actor-owned Skill IDs remain the source of individual skill ownership. The custom Actor animation plugin indexes skill sheets directly by the zero-based slot index; the skill-animation priority update does not change this slot mapping. Native MZ Skill `animationId` is a separate target animation. Reid's new order is Break Arrow / Concentration / Arrow Rain, so the two Normal Skills use `skill0` / `skill1` according to their destination slots.
+## Current skill architecture
 
-### Reid's corrected assignments
+Every allied Actor uses three permanent slots: Slot 1 = Normal Skill 1 / `skill0`; Slot 2 = Normal Skill 2 / `skill1`; Slot 3 = Ultimate / `skill2`. Actor-owned Skill IDs define individual skill ownership; Class / Combat Archetype continues to control combat role and positioning. See [the locked skill-slot architecture](SKILL_SLOT_ARCHITECTURE_LOCK.md).
 
-Update Database → Actors → Reid / Actor 1 → Note to:
+Reid / Actor 1 currently uses Skill IDs 161 / 162 / 163 in Slots 1 / 2 / 3 respectively: Break Arrow, Concentration, and Arrow Rain. The repository's Actor note shows the intended assignments; the user's complete local RPG Maker project remains the deployment target.
 
-```text
-<CCBattleSkillSlot1:161>
-<CCBattleSkillSlot2:162>
-<CCBattleSkillSlot3:163>
-```
+## Historical implementation notes
 
-Remove old / duplicate slot tags for Actor 1 while preserving unrelated metadata.
+The version-specific sections that follow are retained as project history and troubleshooting references. They are not a replacement for the current plugin versions and install instructions above. When a historical section names an older candidate, do not install that old version unless a current changelog explicitly instructs you to do so.
 
-Update Database → Skills while preserving the Skill IDs and each existing legacy Note tag:
-
-| Skill ID | Name | Description |
-|---:|---|---|
-| 162 | Concentration | Medium Buff to own Physical Attack and Physical Crit Rate |
-| 161 | Break Arrow | Inflicts Medium Physical Damage to one Enemy in Front |
-| 163 | Arrow Rain | Inflicts Medium Physical Damage to All Enemies in Front Range |
-
-The repository does not contain the user's local `Actors.json` or `Skills.json`, so these three Actor Note assignments and native Skill records must be changed in the local MZ editor. They are not committed database edits.
-
-### Initial tuning (provisional)
-
-- Concentration: +20% Physical ATK and +10 percentage points Physical Crit Rate for 12 seconds; Mana 1; cooldown 8s.
-- Break Arrow: 52 direct Physical damage to one valid enemy in front range; Mana 1; cooldown 10s.
-- Arrow Rain: 34 direct Physical damage to every valid enemy in front strike range; Mana 2; cooldown 14s.
-
-These are numerical starting baselines for the requested Medium descriptions, not final balance approvals. Concentration's buff magnitudes rise by +10% relative potency per Skill Level after Level 1; duration is fixed at 12 seconds across all Skill Levels. Arrow Rain's aggregate impact increases with the number of enemies hit. Skill effects, IDs, cooldowns and progression remain attached to native Skill definitions; only Reid's Slot 1 / Slot 2 assignments and their slot-based actor-sheet animations change.
-
-The 12-second effect duration is stored in `data/CC_BattleSkillDefinitions.json`. Replace that JSON file in the MZ project's `data/` folder as part of this update. The local `Skills.json` is not in the repository; when Database → Skills → Skill ID 162's native description explicitly states the old 5-second duration, update that display text to 12 seconds as well. The tactical definition remains authoritative for actual buff timing.
-
-### Updated plugins
-
-| Position | Plugin | Version |
-|---:|---|---:|
-| #1 | `CC_Prototype.js` | 0.9.9.90 |
-| #5 | `CC_Critical.js` | 0.7.2 |
-| #6 | `CC_StatusEffects.js` | 0.7.3 |
-| #8 | `CC_BuffDebuff.js` | 0.9.2.0 |
-| #11 | `CC_SkillProgression.js` | 0.3.4 |
-| #12 | `CC_ProgressionUI.js` | 0.2.1 |
-| #13 | `CC_ProgressionMenu.js` | 0.7.2 |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.2 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.1 |
-| #18 | `CC_ActorSkillExecution.js` | 0.4.3 |
-
-The M4C4 presentation-only instructions below are superseded by this skill-kit migration. Do not install an older plugin version from a historical section. The adapter / loader hardening in v0.1.2 / v0.2.1 is documented in [CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md](CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md); use those versions rather than the historical M4A/B v0.1.0 loader when installing the current candidate.
-
-## Native RPG Maker party selection (CC_Prototype.js v0.9.9.75) — source pass / MZ Playtest pending
+### Native RPG Maker party selection — v0.9.9.75 historical implementation note
 
 Replace only plugin **#1 `CC_Prototype.js`** with v0.9.9.75. Keep plugin positions #2–#18 and all existing plugin parameters / database records unchanged.
 
