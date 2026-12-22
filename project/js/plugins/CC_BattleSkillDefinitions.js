@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.5 Validates PriConne-style formation target policies (MZ 1.8.0).
+ * @plugindesc v0.2.6 Validates tactical definitions and Ultimate cooldown support effects (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.2.5
+ * CC_BattleSkillDefinitions.js v0.2.6
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
@@ -40,7 +40,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.2.5";
+    const VERSION = "0.2.6";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -51,7 +51,8 @@
     ];
     const TARGET_SELECTORS = [
         "source", "primaryTarget", "effectTargets",
-        "statusAreaAroundPrimary", "allAlliesInSameLane"
+        "statusAreaAroundPrimary", "allAlliesInSameLane",
+        "nearestAllyWithUltimateCooldown"
     ];
     const CONDITION_TYPES = [
         "manaAtLeast", "hasPrimaryTarget", "targetCountAtLeast",
@@ -408,6 +409,13 @@
                 }
                 if (effect.targetSelector === "statusAreaAroundPrimary") {
                     validateAreaShape(effect.targetShape, skillId, field + ".targetShape");
+                }
+            } else if (effect.type === "cooldownReduction") {
+                if (effect.targetSelector !== "nearestAllyWithUltimateCooldown" ||
+                    !positiveNumber(effect.seconds) || effect.seconds > 10) {
+                    issue("error", "cooldown-reduction-effect-invalid",
+                        "Cooldown reduction requires the nearest-ally Ultimate cooldown selector and a positive reduction of at most 10 seconds.",
+                        skillId, field);
                 }
             } else if (effect.type === "protection") {
                 if (effect.protectionKey !== "guard" ||
