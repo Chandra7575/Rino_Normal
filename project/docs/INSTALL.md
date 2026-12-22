@@ -16,15 +16,15 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.2 | Shared ATK / DEF resolver, variance and formula previews; explicit skill buff duration cap raised to 120s for Rino's 99s Crit Rate buff; MZ pending |
-| #9 | `CC_ActorAnimation.js` | 0.9.1.11 | Slot 1 frame-15 and Slot 3 frames 11 / 12 / 13 release callbacks; source checked, MZ recheck pending |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.12 | Emits generic completed attack / skill frame callbacks while preserving selective projectile release callbacks; syntax PASS, MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.3 | Registers the native Elegant Air / Skill 165 adapter mapping |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.6 | Validates nearest-ally Ultimate cooldown reduction effects |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.7 | Validates nearest-ally Ultimate cooldown reduction and optional presentation VFX preset references |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.1 | Executes Elegant Air's nearest-ally Ultimate cooldown reduction |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_SarenFireSlashVFX.js` | 0.1.0 | Procedural Fire Slash visuals; syntax / mock harness PASS (15/15), MZ playtest pending |
+| #20 | `CC_BattleVFX.js` | 0.2.0 | Shared, data-driven VFX renderer; source syntax / frame-event lifecycle harness PASS (9/9), MZ playtest pending |
 
-The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; optional VFX plugin #20 is appended after #19. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
+The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
 
 ## Installing Saren's Elegant Air cooldown support v1
 
@@ -45,13 +45,18 @@ Elegant Air costs 0 Mana and starts an 18-second cooldown on Saren's Slot 2 afte
 
 See [Elegant Air v1 source changelog](CHANGELOG_ELEGANT_AIR_V1.md) and [MZ playtest checklist](PLAYTEST_ELEGANT_AIR_V1.md).
 
-## Installing Saren's Fiery Slash VFX v1 — optional plugin #20
+## Installing the shared Battle VFX engine v1 — optional plugin #20
 
-Copy `CC_SarenFireSlashVFX.js` into `js/plugins/` and enable it as plugin #20, immediately after `CC_LeaderSkill.js` (#19). Keep all existing plugin positions #1–#19 unchanged.
+1. Copy CC_BattleVFX.js into js/plugins/ and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
+2. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder.
+3. Ensure the deployed project uses CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7 in their existing positions. No plugin positions #1–#19 are changed.
+4. If the earlier CC_SarenFireSlashVFX.js prototype was installed, disable and remove that plugin entry before enabling CC_BattleVFX.js. Do not run both at once.
 
-This add-on uses procedural Canvas textures, so no additional images are required. It runs only after a successful Actor 2 / Skill ID 164 / Slot 1 activation. It adds an orange charge flame, a tapered horizontal slash arc, a flattened golden ground flare, embers and dust. It does not modify Saren's actor animation atlas, animation frames / FPS, damage formula, target selection, buff, Mana or cooldown.
+CC_BattleVFX.js is the single shared renderer for all Actors and skills. Skills opt in through presentation.vfxPreset in data/CC_BattleSkillDefinitions.json; visual components and frame events are defined in data/CC_BattleVFXPresets.json. Fire Slash / Skill 164 currently references fiery_slash. The engine uses reusable procedural Canvas textures, so this preset needs no additional PNG files.
 
-See [VFX changelog](CHANGELOG_SAREN_FIRE_SLASH_VFX_V1.md) and [MZ playtest checklist](PLAYTEST_SAREN_FIRE_SLASH_VFX_V1.md).
+The fiery_slash preset starts its charge on completed skill frame 8, stops the charge and plays the slash on frame 24, and plays the ground impact on frame 26. These are animation-frame events, not wall-clock delays. Component lifetimes and particle counts are configurable in the preset. The engine does not change the actor atlas, animation FPS, damage, target selection, buff, Mana or cooldown.
+
+See [Battle VFX engine specification](BATTLE_VFX_ENGINE_V1.md), [implementation changelog](CHANGELOG_BATTLE_VFX_ENGINE_V1.md) and [MZ playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
 
 ## Installing Leader Skill v1 — optional plugin #19
 
