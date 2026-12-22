@@ -4,7 +4,7 @@
 **Date:** 2026-12-22  
 **Engine target:** RPG Maker MZ 1.8.0  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Status:** JavaScript syntax and focused source-structure checks PASS; actual MZ playtest pending.
+**Status:** JavaScript syntax, 9 source-structure assertions and 9 exact-source update-method harness assertions PASS; actual MZ playtest pending.
 
 ## Reason for the adjustment
 
@@ -38,6 +38,7 @@ The v0.3.17 candidate could redirect a released arrow toward an enemy in another
 
 - Full plugin JavaScript syntax parse: PASS.
 - Focused source-structure checks: 9 assertions PASS. These verify removal of all in-flight fallback / redirect helpers and state, retention of pre-release reacquisition, retention of swept first-intersection collision, same-direction continuation, battlefield-edge cleanup, and the v0.3.18 public diagnostics.
+- Exact-source update-method harness: 9 assertions PASS. The harness runs the production frame-15 fallback selector, swept collision helper, battlefield-edge check and extracted projectile update method. It confirms that an off-path enemy does not change trajectory, the arrow stays active until its full sprite clears the edge, and the nearest physical line intersection is hit once regardless of enemy-array order. Damage resolution / removal are isolated test stubs; actual MZ playtesting remains pending.
 - Actual RPG Maker MZ 1.8.0 playtest: pending. Use the dedicated checklist before accepting the update.
 
 ## Installation
