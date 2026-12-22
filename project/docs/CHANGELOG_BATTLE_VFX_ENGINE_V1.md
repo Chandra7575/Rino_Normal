@@ -1,0 +1,47 @@
+# Shared Battle VFX Engine v1
+
+**Date:** 2026-12-23  
+**Branch:** feature/rpgmaker-class-role-integration  
+**Target:** RPG Maker MZ 1.8.0  
+**Status:** Source implementation candidate; MZ visual playtest pending
+
+## Refactor
+
+Replaced the Actor-specific CC_SarenFireSlashVFX.js prototype with one shared renderer:
+
+- CC_BattleVFX.js v0.2.0, optional plugin #20.
+- data/CC_BattleVFXPresets.json, preset schema v1.
+- Skill ID 164 / Fire Slash references fiery_slash through presentation.vfxPreset.
+- The old Saren-specific plugin file was removed from the active branch.
+
+The shared engine has no Actor ID, Skill ID, class-name or character-specific condition. Its reusable renderers currently support a source-attached flame gather, a tapered slash arc, and a flattened target-ground burst with sparks / dust.
+
+## Frame event integration
+
+- CC_ActorAnimation.js v0.9.1.12 emits generic completed attack / skill frames through onActorAnimationFrame.
+- The old selective onActorAnimationFrameComplete events remain unchanged for normal attack frame 20, Break Arrow frame 15 and Arrow Rain frames 11 / 12 / 13.
+- CC_BattleSkillDefinitions.js v0.2.7 validates optional presentation.vfxPreset identifiers.
+- CC_ActorSkillExecution.js already carries the definition's presentation object in the resolved Actor-owned skill config; no executor change was needed.
+
+## Fiery Slash preset
+
+Skill 164 now references fiery_slash:
+
+- Frame 8: start the charge and ember loop.
+- Frame 24: stop the charge and play the slash arc.
+- Frame 26: play the ground-impact flare, sparks and dust.
+
+Component positions, sizes, particle count and lifetimes are editable in JSON. Renderer lifetime and particles use scene update ticks; trigger times use actual completed animation frames.
+
+## Preserved behavior
+
+No changes to Actor atlases, animation frames / FPS, targeting, damage formula, damage timing, buff, Mana, cooldown, Skill Chain, Leader Skill or projectile behavior. No per-skill JavaScript plugin or additional PNG asset is required.
+
+## Validation
+
+- CC_BattleVFX.js, CC_ActorAnimation.js, and CC_BattleSkillDefinitions.js syntax compilation: PASS.
+- CC_BattleSkillDefinitions.json and CC_BattleVFXPresets.json parsing: PASS.
+- Shared-engine mock scene harness: PASS (9/9), including frame gating, component lifecycle, particles, effect cleanup, failed target and scene termination.
+- Actual RPG Maker MZ 1.8.0 visual / regression playtest: PENDING.
+
+See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md) and [installation instructions](INSTALL.md).
