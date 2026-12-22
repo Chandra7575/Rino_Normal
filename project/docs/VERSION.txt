@@ -5,7 +5,7 @@ CURRENT SOURCE UPDATE — BREAK ARROW FIXED-TRAJECTORY TARGET-DEATH HANDLING v0.
 - If the original target dies after release, Break Arrow preserves its original launch direction and straight trajectory. The swept segment collision hits only the first valid enemy physically intersecting that original ray. No off-path enemy is selected; there is no mid-flight redirect, homing, or second trajectory.
 - If nothing intersects the original ray, the arrow continues in that same direction until its full sprite clears the battlefield edge. The existing projectile age limit remains a secondary cleanup safeguard.
 - Damage / popup / critical / captured Skill Chain / Mana / cooldown and existing projectile cleanup remain on their previous pipelines. Arrow Rain, normal Archer arrows, Concentration and other skills are unchanged.
-- JavaScript syntax PASS; 9 focused source-structure assertions PASS. Actual RPG Maker MZ 1.8.0 playtest is pending.
+- JavaScript syntax PASS; 9 focused source-structure assertions PASS; 9 exact-source update-method harness assertions PASS. Actual RPG Maker MZ 1.8.0 playtest is pending.
 - Replace only optional plugin #10 CC_ArrowProjectile.js. Preserve plugin order #1–#18, arrow asset, skill JSON, all other plugins and project data.
 - Source commit: f5f5a16c41787ebf553af5fd756a9883401480bf.
 - [Changelog](CHANGELOG_BREAK_ARROW_FIXED_TRAJECTORY_0.3.18.md) · [MZ playtest checklist](PLAYTEST_BREAK_ARROW_FIXED_TRAJECTORY_0.3.18.md)
