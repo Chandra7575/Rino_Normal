@@ -18,6 +18,10 @@
 
 Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. The latest skill metadata / definition validation hardening is recorded in [CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md](docs/CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md). Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
 
+## RPG Maker MZ database integration — initial pass
+
+The native MZ database now supplies live Actor ATK / DEF through `param(2)` / `param(3)`, and mapped Enemy DEF through `Enemies.json`. The first data-integration pass also corrected Reid's Hunter weapon, Michelle's Sorcerer weapon and Gale's Martial Artist headgear to match their Class proficiencies while preserving the two weapon ATK bonuses. Tactical enemy HP / ATK remain on the prototype tuning path. See [the database integration audit](docs/MZ_DATABASE_INTEGRATION.md) for the mappings, the remaining 18 unresolved Class learning references and the MZ playtest checklist.
+
 ## Damage Formula v1 — source implementation candidate
 
 The shared PriConne-inspired ATK / DEF resolver is now implemented in the active branch. Formula skills use live Actor `param(2)`, mapped Enemy database DEF, Skill Level scaling (+10% per level above 1), the DEF/300 denominator, 85%–115% independently rolled variance, x2.00 base Critical and the existing Skill Chain multiplier. Basic attacks also scale from live Actor ATK while preserving their starting damage baseline.
