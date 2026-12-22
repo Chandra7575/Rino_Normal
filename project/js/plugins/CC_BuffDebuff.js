@@ -750,7 +750,7 @@
         if (popupType !== "status" && Number.isFinite(adjusted) &&
             adjusted > 0 && enemy && enemy.alive) {
             const formula = this._ccDamageFormulaContext;
-            if (formula && formula.source && formula.source.alive) {
+            if (formula && formula.source) {
                 const resolved = calculateFormulaDamage(enemy, formula.source, formula);
                 if (Number.isFinite(resolved)) {
                     adjusted = resolved;
