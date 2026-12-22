@@ -1521,7 +1521,7 @@
         const pending = queue.shift();
         if (queue.length === 0) player._ccPendingArrowAttacks = [];
         if (!player.alive || !isValidTarget(pending.target)) return;
-        this.launchArrowProjectile(player, pending.target, pending.amount);
+        this.launchArrowProjectile(player, pending.target, pending.amount, { formulaContext: pending.formulaContext });
     };
 
     // An interrupted attack / skill must not release a stale queued projectile later.
