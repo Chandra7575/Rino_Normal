@@ -34,7 +34,7 @@ Replace only these three files in the deployed project's `js/plugins/` folder:
 
 Keep all other plugin files, Plugin Manager parameters, plugin positions, Actor Notes, Skill records, `data/CC_BattleSkillDefinitions.json`, database data, save data, animation profiles and projectile assets unchanged. Do not reorder or disable the legacy plugins.
 
-The generic executor now handles ordered flat damage, timed buffs, Burn / Poison status and supported enemy debuffs. Mage Arcane Nova / Skill ID 167 uses its existing Plugin Manager chance / duration / damage values and a separate 125 px / one-row status area for Burn and SPD DOWN. Power Slash / Skill ID 164 reads the existing Plugin Manager values for ATK UP magnitude and duration. The legacy class wrappers continue to support non-Actor-owned prototype skills. They stand down for every configured Actor-owned skill, so no class-derived secondary effect can be inherited unless it is present in that skill's definition.
+The generic executor now handles ordered flat damage, timed buffs, Burn / Poison status and supported enemy debuffs. The generic executor supports the reserved future Mage definition, Arcane Nova / Skill ID 167, using its existing Plugin Manager chance / duration / damage values and separate 125 px / one-row status area for Burn and SPD DOWN. There is no Mage Actor in the current playable roster, so this path is harness-tested only. The current playable Power Slash / Skill ID 164 reads the existing Plugin Manager values for ATK UP magnitude and duration. The legacy class wrappers continue to support non-Actor-owned prototype skills. They stand down for every configured Actor-owned skill, so no class-derived secondary effect can be inherited unless it is present in that skill's definition.
 
 Source syntax passed for all three changed plugins and the tactical definition JSON parses. The exact-source executor harnesses passed 17 main assertions, 7 edge assertions and 1 explicit order assertion, covering Arcane Nova targeting and damage → Burn → SPD DOWN effect order, independent per-target chance outcomes, empty secondary areas, plugin parameter overrides / switches, Power Slash buff values, Mana / cooldown accounting and Guard remaining on its existing path. A separate exact-source legacy-wrapper harness passed 6 assertions for Actor-owned bypass and non-Actor-owned compatibility. Actual RPG Maker MZ 1.8.0 Playtest is **pending**; follow [the M4C8 checklist](PLAYTEST_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md) and see [the changelog](CHANGELOG_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md).
 
@@ -90,9 +90,9 @@ Replace only plugin **#1 `CC_Prototype.js`** with v0.9.9.75. Keep plugin positio
 
 The custom battle scene now uses RPG Maker's active `$gameParty.battleMembers()` list. This connects the editor's built-in **Event Command → Party → Change Party Member** Add / Remove actions to the prototype battle roster. Removed Actors are not spawned, and their animation / buff / skill add-ons are not initialized.
 
-For a Reid-only test, make sure **Reid / Actor 1** remains in the party, then use Change Party Member → Remove for **Priscilla / Actor 2** and **Michelle / Actor 4**. Run the existing `StartPrototypeBattle` plugin command after those changes. To bring them back, use Change Party Member → Add before the next battle.
+For a Reid-only test, make sure **Reid / Actor 1** remains in the party, then remove any other currently playable Actors through Change Party Member before running `StartPrototypeBattle`. Do not add Actor 4 / Michelle for this test; the current playable roster has no Mage Actor.
 
-Only Actor IDs mapped in CC_DatabaseBridge are eligible for the custom battle: the current mapped IDs are WARRIOR = 2, ARCHER = 1 and MAGE = 4; KNIGHT = 0 is intentionally unassigned. If no mapped Actor is in the active battle party, the battle command is blocked with a map message. The prior four-slot fallback remains only when the Database Bridge / native party API is unavailable.
+Only Actor IDs mapped in CC_DatabaseBridge are eligible for the custom battle. The branch retains a historical / reserved MAGE = 4 mapping, but Actor 4 / Michelle is not part of the current playable roster; do not deploy her solely to match that mapping. KNIGHT = 0 remains intentionally unassigned. If no mapped Actor is in the active battle party, the battle command is blocked with a map message. The prior four-slot fallback remains only when the Database Bridge / native party API is unavailable.
 
 Source syntax and seven focused party-selection assertions passed. Actual MZ 1.8.0 validation is pending; follow [the playtest checklist](PLAYTEST_PARTY_EVENT_INTEGRATION_0.9.9.75.md) and see the [changelog](CHANGELOG_PARTY_EVENT_INTEGRATION_0.9.9.75.md).
 
@@ -115,7 +115,7 @@ Copy `CC_ActorSkillKit.js` into `js/plugins/` and enable it immediately after `C
 
 This is a read-only resolver. It exposes the three Actor-owned Skill ID slots as native RPG Maker Skill identity records; it does not alter the current battle buttons or class-based skill execution. The Actor Note assignments are now confirmed in the user's MZ 1.8.0 project. M4 will connect these Actor-owned assignments to battle execution after the reusable definitions and compatibility path are implemented.
 
-The confirmed local assignments are:
+Historical Actor Skill Kit resolver assignments in the branch snapshot (not a statement of the current playable roster) are:
 
 | Actor | Slot 1 | Slot 2 | Slot 3 |
 |---|---|---|---|
