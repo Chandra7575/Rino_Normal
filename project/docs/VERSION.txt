@@ -1,10 +1,17 @@
-CURRENT DESIGN BASELINE — DAMAGE FORMULA V1 (2026-12-22)
+CURRENT SOURCE UPDATE — DAMAGE FORMULA V1 / M4C9 (2026-12-22)
 
-- Added docs/DAMAGE_FORMULA_V1.md as the approved unified ATK / DEF damage model for the active development branch.
-- Direct hits use ATK coefficient + flat skill power, +10% damage per Skill Level above Level 1, DEF mitigation 300 / (300 + DEF), x1.30 weakness / x0.80 resistance factors when an Attribute matchup is explicitly defined, and independent 85%–115% variance per damage packet.
-- The design target is x2.00 critical damage with the existing +0.02x per eligible CRIT DAMAGE passive rank. This is not live: CC_Critical.js remains at its current x1.50 default until runtime migration and MZ playtesting.
-- Poison and Burn remain status-specific exceptions; the elemental matchup chart remains a separate decision.
-- Design/specification only. No runtime JS, tactical JSON, RPG Maker database files, plugin order, saves or active skill values changed. Existing flat-damage execution remains live.
+- Implemented a shared ATK / DEF direct-damage resolver with per-packet 85%–115% variance, formula-mode skill definitions, formula-aware preview, x2.00 base Critical and final Skill Chain flooring.
+- Runtime candidates: #3 CC_SkillChain.js v0.5.2; #5 CC_Critical.js v0.7.3; #8 CC_BuffDebuff.js v0.9.3.1; #10 CC_ArrowProjectile.js v0.3.20; #17 CC_BattleSkillDefinitions.js v0.2.4; #18 CC_ActorSkillExecution.js v0.4.9.
+- Updated data/CC_BattleSkillDefinitions.json formula modes for Skill IDs 161 / 163 / 164 and reserved 167. Level-1 raw references are calibrated against current Class ATK values (17 / 17 / 19 / 12).
+- Plugin order #1–#18, MZ Actors / Classes / Enemies / Skills database files, Actor Notes, saved progression, Mana / cooldown rules, animations and projectile assets remain unchanged.
+- Source syntax PASS for all six modified JS plugins; JSON parse PASS; exact-source effect-schema validation PASS for all six definitions (zero errors / warnings); exact-source formula helper harness PASS (16/16 assertions), including variance edges, DEF / penetration, skill level, passive once, ATK / DEF state modifiers and deterministic preview.
+- Actual RPG Maker MZ 1.8.0 Playtest: PENDING. Do not mark as accepted before completing docs/PLAYTEST_DAMAGE_FORMULA_V1.md.
+- [Formula specification](DAMAGE_FORMULA_V1.md) · [Changelog](CHANGELOG_DAMAGE_FORMULA_V1.md) · [MZ Playtest checklist](PLAYTEST_DAMAGE_FORMULA_V1.md)
+
+PREVIOUS DESIGN BASELINE — DAMAGE FORMULA V1 (2026-12-22)
+
+- The unified ATK / DEF formula, per-hit 85%–115% variance, critical factors and DoT exceptions were first recorded as a design baseline before runtime migration.
+- This section is retained as project history; the implementation state and current source versions are recorded above.
 
 CURRENT SOURCE UPDATE — M4C8 ACTOR-OWNED ORDERED STATUS / DEBUFF EXECUTION (2026-12-22)
 
