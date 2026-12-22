@@ -14,7 +14,7 @@ Only the first member's Leader Skill activates. The Actor must also be deployed 
 | Leader | Skill | Effect |
 |---|---|---|
 | Rino / Actor 1 | Sharpshooter's Resolve | All allied units deal +5% damage |
-| Priscilla / Actor 2 | Vanguard's Resolve | All allied units take 5% less damage |
+| Saren / Actor 2 | Vanguard's Resolve | All allied units take 5% less damage |
 
 Definitions live in `data/CC_LeaderSkillDefinitions.json`, keyed by stable RPG Maker Actor ID. No native RPG Maker Skill record or Actor Note tag is required.
 
