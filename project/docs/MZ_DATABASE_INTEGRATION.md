@@ -56,7 +56,7 @@ The initial audit found three class-incompatible starting equipment entries. The
 
 | Actor | Class | Previous equipment | Integrated equipment | Reason |
 |---|---|---|---|---|
-| Reid (1) | Hunter | Long Sword #2 | Long Bow #38 | Hunter permits weapon types 7 / 8; Long Bow type 7 preserves the previous +12 ATK bonus. |
+| Rino (1) | Hunter | Long Sword #2 | Long Bow #38 | Hunter permits weapon types 7 / 8; Long Bow type 7 preserves the previous +12 ATK bonus. |
 | Michelle (4) | Sorcerer | Cestus #31 | Force Wand #9 | Sorcerer permits staff type 6; Force Wand preserves the previous +5 ATK bonus. |
 | Gale (3) | Martial Artist | Pointed Hat #65 | Leather Cap #52 | Martial Artist does not permit armor type 2; Leather Cap type 3 is permitted and changes database DEF from +2 to +3. |
 
