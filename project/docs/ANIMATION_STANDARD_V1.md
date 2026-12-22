@@ -203,6 +203,15 @@ The runtime should dispatch event types through a controlled handler registry. D
 
 An event's frame number refers to the clip's playback sequence. The event must fire once when that frame has completed its configured display duration, unless the event explicitly specifies another timing rule. It must not fire again because of repeated scene updates, asset-loading delays or a cached frame redraw.
 
+
+### Generic visual frame callback and shared VFX
+
+CC_ActorAnimation.js v0.9.1.12 emits every completed attack / skill frame through Scene_CCPrototype.onActorAnimationFrame(unit, state, frameNumber, skillSlot). The callback runs after the frame's full visible duration. Frame numbers are one-based; skill slots are zero-based. Consumers can use this generic callback to dispatch frame-synchronized visual events without adding Actor-specific frame conditions.
+
+The existing onActorAnimationFrameComplete callback remains selective: normal-attack frame 20, Break Arrow skill frame 15, and Arrow Rain skill frames 11 / 12 / 13 continue to release projectiles exactly as before. The generic callback is for reusable visual timing; it does not replace gameplay release events.
+
+CC_BattleVFX.js is the shared visual renderer. It resolves a skill's presentation.vfxPreset against data/CC_BattleVFXPresets.json, plays preset components on completed animation frames, and owns sprite / particle cleanup. The engine contains no Actor ID, Skill ID or character-name condition. New skills can reuse an existing preset by changing data; genuinely new renderer component types are added to this shared engine once.
+
 Gameplay timing remains owned by the battle system. The animation event tells the battle system when a visual action reaches its authored timing point; it must not silently replace attack intervals, target selection, damage rules or cooldown logic.
 
 ## 9. Generic ally and enemy runtime
