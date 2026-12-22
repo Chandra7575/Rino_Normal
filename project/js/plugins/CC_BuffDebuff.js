@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.2.0 Timed ATK/DEF/SPD and Physical Crit Rate buffs and debuffs with movement-tracking battlefield indicators for CC_Prototype (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.2.1 Timed ATK/DEF/SPD and Physical Crit Rate buffs and debuffs with movement-tracking battlefield indicators for CC_Prototype (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -132,6 +132,15 @@
  * @help
  * CC_BuffDebuff.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.2.1 - BUFF / DEBUFF INDICATOR PERFORMANCE
+ * - Build battlefield badges directly from the fixed supported-effect order;
+ *   avoid per-frame filter / map / object-spread / sort allocations.
+ * - Cache indicator anchor inputs so unchanged battlers and static overlays do
+ *   not repeat position and panel-overlap calculations.
+ * - Keep movement / sprite-refresh hooks and the per-frame countdown / panel
+ *   slide safety net; preserve badge order, text, placement priority and layers.
+ * - Iterate player and enemy rosters separately rather than concatenating them.
+ *
  * VERSION 0.9.2.0 - PHYSICAL CRIT RATE BUFF SUPPORT
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Resolution baseline: 1280x720 (16:9).
@@ -313,24 +322,51 @@
         unit._ccBuffDebuffLastSpdMultiplier = spdMultiplier;
     }
 
+    const EFFECT_SHORT_LABELS = Object.freeze({
+        atk_up: "ATK↑", atk_down: "ATK↓",
+        def_up: "DEF↑", def_down: "DEF↓",
+        spd_up: "SPD↑", spd_down: "SPD↓", crit_rate_up: "CRIT↑"
+    });
+
     function activeEffects(unit) {
-        return Object.keys(effectsFor(unit)).filter(key => {
-            const effect = effectsFor(unit)[key];
-            return effect && effect.remaining > 0;
-        }).map(key => ({ key, ...effectsFor(unit)[key] }));
+        const source = effectsFor(unit);
+        const keys = Object.keys(source);
+        const result = [];
+        for (let i = 0; i < keys.length; i++) {
+            const key = keys[i];
+            const effect = source[key];
+            if (effect && effect.remaining > 0) result.push({ key, ...effect });
+        }
+        return result;
     }
 
     function signatureFor(unit) {
-        return activeEffects(unit).map(effect => `${effect.key}:${effect.rate.toFixed(3)}:${Math.ceil(effect.remaining * 10)}`).join(",");
+        const effects = effectsFor(unit);
+        let signature = "";
+        for (const key in effects) {
+            if (!Object.prototype.hasOwnProperty.call(effects, key)) continue;
+            const effect = effects[key];
+            if (!effect || effect.remaining <= 0) continue;
+            if (signature) signature += ",";
+            signature += key + ":" + effect.rate.toFixed(3) + ":" + Math.ceil(effect.remaining * 10);
+        }
+        return signature;
     }
 
     function shortEffectText(unit) {
-        return activeEffects(unit).map(effect => {
-            const shortNames = { atk_up: "ATK↑", atk_down: "ATK↓", def_up: "DEF↑", def_down: "DEF↓", spd_up: "SPD↑", spd_down: "SPD↓", crit_rate_up: "CRIT↑" };
+        const effects = effectsFor(unit);
+        let text = "";
+        for (const key in effects) {
+            if (!Object.prototype.hasOwnProperty.call(effects, key)) continue;
+            const effect = effects[key];
+            if (!effect || effect.remaining <= 0) continue;
             const amount = Math.round(effect.rate * 100) +
                 (effect.stat === "critRate" ? "pp" : "%");
-            return `${shortNames[effect.key] || effect.key} ${amount} ${effect.remaining.toFixed(1)}s`;
-        });
+            const item = (EFFECT_SHORT_LABELS[key] || key) + " " +
+                amount + " " + effect.remaining.toFixed(1) + "s";
+            text = text ? text + "  ·  " + item : item;
+        }
+        return text;
     }
 
     proto.captureBuffDebuffBaseStats = function() {
@@ -474,7 +510,14 @@
     };
 
     proto.clearAllBuffDebuffs = function() {
-        for (const unit of [...(this._players || []), ...(this._enemies || [])]) {
+        const players = this._players || [];
+        const enemies = this._enemies || [];
+        for (let i = 0; i < players.length; i++) {
+            const unit = players[i];
+            if (unit && unit._ccBuffDebuffs) this.clearBuffDebuffs(unit);
+        }
+        for (let i = 0; i < enemies.length; i++) {
+            const unit = enemies[i];
             if (unit && unit._ccBuffDebuffs) this.clearBuffDebuffs(unit);
         }
     };
@@ -486,35 +529,55 @@
         }
         const step = Math.max(0, Math.min(1, Number(dt) || 0));
         if (step <= 0) return;
-        const units = [...(this._players || []), ...(this._enemies || [])];
-        for (const unit of units) {
-            if (!unit || !unit._ccBuffDebuffs) continue;
-            let changed = false;
-            for (const key of Object.keys(unit._ccBuffDebuffs)) {
-                const effect = unit._ccBuffDebuffs[key];
-                if (!effect) continue;
-                effect.remaining = Math.max(0, effect.remaining - step);
-                if (effect.remaining <= EPSILON) {
-                    delete unit._ccBuffDebuffs[key];
-                    changed = true;
+
+        const updateGroup = units => {
+            if (!Array.isArray(units)) return;
+            for (let i = 0; i < units.length; i++) {
+                const unit = units[i];
+                const effects = unit && unit._ccBuffDebuffs;
+                if (!effects) continue;
+
+                let changed = false;
+                let hasEntries = false;
+                for (const key in effects) {
+                    if (!Object.prototype.hasOwnProperty.call(effects, key)) continue;
+                    hasEntries = true;
+                    const effect = effects[key];
+                    if (!effect) continue;
+                    effect.remaining = Math.max(0, effect.remaining - step);
+                    if (effect.remaining <= EPSILON) {
+                        delete effects[key];
+                        changed = true;
+                    }
+                }
+                if (!hasEntries || changed) {
+                    let remainingEntries = false;
+                    for (const key in effects) {
+                        if (Object.prototype.hasOwnProperty.call(effects, key)) {
+                            remainingEntries = true;
+                            break;
+                        }
+                    }
+                    if (!remainingEntries) delete unit._ccBuffDebuffs;
+                }
+
+                if (changed) {
+                    recalculateUnit(this, unit);
+                    const isPlayer = unitIsPlayer(this, unit);
+                    if (typeof this.refreshUnitSprite === "function" && unit.sprite) {
+                        if (!isPlayer && unit._ccDatabasePlateSprite) unit._ccDatabasePlateSignature = "";
+                        this.refreshUnitSprite(unit, isPlayer);
+                    }
+                    if (this._ccInfoPanelOpen && this._ccInfoUnit === unit && typeof this.refreshCharacterInfoPanel === "function") {
+                        this._ccInfoSignature = "";
+                        this.refreshCharacterInfoPanel(true);
+                    }
                 }
             }
-            if (unit._ccBuffDebuffs && Object.keys(unit._ccBuffDebuffs).length === 0) {
-                delete unit._ccBuffDebuffs;
-            }
-            if (changed) {
-                recalculateUnit(this, unit);
-                const isPlayer = unitIsPlayer(this, unit);
-                if (typeof this.refreshUnitSprite === "function" && unit.sprite) {
-                    if (!isPlayer && unit._ccDatabasePlateSprite) unit._ccDatabasePlateSignature = "";
-                    this.refreshUnitSprite(unit, isPlayer);
-                }
-                if (this._ccInfoPanelOpen && this._ccInfoUnit === unit && typeof this.refreshCharacterInfoPanel === "function") {
-                    this._ccInfoSignature = "";
-                    this.refreshCharacterInfoPanel(true);
-                }
-            }
-        }
+        };
+
+        updateGroup(this._players);
+        updateGroup(this._enemies);
     };
 
     // Direct damage to enemies is modified by the acting ally's ATK and the
@@ -607,6 +670,19 @@
         def_up: "DEF↑", def_down: "DEF↓",
         spd_up: "SPD↑", spd_down: "SPD↓", crit_rate_up: "CRIT↑"
     });
+    const INDICATOR_EFFECT_ORDER = Object.freeze([
+        "atk_down", "atk_up", "crit_rate_up", "def_down", "def_up", "spd_down", "spd_up"
+    ]);
+
+    function indicatorIntersectsPanel(centerX, centerY, halfW, halfH, left, top, right, bottom) {
+        return centerX + halfW > left && centerX - halfW < right &&
+            centerY + halfH > top && centerY - halfH < bottom;
+    }
+
+    function indicatorFitsScreen(centerX, centerY, halfW, halfH, screenWidth, screenHeight) {
+        return centerX - halfW >= 8 && centerX + halfW <= screenWidth - 8 &&
+            centerY - halfH >= 34 && centerY + halfH <= screenHeight - 76;
+    }
 
     proto.ensureBuffDebuffIndicatorLayer = function() {
         if (!this._ccBuffDebuffIndicatorLayer) {
@@ -638,8 +714,6 @@
             if (reference) {
                 const currentIndex = this.getChildIndex(layer);
                 let referenceIndex = this.getChildIndex(reference);
-                // setChildIndex uses the post-removal index; account for moving
-                // the indicator layer from before the reference to after it.
                 if (currentIndex >= 0 && currentIndex < referenceIndex) referenceIndex--;
                 if (currentIndex >= 0 && currentIndex !== referenceIndex) {
                     this.setChildIndex(layer, Math.max(0, referenceIndex));
@@ -651,28 +725,45 @@
 
     proto.drawBuffDebuffIndicatorForUnit = function(unit) {
         if (!unit) return;
-        const effects = activeEffects(unit).sort((a, b) => a.key.localeCompare(b.key));
         let sprite = unit._ccBuffDebuffIndicatorSprite;
-        if (effects.length === 0 || !unit.alive || this._result) {
+        if (!unit.alive || this._result) {
             if (sprite) sprite.visible = false;
             return;
         }
 
+        const effects = effectsFor(unit);
         const isPlayer = unitIsPlayer(this, unit);
         const plate = !isPlayer ? unit._ccDatabasePlateSprite : null;
         const rawWidth = isPlayer ? 112 :
             (plate && plate.bitmap && Number(plate.bitmap.width) > 0 ? Number(plate.bitmap.width) : 152);
         const width = Math.max(108, Math.min(236, Math.round(rawWidth)));
+
+        // Build the same alphabetically ordered effect signature without
+        // allocating filtered / mapped effect records or sorting a new array.
+        let effectCount = 0;
+        let signature = width + "|";
+        for (let i = 0; i < INDICATOR_EFFECT_ORDER.length; i++) {
+            const key = INDICATOR_EFFECT_ORDER[i];
+            const effect = effects[key];
+            if (!effect || effect.remaining <= 0) continue;
+            if (effectCount > 0) signature += ",";
+            signature += key + ":" + Math.round(effect.rate * 100) +
+                ":" + Math.ceil(effect.remaining * 10);
+            effectCount++;
+        }
+
+        if (effectCount === 0) {
+            if (sprite) sprite.visible = false;
+            return;
+        }
+
         const columns = width >= 190 ? 3 : 2;
         const gap = 2;
         const innerWidth = width - 4;
         const chipWidth = Math.floor((innerWidth - gap * (columns - 1)) / columns);
         const rowHeight = 17;
-        const rows = Math.ceil(effects.length / columns);
+        const rows = Math.ceil(effectCount / columns);
         const height = rows * rowHeight + 4;
-        const signature = `${width}|${effects.map(effect =>
-            `${effect.key}:${Math.round(effect.rate * 100)}:${Math.ceil(effect.remaining * 10)}`
-        ).join(",")}`;
 
         if (!sprite) {
             sprite = new Sprite(new Bitmap(width, height));
@@ -690,7 +781,11 @@
             const bitmap = sprite.bitmap;
             bitmap.clear();
             bitmap.fillRect(0, 0, width, height, "rgba(3, 9, 16, 0.88)");
-            effects.forEach((effect, index) => {
+            let index = 0;
+            for (let i = 0; i < INDICATOR_EFFECT_ORDER.length; i++) {
+                const key = INDICATOR_EFFECT_ORDER[i];
+                const effect = effects[key];
+                if (!effect || effect.remaining <= 0) continue;
                 const col = index % columns;
                 const row = Math.floor(index / columns);
                 const x = 2 + col * (chipWidth + gap);
@@ -702,10 +797,11 @@
                 bitmap.textColor = "#ffffff";
                 bitmap.outlineColor = "rgba(0,0,0,0.9)";
                 bitmap.outlineWidth = 2;
-                const label = INDICATOR_LABELS[effect.key] || effect.label || effect.key;
-                const time = `${Math.max(0, effect.remaining).toFixed(1)}s`;
-                bitmap.drawText(`${label} ${time}`, x + 1, y, chipWidth - 2, 15, "center");
-            });
+                const label = INDICATOR_LABELS[key] || effect.label || key;
+                const time = Math.max(0, effect.remaining).toFixed(1) + "s";
+                bitmap.drawText(label + " " + time, x + 1, y, chipWidth - 2, 15, "center");
+                index++;
+            }
             unit._ccBuffDebuffIndicatorSignature = signature;
         }
 
@@ -714,90 +810,166 @@
             sprite.visible = false;
             return;
         }
-        sprite.scale.x = 1;
-        sprite.scale.y = 1;
-        if (isPlayer) {
-            const scaleY = unitSprite.scale && Number.isFinite(Number(unitSprite.scale.y))
-                ? Number(unitSprite.scale.y) : 1;
-            const halfCardHeight = 37 * Math.max(0.1, Math.abs(scaleY));
-            sprite.x = Number(unitSprite.x) || 0;
-            const belowY = (Number(unitSprite.y) || 0) + halfCardHeight + height / 2 + 2;
-            const aboveY = (Number(unitSprite.y) || 0) - halfCardHeight - height / 2 - 2;
-            sprite.y = belowY + height / 2 > Graphics.height - 76 ? aboveY : belowY;
-            if (sprite.y - height / 2 < 34) sprite.y = belowY;
-        } else if (plate) {
-            const plateHeight = plate.bitmap && Number(plate.bitmap.height) > 0 ? plate.bitmap.height : 38;
-            sprite.x = Number(plate.x) || Number(unitSprite.x) || 0;
-            const aboveY = (Number(plate.y) || 0) - plateHeight / 2 - height / 2 - 2;
-            const belowY = (Number(plate.y) || 0) + plateHeight / 2 + height / 2 + 2;
-            sprite.y = aboveY - height / 2 < 34 ? belowY : aboveY;
-        } else {
-            const scaleY = unitSprite.scale && Number.isFinite(Number(unitSprite.scale.y))
-                ? Number(unitSprite.scale.y) : 1;
-            const halfHeight = 37 * Math.max(0.1, Math.abs(scaleY));
-            sprite.x = Number(unitSprite.x) || 0;
-            sprite.y = (Number(unitSprite.y) || 0) - halfHeight - height / 2 - 2;
+        if (sprite.scale.x !== 1 || sprite.scale.y !== 1) {
+            sprite.scale.x = 1;
+            sprite.scale.y = 1;
         }
 
-        // Avoid the sliding right-side Character Info panel. Prefer placing the
-        // badge just to the LEFT of the panel (so it remains visible and tied to
-        // its unit); use the right/top/bottom edge only when the left side cannot
-        // fit. The panel's live x-coordinate is used during its slide animation.
-        const infoPanel = this._ccInfoPanelSprite;
-        if (infoPanel && infoPanel.visible && infoPanel.parent === this) {
-            const panelWidth = Math.max(0, Number(this._ccInfoPanelWidth) ||
-                (infoPanel.bitmap && Number(infoPanel.bitmap.width)) || Number(infoPanel.width) || 0);
-            const panelHeight = Math.max(0, Number(this._ccInfoPanelHeight) ||
-                (infoPanel.bitmap && Number(infoPanel.bitmap.height)) || Number(infoPanel.height) || 0);
-            const panelLeft = Number(infoPanel.x) || 0;
-            const panelTop = Number(infoPanel.y) || Number(this._ccInfoPanelTop) || 0;
-            const panelRight = panelLeft + panelWidth;
-            const panelBottom = panelTop + panelHeight;
+        const scaleY = unitSprite.scale && Number.isFinite(Number(unitSprite.scale.y))
+            ? Number(unitSprite.scale.y) : 1;
+        const panel = this._ccInfoPanelSprite;
+        const panelVisible = !!(panel && panel.visible && panel.parent === this);
+        const panelWidth = panelVisible ? Math.max(0, Number(this._ccInfoPanelWidth) ||
+            (panel.bitmap && Number(panel.bitmap.width)) || Number(panel.width) || 0) : 0;
+        const panelHeight = panelVisible ? Math.max(0, Number(this._ccInfoPanelHeight) ||
+            (panel.bitmap && Number(panel.bitmap.height)) || Number(panel.height) || 0) : 0;
+        const panelLeft = panelVisible ? (Number(panel.x) || 0) : 0;
+        const panelTop = panelVisible
+            ? (Number(panel.y) || Number(this._ccInfoPanelTop) || 0) : 0;
+        const panelRight = panelLeft + panelWidth;
+        const panelBottom = panelTop + panelHeight;
+        const screenWidth = Graphics.width;
+        const screenHeight = Graphics.height;
+        const unitX = Number(unitSprite.x) || 0;
+        const unitY = Number(unitSprite.y) || 0;
+        const plateX = plate ? (Number(plate.x) || 0) : 0;
+        const plateY = plate ? (Number(plate.y) || 0) : 0;
+        const plateHeight = plate && plate.bitmap && Number(plate.bitmap.height) > 0
+            ? Number(plate.bitmap.height) : 38;
+
+        // The movement hook handles normal repositioning. The frame fallback
+        // only recalculates the badge anchor when its battler, plate, viewport,
+        // panel slide, or badge dimensions actually change.
+        let positionState = sprite._ccBuffDebuffIndicatorPositionState;
+        if (!positionState) {
+            positionState = {};
+            sprite._ccBuffDebuffIndicatorPositionState = positionState;
+        }
+        const positionUnchanged = positionState.unitSprite === unitSprite &&
+            positionState.unitX === unitX && positionState.unitY === unitY &&
+            positionState.scaleY === scaleY && positionState.plate === plate &&
+            positionState.plateX === plateX && positionState.plateY === plateY &&
+            positionState.plateHeight === plateHeight &&
+            positionState.width === width && positionState.height === height &&
+            positionState.isPlayer === isPlayer &&
+            positionState.panel === panel && positionState.panelVisible === panelVisible &&
+            positionState.panelLeft === panelLeft && positionState.panelTop === panelTop &&
+            positionState.panelWidth === panelWidth && positionState.panelHeight === panelHeight &&
+            positionState.screenWidth === screenWidth && positionState.screenHeight === screenHeight;
+        if (positionUnchanged) return;
+
+        positionState.unitSprite = unitSprite;
+        positionState.unitX = unitX;
+        positionState.unitY = unitY;
+        positionState.scaleY = scaleY;
+        positionState.plate = plate;
+        positionState.plateX = plateX;
+        positionState.plateY = plateY;
+        positionState.plateHeight = plateHeight;
+        positionState.width = width;
+        positionState.height = height;
+        positionState.isPlayer = isPlayer;
+        positionState.panel = panel;
+        positionState.panelVisible = panelVisible;
+        positionState.panelLeft = panelLeft;
+        positionState.panelTop = panelTop;
+        positionState.panelWidth = panelWidth;
+        positionState.panelHeight = panelHeight;
+        positionState.screenWidth = screenWidth;
+        positionState.screenHeight = screenHeight;
+
+        if (isPlayer) {
+            const halfCardHeight = 37 * Math.max(0.1, Math.abs(scaleY));
+            sprite.x = unitX;
+            const belowY = unitY + halfCardHeight + height / 2 + 2;
+            const aboveY = unitY - halfCardHeight - height / 2 - 2;
+            sprite.y = belowY + height / 2 > screenHeight - 76 ? aboveY : belowY;
+            if (sprite.y - height / 2 < 34) sprite.y = belowY;
+        } else if (plate) {
+            const aboveY = plateY - plateHeight / 2 - height / 2 - 2;
+            const belowY = plateY + plateHeight / 2 + height / 2 + 2;
+            sprite.x = plateX || unitX || 0;
+            sprite.y = aboveY - height / 2 < 34 ? belowY : aboveY;
+        } else {
+            const halfHeight = 37 * Math.max(0.1, Math.abs(scaleY));
+            sprite.x = unitX;
+            sprite.y = unitY - halfHeight - height / 2 - 2;
+        }
+
+        // Keep the badge clear of the sliding Character Info panel. Candidate
+        // positions are checked in the original left / right / top / bottom order
+        // without allocating a temporary candidate array each frame.
+        if (panelVisible && indicatorIntersectsPanel(
+            sprite.x, sprite.y, width / 2, height / 2,
+            panelLeft, panelTop, panelRight, panelBottom
+        )) {
+            const margin = 8;
             const halfW = width / 2;
             const halfH = height / 2;
-            const intersectsPanel = (centerX, centerY) =>
-                centerX + halfW > panelLeft && centerX - halfW < panelRight &&
-                centerY + halfH > panelTop && centerY - halfH < panelBottom;
+            let candidateX = panelLeft - halfW - margin;
+            let candidateY = sprite.y;
+            let placed = indicatorFitsScreen(
+                candidateX, candidateY, halfW, halfH, screenWidth, screenHeight
+            ) && !indicatorIntersectsPanel(
+                candidateX, candidateY, halfW, halfH,
+                panelLeft, panelTop, panelRight, panelBottom
+            );
 
-            if (intersectsPanel(sprite.x, sprite.y)) {
-                const margin = 8;
-                const candidates = [
-                    { x: panelLeft - halfW - margin, y: sprite.y },
-                    { x: panelRight + halfW + margin, y: sprite.y },
-                    { x: sprite.x, y: panelTop - halfH - margin },
-                    { x: sprite.x, y: panelBottom + halfH + margin }
-                ];
-                let placed = false;
-                for (const candidate of candidates) {
-                    const left = candidate.x - halfW;
-                    const right = candidate.x + halfW;
-                    const top = candidate.y - halfH;
-                    const bottom = candidate.y + halfH;
-                    const insideScreen = left >= 8 && right <= Graphics.width - 8 &&
-                        top >= 34 && bottom <= Graphics.height - 76;
-                    if (insideScreen && !intersectsPanel(candidate.x, candidate.y)) {
-                        sprite.x = candidate.x;
-                        sprite.y = candidate.y;
-                        placed = true;
-                        break;
-                    }
-                }
-                if (!placed) {
-                    // If no safe location exists in the visible viewport, hide
-                    // rather than draw over the inspection panel or footer.
-                    sprite.visible = false;
-                    return;
-                }
+            if (!placed) {
+                candidateX = panelRight + halfW + margin;
+                candidateY = sprite.y;
+                placed = indicatorFitsScreen(
+                    candidateX, candidateY, halfW, halfH, screenWidth, screenHeight
+                ) && !indicatorIntersectsPanel(
+                    candidateX, candidateY, halfW, halfH,
+                    panelLeft, panelTop, panelRight, panelBottom
+                );
+            }
+            if (!placed) {
+                candidateX = sprite.x;
+                candidateY = panelTop - halfH - margin;
+                placed = indicatorFitsScreen(
+                    candidateX, candidateY, halfW, halfH, screenWidth, screenHeight
+                ) && !indicatorIntersectsPanel(
+                    candidateX, candidateY, halfW, halfH,
+                    panelLeft, panelTop, panelRight, panelBottom
+                );
+            }
+            if (!placed) {
+                candidateX = sprite.x;
+                candidateY = panelBottom + halfH + margin;
+                placed = indicatorFitsScreen(
+                    candidateX, candidateY, halfW, halfH, screenWidth, screenHeight
+                ) && !indicatorIntersectsPanel(
+                    candidateX, candidateY, halfW, halfH,
+                    panelLeft, panelTop, panelRight, panelBottom
+                );
+            }
+
+            if (placed) {
+                sprite.x = candidateX;
+                sprite.y = candidateY;
+            } else {
+                sprite.visible = false;
+                return;
             }
         }
         sprite.visible = true;
     };
 
     proto.updateBuffDebuffIndicators = function() {
-        const units = [...(this._players || []), ...(this._enemies || [])];
         this.ensureBuffDebuffIndicatorLayer();
-        this._ccBuffDebuffIndicatorUnits = units;
-        for (const unit of units) this.drawBuffDebuffIndicatorForUnit(unit);
+        const updateGroup = units => {
+            if (!Array.isArray(units)) return;
+            for (let i = 0; i < units.length; i++) {
+                const unit = units[i];
+                if (unit && (unit._ccBuffDebuffIndicatorSprite || unit._ccBuffDebuffs)) {
+                    this.drawBuffDebuffIndicatorForUnit(unit);
+                }
+            }
+        };
+        updateGroup(this._players);
+        updateGroup(this._enemies);
     };
 
     // Track units at the point where the battle engine actually moves their
@@ -834,10 +1006,12 @@
     }
 
     proto.clearBuffDebuffIndicators = function() {
-        for (const unit of this._ccBuffDebuffIndicatorUnits || []) {
-            if (unit && unit._ccBuffDebuffIndicatorSprite) {
-                unit._ccBuffDebuffIndicatorSprite.visible = false;
-            }
+        const layer = this._ccBuffDebuffIndicatorLayer;
+        const children = layer && layer.children;
+        if (!children) return;
+        for (let i = 0; i < children.length; i++) {
+            const sprite = children[i];
+            if (sprite && sprite._ccBuffDebuffIndicator) sprite.visible = false;
         }
     };
 
@@ -874,12 +1048,12 @@
             const bitmap = this._ccInfoPanelBitmap;
             if (!unit || !bitmap || !this._ccInfoPanelOpen) return result;
             const labels = shortEffectText(unit);
-            if (labels.length === 0) return result;
+            if (!labels) return result;
             const sy = value => Math.round(value * this._ccInfoPanelHeight / 576);
             bitmap.fillRect(18, sy(546), this._ccInfoPanelWidth - 36, sy(24), "rgba(7, 15, 23, 0.94)");
             bitmap.fontSize = 9;
             bitmap.textColor = "#d8e8f0";
-            bitmap.drawText(labels.join("  ·  "), 20, sy(548), this._ccInfoPanelWidth - 40, sy(20), "left");
+            bitmap.drawText(labels, 20, sy(548), this._ccInfoPanelWidth - 40, sy(20), "left");
             return result;
         };
     }
@@ -906,7 +1080,7 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.2.0",
+        version: "0.9.2.1",
         enabled: ENABLED,
         types: Object.freeze(Object.keys(DEFINITIONS)),
         defaults: Object.freeze({
@@ -924,5 +1098,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.9.2.0. Enabled=${ENABLED}; default duration=${DEFAULT_DURATION}s; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.9.2.1. Enabled=${ENABLED}; default duration=${DEFAULT_DURATION}s; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
 })();
