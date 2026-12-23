@@ -1,3 +1,11 @@
+CURRENT SOURCE UPDATE — FIRE SLASH TRANSFORM TEST SETTINGS (2026-12-23)
+
+- Current shared renderer: CC_BattleVFX.js v0.4.1 (#20).
+- Applied requested Fire Slash preset tuning: asset fire_slash; scaleX 0.80; scaleY 0.50; offsetX +100px; offsetY −60px; sweepAngleDeg +15°; opacity 1.0; durationTicks 30.
+- Existing timing preserved: charge after completed callback 8; spritesheet after completed callback 16 / visible skill frame 17; 18 frames across 30 scene ticks through visible frame 26.
+- Focused source harness verified exact sprite scale / position / rotation in both facing directions, all 18 frames, and cleanup.
+- Actual RPG Maker MZ 1.8.0 visual check is still pending for size and alignment against Saren's sword art.
+
 CURRENT SOURCE UPDATE — FIRE SLASH SPRITESHEET INTEGRATION (2026-12-23)
 
 - Updated optional plugin #20 CC_BattleVFX.js to v0.4.0.
