@@ -156,3 +156,11 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - The shared renderer generates / caches slash textures using upper bend, lower bend and tip closure together.
 - Preserved frame timing, forward travel, 8-degree lean, fire motes, opacity fades, no-impact ending and all gameplay behavior.
 - Validation: plugin / preview syntax, preset JSON, shape parameter mapping and event timeline PASS; actual RPG Maker MZ 1.8.0 visual retest pending.
+
+
+## Local preset loading fallback — preview maintenance
+
+- Added a file input so the preview can read a user-selected `CC_BattleVFXPresets.json` from the actual RPG Maker project, even when automatic relative fetch fails or the preview is opened through `file://`.
+- Automatic fetch failure now gives an actionable prompt instead of leaving the user without a tuning path.
+- Preset validation checks schema v1, preset set ID, selected preset and slash component before activating the visual editor.
+- Kept the browser sliders, tuned JSON export, game plugin, preset schema, animation timing, and all battle behavior unchanged.
