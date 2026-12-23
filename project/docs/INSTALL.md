@@ -56,6 +56,8 @@ CC_BattleVFX.js is the single shared renderer for all Actors and skills. Skills 
 
 The fiery_slash preset starts its charge after completed skill frame 8, stops the charge and begins the left-to-right crescent reveal after completed frame 16. The crescent stays beside the ally on visible frames 17–26, follows the ally's position, and fades in place; it does not fly toward the target. There is no ground-impact event. These are animation-frame events, not wall-clock delays. Position, shape, opacity, reveal duration, glow and ember settings are configurable in the preset. The engine does not change the actor atlas, animation FPS, damage, target selection, buff, Mana or cooldown.
 
+**Browser preview preset loading:** `tools/vfx-preview/index.html` first requests `../../data/CC_BattleVFXPresets.json`, then falls back to the active branch's raw JSON URL. Use **Load latest preset from GitHub** to retry the raw source manually. The file picker requires the actual JSON file from the deployed project's `data` folder. A GitHub `blob` URL is an HTML file page, not JSON; do not save that page with a `.json` extension. The preview now detects HTML responses and displays a clear message instead of a JSON parser error. The raw link on the preview page opens the actual preset file.
+
 See [Battle VFX engine specification](BATTLE_VFX_ENGINE_V1.md), [implementation changelog](CHANGELOG_BATTLE_VFX_ENGINE_V1.md) and [MZ playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
 
 ## Installing Leader Skill v1 — optional plugin #19
