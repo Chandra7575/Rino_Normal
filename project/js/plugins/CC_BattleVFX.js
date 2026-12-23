@@ -4,7 +4,7 @@
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.2.0
+ * CC_BattleVFX.js v0.2.2
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.2.1";
+    const VERSION = "0.2.2";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -56,6 +56,8 @@
     let activationSequence = 0;
     let installed = false;
     const warnedPresets = new Set();
+    let lastActivation = null;
+    let lastAnimationFrame = null;
 
     const COMPONENT_TYPES = ["flameGather", "slashArc", "groundBurst"];
     const ANCHORS = ["source", "target", "between"];
@@ -734,11 +736,17 @@
         }
     }
 
-    function resolvePresetSequence(scene, unit, target, config, presetId, preset) {
+    function resolvePresetSequence(scene, unit, target, config, presetId, preset, requestedSlot) {
         if (config && config.targetType !== "self" && !target) return null;
+        const slotIndex = Number.isInteger(requestedSlot) && requestedSlot >= 0 &&
+            requestedSlot <= 2 ? requestedSlot : null;
+        if (slotIndex === null) return null;
+        // Do not require the Actor Animation state to be visible inside this
+        // activation wrapper. The animation plugin's activateSkill wrapper
+        // and other integrations may complete their state change on a different
+        // layer of the same wrapper chain. The successful activation's slot is
+        // authoritative; completed-frame callbacks will drive the preset.
         const animation = unit && unit._ccActorAnimation;
-        if (!animation || animation.state !== "skill" ||
-            !Number.isInteger(animation.skillSlot)) return null;
         const source = unitPoint(unit);
         const targetPosition = target ? unitPoint(target) : source;
         if (!Number.isFinite(source.x) || !Number.isFinite(source.y) ||
@@ -753,7 +761,8 @@
             presetId,
             preset,
             skillId: Number(config && config.skillId) || 0,
-            slotIndex: animation.skillSlot,
+            slotIndex,
+            animationStateAtActivation: animation ? String(animation.state || "") : "missing",
             nextEventIndex: 0,
             eventsFired: 0,
             animationFinished: false,
@@ -840,23 +849,57 @@
                 config.presentation.vfxPreset || "").trim();
             const target = presetId ? resolveTarget(this, unit, chosenTarget, config) : null;
             const result = originalActivateSkill.apply(this, arguments);
+            let outcome = !result ? "activation-rejected" : "no-preset";
+            let sequenceId = 0;
+            let presetAvailable = false;
             if (result && presetId) {
                 const preset = presetState === "ready" ? presets.get(presetId) : null;
+                presetAvailable = !!preset;
                 if (!preset) {
+                    outcome = "preset-unavailable";
                     warnUnknownPreset(presetId);
-                    return result;
-                }
-                const sequence = resolvePresetSequence(this, unit, target, config, presetId, preset);
-                if (sequence) {
-                    ensureVfxLayer(this);
-                    if (!Array.isArray(this._ccBattleVfxSequences)) this._ccBattleVfxSequences = [];
-                    while (this._ccBattleVfxSequences.length >= MAX_ACTIVE_SEQUENCES) {
-                        const oldest = this._ccBattleVfxSequences.shift();
-                        clearSequence(oldest);
+                } else {
+                    const sequence = resolvePresetSequence(
+                        this, unit, target, config, presetId, preset, slotIndex
+                    );
+                    if (sequence) {
+                        ensureVfxLayer(this);
+                        if (!Array.isArray(this._ccBattleVfxSequences)) this._ccBattleVfxSequences = [];
+                        while (this._ccBattleVfxSequences.length >= MAX_ACTIVE_SEQUENCES) {
+                            const oldest = this._ccBattleVfxSequences.shift();
+                            clearSequence(oldest);
+                        }
+                        this._ccBattleVfxSequences.push(sequence);
+                        sequenceId = sequence.id;
+                        outcome = "sequence-created";
+                    } else {
+                        outcome = "sequence-rejected-target-or-position";
+                        reportIssue("sequence-start-rejected",
+                            "Skill " + (Number(config && config.skillId) || 0) +
+                            " requested preset " + presetId +
+                            " but its target or battlefield coordinates were unavailable.");
                     }
-                    this._ccBattleVfxSequences.push(sequence);
                 }
             }
+            const animation = unit && unit._ccActorAnimation;
+            const source = unitPoint(unit);
+            const targetPosition = target ? unitPoint(target) : null;
+            lastActivation = Object.freeze({
+                outcome,
+                result: !!result,
+                skillId: Number(config && config.skillId) || 0,
+                slotIndex: Number.isInteger(slotIndex) ? slotIndex : -1,
+                presetId,
+                presetAvailable,
+                targetResolved: !!target,
+                sourcePositionValid: Number.isFinite(source.x) && Number.isFinite(source.y),
+                targetPositionValid: !target || (!!targetPosition &&
+                    Number.isFinite(targetPosition.x) && Number.isFinite(targetPosition.y)),
+                animationState: animation ? String(animation.state || "") : "missing",
+                animationSlot: animation && Number.isInteger(animation.skillSlot)
+                    ? animation.skillSlot : null,
+                sequenceId
+            });
             return result;
         };
 
@@ -866,6 +909,16 @@
                 originalFrame.apply(this, arguments);
             }
             onAnimationFrame(this, unit, state, frameNumber, skillSlot);
+            const sequences = this && this._ccBattleVfxSequences;
+            lastAnimationFrame = Object.freeze({
+                state: String(state || ""),
+                frame: Number(frameNumber) || 0,
+                skillSlot: Number(skillSlot) || 0,
+                matchingSequenceCount: Array.isArray(sequences)
+                    ? sequences.filter(sequence => sequence && sequence.unit === unit &&
+                        sequence.slotIndex === Number(skillSlot)).length : 0,
+                unitName: String(unit && unit.name || "")
+            });
         };
 
         const originalAnimationComplete = proto.onActorAnimationComplete;
@@ -933,6 +986,8 @@
                 activeSequenceCount: scene && Array.isArray(scene._ccBattleVfxSequences)
                     ? scene._ccBattleVfxSequences.length : 0,
                 textureReady: !!textureCache,
+                lastActivation,
+                lastAnimationFrame,
                 issueCount: loadIssues.length,
                 issues: Object.freeze(loadIssues.slice())
             });
