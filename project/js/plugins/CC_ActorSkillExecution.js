@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.3 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.4 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -94,7 +94,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.3";
+    const VERSION = "0.5.4";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -111,6 +111,7 @@
     let executionHookInstalled = false;
     let dependencyWarningShown = false;
     let frameDamageHookInstalled = false;
+    let sarenAoEPreviewHookInstalled = false;
 
     function addIssue(code, message, actorId = 0, skillId = 0, slot = 0) {
         const key = [code, actorId, skillId, slot].join(":");
@@ -433,6 +434,85 @@
             damage: action.damage,
             formulaContext: action.formulaContext
                 ? Object.assign({}, action.formulaContext) : null
+        });
+        return true;
+    }
+
+    // Reuse the same marker collection, layer, battlefield mask, colors,
+    // opacity and 2.4-second lifetime used by Rino's Arrow Rain preview.
+    // Sword of Phoenix draws one configured-radius circle around its primary
+    // target when the skill successfully activates.
+    function ensureSarenAoEMarkerLayer(scene) {
+        if (!scene || typeof scene.addChild !== "function" ||
+            typeof Sprite !== "function") return false;
+        if (!scene._ccArrowRainAreaMarkerLayer ||
+            scene._ccArrowRainAreaMarkerLayer.parent !== scene) {
+            scene._ccArrowRainAreaMarkerLayer = new Sprite();
+            scene.addChild(scene._ccArrowRainAreaMarkerLayer);
+        }
+
+        const pixi = window.PIXI;
+        const layout = scene._layout;
+        if (!scene._ccArrowRainAreaMask && pixi &&
+            typeof pixi.Graphics === "function" && layout &&
+            Number.isFinite(Number(layout.splitX))) {
+            const mask = new pixi.Graphics();
+            const left = Number(layout.left) || 0;
+            const top = Number(layout.top) || 0;
+            mask.beginFill(0xffffff, 1);
+            mask.drawRect(
+                left,
+                top,
+                Math.max(0, Number(layout.splitX) - left),
+                Math.max(0, Number(layout.bottom) - top)
+            );
+            mask.endFill();
+            mask.renderable = false;
+            scene.addChild(mask);
+            scene._ccArrowRainAreaMask = mask;
+            scene._ccArrowRainAreaMarkerLayer.mask = mask;
+        }
+        return !!scene._ccArrowRainAreaMarkerLayer;
+    }
+
+    function createSarenSwordOfPhoenixAreaMarker(scene, unit, target, config) {
+        if (!scene || !unit || Number(unit.databaseActorId) !== 2 ||
+            !target || !target.active || !target.alive || target.isEntering ||
+            !config || Number(config.skillId) !== 166 ||
+            typeof scene.updateArrowRainAreaMarkers !== "function") return false;
+
+        const effectShape = config.definition && config.definition.targeting &&
+            config.definition.targeting.effectTargets;
+        const radius = Number(effectShape && effectShape.maxDistancePx);
+        const pixi = window.PIXI;
+        if (!effectShape || effectShape.mode !== "areaAroundPrimary" ||
+            !Number.isFinite(radius) || radius <= 0 ||
+            !pixi || typeof pixi.Graphics !== "function" ||
+            !ensureSarenAoEMarkerLayer(scene)) return false;
+
+        if (!Array.isArray(scene._ccArrowRainAreaMarkers)) {
+            scene._ccArrowRainAreaMarkers = [];
+        }
+
+        const sprite = new pixi.Graphics();
+        // These values intentionally match CC_ArrowProjectile's Arrow Rain marker.
+        sprite.beginFill(0xff842c, 0.13);
+        sprite.drawCircle(0, 0, radius);
+        sprite.endFill();
+        sprite.lineStyle(3, 0xffa34e, 0.72);
+        sprite.drawCircle(0, 0, radius);
+        sprite.x = Number(target.x) || 0;
+        sprite.y = Number(target.y) || 0;
+        sprite.alpha = 0.9;
+        scene._ccArrowRainAreaMarkerLayer.addChild(sprite);
+
+        // The Arrow Projectile update loop follows the target, fades the marker,
+        // and removes it at the same lifetime used by Rino's Arrow Rain.
+        scene._ccArrowRainAreaMarkers.push({
+            target,
+            sprite,
+            remaining: 2.4,
+            maxLife: 2.4
         });
         return true;
     }
@@ -1389,9 +1469,26 @@
                 }
             }
 
+            const configForImpactPreview = unit &&
+                typeof this.getSkillSlotConfig === "function"
+                ? this.getSkillSlotConfig(unit, slotIndex) : null;
+            const primaryTarget = chosenTarget ||
+                (unit && configForImpactPreview &&
+                 typeof this.currentSkillTarget === "function"
+                    ? this.currentSkillTarget(unit, configForImpactPreview)
+                    : null);
+
             const result = originalActivateSkillForNativePresentation.apply(this, arguments);
             if (result && animationId > 0 && targetSprites.length > 0) {
                 playNativeSkillAnimation(this, animationId, targetSprites);
+            }
+            if (result && unit && slotIndex === 2 &&
+                Number(unit.databaseActorId) === 2 &&
+                configForImpactPreview &&
+                Number(configForImpactPreview.skillId) === 166) {
+                createSarenSwordOfPhoenixAreaMarker(
+                    this, unit, primaryTarget, configForImpactPreview
+                );
             }
             return result;
         };
@@ -1416,6 +1513,9 @@
             return originalTerminateForNativePresentation.apply(this, arguments);
         };
     }
+
+    sarenAoEPreviewHookInstalled = !!(proto &&
+        typeof proto.updateArrowRainAreaMarkers === "function");
 
     window.CC_ActorSkillExecution = Object.freeze({
         version: VERSION,
@@ -1463,6 +1563,7 @@
                 executionHookInstalled,
                 nativeSkillAnimationHookInstalled,
                 frameDamageHookInstalled,
+                sarenAoEPreviewHookInstalled,
                 hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
                 executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition",
                 genericExecutionMode: "orderedFormulaDamageBuffStatusDebuffCooldownReduction",
@@ -1482,5 +1583,6 @@
         "; execution hook=" + (executionHookInstalled ? "ready" : "missing") +
         "; native animation hook=" + (nativeSkillAnimationHookInstalled ? "ready" : "missing") +
         "; frame damage hook=" + (frameDamageHookInstalled ? "ready" : "missing") +
+        "; Saren AoE preview=" + (sarenAoEPreviewHookInstalled ? "ready" : "missing") +
         "; generic mode=orderedDamageBuffStatusDebuffCooldownReduction.");
 })();
