@@ -2,7 +2,7 @@
 
 **Status:** Source candidate; actual RPG Maker MZ 1.8.0 playtest pending  
 **Branch:** `feature/rpgmaker-class-role-integration`
-**Source checks:** Five plugin syntax checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS. Actual MZ 1.8.0 playtest pending.
+**Source checks:** Five plugin syntax checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
 
 ## Install
 
