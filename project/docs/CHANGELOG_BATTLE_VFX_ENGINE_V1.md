@@ -118,3 +118,13 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Kept the fiery_slash preset free of ground impact, explosion and dust events. Generic groundBurst support remains available for other future presets.
 - Updated the Canvas preview and current playtest instructions to reflect the corrected renderer and no-impact timeline.
 - Source validation: JavaScript syntax, preview JavaScript syntax, preset JSON parsing and focused assertions for normalized alpha values / preset timing PASS. Actual RPG Maker MZ 1.8.0 visual retest is pending.
+
+
+## Near-vertical front slash orientation — v0.2.7
+
+- Corrected the Fire Slash orientation: the v0.2.6 renderer used a 420×220 horizontal texture and only applied a small travel-angle rotation, so the crescent naturally read as horizontal.
+- Replaced it with a 220×420 near-vertical pointed crescent. Its convex edge faces the selected target, like a front-facing sword cut.
+- Kept forward movement independent: the upright crescent still travels horizontally from Saren toward the selected target, leaning only 8 degrees from vertical.
+- Updated the browser preview and playtest checklist to show / verify the vertical slash orientation.
+- Preserved the v0.2.6 normalized PIXI alpha correction, charge timing, visible frames 17–26, particles, no-impact ending, gameplay and plugin order.
+- Source syntax, preview syntax, preset JSON and orientation assertions PASS; actual RPG Maker MZ 1.8.0 visual retest is pending.
