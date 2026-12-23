@@ -174,4 +174,4 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Added exported preset controls for horizontal / vertical stance offset, slash width / height, angle, opacity, reveal duration, glow intensity, ember size, ember frequency and ember opacity. Existing independent tip bends and tip closure remain.
 - Added reveal-mask cleanup on normal completion, battle result, animation interruption and scene cleanup. Fire motes emit along the advancing reveal edge and drift backward / upward.
 - Kept skill damage, targeting, Mana, cooldown, sword animation timing, skill-frame callbacks and the no-ground-impact ending unchanged.
-- Actual RPG Maker MZ 1.8.0 visual validation is required.
+- Post-commit static checks: runtime plugin JavaScript syntax PASS; browser preview JavaScript syntax PASS; preset JSON parse PASS; preview element references and slider-to-preset export mapping PASS. Actual RPG Maker MZ 1.8.0 visual validation is still required.
