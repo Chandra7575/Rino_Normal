@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.7 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.8 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.2.7
+ * CC_BattleVFX.js v0.2.8
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -307,8 +307,13 @@
             ctx.lineJoin = "round";
             ctx.beginPath();
             ctx.moveTo(68, 12);
-            ctx.bezierCurveTo(186, 86, 215, 300, 68, 408);
-            ctx.bezierCurveTo(132, 300, 145, 126, 68, 12);
+            // The two outer segments give the upper and lower tips a gentle
+            // inward hook instead of a straight, unbent transition.
+            ctx.bezierCurveTo(202, 54, 236, 142, 226, 224);
+            ctx.bezierCurveTo(220, 316, 158, 382, 68, 408);
+            // Return along the open side with matching curved tip transitions.
+            ctx.bezierCurveTo(111, 377, 151, 331, 159, 275);
+            ctx.bezierCurveTo(174, 190, 132, 77, 68, 12);
             ctx.closePath();
 
             const body = ctx.createLinearGradient(36, 0, 202, 0);
@@ -327,7 +332,8 @@
             ctx.lineWidth = 3.2;
             ctx.beginPath();
             ctx.moveTo(76, 22);
-            ctx.bezierCurveTo(184, 100, 202, 292, 76, 398);
+            ctx.bezierCurveTo(196, 62, 224, 145, 214, 224);
+            ctx.bezierCurveTo(204, 313, 150, 370, 76, 398);
             ctx.stroke();
 
             // A fine inner filament keeps the crescent's open side readable.
@@ -335,8 +341,9 @@
             ctx.strokeStyle = "rgba(255,223,126,0.78)";
             ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.moveTo(77, 396);
-            ctx.bezierCurveTo(142, 292, 154, 126, 77, 24);
+            ctx.moveTo(76, 396);
+            ctx.bezierCurveTo(119, 365, 149, 323, 151, 274);
+            ctx.bezierCurveTo(157, 190, 125, 84, 76, 24);
             ctx.stroke();
 
             ctx.shadowBlur = 0;
