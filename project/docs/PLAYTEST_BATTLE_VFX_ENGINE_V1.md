@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.2.2 (#20)  
+**Plugin:** CC_BattleVFX.js v0.2.3 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -74,3 +74,15 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 - [ ] If `lastActivation.outcome` is not `sequence-created`, record the full `lastActivation` object and `lastAnimationFrame` object; do not infer a successful VFX test from preset readiness alone.
 
 **Acceptance status:** source code updated to v0.2.2; actual MZ retest not yet confirmed.
+
+
+## v0.2.3 definition-presentation fallback
+
+- [ ] Replace plugin #20 with `CC_BattleVFX.js` v0.2.3; keep `CC_BattleVFXPresets.json` unchanged.
+- [ ] Use Saren Fire Slash (Skill ID 164 / Slot 1), then run `CC_BattleVFX.diagnostics(SceneManager._scene)`.
+- [ ] Confirm `lastActivation.outcome === "sequence-created"`, `presetId === "fiery_slash"`, and `presentationSource === "tactical-definition"` when the slot config has no embedded presentation field.
+- [ ] Confirm `targetResolved === true`, `activeSequenceCount >= 1`, and after frame 8 `textureReady === true`.
+- [ ] Confirm charge, semicircular slash and ground impact are visible at frames 8 / 24 / 26.
+- [ ] Confirm no VFX is shown for skills without a `presentation.vfxPreset` reference.
+
+**Acceptance status:** focused source harness PASS; actual MZ 1.8.0 visual retest pending.
