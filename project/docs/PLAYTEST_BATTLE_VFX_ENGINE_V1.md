@@ -52,3 +52,12 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 - [ ] Flame tongues extend outward without looking like separate spikes.
 - [ ] Arc is tall enough to read as a half-circle without covering actor / UI.
 - [ ] Effect fades cleanly before the next action.
+
+
+## Standalone browser previewer checks
+
+- [ ] Open `tools/vfx-preview/index.html` through GitHub Pages or a local HTTP server (do not use file://; preset fetch requires HTTP).
+- [ ] Confirm the preset JSON loads and the status reports success.
+- [ ] Play, pause, replay, step and scrub frames 8 / 24 / 26.
+- [ ] Adjust slash width, height, fire intensity and vertical position; confirm the preview updates.
+- [ ] Confirm the preview remains clearly labelled as an approximation and compare final appearance in RPG Maker MZ 1.8.0.
