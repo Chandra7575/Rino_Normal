@@ -176,3 +176,16 @@ Acceptance status: source syntax, preview syntax, preset JSON and orientation as
 Install: replace `CC_BattleVFX.js` with v0.2.8. The preset JSON values and event timing are unchanged; keep the existing `data/CC_BattleVFXPresets.json` file. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
 
 Acceptance status: source / preview syntax, Bézier path assertions and preset JSON parsing PASS; actual RPG Maker MZ 1.8.0 visual retest required.
+
+
+## v0.2.9 visual tip-tuning checks
+
+- [ ] Confirm the default 0.80 upper / 0.80 lower bend is slightly more pronounced than v0.2.8 and remains a narrow crescent.
+- [ ] In the browser preview, move the upper and lower bend sliders independently; confirm each visibly changes only its respective tip.
+- [ ] Download the tuned preset JSON and use it in MZ; confirm the in-game crescent matches the preview's selected bend values.
+- [ ] Confirm the near-vertical orientation, target-facing convex side, horizontal travel, 8-degree lean, fire-mote trail, fade, visible frames 17–26 and no-impact ending remain unchanged.
+- [ ] Confirm sword animation, damage, target, Mana, cooldown, popup layering and other Actor VFX remain unchanged.
+
+Install: replace `CC_BattleVFX.js` with v0.2.9 and replace `data/CC_BattleVFXPresets.json` with the matching tuned file. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
+
+Acceptance status: plugin / preview syntax and preset / bend mapping assertions PASS; actual RPG Maker MZ 1.8.0 visual retest required.
