@@ -26,6 +26,8 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 </section>
 <aside class="panel controls">
 <label>Preset<select id="preset"><option value="fiery_slash">Saren · Fire Slash</option></select></label>
+<label>Load your game's preset JSON <input id="presetFile" type="file" accept=".json,application/json"></label>
+<small>Select E:\\RPG MZ\\Chain Chronicle\\data\\CC_BattleVFXPresets.json. This works even when browser fetch is blocked.</small>
 <label>Slash width <span class="value" id="widthValue">100%</span><input id="width" type="range" min="60" max="150" value="100"></label>
 <label>Slash height <span class="value" id="heightValue">100%</span><input id="height" type="range" min="60" max="150" value="100"></label>
 <label>Upper tip bend <span class="value" id="upperBendValue">80%</span><input id="upperBend" type="range" min="0" max="100" value="80"></label>
@@ -38,7 +40,7 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 <textarea id="tuningOutput" rows="4" readonly aria-label="Current bend values"></textarea>
 <p class="status" id="copyStatus">Change the bend and tip-spacing sliders to tune the shape live.</p>
 <p class="status" id="loadStatus"></p>
-<small>Changes are preview-only until exported. Downloading creates a preset JSON with the current bend values; replace the game's data/CC_BattleVFXPresets.json with that file to use the same shape in MZ.</small>
+<small>Changes are preview-only until exported. Downloading creates a preset JSON with the current bend values; replace the game's data/CC_BattleVFXPresets.json with that file to use the same shape in MZ. Automatic loading needs the page served from the project folder; otherwise select your JSON file above.</small>
 </aside></main>
 <script>
 (()=>{
@@ -46,7 +48,28 @@ const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);let preset=null,presetData=null,frame=1,playing=true,last=0,raf=0;
 const actor={x:390,y:520},target={x:900,y:520};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-async function load(){try{const r=await fetch('../../data/CC_BattleVFXPresets.json');if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();presetData=data;preset=data.presets[$('preset').value];if(!preset)throw Error('Preset not found');$('upperBend').value=Math.round(Number(preset.components.slash.upperTipBend??0.8)*100);$('lowerBend').value=Math.round(Number(preset.components.slash.lowerTipBend??0.8)*100);$('tipClosure').value=Math.round(Number(preset.components.slash.tipClosure??0.45)*100);$('loadStatus').textContent='Loaded preset data successfully.';$('status').textContent='Ready';render()}catch(e){$('loadStatus').textContent='Could not load preset JSON: '+e.message;$('status').textContent='Preset load failed';render()}}
+function activatePresetData(data,sourceLabel){
+ if(!data||data.schemaVersion!==1||data.presetSet!=='cc-battle-vfx-presets'||!data.presets)throw Error('This is not a valid CC Battle VFX preset JSON (schema v1).');
+ const selected=data.presets[$('preset').value];
+ if(!selected||!selected.components?.slash)throw Error('The selected preset or its slash component is missing.');
+ presetData=data;preset=selected;
+ $('upperBend').value=Math.round(Number(preset.components.slash.upperTipBend??0.8)*100);
+ $('lowerBend').value=Math.round(Number(preset.components.slash.lowerTipBend??0.8)*100);
+ $('tipClosure').value=Math.round(Number(preset.components.slash.tipClosure??0.45)*100);
+ $('loadStatus').textContent='Loaded '+sourceLabel+'.';
+ $('status').textContent='Ready';$('copyStatus').textContent='Preset loaded. Adjust the sliders, then download your tuned JSON.';
+ render();
+}
+async function load(){
+ try{
+  const r=await fetch('../../data/CC_BattleVFXPresets.json');
+  if(!r.ok)throw Error('HTTP '+r.status);
+  activatePresetData(await r.json(),'project preset JSON');
+ }catch(e){
+  $('loadStatus').textContent='Automatic load failed ('+e.message+'). Select your game file above: data/CC_BattleVFXPresets.json.';
+  $('status').textContent='Choose preset JSON';render();
+ }
+}
 function eventFrame(action,id){return preset?.events.find(e=>e.action===action&&e.component===id)?.frame??0}
 function visibleFrame(action,id){return eventFrame(action,id)+1}
 function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
@@ -108,7 +131,15 @@ function setPlaying(v){playing=v;$('play').textContent=playing?'Pause':'Play';if
 $('play').onclick=()=>setPlaying(!playing);$('restart').onclick=()=>{frame=1;render();setPlaying(true)};$('stepBack').onclick=()=>{setPlaying(false);frame=clamp(frame-1,1,60);render()};$('stepForward').onclick=()=>{setPlaying(false);frame=clamp(frame+1,1,60);render()};
 $('frame').oninput=e=>{setPlaying(false);frame=+e.target.value;render()};
 ['width','height','upperBend','lowerBend','tipClosure','fire','y','showActor','showTarget'].forEach(id=>$(id).addEventListener('input',render));
-$('preset').onchange=load;
+$('preset').onchange=()=>{
+ if(presetData){try{activatePresetData(presetData,'selected preset')}catch(e){$('loadStatus').textContent=e.message}}
+ else load();
+};
+$('presetFile').onchange=async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{activatePresetData(JSON.parse(await file.text()),file.name)}
+ catch(error){$('loadStatus').textContent='Could not read preset JSON: '+error.message;$('status').textContent='Preset load failed'}
+};
 $('copyBend').onclick=async()=>{
  syncTuning();
  try{await navigator.clipboard.writeText($('tuningOutput').value);$('copyStatus').textContent='Bend values copied.'}
