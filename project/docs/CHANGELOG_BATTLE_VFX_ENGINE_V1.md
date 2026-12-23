@@ -218,3 +218,13 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Updated the browser preview to load and crop the same 6×3 PNG atlas and retained responsive two-column controls. The preview slider set now controls scale, stance offsets, rotation, opacity and duration.
 - Fire Slash damage, targeting, buff, Mana, cooldown, actor animation frames, popup layering and the no-ground-impact behavior are unchanged.
 - Validation: plugin syntax PASS; preview syntax / DOM references PASS; preset schema PASS; PNG signature / transparency / 3072×1536 dimensions PASS; 18 atlas cells mapped and visited across 30 ticks PASS; eight concurrent VFX instances (the engine sequence cap) share one Bitmap load and keep independent playback counters in the focused source harness; cleanup / diagnostics PASS; documentation synchronization PASS. Actual RPG Maker MZ 1.8.0 visual and simultaneous-effect testing remains pending.
+
+
+## Fire Slash position / scale test preset — 2026-12-23
+
+- Applied the requested test values to `fiery_slash.components.slash`: asset `fire_slash`, scaleX 0.80, scaleY 0.50, offsetX +100px, offsetY −60px, rotation +15°, opacity 1.0, durationTicks 30.
+- Kept the existing frame events: charge starts after completed callback 8; charge stops and the sheet starts after completed callback 16. All 18 atlas cells still play over 30 scene ticks.
+- Source harness verified right-facing transform: origin (sourceX + 100, sourceY − 60), scale (+0.80, 0.50), rotation +15°. Left-facing transform mirrors horizontal position and scale and uses −15° rotation.
+- Both facing directions visited all 18 cells and cleaned up correctly. The source preset loads one shared Bitmap.
+- Fixed the invalid-sheet-dimension diagnostic to reference the configured asset ID safely; bumped the shared renderer to v0.4.1.
+- This is a source-level transform / timing test. Final visual size, sword alignment and look in RPG Maker MZ 1.8.0 remain pending user playtest.
