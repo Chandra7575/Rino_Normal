@@ -247,4 +247,4 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Aligned events to Saren's existing 30-frame, 20-FPS `skill2` clip: callbacks 3 / 9 / 14 / 16 / 27 for charge / burst / dim / slash / flash, respectively.
 - Corrected the charge, slash, dim and flash fade envelopes so their configured fade-out runs during the final configured ticks rather than remaining opaque until sprite removal.
 - Procedural textures are generated at runtime; no new image asset is required. The VFX layer remains non-interactive and below damage popups.
-- Validation: JavaScript syntax and preset JSON parsing PASS. A complete mock-scene lifecycle harness and actual RPG Maker MZ 1.8.0 visual / Android performance testing remain required.
+- Validation: JavaScript syntax and preset JSON parsing PASS. The mock-scene lifecycle harness created all five Phoenix renderers on their configured callbacks, emitted 23 bounded debris / ember particles, confirmed normalized PIXI alpha values and cleaned the sequence after completion. Actual RPG Maker MZ 1.8.0 visual / Android performance testing remains required.
