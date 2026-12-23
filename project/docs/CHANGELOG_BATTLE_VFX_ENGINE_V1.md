@@ -108,3 +108,13 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Removed the ground-impact event and impact component from the `fiery_slash` preset. No ground burst, explosion or dust effect follows the slash.
 - Preserved the existing charge start / fade timing, sword animation, damage, target, Mana and cooldown.
 - Validation: JavaScript syntax, preview script syntax and preset JSON parsing PASS. Actual RPG Maker MZ 1.8.0 visual retest is pending.
+
+
+## PIXI opacity and crescent readability correction — v0.2.6
+
+- Corrected every PIXI Sprite.alpha lifecycle assignment to the normalized 0–1 range by converting the existing 8-bit opacity values through / 255. Charge fade, slash envelope, particles, ground-burst support and dust fade now use their intended full lifetimes instead of remaining effectively opaque until the last update.
+- Reworked the slash silhouette into a more strongly bowed, pointed crescent with a fine bright outer edge and a restrained inner filament. It remains a narrow crescent, not a thick flame ribbon.
+- Increased the preset's vertical scale from 0.72 to 0.82 and ember scale from 0.13 to 0.17; retained the directional 10-degree downward sweep, 30-tick duration and visible frames 17–26.
+- Kept the fiery_slash preset free of ground impact, explosion and dust events. Generic groundBurst support remains available for other future presets.
+- Updated the Canvas preview and current playtest instructions to reflect the corrected renderer and no-impact timeline.
+- Source validation: JavaScript syntax, preview JavaScript syntax, preset JSON parsing and focused assertions for normalized alpha values / preset timing PASS. Actual RPG Maker MZ 1.8.0 visual retest is pending.
