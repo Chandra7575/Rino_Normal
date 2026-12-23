@@ -15,8 +15,8 @@
  * - Preview is deterministic and excludes variance, Critical and Skill Chain.
  *
  * M4C9 - DAMAGE FORMULA V1 INTEGRATION
- * - Carry validated ATK coefficient / flat power / DEF penetration and Skill
- *   Level through immediate hits and delayed Break Arrow / Arrow Rain impacts.
+ * - Carry validated ATK coefficient / flat power / DEF penetration, Skill
+ *   Level and optional current-HP coefficient scaling through damage packets.
  * - Keep the existing Mana, cooldown, target, effect-order and projectile rules.
  *
  * M4C8 - PARAMETER-BACKED ORDERED EFFECT EXECUTION
