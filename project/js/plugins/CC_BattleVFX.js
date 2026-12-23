@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.0 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.1 Actor-anchored battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.3.0";
+    const VERSION = "0.3.1";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -105,8 +105,8 @@
         if (component.type === "flameGather" && component.anchor !== "source") {
             throw new Error("flameGather component " + id + " must use source anchor.");
         }
-        if (component.type === "slashArc" && !["between", "target"].includes(component.anchor)) {
-            throw new Error("slashArc component " + id + " must use between or target anchor.");
+        if (component.type === "slashArc" && !["source", "between", "target"].includes(component.anchor)) {
+            throw new Error("slashArc component " + id + " must use source, between, or target anchor.");
         }
         if (component.type === "groundBurst" && component.anchor !== "target") {
             throw new Error("groundBurst component " + id + " must use target anchor.");
@@ -120,6 +120,8 @@
             particleScale: [0.05, 1], particleLifeTicks: [1, 180],
             minDistanceScale: [0.1, 2], maxDistanceScale: [0.1, 2],
             referenceDistancePx: [10, 2000],
+            scaleX: [0.1, 3], opacity: [0.05, 1], glowIntensity: [0, 2],
+            trailOpacity: [0, 1],
             upperTipBend: [0, 1], lowerTipBend: [0, 1], tipClosure: [0, 0.8],
             sweepAngleDeg: [-35, 35], sweepDistanceScale: [0.1, 1.5],
             trailEmitEveryTicks: [1, 60], trailParticleScale: [0.05, 1],
@@ -299,16 +301,16 @@
         });
     }
 
-    function createSlashTexture(upperTipBend, lowerTipBend, tipClosure) {
+    function createSlashTexture(upperTipBend, lowerTipBend, tipClosure, glowIntensity) {
+        const glow = clamp(finite(glowIntensity, 1), 0, 2);
         const upperBend = clamp(finite(upperTipBend, 0.8), 0, 1) * 28;
         const lowerBend = clamp(finite(lowerTipBend, 0.8), 0, 1) * 28;
         const tipInset = clamp(finite(tipClosure, 0.5), 0, 0.8) * 140;
         const topTipY = 12 + tipInset;
         const bottomTipY = 408 - tipInset;
         return makeTexture(220, 420, (ctx, w, h) => {
-            // Near-vertical front slash. Its convex edge bows toward the
-            // target-facing side; the sprite travels independently toward
-            // the target, so the arc stays upright while moving forward.
+            // Near-vertical front slash. It remains beside the ally while
+            // a left-to-right reveal mask uncovers the crescent in place.
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
             ctx.beginPath();
@@ -332,12 +334,12 @@
             body.addColorStop(0.66, "rgba(255,229,132,1)");
             body.addColorStop(1, "rgba(255,145,28,0.88)");
             ctx.shadowColor = "rgba(255,120,22,0.90)";
-            ctx.shadowBlur = 16;
+            ctx.shadowBlur = 16 * glow;
             ctx.fillStyle = body;
             ctx.fill();
 
             // Hot outer edge follows the tall convex sweep.
-            ctx.shadowBlur = 7;
+            ctx.shadowBlur = 7 * glow;
             ctx.strokeStyle = "rgba(255,249,211,0.98)";
             ctx.lineWidth = 3.2;
             ctx.beginPath();
@@ -349,7 +351,7 @@
             ctx.stroke();
 
             // A fine inner filament keeps the crescent's open side readable.
-            ctx.shadowBlur = 3;
+            ctx.shadowBlur = 3 * glow;
             ctx.strokeStyle = "rgba(255,223,126,0.78)";
             ctx.lineWidth = 1.8;
             ctx.beginPath();
@@ -441,10 +443,11 @@
         const upperTipBend = clamp(finite(config.upperTipBend, 0.8), 0, 1);
         const lowerTipBend = clamp(finite(config.lowerTipBend, 0.8), 0, 1);
         const tipClosure = clamp(finite(config.tipClosure, 0.5), 0, 0.8);
+        const glowIntensity = clamp(finite(config.glowIntensity, 1), 0, 2);
         const key = upperTipBend.toFixed(2) + ":" + lowerTipBend.toFixed(2) +
-            ":" + tipClosure.toFixed(2);
+            ":" + tipClosure.toFixed(2) + ":" + glowIntensity.toFixed(2);
         if (slashTextureCache.has(key)) return slashTextureCache.get(key);
-        const texture = createSlashTexture(upperTipBend, lowerTipBend, tipClosure);
+        const texture = createSlashTexture(upperTipBend, lowerTipBend, tipClosure, glowIntensity);
         if (slashTextureCache.size < 64) slashTextureCache.set(key, texture);
         return texture;
     }
@@ -499,7 +502,7 @@
         return entry;
     }
 
-    function addParticle(scene, sequence, x, y, vx, vy, life, scale, rotation) {
+    function addParticle(scene, sequence, x, y, vx, vy, life, scale, rotation, alpha) {
         if (sequence.particles.length >= MAX_PARTICLES_PER_SEQUENCE) return;
         const layer = ensureVfxLayer(scene);
         if (!layer) return;
@@ -509,11 +512,12 @@
         sprite.y = y;
         sprite.rotation = rotation || 0;
         sprite.scale.set(scale, scale);
-        sprite.alpha = 218 / 255;
+        const baseAlpha = clamp(finite(alpha, 218 / 255), 0, 1);
+        sprite.alpha = baseAlpha;
         if (window.PIXI && PIXI.BLEND_MODES) sprite.blendMode = PIXI.BLEND_MODES.ADD;
         layer.addChild(sprite);
         sequence.particles.push({
-            sprite, vx, vy, life, age: 0, baseScale: scale,
+            sprite, vx, vy, life, age: 0, baseScale: scale, baseAlpha,
             rotationSpeed: (sequence.particles.length % 2 === 0 ? 1 : -1) * 0.025
         });
     }
@@ -641,45 +645,45 @@
     }
 
     function playSlashArc(scene, sequence, config) {
-        const point = anchorPoint(sequence, config.anchor || "between");
-        const source = unitPoint(sequence.unit);
-        const dx = sequence.targetX - source.x;
-        const referenceDistance = Math.max(10, finite(config.referenceDistancePx, 330));
-        const minScale = finite(config.minDistanceScale, 0.56);
-        const maxScale = finite(config.maxDistanceScale, 0.88);
-        const distanceScale = clamp(Math.abs(dx) / referenceDistance, minScale, maxScale);
+        const point = anchorPoint(sequence, config.anchor || "source");
         const direction = sequence.direction < 0 ? -1 : 1;
-        const scaleY = finite(config.scaleY, 0.72);
-        const centerX = point.x + finite(config.offsetX, 0);
-        const centerY = point.y + finite(config.offsetY, -36);
-        const travelDistance = clamp(
-            Math.abs(dx) * finite(config.sweepDistanceScale, 0.52), 150, 260
-        );
-        const sweepAngle = clamp(finite(config.sweepAngleDeg, 10), -35, 35) *
+        const scaleX = clamp(finite(config.scaleX, 0.90), 0.1, 3);
+        const scaleY = clamp(finite(config.scaleY, 0.82), 0.1, 3);
+        const offsetX = finite(config.offsetX, 92) * direction;
+        const offsetY = finite(config.offsetY, -145);
+        const centerX = point.x + offsetX;
+        const centerY = point.y + offsetY;
+        const angleRadians = clamp(finite(config.sweepAngleDeg, 8), -35, 35) *
             Math.PI / 180;
-        const halfTravel = travelDistance * 0.5;
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 30)));
         const entry = addSprite(scene, sequence, slashTextureFor(config),
-            centerX - direction * halfTravel,
-            centerY - Math.tan(sweepAngle) * halfTravel,
-            "slashArc", finite(config.durationTicks, 21), config);
+            centerX, centerY, "slashArc", duration, config);
         if (!entry) return;
 
-        entry.baseScaleX = distanceScale * direction;
+        entry.baseScaleX = scaleX * direction;
         entry.baseScaleY = scaleY;
-        entry.distanceScale = distanceScale;
-        entry.sweep = {
-            direction,
-            startX: centerX - direction * halfTravel,
-            endX: centerX + direction * halfTravel,
-            startY: centerY - Math.tan(sweepAngle) * halfTravel,
-            endY: centerY + Math.tan(sweepAngle) * halfTravel,
-            angleRadians: sweepAngle,
-            emitEveryTicks: Math.max(1, Math.floor(finite(config.trailEmitEveryTicks, 2))),
-            particleScale: finite(config.trailParticleScale, 0.13),
-            particleLifeTicks: Math.max(1, Math.floor(finite(config.trailParticleLifeTicks, 18)))
-        };
         entry.sprite.scale.set(entry.baseScaleX, scaleY);
-        entry.sprite.rotation = sweepAngle * direction;
+        entry.sprite.rotation = angleRadians * direction;
+        entry.reveal = {
+            direction,
+            offsetX: finite(config.offsetX, 92),
+            offsetY,
+            angleRadians,
+            opacity: clamp(finite(config.opacity, 1), 0.05, 1),
+            emitEveryTicks: Math.max(1, Math.floor(finite(config.trailEmitEveryTicks, 2))),
+            particleScale: clamp(finite(config.trailParticleScale, 0.17), 0.05, 1),
+            particleLifeTicks: Math.max(1, Math.floor(finite(config.trailParticleLifeTicks, 18))),
+            particleOpacity: clamp(finite(config.trailOpacity, 0.85), 0, 1)
+        };
+
+        // The mask advances across the stationary slash from screen-left to
+        // screen-right. The sprite itself never moves toward the target.
+        const layer = ensureVfxLayer(scene);
+        if (layer && typeof PIXI.Graphics === "function") {
+            entry.revealMask = new PIXI.Graphics();
+            layer.addChild(entry.revealMask);
+            entry.sprite.mask = entry.revealMask;
+        }
     }
 
     function playGroundBurst(scene, sequence, config) {
@@ -786,38 +790,62 @@
                 continue;
             }
             if (entry.kind === "slashArc") {
-                const sweep = entry.sweep;
+                const reveal = entry.reveal;
                 const envelope = Math.sin(Math.PI * progress);
                 const eased = 1 - Math.pow(1 - progress, 2);
-                if (sweep) {
-                    sprite.x = sweep.startX + (sweep.endX - sweep.startX) * eased;
-                    sprite.y = sweep.startY + (sweep.endY - sweep.startY) * eased;
-                    if (entry.age % sweep.emitEveryTicks === 0 && progress < 0.94) {
-                        const direction = sweep.direction;
-                        const headOffset = 112 * (entry.distanceScale || 1);
-                        const particleX = sprite.x + direction * headOffset;
-                        const particleY = sprite.y +
-                            Math.tan(sweep.angleRadians) * headOffset;
+                if (reveal) {
+                    const source = unitPoint(sequence.unit);
+                    sprite.x = source.x + reveal.offsetX * reveal.direction;
+                    sprite.y = source.y + reveal.offsetY;
+
+                    if (entry.revealMask) {
+                        const textureWidth = finite(sprite.texture && sprite.texture.width, 220);
+                        const textureHeight = finite(sprite.texture && sprite.texture.height, 420);
+                        const scaledWidth = textureWidth * Math.abs(entry.baseScaleX);
+                        const scaledHeight = textureHeight * entry.baseScaleY;
+                        const cos = Math.abs(Math.cos(reveal.angleRadians));
+                        const sin = Math.abs(Math.sin(reveal.angleRadians));
+                        const boundsWidth = scaledWidth * cos + scaledHeight * sin;
+                        const boundsHeight = scaledHeight * cos + scaledWidth * sin;
+                        const left = sprite.x - boundsWidth * 0.5;
+                        const top = sprite.y - boundsHeight * 0.5;
+                        entry.revealMask.clear();
+                        entry.revealMask.beginFill(0xffffff, 1);
+                        entry.revealMask.drawRect(left, top,
+                            Math.max(1, boundsWidth * eased), boundsHeight);
+                        entry.revealMask.endFill();
+                    }
+
+                    if (entry.age % reveal.emitEveryTicks === 0 && progress < 0.98) {
+                        const textureWidth = finite(sprite.texture && sprite.texture.width, 220);
+                        const textureHeight = finite(sprite.texture && sprite.texture.height, 420);
+                        const scaledWidth = textureWidth * Math.abs(entry.baseScaleX);
+                        const scaledHeight = textureHeight * entry.baseScaleY;
+                        const cos = Math.abs(Math.cos(reveal.angleRadians));
+                        const sin = Math.abs(Math.sin(reveal.angleRadians));
+                        const boundsWidth = scaledWidth * cos + scaledHeight * sin;
+                        const left = sprite.x - boundsWidth * 0.5;
+                        const localY = Math.sin(progress * Math.PI * 2) * scaledHeight * 0.22;
+                        const particleX = left + boundsWidth * eased;
+                        const particleY = sprite.y + localY;
                         for (let p = 0; p < 2; p++) {
-                            // Small fire motes peel away from the crescent and
-                            // drift backward / upward, rather than forming a
-                            // second large flame ribbon or impact burst.
                             addParticle(scene, sequence,
-                                particleX - direction * p * 12,
+                                particleX - reveal.direction * p * 10,
                                 particleY - p * 5,
-                                -direction * (0.36 + p * 0.16),
-                                -0.52 - p * 0.18,
-                                sweep.particleLifeTicks,
-                                sweep.particleScale * (p === 0 ? 1 : 0.78),
-                                -direction * 0.22
+                                -reveal.direction * (0.30 + p * 0.12),
+                                -0.50 - p * 0.14,
+                                reveal.particleLifeTicks,
+                                reveal.particleScale * (p === 0 ? 1 : 0.78),
+                                -reveal.direction * 0.22,
+                                reveal.particleOpacity
                             );
                         }
                     }
                 }
-                sprite.alpha = (244 / 255) * Math.pow(Math.max(0, envelope), 0.62);
-                const grow = 0.86 + 0.14 * eased;
-                sprite.scale.x = entry.baseScaleX * grow;
-                sprite.scale.y = entry.baseScaleY * (1.02 - 0.04 * progress);
+                sprite.alpha = (244 / 255) * (reveal ? reveal.opacity : 1) *
+                    Math.pow(Math.max(0, envelope), 0.62);
+                sprite.scale.x = entry.baseScaleX;
+                sprite.scale.y = entry.baseScaleY;
             } else if (entry.kind === "groundBurst") {
                 const config = entry.config;
                 sprite.alpha = (220 / 255) * Math.pow(1 - progress, 1.28);
@@ -831,6 +859,12 @@
                 sprite.scale.y = 0.58 + 0.52 * progress;
             }
             if (progress >= 1) {
+                if (entry.revealMask) {
+                    sprite.mask = null;
+                    removeSprite(entry.revealMask);
+                    if (typeof entry.revealMask.destroy === "function") entry.revealMask.destroy();
+                    entry.revealMask = null;
+                }
                 removeSprite(sprite);
                 sequence.visuals.splice(i, 1);
             }
@@ -847,7 +881,7 @@
             sprite.y += particle.vy;
             particle.vy -= 0.012;
             sprite.rotation += particle.rotationSpeed;
-            sprite.alpha = (218 / 255) * Math.pow(1 - progress, 1.25);
+            sprite.alpha = finite(particle.baseAlpha, 218 / 255) * Math.pow(1 - progress, 1.25);
             const size = particle.baseScale * (1 - 0.30 * progress);
             sprite.scale.set(size, size);
             if (progress >= 1) {
@@ -875,7 +909,15 @@
     function clearSequence(sequence) {
         if (!sequence) return;
         for (const loop of sequence.loops.values()) removeSprite(loop.sprite);
-        for (const entry of sequence.visuals) removeSprite(entry.sprite);
+        for (const entry of sequence.visuals) {
+            if (entry.revealMask) {
+                if (entry.sprite) entry.sprite.mask = null;
+                removeSprite(entry.revealMask);
+                if (typeof entry.revealMask.destroy === "function") entry.revealMask.destroy();
+                entry.revealMask = null;
+            }
+            removeSprite(entry.sprite);
+        }
         for (const particle of sequence.particles) removeSprite(particle.sprite);
         sequence.loops.clear();
         sequence.loopVisualEntries.clear();
