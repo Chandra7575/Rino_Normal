@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rino VFX Previewer</title>
+<style>
+:root{color-scheme:dark;font:14px/1.45 system-ui,sans-serif;background:#101319;color:#e9edf4}
+*{box-sizing:border-box}body{margin:0;padding:22px;max-width:1400px;margin-inline:auto}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#9da8b8;margin:0 0 18px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}
+.panel{background:#191f29;border:1px solid #303a49;border-radius:12px;padding:14px}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 50% 80%,#29313b,#111720 70%);border-radius:8px}
+.controls{display:grid;gap:13px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select,input{accent-color:#f39a32}button,select{background:#283242;color:#fff;border:1px solid #455269;border-radius:7px;padding:8px 11px;cursor:pointer}
+label{display:grid;gap:5px;color:#b9c4d3}input[type=range]{width:100%}
+small,.status{color:#94a2b5}.status{min-height:20px}
+.value{float:right;color:#fff;font-variant-numeric:tabular-nums}
+@media(max-width:850px){main{grid-template-columns:1fr}}
+</style></head>
+<body>
+<h1>Rino VFX Previewer</h1><p class="sub">Standalone browser preview · procedural approximation driven by the live VFX preset data</p>
+<main><section class="panel">
+<canvas id="view" width="1280" height="720"></canvas>
+<div class="line" style="margin-top:12px"><button id="play">Pause</button><button id="restart">Replay</button><button id="stepBack">−1 frame</button><button id="stepForward">+1 frame</button><span class="status" id="status">Loading preset…</span></div>
+<label style="margin-top:12px">Animation frame <span class="value" id="frameValue">1</span><input id="frame" type="range" min="1" max="60" value="1"></label>
+</section>
+<aside class="panel controls">
+<label>Preset<select id="preset"><option value="fiery_slash">Saren · Fire Slash</option></select></label>
+<label>Slash width <span class="value" id="widthValue">100%</span><input id="width" type="range" min="60" max="150" value="100"></label>
+<label>Slash height <span class="value" id="heightValue">100%</span><input id="height" type="range" min="60" max="150" value="100"></label>
+<label>Fire intensity <span class="value" id="fireValue">100%</span><input id="fire" type="range" min="30" max="160" value="100"></label>
+<label>Effect vertical position <span class="value" id="yValue">−52 px</span><input id="y" type="range" min="-140" max="30" value="-52"></label>
+<div class="line"><label><input id="showActor" type="checkbox" checked> Show actor marker</label><label><input id="showTarget" type="checkbox" checked> Show target marker</label></div>
+<p class="status" id="loadStatus"></p>
+<small>Frame events are read from project/data/CC_BattleVFXPresets.json. This page previews the visual sequence; it does not execute RPG Maker's PIXI scene integration.</small>
+</aside></main>
+<script>
+(()=>{
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);let preset=null,frame=1,playing=true,last=0,raf=0;
+const actor={x:390,y:520},target={x:900,y:520};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+async function load(){try{const r=await fetch('../../data/CC_BattleVFXPresets.json');if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();preset=data.presets[$('preset').value];if(!preset)throw Error('Preset not found');$('loadStatus').textContent='Loaded preset data successfully.';$('status').textContent='Ready';render()}catch(e){$('loadStatus').textContent='Could not load preset JSON: '+e.message;$('status').textContent='Preset load failed';render()}}
+function eventFrame(action,id){return preset?.events.find(e=>e.action===action&&e.component===id)?.frame??0}
+function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawActor(x,y,color,label){ctx.save();ctx.translate(x,y);ctx.fillStyle=color;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(0,-78,28,0,Math.PI*2);ctx.fill();ctx.fillStyle='#cbd5e1';roundedRect(-24,-48,48,92,12);ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillText(label,0,75);ctx.restore()}
+function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace('ALPHA',alpha));g.addColorStop(1,color.replace('ALPHA','0'));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function drawCharge(t){if(t<=0)return;const c=preset.components.charge,alpha=clamp(t/4,0,1);ctx.save();ctx.globalAlpha=alpha;glow(actor.x-30,actor.y-92,115,'rgba(255,125,20,ALPHA)',.35);for(let i=0;i<12;i++){const a=i*2.399+t*.18,rad=20+(i%4)*17;const x=actor.x-30+Math.cos(a)*rad,y=actor.y-92+Math.sin(a)*rad*.55;glow(x,y,14,'rgba(255,173,43,ALPHA)',.7);ctx.fillStyle='#ffcc62';ctx.beginPath();ctx.ellipse(x,y,4,10,a,0,Math.PI*2);ctx.fill()}ctx.restore()}
+function drawSlash(t){if(t<=0||t>1)return;const c=preset.components.slash;const life=clamp(t,0,1),fade=Math.sin(Math.PI*life);const cx=(actor.x+target.x)/2,cy=actor.y-165+Number($('y').value)+52;const w=260*Number($('width').value)/100,h=194*Number($('height').value)/100,fire=Number($('fire').value)/100;
+ctx.save();ctx.globalAlpha=fade;ctx.translate(cx,cy);ctx.scale(w/260,h/194);
+function arc(color,width,blur,ry){ctx.shadowColor='rgba(255,105,12,.95)';ctx.shadowBlur=blur*fire;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.ellipse(0,0,125,ry,0,Math.PI*1.08,Math.PI*1.92);ctx.stroke()}
+const g=ctx.createLinearGradient(0,0,0,-190);g.addColorStop(0,'rgba(255,80,8,.05)');g.addColorStop(.3,'#ff790e');g.addColorStop(.72,'#ffc64c');g.addColorStop(1,'rgba(255,125,18,.1)');arc(g,36,24,158);arc('#ffe28b',13,16,146);arc('#fffbe2',4,7,134);
+for(let i=0;i<7;i++){const x=-112+i*36,top=-120-Math.sin(i*.8)*55;ctx.strokeStyle=i%2?'rgba(255,175,45,.95)':'rgba(255,235,142,.9)';ctx.lineWidth=8+(i%3)*3;ctx.shadowBlur=13*fire;ctx.beginPath();ctx.moveTo(x,-20);ctx.quadraticCurveTo(x+18,top+35,x+Math.sin(i)*15,top);ctx.stroke()}
+glow(0,-90,145,'rgba(255,139,24,ALPHA)',.22*fire);ctx.restore()}
+function drawImpact(t){if(t<=0||t>1)return;const k=t,alpha=1-k;ctx.save();ctx.globalAlpha=alpha;const x=target.x,y=target.y-8;ctx.translate(x,y);ctx.scale(.35+k*1.05,.35+k*.5);ctx.strokeStyle='#ffbd4b';ctx.lineWidth=9;ctx.shadowColor='#ff7a18';ctx.shadowBlur=24;ctx.beginPath();ctx.ellipse(0,0,105,27,0,0,Math.PI*2);ctx.stroke();glow(0,0,90,'rgba(255,174,48,ALPHA)',.5*alpha);for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle='#ffb34a';ctx.beginPath();ctx.arc(Math.cos(a)*75,Math.sin(a)*20,5,0,Math.PI*2);ctx.fill()}ctx.restore()}
+function render(){ctx.clearRect(0,0,1280,720);const grd=ctx.createLinearGradient(0,0,0,720);grd.addColorStop(0,'#111925');grd.addColorStop(1,'#242d37');ctx.fillStyle=grd;ctx.fillRect(0,0,1280,720);ctx.strokeStyle='rgba(180,195,210,.12)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,560);ctx.lineTo(1240,560);ctx.stroke();
+if($('showActor').checked)drawActor(actor.x,actor.y,'#bd7b45','SAREN');if($('showTarget').checked)drawActor(target.x,target.y,'#657b96','TARGET');
+if(preset){const start=eventFrame('start','charge'),stop=eventFrame('stop','charge'),slash=eventFrame('play','slash'),impact=eventFrame('play','impact');
+if(frame>=start&&frame<stop)drawCharge((frame-start)/(stop-start));if(frame>=slash)drawSlash((frame-slash)/21);if(frame>=impact)drawImpact((frame-impact)/40)}
+ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='16px system-ui';ctx.fillText('SAREN · FIRE SLASH  /  FRAME '+frame,40,42);
+$('frame').value=frame;$('frameValue').textContent=frame;$('widthValue').textContent=$('width').value+'%';$('heightValue').textContent=$('height').value+'%';$('fireValue').textContent=$('fire').value+'%';$('yValue').textContent=$('y').value+' px'}
+function tick(ts){if(!playing)return;if(ts-last>1000/12){frame=frame>=60?1:frame+1;last=ts;render()}raf=requestAnimationFrame(tick)}
+function setPlaying(v){playing=v;$('play').textContent=playing?'Pause':'Play';if(playing){last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)}
+$('play').onclick=()=>setPlaying(!playing);$('restart').onclick=()=>{frame=1;render();setPlaying(true)};$('stepBack').onclick=()=>{setPlaying(false);frame=clamp(frame-1,1,60);render()};$('stepForward').onclick=()=>{setPlaying(false);frame=clamp(frame+1,1,60);render()};
+$('frame').oninput=e=>{setPlaying(false);frame=+e.target.value;render()};
+['width','height','fire','y','showActor','showTarget'].forEach(id=>$(id).addEventListener('input',render));
+$('preset').onchange=load;load();setPlaying(true);
+})();
+</script></body></html>
