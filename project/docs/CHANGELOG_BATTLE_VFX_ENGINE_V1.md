@@ -137,3 +137,12 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Mirrored the exact silhouette in the browser Canvas preview.
 - Preserved horizontal forward travel, the 8-degree lean, target-facing convex side, frame 17–26 appearance, normalized opacity, fire motes, no-impact ending, damage, target, Mana and cooldown behavior.
 - Validation covers source / preview syntax, shape-path presence and preset JSON consistency. Actual RPG Maker MZ 1.8.0 visual retest is pending.
+
+
+## Live crescent tuning controls — v0.2.9
+
+- Added validated `upperTipBend` and `lowerTipBend` preset values (0–1) to the shared slash renderer.
+- Increased the default Fire Slash bend slightly and exposed independent upper / lower tip sliders in the browser preview.
+- The preview updates the crescent in real time and offers copyable bend values plus a downloadable full preset JSON for use in MZ.
+- Preserved frame timing, horizontal forward travel, 8-degree lean, particle trail, fade behavior, no-impact ending and all gameplay behavior.
+- Validation: plugin / preview JavaScript syntax, preset JSON parsing, slider-to-renderer mapping, default bend values and no-impact timing assertions PASS. Actual RPG Maker MZ 1.8.0 visual retest remains required.
