@@ -140,7 +140,7 @@ These IDs and native names were read from the user's actual RPG Maker database a
 | 167 | Arcane Nova | mageNova | 1 | 10s |
 | 168 | Guard | knightGuard | 1 | 12s |
 
-Guard is defined but remains unassigned while the KNIGHT prototype has no configured database Actor. No new Actor or Actor Note assignment is required for this milestone.
+Guard / Skill ID 168 remains defined but unassigned while the KNIGHT prototype has no configured database Actor. Sword of Phoenix / Skill ID 166 is assigned to Saren / Actor 2 / Slot 3 through the checked-in Actor Note.
 
 ### Legacy effect contract captured
 
