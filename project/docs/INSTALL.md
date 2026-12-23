@@ -21,11 +21,11 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #11 | `CC_SkillProgression.js` | 0.3.5 | Includes Sword of Phoenix in WARRIOR skill-level progression; MZ pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.4 | Registers Elegant Air / Skill 165 and Sword of Phoenix / Skill 166 adapter mappings |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.5 | Resolves Fire Slash ellipse / Sword of Phoenix circle at synchronized impact frames and displays both AoE previews |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.6 | Resolves Fire Slash / Sword of Phoenix AoE; Skill 166 damage and popup align to visible `skill2` frame 29 |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.4.1 | Preloaded 18-frame Fire Slash spritesheet renderer; 30-tick playback on visible frames 17–26; MZ visual playtest pending |
+| #20 | `CC_BattleVFX.js` | 0.5.1 | Shared procedural / spritesheet renderer; adds reference-timed Sword of Phoenix sequence; MZ visual playtest pending |
 
-The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder and img/skill-effects/fire_slash.png into the matching deployed image folder. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
+The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy `data/CC_BattleVFXPresets.json` into the deployed project's data folder and `img/skill-effects/fire_slash.png` into the matching deployed image folder. Sword of Phoenix uses procedural textures and adds no external image asset.
 
 ## Installing Saren's Elegant Air cooldown support v1 (current compatible files)
 
@@ -59,7 +59,7 @@ Replace the following files in the RPG Maker MZ 1.8.0 project:
 | #11 | `CC_SkillProgression.js` | v0.3.5 — includes Sword of Phoenix in WARRIOR progression |
 | #14 | `CC_SkillDatabaseAdapter.js` | v0.1.4 — recognizes `warriorSwordOfPhoenix` |
 | #17 | `CC_BattleSkillDefinitions.js` | v0.2.9 — validates circle and ellipse area geometry plus currentHpScaling formula metadata |
-| #18 | `CC_ActorSkillExecution.js` | v0.5.5 — resolves Fire Slash / Sword of Phoenix AoE and synchronized damage frames; shows both area markers |
+| #18 | `CC_ActorSkillExecution.js` | v0.5.6 — resolves Fire Slash / Sword of Phoenix AoE; Slot 3 impact / popup on visible frame 29 |
 | Data | `data/Actors.json` | Saren Note includes `<CCBattleSkillSlot3:166>` |
 | Data | `data/Skills.json` | Skill 164 Fire Slash description and Skill 166 `<CCBattleSkill:warriorSwordOfPhoenix>` record |
 | Data | `data/CC_BattleSkillDefinitions.json` | Skill 164 80 × 36 px elliptical cleave and Skill 166 125 px circular `areaAroundPrimary` damage geometry |
@@ -68,21 +68,28 @@ Keep all plugin positions #1–#20 unchanged. The existing Actor Animation profi
 
 **Current assumed tuning:** Fire Slash costs 1 Mana, has a 7-second cooldown, and hits valid enemies inside an 80 × 36 px horizontal ellipse around its primary target. It applies no ATK buff or other secondary buff. Sword of Phoenix costs 2 Mana, has a 22-second cooldown, and hits valid enemies within a 125 px circle around its primary target. Both acquire the primary target using Saren's existing 42 px default front-side melee reach; Fire Slash uses footprint-axis gaps while Sword of Phoenix retains `enemyAreaDistance`. Damage coefficient starts at 2.10× Effective ATK at full HP and adds up to 1.20× based on missing HP, reaching a maximum 3.30× as HP approaches 0. The bonus is linear. Skill Levels add the existing +10% relative factor per level above 1. Auto Skill trigger conditions remain the existing boss / group checks based on Saren's strike-range candidates; the 125 px secondary AoE can hit additional enemies beyond that trigger count.
 
-This is a source candidate. Actual RPG Maker MZ 1.8.0 playtest is required for Slot 3 button / preview, skill2 animation, damage, HP scaling, AoE target set, Mana and cooldown. No MZ playtest pass is claimed yet.
+This is a source candidate. Actual RPG Maker MZ 1.8.0 playtest is required for Slot 3 button / preview, the `skill2` animation and new cinematic sequence, frame-29 damage popup, HP scaling, AoE target set, Mana and cooldown. No MZ playtest pass is claimed yet.
 
 See [Saren skill AoE design](SAREN_SWORD_OF_PHOENIX_V1.md), [playtest checklist](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md) and [changelog](CHANGELOG_SAREN_SWORD_OF_PHOENIX_V1.md).
 
 ## Installing the shared Battle VFX engine v1 — optional plugin #20
 
-1. Replace `js/plugins/CC_BattleVFX.js` with v0.4.1 and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
+1. Replace `js/plugins/CC_BattleVFX.js` with v0.5.1 and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
 2. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder.
 3. Copy img/skill-effects/fire_slash.png into the deployed project's matching img/skill-effects/ folder.
-4. Ensure the deployed project uses CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7 in their existing positions. No plugin positions #1–#19 are changed.
+4. Ensure the deployed project uses CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.9 in their existing positions. No plugin positions #1–#19 are changed.
 5. If the earlier CC_SarenFireSlashVFX.js prototype was installed, disable and remove that plugin entry before enabling CC_BattleVFX.js. Do not run both at once.
 
-CC_BattleVFX.js is the single shared renderer for all Actors and skills. Skills opt in through presentation.vfxPreset in data/CC_BattleSkillDefinitions.json; visual components and frame events are defined in data/CC_BattleVFXPresets.json. Fire Slash / Skill 164 references fiery_slash. The preset's spriteSheet component selects the allow-listed fire_slash asset at img/skill-effects/fire_slash.png; the engine preloads the 3072×1536 PNG and crops its 6×3 grid of 512×512 cells with RPG Maker's Sprite frame API. No external animation plugin or additional Plugin Manager parameter is required. Version 0.2.2 removes a timing-sensitive actor-animation-state gate; v0.2.3 resolves presentation.vfxPreset from the validated tactical skill definition when the runtime slot config omits it and re-resolves the target after successful activation. Version 0.2.6 corrects PIXI opacity values to the 0–1 range. Version 0.3.1 added source anchoring; v0.3.2 explored a procedural sword sweep; v0.4.0 uses the uploaded spritesheet; v0.4.1 fixes the invalid-image-size diagnostic path. Diagnostics expose lastActivation, lastAnimationFrame and spriteSheets readiness / dimensions. Keep plugin positions #1–#19 unchanged.
+CC_BattleVFX.js is the single shared renderer for all Actors and skills. Skills opt in through presentation.vfxPreset in data/CC_BattleSkillDefinitions.json; visual components and frame events are defined in data/CC_BattleVFXPresets.json. Fire Slash / Skill 164 references fiery_slash. The preset's spriteSheet component selects the allow-listed fire_slash asset at img/skill-effects/fire_slash.png; the engine preloads the 3072×1536 PNG and crops its 6×3 grid of 512×512 cells with RPG Maker's Sprite frame API. No external animation plugin or additional Plugin Manager parameter is required. Version 0.2.2 removes a timing-sensitive actor-animation-state gate; v0.2.3 resolves `presentation.vfxPreset` from the validated tactical skill definition when the runtime slot config omits it and re-resolves the target after successful activation. Version 0.2.6 corrects PIXI opacity values to the 0–1 range. Version 0.3.1 added source anchoring; v0.4.0 uses the uploaded Fire Slash spritesheet; v0.4.1 fixes the invalid-image-size diagnostic path. Version 0.5.1 adds reusable procedural renderers for the Sword of Phoenix orb, starburst, diagonal flame slash, debris, scene dim and impact flash. Diagnostics expose lastActivation, lastAnimationFrame and spriteSheets readiness / dimensions. Keep plugin positions #1–#19 unchanged.
 
 The fiery_slash preset starts its charge after completed skill frame 8 and stops the charge after completed frame 16. The spritesheet starts after completed frame 16, when visible skill frame 17 begins, and plays all 18 cells over 30 scene ticks (0.5 seconds), aligned through visible skill frames 17–26. The effect follows the ally's position and mirrors for facing; it does not fly toward the enemy. The sheet includes the slash progression and breakup particles, so the renderer adds no second slash mask or ember trail. No ground-impact effect is used. The existing actor atlas, animation FPS, damage, target selection, buff, Mana and cooldown are unchanged. User-approved baseline: scaleX 0.80, scaleY 0.50, offsetX +100px, offsetY −60px, rotation +15°, opacity 100%, duration 30 ticks. Preserve these values unless a later tuning request replaces them.
+
+### Sword of Phoenix reference animation timing
+
+The supplied reference clip is aligned to Saren's existing 30-frame, 20-FPS `skill2` animation. The new `saren_sword_of_phoenix` preset triggers the golden orb / starburst / dim / flame slash / flash after completed callbacks 3 / 9 / 14 / 16 / 27, respectively. These appear on visible frames 4 / 10 / 15 / 17 / 28. The damage packet and popup are now committed on visible frame 29 (after callback 28).
+
+The Skill 166 impact timing change does not alter its 125 px circular AoE, current-HP damage coefficient, 2-Mana cost or 22-second cooldown. Fire Slash / Skill 164 continues to use its existing spritesheet preset and visible-frame-18 damage timing. The new Sword of Phoenix effects are generated procedurally; they do not require another image file or plugin position.
+
 
 **Browser preview preset loading:** `tools/vfx-preview/index.html` first requests `../../data/CC_BattleVFXPresets.json`, then falls back to the active branch's raw JSON URL. Use **Load latest preset from GitHub** to retry the raw source manually. The file picker requires the actual JSON file from the deployed project's `data` folder. A GitHub `blob` URL is an HTML file page, not JSON; do not save that page with a `.json` extension. The preview now detects HTML responses and displays a clear message instead of a JSON parser error. The raw link on the preview page opens the actual preset file. The preview loads the actual Fire Slash PNG from img/skill-effects/fire_slash.png and plays its 18 cells over the same visible-frame 17–26 window. Sliders adjust size, stance offsets, rotation, opacity and duration; controls remain arranged in two columns on desktop and collapse to one column on narrow screens.
 
