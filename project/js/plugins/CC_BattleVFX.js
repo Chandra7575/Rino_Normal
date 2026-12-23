@@ -321,8 +321,8 @@
                 338, 194
             );
             ctx.bezierCurveTo(
-                265, 145 + arcFullness + lowerBend,
-                118, 64 + arcFullness + lowerBend * 0.7,
+                258, 55 + arcFullness * 0.15 + lowerBend * 0.55,
+                120, 30 + arcFullness * 0.15 + lowerBend * 0.3,
                 24, 24
             );
             ctx.closePath();
@@ -357,8 +357,8 @@
             ctx.beginPath();
             ctx.moveTo(333, 196);
             ctx.bezierCurveTo(
-                263, 148 + arcFullness + lowerBend,
-                118, 68 + arcFullness + lowerBend * 0.7,
+                256, 58 + arcFullness * 0.15 + lowerBend * 0.55,
+                120, 34 + arcFullness * 0.15 + lowerBend * 0.3,
                 26, 29
             );
             ctx.stroke();
