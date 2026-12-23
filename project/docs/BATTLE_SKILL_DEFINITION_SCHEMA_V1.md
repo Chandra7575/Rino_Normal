@@ -60,7 +60,7 @@ Effect target modes:
 - areaAroundPrimary: a geometric area around the selected primary enemy. maxDistancePx is measured in battlefield pixels; optional maxRowDistance constrains row distance.
 - allAlliesInSameLane: every living ally in the acting unit's lane, including the source.
 
-An effect may use a selector independent of the general damage selector. Mage Nova demonstrates this: its damage area uses a 125-pixel radius without a row restriction, while Burn and SPD DOWN use the same radius with a one-row restriction. This records the existing difference between the damage and secondary-effect geometry.
+An effect may use a selector independent of the general damage selector. Mage Nova demonstrates this: its damage area uses a 125-pixel radius without a row restriction, while Burn and SPD DOWN use the same radius with a one-row restriction. This records the existing difference between the damage and secondary-effect geometry. Sword of Phoenix / Skill ID 166 now uses that same 125 px `areaAroundPrimary` damage geometry; its primary target must still be acquired through Saren's WARRIOR strike range.
 
 ## Projectile impact areas
 
