@@ -36,9 +36,9 @@ Replace only these files in the deployed RPG Maker MZ 1.8.0 project:
 | #14 | `CC_SkillDatabaseAdapter.js` | v0.1.4 |
 | #17 | `CC_BattleSkillDefinitions.js` | v0.2.8 |
 | #18 | `CC_ActorSkillExecution.js` | v0.5.2 |
-| Data | `data/Actors.json` | Actor 2 / Saren Slot 2 assigns Skill ID 165 |
-| Data | `data/Skills.json` | Skill 165 description and adapter Note tag |
-| Data | `data/CC_BattleSkillDefinitions.json` | Retains Skill 165 cooldown-reduction definition |
+| Data | `data/Actors.json` | Saren Slot 2 = Skill 165 and Slot 3 = Skill 166 |
+| Data | `data/Skills.json` | Skill 165 Elegant Air and Skill 166 Sword of Phoenix records / adapter Note tags |
+| Data | `data/CC_BattleSkillDefinitions.json` | Contains Skill 165 cooldown reduction and Skill 166 Ultimate definitions |
 
 Keep all plugin positions #1–#18 unchanged. Do not change the optional Leader Skill plugin #19. No new Plugin Manager parameters, save migration, battle Mana rules or native MP / TP costs are introduced.
 
