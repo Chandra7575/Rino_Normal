@@ -316,8 +316,8 @@
           "mode": "frontmostValidInActorStrikeRange"
         },
         "effectTargets": {
-          "mode": "allValidInActorStrikeRange",
-          "manualFocusPolicy": "preserveAllCandidates"
+          "mode": "areaAroundPrimary",
+          "maxDistancePx": 125
         }
       },
       "effects": [
