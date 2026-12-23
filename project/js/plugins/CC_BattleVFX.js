@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.6 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.7 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.2.6
+ * CC_BattleVFX.js v0.2.7
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.2.6";
+    const VERSION = "0.2.7";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -299,47 +299,48 @@
     }
 
     function createSlashTexture() {
-        return makeTexture(420, 220, (ctx, w, h) => {
-            // A stronger bowed crescent with pointed ends. The body stays
-            // narrow; the increased curvature makes it read as a slash arc.
+        return makeTexture(220, 420, (ctx, w, h) => {
+            // Near-vertical front slash. Its convex edge bows toward the
+            // target-facing side; the sprite travels independently toward
+            // the target, so the arc stays upright while moving forward.
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
             ctx.beginPath();
-            ctx.moveTo(10, 176);
-            ctx.bezierCurveTo(82, 36, 244, -18, 410, 56);
-            ctx.bezierCurveTo(278, 48, 126, 112, 10, 176);
+            ctx.moveTo(68, 12);
+            ctx.bezierCurveTo(186, 86, 215, 300, 68, 408);
+            ctx.bezierCurveTo(132, 300, 145, 126, 68, 12);
             ctx.closePath();
 
-            const body = ctx.createLinearGradient(0, 16, w, 190);
-            body.addColorStop(0, "rgba(255,119,18,0.82)");
-            body.addColorStop(0.22, "rgba(255,169,43,0.96)");
-            body.addColorStop(0.50, "rgba(255,229,132,1)");
-            body.addColorStop(0.78, "rgba(255,183,67,0.98)");
-            body.addColorStop(1, "rgba(255,119,18,0.76)");
+            const body = ctx.createLinearGradient(36, 0, 202, 0);
+            body.addColorStop(0, "rgba(255,119,18,0.78)");
+            body.addColorStop(0.32, "rgba(255,169,43,0.96)");
+            body.addColorStop(0.66, "rgba(255,229,132,1)");
+            body.addColorStop(1, "rgba(255,145,28,0.88)");
             ctx.shadowColor = "rgba(255,120,22,0.90)";
             ctx.shadowBlur = 16;
             ctx.fillStyle = body;
             ctx.fill();
 
-            // Fine hot outer edge and a restrained inner filament.
+            // Hot outer edge follows the tall convex sweep.
             ctx.shadowBlur = 7;
             ctx.strokeStyle = "rgba(255,249,211,0.98)";
             ctx.lineWidth = 3.2;
             ctx.beginPath();
-            ctx.moveTo(19, 165);
-            ctx.bezierCurveTo(100, 48, 258, 2, 397, 58);
+            ctx.moveTo(76, 22);
+            ctx.bezierCurveTo(184, 100, 202, 292, 76, 398);
             ctx.stroke();
 
+            // A fine inner filament keeps the crescent's open side readable.
             ctx.shadowBlur = 3;
             ctx.strokeStyle = "rgba(255,223,126,0.78)";
             ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.moveTo(394, 66);
-            ctx.bezierCurveTo(278, 61, 132, 119, 22, 169);
+            ctx.moveTo(77, 396);
+            ctx.bezierCurveTo(142, 292, 154, 126, 77, 24);
             ctx.stroke();
 
             ctx.shadowBlur = 0;
-            const haze = ctx.createRadialGradient(w * 0.52, h * 0.38, 2, w * 0.52, h * 0.38, 132);
+            const haze = ctx.createRadialGradient(w * 0.68, h * 0.50, 2, w * 0.68, h * 0.50, 132);
             haze.addColorStop(0, "rgba(255,169,48,0.12)");
             haze.addColorStop(1, "rgba(255,87,8,0)");
             ctx.fillStyle = haze;
