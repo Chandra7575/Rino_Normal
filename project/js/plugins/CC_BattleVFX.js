@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.5 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.6 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.2.5
+ * CC_BattleVFX.js v0.2.6
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.2.5";
+    const VERSION = "0.2.6";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -299,40 +299,48 @@
     }
 
     function createSlashTexture() {
-        return makeTexture(420, 200, (ctx, w, h) => {
-            // A clean, side-view crescent: sharp at both ends, fuller at the
-            // center. The moving sprite supplies the forward sweep direction.
+        return makeTexture(420, 220, (ctx, w, h) => {
+            // A stronger bowed crescent with pointed ends. The body stays
+            // narrow; the increased curvature makes it read as a slash arc.
+            ctx.lineCap = "round";
             ctx.lineJoin = "round";
             ctx.beginPath();
-            ctx.moveTo(8, 128);
-            ctx.bezierCurveTo(96, 28, 268, 4, 412, 74);
-            ctx.bezierCurveTo(276, 46, 128, 76, 8, 128);
+            ctx.moveTo(10, 176);
+            ctx.bezierCurveTo(82, 36, 244, -18, 410, 56);
+            ctx.bezierCurveTo(278, 48, 126, 112, 10, 176);
             ctx.closePath();
 
-            const body = ctx.createLinearGradient(0, 30, w, 150);
-            body.addColorStop(0, "rgba(255,132,28,0.88)");
-            body.addColorStop(0.22, "rgba(255,178,54,0.96)");
-            body.addColorStop(0.52, "rgba(255,224,116,1)");
-            body.addColorStop(0.78, "rgba(255,165,43,0.96)");
-            body.addColorStop(1, "rgba(255,112,18,0.72)");
-            ctx.shadowColor = "rgba(255,116,20,0.92)";
-            ctx.shadowBlur = 18;
+            const body = ctx.createLinearGradient(0, 16, w, 190);
+            body.addColorStop(0, "rgba(255,119,18,0.82)");
+            body.addColorStop(0.22, "rgba(255,169,43,0.96)");
+            body.addColorStop(0.50, "rgba(255,229,132,1)");
+            body.addColorStop(0.78, "rgba(255,183,67,0.98)");
+            body.addColorStop(1, "rgba(255,119,18,0.76)");
+            ctx.shadowColor = "rgba(255,120,22,0.90)";
+            ctx.shadowBlur = 16;
             ctx.fillStyle = body;
             ctx.fill();
 
-            // Thin hot edge gives the crescent a sharp, polished slash profile.
-            ctx.shadowBlur = 8;
-            ctx.strokeStyle = "rgba(255,249,205,0.96)";
-            ctx.lineWidth = 3.5;
+            // Fine hot outer edge and a restrained inner filament.
+            ctx.shadowBlur = 7;
+            ctx.strokeStyle = "rgba(255,249,211,0.98)";
+            ctx.lineWidth = 3.2;
             ctx.beginPath();
-            ctx.moveTo(17, 119);
-            ctx.bezierCurveTo(112, 33, 270, 15, 398, 72);
+            ctx.moveTo(19, 165);
+            ctx.bezierCurveTo(100, 48, 258, 2, 397, 58);
             ctx.stroke();
 
-            // A faint orange outer glow, without separate flame tongues.
+            ctx.shadowBlur = 3;
+            ctx.strokeStyle = "rgba(255,223,126,0.78)";
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(394, 66);
+            ctx.bezierCurveTo(278, 61, 132, 119, 22, 169);
+            ctx.stroke();
+
             ctx.shadowBlur = 0;
-            const haze = ctx.createRadialGradient(w * 0.52, h * 0.42, 2, w * 0.52, h * 0.42, 124);
-            haze.addColorStop(0, "rgba(255,169,48,0.13)");
+            const haze = ctx.createRadialGradient(w * 0.52, h * 0.38, 2, w * 0.52, h * 0.38, 132);
+            haze.addColorStop(0, "rgba(255,169,48,0.12)");
             haze.addColorStop(1, "rgba(255,87,8,0)");
             ctx.fillStyle = haze;
             ctx.fillRect(0, 0, w, h);
@@ -466,7 +474,7 @@
         sprite.y = y;
         sprite.rotation = rotation || 0;
         sprite.scale.set(scale, scale);
-        sprite.alpha = 220;
+        sprite.alpha = 218 / 255;
         if (window.PIXI && PIXI.BLEND_MODES) sprite.blendMode = PIXI.BLEND_MODES.ADD;
         layer.addChild(sprite);
         sequence.particles.push({
@@ -708,7 +716,7 @@
             if (loop.stopped) {
                 loop.fadeAge++;
                 const fadeTicks = Math.max(1, Math.floor(finite(config.fadeTicks, 12)));
-                loop.sprite.alpha = Math.round(150 * (1 - clamp(loop.fadeAge / fadeTicks, 0, 1)));
+                loop.sprite.alpha = (150 / 255) * (1 - clamp(loop.fadeAge / fadeTicks, 0, 1));
                 if (loop.fadeAge >= fadeTicks) {
                     removeSprite(loop.sprite);
                     sequence.loops.delete(componentId);
@@ -721,7 +729,7 @@
                 }
             } else {
                 const pulse = 0.92 + Math.sin(loop.age * 0.28) * 0.07;
-                loop.sprite.alpha = 148;
+                loop.sprite.alpha = 148 / 255;
                 loop.sprite.scale.set(
                     pulse * finite(config.scale, 1),
                     pulse * 0.92 * finite(config.scale, 1)
@@ -771,19 +779,19 @@
                         }
                     }
                 }
-                sprite.alpha = Math.round(244 * Math.pow(Math.max(0, envelope), 0.62));
+                sprite.alpha = (244 / 255) * Math.pow(Math.max(0, envelope), 0.62);
                 const grow = 0.86 + 0.14 * eased;
                 sprite.scale.x = entry.baseScaleX * grow;
                 sprite.scale.y = entry.baseScaleY * (1.02 - 0.04 * progress);
             } else if (entry.kind === "groundBurst") {
                 const config = entry.config;
-                sprite.alpha = Math.round(220 * Math.pow(1 - progress, 1.28));
+                sprite.alpha = (220 / 255) * Math.pow(1 - progress, 1.28);
                 sprite.scale.x = finite(config.initialScaleX, 0.34) +
                     (finite(config.finalScaleX, 1.40) - finite(config.initialScaleX, 0.34)) * progress;
                 sprite.scale.y = finite(config.initialScaleY, 0.44) +
                     (finite(config.finalScaleY, 0.78) - finite(config.initialScaleY, 0.44)) * progress;
             } else if (entry.kind === "dustPuff") {
-                sprite.alpha = Math.round(118 * Math.pow(1 - progress, 1.45));
+                sprite.alpha = (118 / 255) * Math.pow(1 - progress, 1.45);
                 sprite.scale.x = 0.62 + 0.85 * progress;
                 sprite.scale.y = 0.58 + 0.52 * progress;
             }
@@ -804,7 +812,7 @@
             sprite.y += particle.vy;
             particle.vy -= 0.012;
             sprite.rotation += particle.rotationSpeed;
-            sprite.alpha = Math.round(218 * Math.pow(1 - progress, 1.25));
+            sprite.alpha = (218 / 255) * Math.pow(1 - progress, 1.25);
             const size = particle.baseScale * (1 - 0.30 * progress);
             sprite.scale.set(size, size);
             if (progress >= 1) {
