@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.9 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.0 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.2.9
+ * CC_BattleVFX.js v0.3.0
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.2.9";
+    const VERSION = "0.3.0";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -120,7 +120,7 @@
             particleScale: [0.05, 1], particleLifeTicks: [1, 180],
             minDistanceScale: [0.1, 2], maxDistanceScale: [0.1, 2],
             referenceDistancePx: [10, 2000],
-            upperTipBend: [0, 1], lowerTipBend: [0, 1],
+            upperTipBend: [0, 1], lowerTipBend: [0, 1], tipClosure: [0, 0.8],
             sweepAngleDeg: [-35, 35], sweepDistanceScale: [0.1, 1.5],
             trailEmitEveryTicks: [1, 60], trailParticleScale: [0.05, 1],
             trailParticleLifeTicks: [1, 180],
@@ -299,9 +299,12 @@
         });
     }
 
-    function createSlashTexture(upperTipBend, lowerTipBend) {
+    function createSlashTexture(upperTipBend, lowerTipBend, tipClosure) {
         const upperBend = clamp(finite(upperTipBend, 0.8), 0, 1) * 28;
         const lowerBend = clamp(finite(lowerTipBend, 0.8), 0, 1) * 28;
+        const tipInset = clamp(finite(tipClosure, 0.5), 0, 0.8) * 140;
+        const topTipY = 12 + tipInset;
+        const bottomTipY = 408 - tipInset;
         return makeTexture(220, 420, (ctx, w, h) => {
             // Near-vertical front slash. Its convex edge bows toward the
             // target-facing side; the sprite travels independently toward
@@ -309,14 +312,18 @@
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
             ctx.beginPath();
-            ctx.moveTo(68, 12);
-            // The two outer segments give the upper and lower tips a gentle
-            // inward hook instead of a straight, unbent transition.
-            ctx.bezierCurveTo(202 - upperBend, 54, 236 - upperBend * 0.18, 142, 226, 224);
-            ctx.bezierCurveTo(220, 316, 158 - lowerBend, 382, 68, 408);
-            // Return along the open side with independently adjustable tip hooks.
-            ctx.bezierCurveTo(111 - lowerBend * 0.55, 377, 151 - lowerBend * 0.16, 331, 159, 275);
-            ctx.bezierCurveTo(174, 190, 132 - upperBend * 0.55, 77, 68, 12);
+            ctx.moveTo(68, topTipY);
+            // Upper and lower endpoints move toward the center as tipClosure
+            // increases, narrowing the open gap between the two pointed ends.
+            ctx.bezierCurveTo(202 - upperBend, 54 + tipInset * 0.35,
+                236 - upperBend * 0.18, 142 + tipInset * 0.15, 226, 224);
+            ctx.bezierCurveTo(220, 316 - tipInset * 0.15,
+                158 - lowerBend, 382 - tipInset * 0.35, 68, bottomTipY);
+            // Return along the open side with independent tip hooks.
+            ctx.bezierCurveTo(111 - lowerBend * 0.55, 377 - tipInset * 0.35,
+                151 - lowerBend * 0.16, 331 - tipInset * 0.15, 159, 275);
+            ctx.bezierCurveTo(174, 190, 132 - upperBend * 0.55,
+                77 + tipInset * 0.35, 68, topTipY);
             ctx.closePath();
 
             const body = ctx.createLinearGradient(36, 0, 202, 0);
@@ -334,9 +341,11 @@
             ctx.strokeStyle = "rgba(255,249,211,0.98)";
             ctx.lineWidth = 3.2;
             ctx.beginPath();
-            ctx.moveTo(76, 22);
-            ctx.bezierCurveTo(196 - upperBend, 62, 224 - upperBend * 0.18, 145, 214, 224);
-            ctx.bezierCurveTo(204, 313, 150 - lowerBend, 370, 76, 398);
+            ctx.moveTo(76, topTipY + 10);
+            ctx.bezierCurveTo(196 - upperBend, 62 + tipInset * 0.35,
+                224 - upperBend * 0.18, 145 + tipInset * 0.15, 214, 224);
+            ctx.bezierCurveTo(204, 313 - tipInset * 0.15,
+                150 - lowerBend, 370 - tipInset * 0.35, 76, bottomTipY - 10);
             ctx.stroke();
 
             // A fine inner filament keeps the crescent's open side readable.
@@ -344,9 +353,11 @@
             ctx.strokeStyle = "rgba(255,223,126,0.78)";
             ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.moveTo(76, 396);
-            ctx.bezierCurveTo(119 - lowerBend * 0.55, 365, 149 - lowerBend * 0.16, 323, 151, 274);
-            ctx.bezierCurveTo(157, 190, 125 - upperBend * 0.55, 84, 76, 24);
+            ctx.moveTo(76, bottomTipY - 12);
+            ctx.bezierCurveTo(119 - lowerBend * 0.55, 365 - tipInset * 0.35,
+                149 - lowerBend * 0.16, 323 - tipInset * 0.15, 151, 274);
+            ctx.bezierCurveTo(157, 190, 125 - upperBend * 0.55,
+                84 + tipInset * 0.35, 76, topTipY + 12);
             ctx.stroke();
 
             ctx.shadowBlur = 0;
@@ -429,9 +440,11 @@
     function slashTextureFor(config) {
         const upperTipBend = clamp(finite(config.upperTipBend, 0.8), 0, 1);
         const lowerTipBend = clamp(finite(config.lowerTipBend, 0.8), 0, 1);
-        const key = upperTipBend.toFixed(2) + ":" + lowerTipBend.toFixed(2);
+        const tipClosure = clamp(finite(config.tipClosure, 0.5), 0, 0.8);
+        const key = upperTipBend.toFixed(2) + ":" + lowerTipBend.toFixed(2) +
+            ":" + tipClosure.toFixed(2);
         if (slashTextureCache.has(key)) return slashTextureCache.get(key);
-        const texture = createSlashTexture(upperTipBend, lowerTipBend);
+        const texture = createSlashTexture(upperTipBend, lowerTipBend, tipClosure);
         if (slashTextureCache.size < 64) slashTextureCache.set(key, texture);
         return texture;
     }
