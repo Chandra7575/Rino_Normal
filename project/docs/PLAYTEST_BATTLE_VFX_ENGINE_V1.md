@@ -98,4 +98,4 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 - [ ] Confirm charge still begins at completed skill frame 8, slash at frame 24 and ground impact at frame 26.
 - [ ] Confirm damage, target, Mana, cooldown, skill animation, damage popups and other Actors' VFX behavior remain unchanged.
 
-**Acceptance status:** source / JSON checks pending at commit time; actual RPG Maker MZ 1.8.0 visual playtest required.
+**Acceptance status:** JavaScript syntax and preset JSON validation PASS; actual RPG Maker MZ 1.8.0 visual playtest required.
