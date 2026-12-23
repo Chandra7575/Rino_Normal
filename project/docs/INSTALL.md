@@ -22,7 +22,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.7 | Validates nearest-ally Ultimate cooldown reduction and optional presentation VFX preset references |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.1 | Executes Elegant Air's nearest-ally Ultimate cooldown reduction |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.2.7 | Shared, data-driven VFX renderer; normalized PIXI opacity and near-vertical front crescent; MZ visual playtest pending |
+| #20 | `CC_BattleVFX.js` | 0.3.1 | Shared actor-anchored crescent; left-to-right reveal and expanded preset controls; MZ visual playtest pending |
 
 The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
 
@@ -47,14 +47,14 @@ See [Elegant Air v1 source changelog](CHANGELOG_ELEGANT_AIR_V1.md) and [MZ playt
 
 ## Installing the shared Battle VFX engine v1 — optional plugin #20
 
-1. Replace `js/plugins/CC_BattleVFX.js` with v0.3.0 and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
+1. Replace `js/plugins/CC_BattleVFX.js` with v0.3.1 and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
 2. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder.
 3. Ensure the deployed project uses CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7 in their existing positions. No plugin positions #1–#19 are changed.
 4. If the earlier CC_SarenFireSlashVFX.js prototype was installed, disable and remove that plugin entry before enabling CC_BattleVFX.js. Do not run both at once.
 
 CC_BattleVFX.js is the single shared renderer for all Actors and skills. Skills opt in through presentation.vfxPreset in data/CC_BattleSkillDefinitions.json; visual components and frame events are defined in data/CC_BattleVFXPresets.json. Fire Slash / Skill 164 currently references fiery_slash. The engine uses reusable procedural Canvas textures, so this preset needs no additional PNG files. Version 0.2.2 removes a timing-sensitive actor-animation-state gate; v0.2.3 resolves presentation.vfxPreset from the validated tactical skill definition when the runtime slot config omits it and re-resolves the target after successful activation. Version 0.2.6 corrects all PIXI opacity values to the 0–1 range, so charge, slash and particles fade across their intended lifetimes. Version 0.2.7 established the near-vertical target-facing crescent; v0.2.8 gently hooks both pointed tips inward while retaining the same narrow profile and horizontal forward travel. Diagnostics expose lastActivation, lastAnimationFrame and presentationSource. Keep plugin positions #1–#19 unchanged.
 
-The fiery_slash preset starts its charge after completed skill frame 8, stops the charge and plays the crescent after completed frame 16, and shows the directional crescent plus trailing fire motes on visible frames 17–26. There is no ground-impact event. These are animation-frame events, not wall-clock delays. Component lifetimes and particle counts are configurable in the preset. The engine does not change the actor atlas, animation FPS, damage, target selection, buff, Mana or cooldown.
+The fiery_slash preset starts its charge after completed skill frame 8, stops the charge and begins the left-to-right crescent reveal after completed frame 16. The crescent stays beside the ally on visible frames 17–26, follows the ally's position, and fades in place; it does not fly toward the target. There is no ground-impact event. These are animation-frame events, not wall-clock delays. Position, shape, opacity, reveal duration, glow and ember settings are configurable in the preset. The engine does not change the actor atlas, animation FPS, damage, target selection, buff, Mana or cooldown.
 
 See [Battle VFX engine specification](BATTLE_VFX_ENGINE_V1.md), [implementation changelog](CHANGELOG_BATTLE_VFX_ENGINE_V1.md) and [MZ playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
 
