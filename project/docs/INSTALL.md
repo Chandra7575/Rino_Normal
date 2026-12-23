@@ -62,11 +62,11 @@ Replace the following files in the RPG Maker MZ 1.8.0 project:
 | #18 | `CC_ActorSkillExecution.js` | v0.5.2 — carries HP-scaling data into formula execution / preview |
 | Data | `data/Actors.json` | Saren Note includes `<CCBattleSkillSlot3:166>` |
 | Data | `data/Skills.json` | Skill 166 uses `<CCBattleSkill:warriorSwordOfPhoenix>` |
-| Data | `data/CC_BattleSkillDefinitions.json` | Adds Skill 166 definition |
+| Data | `data/CC_BattleSkillDefinitions.json` | Skill 166 definition with 125 px `areaAroundPrimary` damage geometry |
 
 Keep all plugin positions #1–#20 unchanged. The existing Actor Animation profile already maps Slot 3 to `actor_02_skill2.png`; no animation plugin, atlas or profile change is required. Keep Fire Slash's approved spritesheet preset and Elegant Air's confirmed behavior unchanged.
 
-**Current assumed tuning:** 2 Mana, 22-second cooldown, frontline AoE; damage coefficient starts at 2.10× Effective ATK at full HP and adds up to 1.20× based on missing HP, reaching a maximum 3.30× at 0 HP. The bonus is linear. Skill Levels add the existing +10% relative factor per level above 1. Auto Skill is enabled for a boss in range, at least three valid enemies, or aggressive strategy with at least two valid enemies.
+**Current assumed tuning:** 2 Mana, 22-second cooldown; primary target acquired within Saren's existing 42 px default front-side melee reach; damage then hits valid enemies within a 125 px radius around that primary target, using the same 2D footprint-distance AoE scale as Mage Nova. No row restriction is applied. Damage coefficient starts at 2.10× Effective ATK at full HP and adds up to 1.20× based on missing HP, reaching a maximum 3.30× as HP approaches 0. The bonus is linear. Skill Levels add the existing +10% relative factor per level above 1. Auto Skill trigger conditions remain the existing boss / group checks based on Saren's strike-range candidates; the 125 px secondary AoE can hit additional enemies beyond that trigger count.
 
 This is a source candidate. Actual RPG Maker MZ 1.8.0 playtest is required for Slot 3 button / preview, skill2 animation, damage, HP scaling, AoE target set, Mana and cooldown. No MZ playtest pass is claimed yet.
 
