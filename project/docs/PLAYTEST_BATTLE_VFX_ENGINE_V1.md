@@ -263,7 +263,7 @@ Acceptance status: source implementation updated; actual RPG Maker MZ 1.8.0 visu
 
 ## v0.5.1 — Sword of Phoenix reference sequence
 
-**Status:** Source candidate; actual RPG Maker MZ 1.8.0 visual playtest pending.
+**Status:** Source candidate; mock-scene lifecycle harness PASS; actual RPG Maker MZ 1.8.0 visual playtest pending.
 
 - [ ] Deploy `CC_BattleVFX.js` v0.5.1 at optional plugin #20 and the matching `data/CC_BattleVFXPresets.json`.
 - [ ] Confirm the existing `fiery_slash` preset and Fire Slash Skill 164 look / timing are unchanged.
