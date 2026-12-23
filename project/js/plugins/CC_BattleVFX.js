@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.4 Shared battlefield VFX with directional flame sweeps (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.5 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.2.4
+ * CC_BattleVFX.js v0.2.5
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.2.4";
+    const VERSION = "0.2.5";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -300,73 +300,40 @@
 
     function createSlashTexture() {
         return makeTexture(420, 200, (ctx, w, h) => {
-            ctx.lineCap = "round";
+            // A clean, side-view crescent: sharp at both ends, fuller at the
+            // center. The moving sprite supplies the forward sweep direction.
             ctx.lineJoin = "round";
-            const path = () => {
-                ctx.beginPath();
-                ctx.moveTo(10, 78);
-                ctx.bezierCurveTo(116, 35, 238, 60, 410, 98);
-            };
+            ctx.beginPath();
+            ctx.moveTo(8, 128);
+            ctx.bezierCurveTo(96, 28, 268, 4, 412, 74);
+            ctx.bezierCurveTo(276, 46, 128, 76, 8, 128);
+            ctx.closePath();
 
-            const fire = ctx.createLinearGradient(0, 0, w, h * 0.45);
-            fire.addColorStop(0, "rgba(255,88,12,0.10)");
-            fire.addColorStop(0.20, "rgba(255,105,14,0.92)");
-            fire.addColorStop(0.54, "rgba(255,172,36,0.99)");
-            fire.addColorStop(0.82, "rgba(255,218,83,0.96)");
-            fire.addColorStop(1, "rgba(255,118,16,0.08)");
-            ctx.shadowColor = "rgba(255,105,12,0.92)";
-            ctx.shadowBlur = 26;
-            ctx.strokeStyle = fire;
-            ctx.lineWidth = 48;
-            path();
+            const body = ctx.createLinearGradient(0, 30, w, 150);
+            body.addColorStop(0, "rgba(255,132,28,0.88)");
+            body.addColorStop(0.22, "rgba(255,178,54,0.96)");
+            body.addColorStop(0.52, "rgba(255,224,116,1)");
+            body.addColorStop(0.78, "rgba(255,165,43,0.96)");
+            body.addColorStop(1, "rgba(255,112,18,0.72)");
+            ctx.shadowColor = "rgba(255,116,20,0.92)";
+            ctx.shadowBlur = 18;
+            ctx.fillStyle = body;
+            ctx.fill();
+
+            // Thin hot edge gives the crescent a sharp, polished slash profile.
+            ctx.shadowBlur = 8;
+            ctx.strokeStyle = "rgba(255,249,205,0.96)";
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(17, 119);
+            ctx.bezierCurveTo(112, 33, 270, 15, 398, 72);
             ctx.stroke();
 
-            const gold = ctx.createLinearGradient(0, 0, w, h * 0.45);
-            gold.addColorStop(0, "rgba(255,151,24,0.04)");
-            gold.addColorStop(0.28, "rgba(255,206,71,0.98)");
-            gold.addColorStop(0.67, "rgba(255,245,174,1)");
-            gold.addColorStop(1, "rgba(255,180,40,0.04)");
-            ctx.shadowBlur = 16;
-            ctx.strokeStyle = gold;
-            ctx.lineWidth = 22;
-            path();
-            ctx.stroke();
-
-            ctx.shadowBlur = 7;
-            ctx.strokeStyle = "rgba(255,255,226,0.98)";
-            ctx.lineWidth = 6;
-            path();
-            ctx.stroke();
-
-            // Short flame tongues trail from the upper edge of the moving cut.
-            const tongues = [
-                [52, 62, 38, 40, 22, 20],
-                [112, 55, 94, 27, 82, 4],
-                [174, 68, 157, 38, 145, 14],
-                [236, 78, 219, 49, 212, 25],
-                [300, 89, 284, 62, 279, 37],
-                [354, 96, 340, 72, 336, 50]
-            ];
-            for (let i = 0; i < tongues.length; i++) {
-                const t = tongues[i];
-                const tongue = ctx.createLinearGradient(t[0], t[1], t[4], t[5]);
-                tongue.addColorStop(0, "rgba(255,112,16,0.04)");
-                tongue.addColorStop(0.48, "rgba(255,170,42,0.88)");
-                tongue.addColorStop(1, "rgba(255,245,164,0.02)");
-                ctx.strokeStyle = tongue;
-                ctx.lineWidth = i % 2 === 0 ? 13 : 10;
-                ctx.shadowColor = "rgba(255,117,17,0.84)";
-                ctx.shadowBlur = 13;
-                ctx.beginPath();
-                ctx.moveTo(t[0], t[1]);
-                ctx.quadraticCurveTo(t[2], t[3], t[4], t[5]);
-                ctx.stroke();
-            }
-
+            // A faint orange outer glow, without separate flame tongues.
             ctx.shadowBlur = 0;
-            const haze = ctx.createRadialGradient(w * 0.54, h * 0.48, 3, w * 0.54, h * 0.48, 150);
-            haze.addColorStop(0, "rgba(255,175,47,0.24)");
-            haze.addColorStop(1, "rgba(255,75,8,0)");
+            const haze = ctx.createRadialGradient(w * 0.52, h * 0.42, 2, w * 0.52, h * 0.42, 124);
+            haze.addColorStop(0, "rgba(255,169,48,0.13)");
+            haze.addColorStop(1, "rgba(255,87,8,0)");
             ctx.fillStyle = haze;
             ctx.fillRect(0, 0, w, h);
         });
@@ -665,7 +632,7 @@
             endY: centerY + Math.tan(sweepAngle) * halfTravel,
             angleRadians: sweepAngle,
             emitEveryTicks: Math.max(1, Math.floor(finite(config.trailEmitEveryTicks, 2))),
-            particleScale: finite(config.trailParticleScale, 0.16),
+            particleScale: finite(config.trailParticleScale, 0.13),
             particleLifeTicks: Math.max(1, Math.floor(finite(config.trailParticleLifeTicks, 18)))
         };
         entry.sprite.scale.set(entry.baseScaleX, scaleY);
@@ -789,14 +756,17 @@
                         const particleY = sprite.y +
                             Math.tan(sweep.angleRadians) * headOffset;
                         for (let p = 0; p < 2; p++) {
+                            // Small fire motes peel away from the crescent and
+                            // drift backward / upward, rather than forming a
+                            // second large flame ribbon or impact burst.
                             addParticle(scene, sequence,
-                                particleX - direction * p * 15,
-                                particleY - p * 7,
-                                -direction * (0.48 + p * 0.22),
-                                -0.68 - p * 0.24,
+                                particleX - direction * p * 12,
+                                particleY - p * 5,
+                                -direction * (0.36 + p * 0.16),
+                                -0.52 - p * 0.18,
                                 sweep.particleLifeTicks,
-                                sweep.particleScale * (p === 0 ? 1 : 0.82),
-                                -direction * 0.28
+                                sweep.particleScale * (p === 0 ? 1 : 0.78),
+                                -direction * 0.22
                             );
                         }
                     }
