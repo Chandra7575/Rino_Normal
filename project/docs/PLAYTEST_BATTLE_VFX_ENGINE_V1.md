@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.2.5 (#20)  
+**Plugin:** CC_BattleVFX.js v0.2.6 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -129,3 +129,20 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 **Install:** replace `CC_BattleVFX.js` with v0.2.5 and `data/CC_BattleVFXPresets.json` with the updated preset. Keep plugin #20 and `CC_ActorAnimation.js` v0.9.1.12 unchanged.
 
 **Acceptance status:** JavaScript syntax, preview script syntax and preset JSON validation PASS; actual RPG Maker MZ 1.8.0 visual retest required.
+
+
+## v0.2.6 PIXI opacity / crescent visual checks
+
+- [ ] Replace plugin #20 with CC_BattleVFX.js v0.2.6; keep CC_ActorAnimation.js v0.9.1.12 and the skill-definition integration unchanged.
+- [ ] Confirm the charge visibly fades across its configured 12 scene ticks after completed callback 16; it must not remain fully opaque and then disappear abruptly.
+- [ ] Confirm the crescent's pointed tips and stronger curved bow are clearly readable while remaining a narrow slash, not a thick ribbon or semicircle.
+- [ ] Confirm the bright outer edge and subtle inner filament remain visible without becoming a solid white band.
+- [ ] Confirm the crescent travels toward the selected target with the existing slight downward angle and fades smoothly throughout its 30-tick duration.
+- [ ] Confirm fire motes are visible around the crescent, slightly larger than v0.2.5, and drift backward / upward without becoming a second flame ribbon.
+- [ ] Confirm charge, slash and particle opacity all fade gradually rather than abruptly disappearing at the end.
+- [ ] Confirm no ground-impact flare, explosion, dust puff or secondary impact effect appears after visible frame 26.
+- [ ] Confirm sword artwork frames 16–19, skill damage, target, Mana, cooldown, damage popup layering and other Actor VFX remain unchanged.
+
+Install: replace CC_BattleVFX.js with v0.2.6 and keep data/CC_BattleVFXPresets.json in sync with the v0.2.6 preset. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
+
+Acceptance status: source / preview syntax, JSON parsing and opacity / timing assertions PASS; actual RPG Maker MZ 1.8.0 visual retest required.
