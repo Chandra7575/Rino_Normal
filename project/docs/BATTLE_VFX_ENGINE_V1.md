@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.3.0, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.3.1, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Plugin / preview syntax, preset JSON and opacity / timing assertions passed; actual MZ 1.8.0 visual playtest pending
 
@@ -72,7 +72,7 @@ Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 | 16–19 | Existing Saren sword artwork performs the forward cut with a slight downward angle |
 | 17–26 | A narrow crescent with softly hooked upper and lower tips sweeps toward the target; small fire motes peel away and trail behind it |
 
-The Fire Slash is a near-vertical, narrow, pointed crescent, like a front-facing sword cut. Both tips bend inward, creating a smoother hooked transition at the top and bottom without thickening the middle into a ribbon. The upper and lower bend amounts are independent preset controls (`upperTipBend` and `lowerTipBend`, each 0–1); `tipClosure` (0–0.8) moves both endpoints inward to reduce the gap between them. Its convex side faces the selected target; the upright crescent travels horizontally from Saren toward that target. Fire motes trail the forward edge. No ground-impact burst, explosion, dust puff or secondary impact effect is used by this preset.
+The Fire Slash is a near-vertical, narrow, pointed crescent anchored to the ally's battlefield position and offset toward the sword-side stance. It does not fly toward the target. A left-to-right reveal mask uncovers the stationary crescent across its width during the sword cut, then the effect fades in place. Its convex side faces the selected target. The upper and lower bend amounts are independent preset controls (`upperTipBend` and `lowerTipBend`, each 0–1); `tipClosure` (0–0.8) moves both endpoints inward. Position, width, height, angle, opacity, reveal duration, glow and ember settings are all preset-driven. Fire motes emit along the reveal edge and drift backward / upward. No ground-impact burst, explosion, dust puff or secondary impact effect is used by this preset.
 
 All textures are generated lazily from Canvas and reused for the plugin session. No additional PNG files or Plugin Manager parameters are required.
 
@@ -173,3 +173,12 @@ The slash preset now includes `tipClosure` (validated range 0–0.8). It moves t
 ## Loading presets from a local RPG Maker project
 
 The browser preview's automatic fetch is relative to the preview page location. For the default path `tools/vfx-preview/index.html`, serve the RPG Maker project root over HTTP so `../../data/CC_BattleVFXPresets.json` resolves to the game's `data` folder. On Windows, run `cd /d "E:\RPG MZ\Chain Chronicle"` followed by `py -m http.server 8000`, then open `http://localhost:8000/tools/vfx-preview/`. The preview also includes a file picker: select `E:\RPG MZ\Chain Chronicle\data\CC_BattleVFXPresets.json` directly when automatic fetch fails or the preview is stored elsewhere. Browsers do not let a page use fetch to read arbitrary local disk paths; the user must select the file or serve it through HTTP.
+
+
+## Actor-anchored slashing reveal and expanded controls — v0.3.1
+
+The current Fire Slash preset uses the `source` anchor. Its world position is computed from the ally's current battlefield root plus the configured sword-side horizontal offset and vertical offset. Target coordinates are used only for the ally's facing direction; they no longer determine a midpoint, travel distance or slash scale. The crescent remains attached to the ally throughout its lifetime.
+
+A PIXI mask reveals the stationary crescent from screen-left to screen-right. The mask is removed when the effect completes and is explicitly cleared during sequence cancellation / battle cleanup. Fire motes spawn along the advancing reveal edge and drift backward / upward. The effect continues to use completed animation-frame events: the reveal begins after completed skill frame 16, aligned with visible frame 17, and normally ends after visible frame 26.
+
+The preset and browser preview expose horizontal / vertical offset, slash width / height, angle, upper / lower tip bend, tip closure, opacity, reveal duration, glow intensity, ember size, ember frequency and ember opacity. Downloading the tuned JSON exports these runtime parameters. The canvas preview remains an approximation; confirm final position, mask rendering, facing and layering in RPG Maker MZ 1.8.0.
