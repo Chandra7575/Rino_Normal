@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.2.4 (#20)  
+**Plugin:** CC_BattleVFX.js v0.2.4 (#20; no renderer code change for this preset timing correction)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -99,3 +99,18 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 - [ ] Confirm damage, target, Mana, cooldown, skill animation, damage popups and other Actors' VFX behavior remain unchanged.
 
 **Acceptance status:** JavaScript syntax and preset JSON validation PASS; actual RPG Maker MZ 1.8.0 visual playtest required.
+
+
+## Fire Slash side-view timing — preset-only correction
+
+- [ ] Keep the existing Saren `actor_02_skill0` clip and confirm the sword forward-cut is visible on frames 16–19, angled slightly downward.
+- [ ] Confirm charge begins after completed callback 8 and is fading as visible frame 17 begins.
+- [ ] Confirm the fire arc first appears on visible frame 17 (preset event is completed callback 16).
+- [ ] Confirm the directional flame ribbon travels from Saren toward the target with a slight downward angle.
+- [ ] Confirm the moving fire arc and flame / ember particles remain visible through visible frame 26.
+- [ ] Confirm the arc fades at the end of visible frame 26; the existing impact event remains on completed callback 26 and appears as visible frame 27 begins.
+- [ ] Confirm sword animation artwork, damage, target, Mana, cooldown, damage popups and other Actor animations remain unchanged.
+
+**Install for this timing correction:** replace only `data/CC_BattleVFXPresets.json`. Keep `CC_BattleVFX.js` v0.2.4 at plugin #20 and `CC_ActorAnimation.js` v0.9.1.12 unchanged.
+
+**Acceptance status:** preset JSON and preview syntax PASS; actual RPG Maker MZ 1.8.0 visual retest required.
