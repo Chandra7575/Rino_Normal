@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.4.1, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.5.1, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Fire Slash transform settings approved by the user; source harness and preset checks passed; broader MZ 1.8.0 regression / device stress testing remains pending
 
@@ -187,3 +187,35 @@ The current Fire Slash preset uses the `source` anchor. Its world position is co
 A PIXI mask reveals the stationary crescent from screen-left to screen-right. The mask is removed when the effect completes and is explicitly cleared during sequence cancellation / battle cleanup. Fire motes spawn along the advancing reveal edge and drift backward / upward. The effect continues to use completed animation-frame events: the reveal begins after completed skill frame 16, aligned with visible frame 17, and normally ends after visible frame 26.
 
 The preset and browser preview expose horizontal / vertical offset, slash width / height, angle, upper / lower tip bend, tip closure, opacity, reveal duration, glow intensity, ember size, ember frequency and ember opacity. Downloading the tuned JSON exports these runtime parameters. The canvas preview remains an approximation; confirm final position, mask rendering, facing and layering in RPG Maker MZ 1.8.0.
+
+
+## Reference-matched Sword of Phoenix renderer — v0.5.1
+
+The shared engine now includes five reusable, data-selected components for cinematic skill sequences. They contain no Actor ID, Skill ID or class-specific branches:
+
+| Component | Rendered role | Event |
+|---|---|---|
+| `phoenixCharge` | Gold orb / circular energy gather beside the source Actor | play |
+| `phoenixChargeBurst` | Expanding gold-white star flash at the charge position | play |
+| `sceneDim` | One non-interactive, full-viewport dark overlay with a timed fade | play |
+| `phoenixSlash` | Broad diagonal orange-gold flame wedge, white-hot cutting edge and debris | play |
+| `screenFlash` | One brief warm-white full-viewport impact flash | play |
+
+These are procedural Canvas textures rendered through the existing PIXI VFX layer. No external spritesheet or image file is required. The slash emits a bounded number of dark rock fragments and a small ember trail; debris uses its own downward gravity while embers retain their existing upward drift. All effects remain below the damage-popup layer. The screen overlays do not intercept input.
+
+### Saren preset event alignment
+
+The `saren_sword_of_phoenix` preset is timed against Saren's existing `skill2` clip (30 frames, 20 FPS); it does not replace or alter the Actor animation sheet.
+
+| Completed-frame callback | Next visible frame | Reference action |
+|---:|---:|---|
+| 3 | 4 | Golden orb charge appears |
+| 9 | 10 | Expanding star-shaped charge burst |
+| 14 | 15 | Scene darkening begins |
+| 16 | 17 | Diagonal flame wedge and flying debris |
+| 27 | 28 | Brief bright impact flash |
+| 28 | 29 | Skill 166 damage and popup resolve |
+
+The visible-frame-29 damage event is owned by Actor Skill Execution, not by the visual preset. It aligns the damage number with the reference clip's late impact while leaving the 125 px target-centered AoE, current-HP damage coefficient, 2-Mana cost and 22-second cooldown unchanged.
+
+The overlay and visual components fade over bounded scene-update ticks and are cleared through the normal sequence lifecycle on completion, interruption, battle result or scene termination. The preset and source harness checks are not a substitute for final RPG Maker MZ 1.8.0 visual / device testing.
