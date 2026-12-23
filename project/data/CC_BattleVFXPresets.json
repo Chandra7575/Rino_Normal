@@ -18,11 +18,6 @@
           "frame": 16,
           "action": "play",
           "component": "slash"
-        },
-        {
-          "frame": 26,
-          "action": "play",
-          "component": "impact"
         }
       ],
       "components": {
@@ -49,22 +44,8 @@
           "sweepAngleDeg": 10,
           "sweepDistanceScale": 0.52,
           "trailEmitEveryTicks": 2,
-          "trailParticleScale": 0.16,
+          "trailParticleScale": 0.13,
           "trailParticleLifeTicks": 18
-        },
-        "impact": {
-          "type": "groundBurst",
-          "anchor": "target",
-          "offsetY": 5,
-          "durationTicks": 40,
-          "dustDurationTicks": 48,
-          "particleCount": 8,
-          "particleScale": 0.24,
-          "particleLifeTicks": 30,
-          "initialScaleX": 0.34,
-          "initialScaleY": 0.44,
-          "finalScaleX": 1.4,
-          "finalScaleY": 0.78
         }
       }
     }
