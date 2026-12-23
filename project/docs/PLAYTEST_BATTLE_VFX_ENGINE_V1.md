@@ -2,29 +2,31 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.3.2 (#20)  
+**Plugin:** CC_BattleVFX.js v0.4.0 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
 
 - [ ] Enable CC_BattleVFX.js at #20 immediately after CC_LeaderSkill.js (#19).
 - [ ] Copy data/CC_BattleVFXPresets.json into the deployed project's data folder.
+- [ ] Copy img/skill-effects/fire_slash.png into the deployed project's matching img/skill-effects/ folder.
 - [ ] Disable / remove the old CC_SarenFireSlashVFX.js prototype; do not load both.
 - [ ] Use CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7.
 - [ ] Battle starts without preset-load, skill-definition, VFX or PIXI errors.
 - [ ] CC_BattleVFX.diagnostics() reports installed: true, presetState: ready, and includes fiery_slash.
+- [ ] Diagnostics show spriteSheets[fire_slash] ready=true, error=false, width=3072 and height=1536.
 
-## Current Fire Slash visual checks — v0.3.2
+## Current Fire Slash visual checks — v0.4.0
 
-- [ ] Saren / Skill 164 / Slot 1 starts the flame gather after completed skill frame 8.
-- [ ] The charge remains behind Saren and its ember particles do not obscure the actor atlas.
-- [ ] After completed callback 16, the charge stops and the crescent begins revealing on visible frame 17.
-- [ ] The diagonal sword trail begins behind Saren's left shoulder, sweeps down across the front of the body and finishes on the right side.
-- [ ] The reveal follows the slash path from rear shoulder to right/front side through visible frames 17–26; it must not look like a vertical crescent being uncovered sideways.
-- [ ] Fire motes emit along the reveal edge and drift backward / upward without forming a separate ribbon.
-- [ ] No ground-impact flare, explosion, sparks burst or dust puff appears after the slash.
+- [ ] Saren / Skill 164 / Slot 1 starts the charge after completed skill frame 8 and stops it after completed frame 16.
+- [ ] The charge remains behind Saren and does not obscure the Actor atlas.
+- [ ] The sprite-sheet animation starts after completed callback 16, at the beginning of visible skill frame 17.
+- [ ] All 18 cells play in row-major order across 30 scene ticks, covering visible skill frames 17–26 (the ten-frame Fire Slash window).
+- [ ] The opening cells begin as the small slash mark, the main arc builds across the middle of the animation, and the closing cells break up into the small remaining flame fragments authored in the sheet.
+- [ ] The spritesheet stays attached to Saren's battlefield root, uses the configured stance offset, and mirrors when Saren faces the opposite direction.
+- [ ] The spritesheet is not covered by a procedural crescent, PIXI reveal mask or second fire-mote emitter; its own animation already contains the authored breakup.
 - [ ] VFX remain above units but below damage popups and top UI.
-- [ ] The effect follows Saren's movement and is cleaned up after completion, interruption, battle result and scene termination.
+- [ ] The sprite and charge are cleaned up after normal completion, interruption, battle result and scene termination.
 
 ## Generic / negative checks
 
@@ -68,7 +70,23 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 - [ ] Confirm tuning sliders appear in two columns on desktop and switch to one column on narrow screens.
 - [ ] Play, pause, replay, step and scrub visible frames 17–26.
 - [ ] Adjust slash width, height, stance offsets, angle, opacity, reveal duration, glow and ember settings; confirm the preview updates and the downloaded JSON contains the changed values.
+- [ ] Confirm the preview loads the actual PNG from `img/skill-effects/fire_slash.png`, not a procedural recreation.
+- [ ] Confirm its 6×3 crop plays frames 1–18 over visible skill frames 17–26 and slider changes export as `spriteSheet` preset values.
 - [ ] Confirm the preview remains an approximation and compare the final appearance in RPG Maker MZ 1.8.0.
+
+
+## v0.4.0 spritesheet integration checks
+
+- [ ] Replace plugin #20 with `CC_BattleVFX.js` v0.4.0, use the matching preset JSON and deploy `img/skill-effects/fire_slash.png`.
+- [ ] Confirm the plugin preloads the image before the first Fire Slash and reports its ready state and exact 3072×1536 dimensions.
+- [ ] Confirm the 18 512×512 cells use row-major order: six cells per row, three rows total.
+- [ ] Confirm the renderer updates the source frame without recreating the Bitmap or texture for each cell.
+- [ ] Confirm simultaneous skill instances reuse the same preloaded Bitmap while maintaining independent animation frame counters.
+- [ ] Confirm missing / failed / wrong-size assets skip only the optional VFX and do not interrupt skill execution.
+- [ ] Confirm the Fire Slash begins after completed callback 16 and occupies only the visible skill-frame 17–26 window.
+- [ ] Confirm no procedural slash texture, reveal mask or duplicate particles are active for the `spriteSheet` component.
+
+Acceptance status: source and static checks only; actual RPG Maker MZ 1.8.0 visual / simultaneous-effect playtest pending.
 
 
 ## v0.2.2 activation diagnostics
