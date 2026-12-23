@@ -727,6 +727,15 @@
                 "Sprite sheet failed to load: " + asset.url);
             return;
         }
+        if (typeof bitmap.isReady === "function" && bitmap.isReady() &&
+            (bitmap.width !== asset.columns * asset.cellWidth ||
+                bitmap.height !== asset.rows * asset.cellHeight)) {
+            reportIssue("spritesheet-dimensions",
+                "Sprite sheet " + assetId + " must be " +
+                (asset.columns * asset.cellWidth) + "x" +
+                (asset.rows * asset.cellHeight) + " pixels.");
+            return;
+        }
         const source = anchorPoint(sequence, "source");
         const direction = sequence.direction < 0 ? -1 : 1;
         const offsetX = finite(config.offsetX, 92);
@@ -1352,6 +1361,15 @@
                 activeSequenceCount: scene && Array.isArray(scene._ccBattleVfxSequences)
                     ? scene._ccBattleVfxSequences.length : 0,
                 textureReady: !!textureCache,
+                spriteSheets: Object.freeze(Array.from(spriteSheetBitmaps.entries()).map(([assetId, bitmap]) =>
+                    Object.freeze({
+                        assetId,
+                        ready: !!(bitmap && typeof bitmap.isReady === "function" && bitmap.isReady()),
+                        error: !!(bitmap && typeof bitmap.isError === "function" && bitmap.isError()),
+                        width: Number(bitmap && bitmap.width) || 0,
+                        height: Number(bitmap && bitmap.height) || 0
+                    })
+                )),
                 lastActivation,
                 lastAnimationFrame,
                 issueCount: loadIssues.length,
