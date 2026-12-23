@@ -20,7 +20,7 @@
  * individual Actor plugin is hard-coded into this engine.
  *
  * Supported reusable components in v0.2:
- *   flameGather, slashArc, groundBurst
+ *   flameGather, slashArc, spriteSheet, groundBurst
  *
  * Preset events:
  *   start  - starts a persistent component (flameGather)
@@ -747,6 +747,8 @@
         entry.sheet = {
             asset,
             direction,
+            offsetX,
+            offsetY,
             scaleX,
             scaleY,
             angle,
@@ -925,6 +927,11 @@
                             sheet.asset.cellHeight
                         );
                         sheet.currentFrame = frameIndex;
+                    }
+                    const source = unitPoint(sequence.unit);
+                    if (Number.isFinite(source.x) && Number.isFinite(source.y)) {
+                        sprite.x = source.x + sheet.offsetX * sheet.direction;
+                        sprite.y = source.y + sheet.offsetY;
                     }
                     const fadeIn = clamp(entry.age / 2, 0, 1);
                     const fadeOut = clamp(
