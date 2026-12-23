@@ -4,7 +4,7 @@
 **Branch:** feature/rpgmaker-class-role-integration  
 **Implementation:** CC_BattleVFX.js v0.4.0, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Plugin / preview syntax, preset JSON and opacity / timing assertions passed; actual MZ 1.8.0 visual playtest pending
+**Status:** Plugin / preview syntax, preset schema, spritesheet geometry and 18-frame timing checks passed; actual MZ 1.8.0 visual playtest pending
 
 ## Ownership
 
@@ -42,7 +42,7 @@ A preset has a presets object with named entries. Each preset contains:
 
 Supported v1 event actions are start, stop and play. Events are processed once when the matching completed animation frame is reported. Event frame numbers must be positive integers in non-decreasing order and cannot exceed 60.
 
-Supported v0.2 component renderers are:
+Current and retained component renderers are:
 
 | Type | Purpose | Event use |
 |---|---|---|
