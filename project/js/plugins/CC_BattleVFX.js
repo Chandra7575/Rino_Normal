@@ -832,8 +832,7 @@
                         const localX = (textureWidth * eased - textureWidth * 0.5) *
                             Math.abs(entry.baseScaleX) * reveal.direction;
                         const pathY = 24 + 170 * eased - 55 * Math.sin(Math.PI * eased);
-                        const localY = (pathY - textureHeight * 0.5) * reveal.particleScale * 0 +
-                            (pathY - textureHeight * 0.5) * entry.baseScaleY;
+                        const localY = (pathY - textureHeight * 0.5) * entry.baseScaleY;
                         const rotation = reveal.angleRadians * reveal.direction;
                         const particleX = sprite.x +
                             Math.cos(rotation) * localX - Math.sin(rotation) * localY;
