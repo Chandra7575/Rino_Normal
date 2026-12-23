@@ -1,0 +1,60 @@
+# Saren — Sword of Phoenix v1 Playtest
+
+**Status:** Source candidate; actual RPG Maker MZ 1.8.0 playtest pending  
+**Branch:** `feature/rpgmaker-class-role-integration`
+
+## Install
+
+Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md). Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
+
+## Loader and assignment
+
+- [ ] Battle boots with no Actor registry, Skill Kit, adapter, tactical definition or formula errors.
+- [ ] Actor 2 / Saren reports three occupied slots: 164 / 165 / 166.
+- [ ] Slot 1 displays Fire Slash, Slot 2 displays Elegant Air, Slot 3 displays Sword of Phoenix.
+- [ ] Skill 166 resolves the legacy key `warriorSwordOfPhoenix`.
+- [ ] Slot 3 uses `actor_02_skill2.png`; Skill 166 does not play `skill0` or `skill1`.
+- [ ] Saren remains WARRIOR / BOOSTER.
+- [ ] WARRIOR progression UI lists Sword of Phoenix and the stored Skill Level is 1–5.
+
+## Ultimate gameplay
+
+- [ ] Sword of Phoenix is manual-usable with a legal target and at least 2 Mana.
+- [ ] A successful activation spends exactly 2 Mana and starts only Slot 3's 22-second cooldown.
+- [ ] Slot 1 and Slot 2 cooldowns remain unchanged.
+- [ ] Every valid enemy in Saren's forward strike range receives one damage packet.
+- [ ] Enemies outside the forward strike range, defeated enemies and entering enemies receive no damage.
+- [ ] Manual focus on one target does not restrict the Ultimate AoE from its other valid frontline targets.
+- [ ] Damage popups, Critical, Skill Chain and Mana-on-kill behavior remain on the existing shared pipeline.
+- [ ] Failed activation for no valid targets / insufficient Mana spends no Mana and starts no cooldown.
+
+## Current-HP coefficient
+
+For a deterministic check, temporarily set Saren to each HP ratio while holding his Effective ATK, enemy DEF, Skill Level and damage modifiers constant. The coefficients below are before DEF, variance, Critical and Skill Chain:
+
+- [ ] 100% HP => 2.10× Effective ATK.
+- [ ] 75% HP => 2.40× Effective ATK.
+- [ ] 50% HP => 2.70× Effective ATK.
+- [ ] 25% HP => 3.00× Effective ATK.
+- [ ] As HP approaches 0%, coefficient approaches 3.30× Effective ATK.
+- [ ] Skill Level 5 applies the existing 1.40× Skill Level factor after the HP-scaled coefficient.
+- [ ] The HP coefficient reads live HP when damage resolves, not only the HP value when the skill command was queued.
+
+## Auto Skill
+
+- [ ] Auto Skill does not activate without 2 Mana or a valid primary target.
+- [ ] A boss in range can satisfy the target condition.
+- [ ] Three or more valid enemies in range satisfy the group condition.
+- [ ] Aggressive strategy with two valid enemies in range can satisfy the group condition.
+- [ ] Balanced strategy with exactly two non-boss enemies does not activate solely because there are two targets.
+- [ ] Slot 3 remains an Ultimate and manual commands retain normal queue / target lock behavior.
+
+## Regression
+
+- [ ] Fire Slash (164) still plays its approved 18-frame spritesheet / Slot 1 `skill0` timing and retains its approved size / offset / rotation settings.
+- [ ] Elegant Air (165) still reduces only the nearest eligible ally's Slot 3 cooldown and retains 0 Mana / 18-second cooldown.
+- [ ] Rino's Break Arrow, Concentration and Arrow Rain remain unchanged.
+- [ ] Mana cap, queue FIFO, Leader Skill HUD, buff indicators, damage popups, target priority and Actor movement remain unchanged.
+- [ ] Saren's existing `actor_02_skill2.png` frames play to completion without visual clipping or interruption.
+
+Record the deployed versions and the observed damage / HP / cooldown values. Do not mark this checklist complete from source harness results alone.
