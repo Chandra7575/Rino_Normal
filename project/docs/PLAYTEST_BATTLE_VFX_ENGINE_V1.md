@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.2.7 (#20)  
+**Plugin:** CC_BattleVFX.js v0.3.1 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -14,17 +14,17 @@
 - [ ] Battle starts without preset-load, skill-definition, VFX or PIXI errors.
 - [ ] CC_BattleVFX.diagnostics() reports installed: true, presetState: ready, and includes fiery_slash.
 
-## Fire Slash visual checks
+## Current Fire Slash visual checks — v0.3.1
 
 - [ ] Saren / Skill 164 / Slot 1 starts the flame gather after completed skill frame 8.
-- [ ] The charge flame stays behind Saren and its ember particles do not obscure the actor atlas.
-- [ ] After completed skill frame 24, the charge fades and the large half-circle of yellow-white / orange fire sweeps around the selected target.
-- [ ] After completed skill frame 26, the flattened golden ground flare appears at the target's feet.
-- [ ] Sparks / embers spread outward, and the dust puff fades without a full-screen flash.
-- [ ] The ground effect looks like a flattened expanding flare, not a hard outlined circle.
-- [ ] VFX stay above units but below damage popups and top UI.
-- [ ] Moving targets do not leave the impact effect at a stale position.
-- [ ] Scene result / termination cleans up all remaining VFX.
+- [ ] The charge remains behind Saren and its ember particles do not obscure the actor atlas.
+- [ ] After completed callback 16, the charge stops and the crescent begins revealing on visible frame 17.
+- [ ] The near-vertical crescent stays beside Saren at the configured sword-side stance; it must not travel toward the enemy or use target distance to position itself.
+- [ ] The crescent reveals from screen-left to screen-right in place and fades through visible frames 17–26.
+- [ ] Fire motes emit along the reveal edge and drift backward / upward without forming a separate ribbon.
+- [ ] No ground-impact flare, explosion, sparks burst or dust puff appears after the slash.
+- [ ] VFX remain above units but below damage popups and top UI.
+- [ ] The effect follows Saren's movement and is cleaned up after completion, interruption, battle result and scene termination.
 
 ## Generic / negative checks
 
@@ -56,11 +56,16 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 
 ## Standalone browser previewer checks
 
-- [ ] Open `tools/vfx-preview/index.html` through GitHub Pages or a local HTTP server (do not use file://; preset fetch requires HTTP).
-- [ ] Confirm the preset JSON loads and the status reports success.
-- [ ] Play, pause, replay, step and scrub frames 8 / 24 / 26.
-- [ ] Adjust slash width, height, fire intensity and vertical position; confirm the preview updates.
-- [ ] Confirm the preview remains clearly labelled as an approximation and compare final appearance in RPG Maker MZ 1.8.0.
+- [ ] Open `tools/vfx-preview/index.html` through GitHub Pages or a local HTTP server.
+- [ ] Confirm the preview first attempts the project-relative preset path and reports a successful load when that file is reachable.
+- [ ] When the relative path is unavailable or returns HTML, confirm the loader falls back to the active branch's raw GitHub JSON URL.
+- [ ] Use **Load latest preset from GitHub** and confirm it loads the same `fiery_slash` preset.
+- [ ] Select the actual local `data/CC_BattleVFXPresets.json` file and confirm its values populate the sliders.
+- [ ] Select an HTML page renamed with a `.json` extension; confirm the preview explains that the selected file is HTML and does not report a generic JSON parse failure.
+- [ ] Open the **Open raw preset JSON** link and confirm it displays JSON content, not a GitHub `blob` page.
+- [ ] Play, pause, replay, step and scrub visible frames 17–26.
+- [ ] Adjust slash width, height, stance offsets, angle, opacity, reveal duration, glow and ember settings; confirm the preview updates and the downloaded JSON contains the changed values.
+- [ ] Confirm the preview remains an approximation and compare the final appearance in RPG Maker MZ 1.8.0.
 
 
 ## v0.2.2 activation diagnostics
