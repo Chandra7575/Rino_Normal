@@ -52,6 +52,13 @@
 - Fire Slash damage uses the footprint-based ellipse resolver; Sword of Phoenix damage continues to use enemyAreaDistance. Both markers remain presentation-only.
 - Focused marker harness checks cover each marker's geometry, target-follow, fade / removal and Actor / Skill / Slot isolation. Actual MZ 1.8.0 visual playtest is pending.
 
+## Follow-up balance adjustment — remove Fire Slash ATK buff
+
+- Removed Fire Slash / Skill 164's `atk_up` secondary effect entirely. The definition now contains only its damage effect; no ATK buff is applied to Saren on activation.
+- Updated the native Skill 164 description to describe the narrow horizontal slash only; it no longer promises an ATK increase.
+- Preserved Fire Slash's 1-Mana cost, 7-second cooldown, 2.7368421053× Effective ATK coefficient, 80 × 36 px cleave, frame-18 impact / popup and approved `fiery_slash` VFX.
+- No plugin JavaScript or plugin-order change was needed for this data-only balance adjustment.
+
 ## Shared formula extension
 
 - CC_BuffDebuff.js v0.9.3.3 recognizes optional `currentHpScaling` in formula damage descriptors.
@@ -71,4 +78,4 @@
 - The tactical definition loader harness reported ready with eight definitions, eight legacy mappings covered, six configured active slots covered, zero errors and zero warnings.
 - Actor Skill Execution v0.5.2 mock-scene harness resolved Skill 166 as Slot 3 / Ultimate, damaged all three valid frontline enemies, spent 2 Mana once, set only Slot 3 to 22 seconds and produced three 270-damage packets at 50% HP / 100 ATK.
 - Deterministic formula curve checks passed: at 100 / 75 / 50 / 25 / 1% HP the coefficients resolve to 2.10 / 2.40 / 2.70 / 3.00 / 3.288× ATK; Level 5 at 50% HP resolves to 3.78× ATK after the existing 1.40 level factor. Formula skills without currentHpScaling retain their old damage result.
-- Focused geometry checks pass for Fire Slash's ellipse inclusion / exclusion, footprint inset and the unchanged Sword of Phoenix circle path. Actual MZ 1.8.0 test of both markers, frame timing, Mana, cooldown, buff and current-HP scaling is pending. See [PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md).
+- Focused geometry checks pass for Fire Slash's ellipse inclusion / exclusion, footprint inset and the unchanged Sword of Phoenix circle path. Actual MZ 1.8.0 test of both markers, frame timing, Mana, cooldown, confirmation that Fire Slash applies no ATK buff, and Sword of Phoenix current-HP scaling is pending. See [PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md).
