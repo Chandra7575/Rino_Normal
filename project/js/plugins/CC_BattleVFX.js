@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.2 Actor-anchored shoulder-to-right sword-sweep VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.0 Spritesheet-based actor skill VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.3.2
+ * CC_BattleVFX.js v0.4.0
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,10 +42,24 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.3.2";
+    const VERSION = "0.4.0";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
+
+    // Explicit asset allow-list: preset data selects a known sheet ID, never an
+    // arbitrary filesystem path. This sheet is 6 x 3 cells at 512px per cell.
+    const SPRITE_SHEET_ASSETS = Object.freeze({
+        fire_slash: Object.freeze({
+            url: "img/skill-effects/fire_slash.png",
+            columns: 6,
+            rows: 3,
+            frameCount: 18,
+            cellWidth: 512,
+            cellHeight: 512
+        })
+    });
+    const spriteSheetBitmaps = new Map();
 
     const proto = window.Scene_CCPrototype && window.Scene_CCPrototype.prototype;
     let presetState = "loading";
@@ -59,7 +73,7 @@
     let lastActivation = null;
     let lastAnimationFrame = null;
 
-    const COMPONENT_TYPES = ["flameGather", "slashArc", "groundBurst"];
+    const COMPONENT_TYPES = ["flameGather", "slashArc", "groundBurst", "spriteSheet"];
     const ANCHORS = ["source", "target", "between"];
     const EVENT_ACTIONS = ["start", "stop", "play"];
 
@@ -110,6 +124,14 @@
         }
         if (component.type === "groundBurst" && component.anchor !== "target") {
             throw new Error("groundBurst component " + id + " must use target anchor.");
+        }
+        if (component.type === "spriteSheet" && component.anchor !== "source") {
+            throw new Error("spriteSheet component " + id + " must use source anchor.");
+        }
+        if (component.type === "spriteSheet" &&
+            (typeof component.asset !== "string" ||
+                !Object.prototype.hasOwnProperty.call(SPRITE_SHEET_ASSETS, component.asset))) {
+            throw new Error("spriteSheet component " + id + " references an unsupported asset.");
         }
 
         const numericRanges = {
@@ -180,6 +202,32 @@
         return deepFreeze(preset);
     }
 
+    function loadSpriteSheetBitmap(assetId) {
+        const asset = SPRITE_SHEET_ASSETS[assetId];
+        if (!asset || typeof Bitmap === "undefined" || typeof Bitmap.load !== "function") {
+            return null;
+        }
+        if (spriteSheetBitmaps.has(assetId)) return spriteSheetBitmaps.get(assetId);
+        try {
+            const bitmap = Bitmap.load(asset.url);
+            spriteSheetBitmaps.set(assetId, bitmap);
+            return bitmap;
+        } catch (error) {
+            reportIssue("spritesheet-load-failed",
+                "Could not start loading sprite sheet " + assetId + ": " +
+                String(error && error.message || error));
+            return null;
+        }
+    }
+
+    function preloadPresetSpriteSheets() {
+        for (const preset of presets.values()) {
+            for (const component of Object.values(preset.components)) {
+                if (component.type === "spriteSheet") loadSpriteSheetBitmap(component.asset);
+            }
+        }
+    }
+
     function installPresets(raw) {
         loadIssues = [];
         presets = new Map();
@@ -193,6 +241,7 @@
             presets.set(id, validatePreset(id, raw.presets[id]));
         }
         presetPayload = deepFreeze(raw);
+        preloadPresetSpriteSheets();
         presetState = "ready";
         console.info("[" + PLUGIN_NAME + "] Loaded " + presets.size + " reusable VFX preset(s).");
     }
@@ -645,6 +694,69 @@
         }
     }
 
+    function addBitmapSprite(scene, sequence, bitmap, x, y, kind, durationTicks, config, frameWidth, frameHeight) {
+        const layer = ensureVfxLayer(scene);
+        if (!layer || typeof Sprite !== "function") return null;
+        const sprite = new Sprite(bitmap);
+        if (sprite.anchor && typeof sprite.anchor.set === "function") sprite.anchor.set(0.5, 0.5);
+        if (typeof sprite.setFrame === "function") sprite.setFrame(0, 0, frameWidth, frameHeight);
+        sprite.x = x;
+        sprite.y = y;
+        sprite.alpha = 0;
+        if (window.PIXI && PIXI.BLEND_MODES) sprite.blendMode = PIXI.BLEND_MODES.ADD;
+        layer.addChild(sprite);
+        const entry = {
+            sprite, kind, age: 0, duration: durationTicks,
+            config: config || {}
+        };
+        sequence.visuals.push(entry);
+        return entry;
+    }
+
+    function playSpriteSheet(scene, sequence, config) {
+        const asset = SPRITE_SHEET_ASSETS[config.asset];
+        if (!asset) return;
+        const bitmap = loadSpriteSheetBitmap(config.asset);
+        if (!bitmap) {
+            reportIssue("spritesheet-unavailable",
+                "Fire Slash sprite sheet is unavailable; this VFX instance was skipped.");
+            return;
+        }
+        if (typeof bitmap.isError === "function" && bitmap.isError()) {
+            reportIssue("spritesheet-failed",
+                "Sprite sheet failed to load: " + asset.url);
+            return;
+        }
+        const source = anchorPoint(sequence, "source");
+        const direction = sequence.direction < 0 ? -1 : 1;
+        const offsetX = finite(config.offsetX, 92);
+        const offsetY = finite(config.offsetY, -15);
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 30)));
+        const entry = addBitmapSprite(
+            scene, sequence, bitmap,
+            source.x + offsetX * direction,
+            source.y + offsetY,
+            "spriteSheet", duration, config, asset.cellWidth, asset.cellHeight
+        );
+        if (!entry) return;
+
+        const scaleX = clamp(finite(config.scaleX, 0.62), 0.1, 3);
+        const scaleY = clamp(finite(config.scaleY, 0.62), 0.1, 3);
+        const angle = clamp(finite(config.sweepAngleDeg, 0), -35, 35) *
+            Math.PI / 180 * direction;
+        entry.sheet = {
+            asset,
+            direction,
+            scaleX,
+            scaleY,
+            angle,
+            opacity: clamp(finite(config.opacity, 1), 0.05, 1),
+            currentFrame: -1
+        };
+        entry.sprite.scale.set(scaleX * direction, scaleY);
+        entry.sprite.rotation = angle;
+    }
+
     function playSlashArc(scene, sequence, config) {
         const point = anchorPoint(sequence, config.anchor || "source");
         const direction = sequence.direction < 0 ? -1 : 1;
@@ -725,6 +837,7 @@
             stopFlameGather(sequence, event.component);
         } else if (event.action === "play") {
             if (config.type === "slashArc") playSlashArc(scene, sequence, config);
+            else if (config.type === "spriteSheet") playSpriteSheet(scene, sequence, config);
             else if (config.type === "groundBurst") playGroundBurst(scene, sequence, config);
         }
         sequence.eventsFired++;
@@ -790,7 +903,38 @@
                 sequence.visuals.splice(i, 1);
                 continue;
             }
-            if (entry.kind === "slashArc") {
+            if (entry.kind === "spriteSheet") {
+                const sheet = entry.sheet;
+                if (sheet && typeof sprite.setFrame === "function") {
+                    // The animation event fires after completed skill frame 16.
+                    // 30 scene ticks span visible skill frames 17–26 at 20 FPS.
+                    // Play all 18 atlas cells in order over that 0.5-second window.
+                    const elapsedTicks = Math.max(0, entry.age - 1);
+                    const frameIndex = Math.min(
+                        sheet.asset.frameCount - 1,
+                        Math.floor(elapsedTicks * sheet.asset.frameCount /
+                            Math.max(1, entry.duration))
+                    );
+                    if (frameIndex !== sheet.currentFrame) {
+                        const column = frameIndex % sheet.asset.columns;
+                        const row = Math.floor(frameIndex / sheet.asset.columns);
+                        sprite.setFrame(
+                            column * sheet.asset.cellWidth,
+                            row * sheet.asset.cellHeight,
+                            sheet.asset.cellWidth,
+                            sheet.asset.cellHeight
+                        );
+                        sheet.currentFrame = frameIndex;
+                    }
+                    const fadeIn = clamp(entry.age / 2, 0, 1);
+                    const fadeOut = clamp(
+                        (entry.duration - entry.age + 1) / 4, 0, 1
+                    );
+                    sprite.alpha = (244 / 255) * sheet.opacity * fadeIn * fadeOut;
+                    sprite.scale.set(sheet.scaleX * sheet.direction, sheet.scaleY);
+                    sprite.rotation = sheet.angle;
+                }
+            } else if (entry.kind === "slashArc") {
                 const reveal = entry.reveal;
                 const envelope = Math.sin(Math.PI * progress);
                 const eased = 1 - Math.pow(1 - progress, 2);
