@@ -1,3 +1,13 @@
+CURRENT SOURCE UPDATE — SAREN SKILL DAMAGE IMPACT FRAMES (2026-12-24)
+
+- Updated plugin #18 `CC_ActorSkillExecution.js` to v0.5.3.
+- Saren / Actor 2 Fire Slash (Skill 164 / Slot 1) applies damage and its popup on visible skill frame 18 (after completed frame callback 17).
+- Saren / Actor 2 Sword of Phoenix (Skill 166 / Slot 3) applies damage and its popup on visible skill frame 20 (after completed frame callback 19).
+- Mana and cooldown remain committed at activation; only the damage event is deferred. Sword of Phoenix samples live HP and resolves its 125 px area around the selected primary target at impact.
+- If the skill clip is interrupted before impact, its pending hit is discarded. If Saren's Actor Animation runtime is unavailable, damage falls back to the existing immediate path.
+- JavaScript syntax PASS. Actual MZ 1.8.0 frame-alignment / popup playtest pending.
+- The separate report that Saren stops moving after a queued Slot 3 → Slot 1 sequence has been inspected at source level but is not yet fixed; runtime state is needed to distinguish an animation lock from a missing / waiting pursuit target.
+
 CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX AOE RANGE (2026-12-23)
 
 - Sword of Phoenix / Skill 166 now acquires its primary target using Saren's existing front-side 42 px melee strike reach, then damages all valid enemies within a 125 px radius around that primary target.
