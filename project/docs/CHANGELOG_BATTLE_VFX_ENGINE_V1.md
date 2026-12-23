@@ -228,3 +228,12 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Both facing directions visited all 18 cells and cleaned up correctly. The source preset loads one shared Bitmap.
 - Fixed the invalid-sheet-dimension diagnostic to reference the configured asset ID safely; bumped the shared renderer to v0.4.1.
 - This is a source-level transform / timing test. Final visual size, sword alignment and look in RPG Maker MZ 1.8.0 remain pending user playtest.
+
+
+## Approved Fire Slash baseline — 2026-12-23
+
+- The user reviewed and approved the Fire Slash spritesheet settings as “perfect”.
+- Approved `fiery_slash.components.slash` values: `asset: fire_slash`, `scaleX: 0.80`, `scaleY: 0.50`, `offsetX: 100`, `offsetY: -60`, `sweepAngleDeg: 15`, `opacity: 1.0`, `durationTicks: 30`.
+- These values are now the documented baseline; do not alter them unless requested.
+- This documentation-only sync does not modify `CC_BattleVFX.js` v0.4.1 or `CC_BattleVFXPresets.json`.
+- Focused source harness verified both facing directions, all 18 cells, one shared Bitmap load and cleanup. Broader MZ 1.8.0 regression / Android device stress testing remains a separate validation task.
