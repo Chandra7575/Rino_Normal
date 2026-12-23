@@ -1,3 +1,11 @@
+CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX AOE RANGE (2026-12-23)
+
+- Sword of Phoenix / Skill 166 now acquires its primary target using Saren's existing front-side 42 px melee strike reach, then damages all valid enemies within a 125 px radius around that primary target.
+- The 125 px radius matches the project's established direct-AoE scale (Mage Nova); it uses the existing 2D enemy-footprint distance and has no row restriction.
+- PriConne's 700 range is not copied as 700 pixels. The local skill uses the existing area geometry instead.
+- No plugin JavaScript or plugin-order changes. Updated only Skills.json (player-facing description) and CC_BattleSkillDefinitions.json (effectTargets geometry), plus the related design / install / playtest / changelog docs.
+- Source structural checks: tactical JSON parses, Skill 166 targeting resolves to `areaAroundPrimary` / 125 px, and the existing executor already supports that mode. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+
 CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX SLOT 3 (2026-12-23)
 
 - Saren / Actor 2 now has the full kit: Fire Slash 164 / Slot 1, Elegant Air 165 / Slot 2, Sword of Phoenix 166 / Slot 3.
