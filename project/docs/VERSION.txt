@@ -6,7 +6,7 @@ CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX SLOT 3 (2026-12-23)
 - Current plugin candidates updated: #8 CC_BuffDebuff.js v0.9.3.3; #11 CC_SkillProgression.js v0.3.5; #14 CC_SkillDatabaseAdapter.js v0.1.4; #17 CC_BattleSkillDefinitions.js v0.2.8; #18 CC_ActorSkillExecution.js v0.5.2.
 - Added optional `currentHpScaling` metadata to formula damage; definitions without this field retain their existing formula.
 - Added Saren design, install notes, playtest checklist and changelog. Existing Fire Slash / Elegant Air settings, plugin positions and other Actors remain unchanged.
-- Validation PASS: five plugin syntax checks; Actors / Skills / tactical JSON; adapter mapping; Skill Kit / definition loader cross-validation (8 definitions, 8 legacy mappings, 6 configured slots, 0 errors / warnings); deterministic 100/75/50/25/1%-HP formula curve and unchanged legacy formula path. Actual RPG Maker MZ 1.8.0 UI / battle playtest remains pending.
+- Validation PASS: five plugin syntax checks; Actors / Skills / tactical JSON; adapter mapping; Skill Kit / definition loader cross-validation (8 definitions, 8 legacy mappings, 6 configured slots, 0 errors / warnings); deterministic 100/75/50/25/1%-HP formula curve and unchanged legacy formula path; Slot 3 mock-scene AoE execution hitting three targets, spending Mana once and starting one cooldown. Actual RPG Maker MZ 1.8.0 UI / battle playtest remains pending.
 
 CURRENT DOCUMENTATION SYNC — USER-APPROVED FIRE SLASH BASELINE (2026-12-23)
 
