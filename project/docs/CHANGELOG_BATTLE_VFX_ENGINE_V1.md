@@ -9,12 +9,12 @@
 
 Replaced the Actor-specific CC_SarenFireSlashVFX.js prototype with one shared renderer:
 
-- CC_BattleVFX.js v0.2.0, optional plugin #20.
+- CC_BattleVFX.js v0.2.1, optional plugin #20.
 - data/CC_BattleVFXPresets.json, preset schema v1.
 - Skill ID 164 / Fire Slash references fiery_slash through presentation.vfxPreset.
 - The old Saren-specific plugin file was removed from the active branch.
 
-The shared engine has no Actor ID, Skill ID, class-name or character-specific condition. Its reusable renderers currently support a source-attached flame gather, a tapered slash arc, and a flattened target-ground burst with sparks / dust.
+The shared engine has no Actor ID, Skill ID, class-name or character-specific condition. Its reusable renderers currently support a source-attached flame gather, a tall semicircular fiery crescent, and a flattened target-ground burst with sparks / dust.
 
 ## Frame event integration
 
@@ -45,3 +45,11 @@ No changes to Actor atlases, animation frames / FPS, targeting, damage formula, 
 - Actual RPG Maker MZ 1.8.0 visual / regression playtest: PENDING.
 
 See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md) and [installation instructions](INSTALL.md).
+
+## Visual refinement
+
+- Updated the shared slash texture from a shallow curved streak to a tall semicircular fire crescent.
+- Added an orange outer flame body, bright gold-white inner edge and outward flame tongues.
+- Increased Fire Slash arc height and display duration through preset data.
+- Kept frame events (8 / 24 / 26), charge gather, target selection and gameplay unchanged.
+- Source validation is pending final check; MZ visual playtest remains pending.
