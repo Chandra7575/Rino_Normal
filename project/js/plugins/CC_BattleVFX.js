@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.1 Shared data-driven battlefield VFX engine (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.4 Shared battlefield VFX with directional flame sweeps (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.2.3
+ * CC_BattleVFX.js v0.2.4
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.2.3";
+    const VERSION = "0.2.4";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -120,6 +120,9 @@
             particleScale: [0.05, 1], particleLifeTicks: [1, 180],
             minDistanceScale: [0.1, 2], maxDistanceScale: [0.1, 2],
             referenceDistancePx: [10, 2000],
+            sweepAngleDeg: [-35, 35], sweepDistanceScale: [0.1, 1.5],
+            trailEmitEveryTicks: [1, 60], trailParticleScale: [0.05, 1],
+            trailParticleLifeTicks: [1, 180],
             initialScaleX: [0.05, 4], initialScaleY: [0.05, 4],
             finalScaleX: [0.05, 5], finalScaleY: [0.05, 5],
             fadeTicks: [1, 120]
@@ -296,33 +299,76 @@
     }
 
     function createSlashTexture() {
-        return makeTexture(360, 260, (ctx, w, h) => {
-            const cx=w*0.5, cy=h*0.91, rx=w*0.43, ry=h*0.80;
-            const a0=Math.PI*1.08, a1=Math.PI*1.92;
-            function arc(color,width,blur,ix,iy){
-                ctx.shadowColor="rgba(255,112,18,0.88)";ctx.shadowBlur=blur;
-                ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";
-                ctx.beginPath();ctx.ellipse(cx,cy,rx-ix,ry-iy,0,a0,a1,false);ctx.stroke();
+        return makeTexture(420, 200, (ctx, w, h) => {
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            const path = () => {
+                ctx.beginPath();
+                ctx.moveTo(10, 48);
+                ctx.bezierCurveTo(116, 2, 238, 72, 410, 132);
+            };
+
+            const fire = ctx.createLinearGradient(0, 0, w, h * 0.45);
+            fire.addColorStop(0, "rgba(255,88,12,0.10)");
+            fire.addColorStop(0.20, "rgba(255,105,14,0.92)");
+            fire.addColorStop(0.54, "rgba(255,172,36,0.99)");
+            fire.addColorStop(0.82, "rgba(255,218,83,0.96)");
+            fire.addColorStop(1, "rgba(255,118,16,0.08)");
+            ctx.shadowColor = "rgba(255,105,12,0.92)";
+            ctx.shadowBlur = 26;
+            ctx.strokeStyle = fire;
+            ctx.lineWidth = 48;
+            path();
+            ctx.stroke();
+
+            const gold = ctx.createLinearGradient(0, 0, w, h * 0.45);
+            gold.addColorStop(0, "rgba(255,151,24,0.04)");
+            gold.addColorStop(0.28, "rgba(255,206,71,0.98)");
+            gold.addColorStop(0.67, "rgba(255,245,174,1)");
+            gold.addColorStop(1, "rgba(255,180,40,0.04)");
+            ctx.shadowBlur = 16;
+            ctx.strokeStyle = gold;
+            ctx.lineWidth = 22;
+            path();
+            ctx.stroke();
+
+            ctx.shadowBlur = 7;
+            ctx.strokeStyle = "rgba(255,255,226,0.98)";
+            ctx.lineWidth = 6;
+            path();
+            ctx.stroke();
+
+            // Short flame tongues trail from the upper edge of the moving cut.
+            const tongues = [
+                [52, 37, 38, 15, 22, -5],
+                [112, 31, 94, 3, 82, -20],
+                [174, 48, 157, 18, 145, -6],
+                [236, 73, 219, 44, 212, 20],
+                [300, 95, 284, 68, 279, 43],
+                [354, 113, 340, 89, 336, 67]
+            ];
+            for (let i = 0; i < tongues.length; i++) {
+                const t = tongues[i];
+                const tongue = ctx.createLinearGradient(t[0], t[1], t[4], t[5]);
+                tongue.addColorStop(0, "rgba(255,112,16,0.04)");
+                tongue.addColorStop(0.48, "rgba(255,170,42,0.88)");
+                tongue.addColorStop(1, "rgba(255,245,164,0.02)");
+                ctx.strokeStyle = tongue;
+                ctx.lineWidth = i % 2 === 0 ? 13 : 10;
+                ctx.shadowColor = "rgba(255,117,17,0.84)";
+                ctx.shadowBlur = 13;
+                ctx.beginPath();
+                ctx.moveTo(t[0], t[1]);
+                ctx.quadraticCurveTo(t[2], t[3], t[4], t[5]);
+                ctx.stroke();
             }
-            const fire=ctx.createLinearGradient(0,h*0.94,0,h*0.08);
-            fire.addColorStop(0,"rgba(255,72,8,0.04)");fire.addColorStop(0.2,"rgba(255,104,12,0.90)");
-            fire.addColorStop(0.55,"rgba(255,143,20,0.98)");fire.addColorStop(0.82,"rgba(255,194,54,0.94)");
-            fire.addColorStop(1,"rgba(255,104,12,0.12)");arc(fire,48,25,0,0);
-            const gold=ctx.createLinearGradient(0,h*0.90,0,h*0.16);
-            gold.addColorStop(0,"rgba(255,154,24,0.08)");gold.addColorStop(0.28,"rgba(255,207,70,0.98)");
-            gold.addColorStop(0.72,"rgba(255,245,174,1)");gold.addColorStop(1,"rgba(255,164,28,0.10)");
-            arc(gold,22,17,0,15);
-            ctx.shadowBlur=7;ctx.strokeStyle="rgba(255,255,224,0.96)";ctx.lineWidth=7;
-            ctx.beginPath();ctx.ellipse(cx,cy,rx-4,ry-25,0,a0+0.08,a1-0.08,false);ctx.stroke();
-            const tongues=[[42,132,17,83,30,54],[78,77,91,43,80,20],[132,38,145,12,135,4],[190,31,205,6,195,0],[247,52,273,24,260,12],[296,103,326,76,318,50]];
-            for(let i=0;i<tongues.length;i++){const t=tongues[i],g=ctx.createLinearGradient(t[0],t[1],t[4],t[5]);
-                g.addColorStop(0,"rgba(255,105,12,0.04)");g.addColorStop(0.45,"rgba(255,155,28,0.88)");
-                g.addColorStop(1,"rgba(255,239,148,0.06)");ctx.strokeStyle=g;ctx.lineWidth=i%2===0?15:11;
-                ctx.shadowColor="rgba(255,111,15,0.78)";ctx.shadowBlur=12;ctx.beginPath();
-                ctx.moveTo(t[0],t[1]);ctx.quadraticCurveTo(t[2],t[3],t[4],t[5]);ctx.stroke();}
-            ctx.shadowBlur=0;const haze=ctx.createRadialGradient(cx,h*0.42,4,cx,h*0.42,145);
-            haze.addColorStop(0,"rgba(255,177,45,0.24)");haze.addColorStop(1,"rgba(255,78,8,0)");
-            ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
+
+            ctx.shadowBlur = 0;
+            const haze = ctx.createRadialGradient(w * 0.54, h * 0.48, 3, w * 0.54, h * 0.48, 150);
+            haze.addColorStop(0, "rgba(255,175,47,0.24)");
+            haze.addColorStop(1, "rgba(255,75,8,0)");
+            ctx.fillStyle = haze;
+            ctx.fillRect(0, 0, w, h);
         });
     }
 
@@ -588,20 +634,42 @@
         const point = anchorPoint(sequence, config.anchor || "between");
         const source = unitPoint(sequence.unit);
         const dx = sequence.targetX - source.x;
-        const dy = sequence.targetY - source.y;
         const referenceDistance = Math.max(10, finite(config.referenceDistancePx, 330));
         const minScale = finite(config.minDistanceScale, 0.56);
         const maxScale = finite(config.maxDistanceScale, 0.88);
         const distanceScale = clamp(Math.abs(dx) / referenceDistance, minScale, maxScale);
-        const scaleY = finite(config.scaleY, 0.76);
+        const direction = sequence.direction < 0 ? -1 : 1;
+        const scaleY = finite(config.scaleY, 0.72);
+        const centerX = point.x + finite(config.offsetX, 0);
+        const centerY = point.y + finite(config.offsetY, -36);
+        const travelDistance = clamp(
+            Math.abs(dx) * finite(config.sweepDistanceScale, 0.52), 150, 260
+        );
+        const sweepAngle = clamp(finite(config.sweepAngleDeg, 10), -35, 35) *
+            Math.PI / 180;
+        const halfTravel = travelDistance * 0.5;
         const entry = addSprite(scene, sequence, textures().slash,
-            point.x, point.y + finite(config.offsetY, -36),
-            "slashArc", finite(config.durationTicks, 17), config);
+            centerX - direction * halfTravel,
+            centerY - Math.tan(sweepAngle) * halfTravel,
+            "slashArc", finite(config.durationTicks, 21), config);
         if (!entry) return;
-        entry.baseScaleX = distanceScale * sequence.direction;
+
+        entry.baseScaleX = distanceScale * direction;
         entry.baseScaleY = scaleY;
+        entry.distanceScale = distanceScale;
+        entry.sweep = {
+            direction,
+            startX: centerX - direction * halfTravel,
+            endX: centerX + direction * halfTravel,
+            startY: centerY - Math.tan(sweepAngle) * halfTravel,
+            endY: centerY + Math.tan(sweepAngle) * halfTravel,
+            angleRadians: sweepAngle,
+            emitEveryTicks: Math.max(1, Math.floor(finite(config.trailEmitEveryTicks, 2))),
+            particleScale: finite(config.trailParticleScale, 0.16),
+            particleLifeTicks: Math.max(1, Math.floor(finite(config.trailParticleLifeTicks, 18)))
+        };
         entry.sprite.scale.set(entry.baseScaleX, scaleY);
-        entry.sprite.rotation = Math.atan2(dy, Math.max(1, Math.abs(dx))) * 0.18;
+        entry.sprite.rotation = sweepAngle * direction;
     }
 
     function playGroundBurst(scene, sequence, config) {
@@ -696,7 +764,7 @@
         }
     }
 
-    function updateVisuals(sequence) {
+    function updateVisuals(scene, sequence) {
         for (let i = sequence.visuals.length - 1; i >= 0; i--) {
             const entry = sequence.visuals[i];
             if (entry.kind === "chargeLoop") continue;
@@ -708,9 +776,35 @@
                 continue;
             }
             if (entry.kind === "slashArc") {
+                const sweep = entry.sweep;
                 const envelope = Math.sin(Math.PI * progress);
-                sprite.alpha = Math.round(238 * Math.pow(Math.max(0, envelope), 0.72));
-                sprite.scale.y = entry.baseScaleY * (0.98 + 0.08 * progress);
+                const eased = 1 - Math.pow(1 - progress, 2);
+                if (sweep) {
+                    sprite.x = sweep.startX + (sweep.endX - sweep.startX) * eased;
+                    sprite.y = sweep.startY + (sweep.endY - sweep.startY) * eased;
+                    if (entry.age % sweep.emitEveryTicks === 0 && progress < 0.94) {
+                        const direction = sweep.direction;
+                        const headOffset = 112 * (entry.distanceScale || 1);
+                        const particleX = sprite.x + direction * headOffset;
+                        const particleY = sprite.y +
+                            Math.tan(sweep.angleRadians) * headOffset;
+                        for (let p = 0; p < 2; p++) {
+                            addParticle(scene, sequence,
+                                particleX - direction * p * 15,
+                                particleY - p * 7,
+                                -direction * (0.48 + p * 0.22),
+                                -0.68 - p * 0.24,
+                                sweep.particleLifeTicks,
+                                sweep.particleScale * (p === 0 ? 1 : 0.82),
+                                -direction * 0.28
+                            );
+                        }
+                    }
+                }
+                sprite.alpha = Math.round(244 * Math.pow(Math.max(0, envelope), 0.62));
+                const grow = 0.86 + 0.14 * eased;
+                sprite.scale.x = entry.baseScaleX * grow;
+                sprite.scale.y = entry.baseScaleY * (1.02 - 0.04 * progress);
             } else if (entry.kind === "groundBurst") {
                 const config = entry.config;
                 sprite.alpha = Math.round(220 * Math.pow(1 - progress, 1.28));
@@ -759,7 +853,7 @@
             if (Number.isFinite(source.x)) sequence.direction = target.x < source.x ? -1 : 1;
         }
         updateLoops(scene, sequence);
-        updateVisuals(sequence);
+        updateVisuals(scene, sequence);
         updateParticles(sequence);
         return sequence.loops.size > 0 || sequence.visuals.length > 0 ||
             sequence.particles.length > 0 || !sequence.animationFinished;
