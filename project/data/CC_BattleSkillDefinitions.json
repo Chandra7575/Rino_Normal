@@ -357,7 +357,8 @@
         }
       },
       "presentation": {
-        "actionCue": "skill"
+        "actionCue": "skill",
+        "vfxPreset": "saren_sword_of_phoenix"
       }
     },
     "167": {
