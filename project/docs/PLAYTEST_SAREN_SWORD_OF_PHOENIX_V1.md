@@ -26,7 +26,8 @@ Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate�
 - [ ] Confirm nearby enemies in adjacent lanes are hit only when their vertical footprint gap fits the 36 px semi-axis; no hard row filter is applied.
 - [ ] Manual focus sets the ellipse center but does not reduce damage to the focused enemy alone.
 - [ ] Damage membership is re-evaluated at visible frame 18, so enemies moving into / out of the ellipse before impact are handled correctly.
-- [ ] Fire Slash retains 1 Mana, 7-second Slot 1 cooldown, 2.7368421053× Effective ATK coefficient, and 20% ATK Up for 4 seconds.
+- [ ] Fire Slash retains 1 Mana, 7-second Slot 1 cooldown and 2.7368421053× Effective ATK coefficient.
+- [ ] Fire Slash does not apply ATK Up or any other secondary buff to Saren.
 - [ ] The damage popup appears on visible frame 18 for each enemy hit; Critical / Skill Chain / damage pipeline behavior remains intact.
 - [ ] Approved Fire Slash spritesheet VFX, scale, offsets, rotation, opacity and duration are unchanged.
 
@@ -87,6 +88,8 @@ For a deterministic check, temporarily set Saren to each HP ratio while holding 
 - [ ] Slot 3 remains an Ultimate and manual commands retain normal queue / target lock behavior.
 
 ## Regression
+
+- [ ] Casting Fire Slash does not add or refresh an `atk_up` state on Saren; other independently sourced ATK buffs continue to work normally.
 
 - [ ] Fire Slash (164) still plays its approved 18-frame spritesheet / Slot 1 `skill0` timing and retains its approved size / offset / rotation settings; only the damage target set changes to the 80 × 36 px cleave.
 - [ ] Elegant Air (165) still reduces only the nearest eligible ally's Slot 3 cooldown and retains 0 Mana / 18-second cooldown.
