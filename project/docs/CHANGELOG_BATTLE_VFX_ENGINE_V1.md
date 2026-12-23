@@ -88,3 +88,13 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Added validated preset controls for sweep angle, sweep distance, trail emission interval, particle scale and particle lifetime.
 - Preserved event timing (charge frame 8; slash frame 24; impact frame 26), skill gameplay, targeting, Mana, cooldown and Actor Animation clips.
 - JavaScript syntax and preset JSON validation: PASS. Actual RPG Maker MZ 1.8.0 visual playtest is pending.
+
+
+## Fire Slash side-view timing correction — preset timeline
+
+- Synchronized the Fire Slash VFX with Saren's existing `actor_02_skill0` sword animation: the forward sword cut is visible on frames 16–19; the fire sweep begins with visible frame 17.
+- Moved the charge stop and slash play events from completed callback 24 to completed callback 16. The callback runs before the next visible animation frame is applied, so callback 16 aligns the effect with visible frame 17.
+- Extended the directional flame sweep from 21 to 30 scene ticks. At the 20-FPS Actor clip rate, this spans ten visible frames (17–26) and retains its leading-edge flame particles / trailing embers.
+- Kept the ground-impact event on completed callback 26, so it appears as visible frame 27 begins.
+- The Actor Animation sprite sheet / sword artwork, skill gameplay, damage, targeting, Mana and cooldown are unchanged. Only preset timing and browser-preview frame mapping were adjusted.
+- Validation: preset JSON parsing and preview JavaScript syntax PASS. Actual RPG Maker MZ 1.8.0 visual verification is pending.
