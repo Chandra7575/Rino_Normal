@@ -205,3 +205,16 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Preset defaults now use `offsetY: -15` and `sweepAngleDeg: 0`; all other Fire Slash gameplay data and frame timing remain unchanged (charge after completed frame 8; slash after completed frame 16 / visible frames 17–26).
 - The effect remains attached to the ally and never flies toward the target. No impact burst or ground effect is added.
 - Validation: plugin JavaScript syntax PASS; preview JavaScript syntax PASS; preset JSON parse / schema PASS; 360×280 path dimensions and directional rear-to-front mask checks PASS; curved particle-path and editor-to-preset mapping checks PASS; version / installation / playtest docs synchronized. Actual RPG Maker MZ 1.8.0 visual testing remains pending.
+
+
+## Uploaded Fire Slash spritesheet renderer — v0.4.0
+
+- Added the shared `spriteSheet` component type with an allow-listed `fire_slash` asset mapping to `img/skill-effects/fire_slash.png`.
+- The uploaded transparent PNG is 3072×1536, laid out as 6 columns × 3 rows of 512×512 cells (18 frames).
+- The engine preloads the Bitmap when the preset library is installed, then creates one native RPG Maker `Sprite` and changes its crop through `setFrame`; the source Bitmap is shared across all skill instances.
+- Fire Slash uses all 18 cells in row-major order over 30 scene ticks (0.5 seconds), covering visible skill frames 17–26. Its existing charge still starts after completed callback 8 and stops after completed callback 16; the spritesheet starts after completed callback 16, when visible frame 17 begins.
+- The sprite follows the ally's battlefield position and mirrors to match facing. The sheet contains its own slash progression and breakup particles, so no procedural slash mask or second ember emitter is added.
+- Added sprite-sheet readiness / error / dimensions to runtime diagnostics. A missing, failed or mismatched asset skips that VFX instance without changing combat execution.
+- Updated the browser preview to load and crop the same 6×3 PNG atlas and retained responsive two-column controls. The preview slider set now controls scale, stance offsets, rotation, opacity and duration.
+- Fire Slash damage, targeting, buff, Mana, cooldown, actor animation frames, popup layering and the no-ground-impact behavior are unchanged.
+- Validation: plugin / preview syntax, preset validation, asset geometry, 18-frame progression, cache reuse and docs checks are pending final static pass. Actual RPG Maker MZ 1.8.0 visual and simultaneous-effect testing is pending.
