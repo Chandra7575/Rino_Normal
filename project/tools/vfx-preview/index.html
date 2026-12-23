@@ -18,7 +18,7 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 @media(max-width:850px){main{grid-template-columns:1fr}}
 </style></head>
 <body>
-<h1>Rino VFX Previewer</h1><p class="sub">Standalone browser preview · procedural approximation driven by the live VFX preset data</p>
+<h1>Rino VFX Previewer</h1><p class="sub">Side-view timing preview · sword cut on frames 16–19, directional fire arc on frames 17–26</p>
 <main><section class="panel">
 <canvas id="view" width="1280" height="720"></canvas>
 <div class="line" style="margin-top:12px"><button id="play">Pause</button><button id="restart">Replay</button><button id="stepBack">−1 frame</button><button id="stepForward">+1 frame</button><span class="status" id="status">Loading preset…</span></div>
@@ -42,6 +42,7 @@ const actor={x:390,y:520},target={x:900,y:520};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 async function load(){try{const r=await fetch('../../data/CC_BattleVFXPresets.json');if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();preset=data.presets[$('preset').value];if(!preset)throw Error('Preset not found');$('loadStatus').textContent='Loaded preset data successfully.';$('status').textContent='Ready';render()}catch(e){$('loadStatus').textContent='Could not load preset JSON: '+e.message;$('status').textContent='Preset load failed';render()}}
 function eventFrame(action,id){return preset?.events.find(e=>e.action===action&&e.component===id)?.frame??0}
+function visibleFrame(action,id){return eventFrame(action,id)+1}
 function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function drawActor(x,y,color,label){ctx.save();ctx.translate(x,y);ctx.fillStyle=color;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(0,-78,28,0,Math.PI*2);ctx.fill();ctx.fillStyle='#cbd5e1';roundedRect(-24,-48,48,92,12);ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillText(label,0,75);ctx.restore()}
 function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace('ALPHA',alpha));g.addColorStop(1,color.replace('ALPHA','0'));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
@@ -66,8 +67,12 @@ glow(-8,0,112,'rgba(255,133,25,ALPHA)',.18*fire);ctx.restore()
 }function drawImpact(t){if(t<=0||t>1)return;const k=t,alpha=1-k;ctx.save();ctx.globalAlpha=alpha;const x=target.x,y=target.y-8;ctx.translate(x,y);ctx.scale(.35+k*1.05,.35+k*.5);ctx.strokeStyle='#ffbd4b';ctx.lineWidth=9;ctx.shadowColor='#ff7a18';ctx.shadowBlur=24;ctx.beginPath();ctx.ellipse(0,0,105,27,0,0,Math.PI*2);ctx.stroke();glow(0,0,90,'rgba(255,174,48,ALPHA)',.5*alpha);for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle='#ffb34a';ctx.beginPath();ctx.arc(Math.cos(a)*75,Math.sin(a)*20,5,0,Math.PI*2);ctx.fill()}ctx.restore()}
 function render(){ctx.clearRect(0,0,1280,720);const grd=ctx.createLinearGradient(0,0,0,720);grd.addColorStop(0,'#111925');grd.addColorStop(1,'#242d37');ctx.fillStyle=grd;ctx.fillRect(0,0,1280,720);ctx.strokeStyle='rgba(180,195,210,.12)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,560);ctx.lineTo(1240,560);ctx.stroke();
 if($('showActor').checked)drawActor(actor.x,actor.y,'#bd7b45','SAREN');if($('showTarget').checked)drawActor(target.x,target.y,'#657b96','TARGET');
-if(preset){const start=eventFrame('start','charge'),stop=eventFrame('stop','charge'),slash=eventFrame('play','slash'),impact=eventFrame('play','impact');
-if(frame>=start&&frame<stop)drawCharge((frame-start)/(stop-start));if(frame>=slash)drawSlash((frame-slash)/21);if(frame>=impact)drawImpact((frame-impact)/40)}
+if(preset){const start=visibleFrame('start','charge'),stop=visibleFrame('stop','charge'),slash=visibleFrame('play','slash'),impact=visibleFrame('play','impact');
+const slashFrames=Math.max(1,Math.round(Number(preset.components.slash.durationTicks||30)/3));
+const impactFrames=Math.max(1,Math.round(Number(preset.components.impact.durationTicks||40)/3));
+if(frame>=start&&frame<stop)drawCharge((frame-start+0.5)/(stop-start));
+if(frame>=slash&&frame<slash+slashFrames)drawSlash((frame-slash+0.5)/slashFrames);
+if(frame>=impact)drawImpact((frame-impact+0.5)/impactFrames)}
 ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='16px system-ui';ctx.fillText('SAREN · FIRE SLASH  /  FRAME '+frame,40,42);
 $('frame').value=frame;$('frameValue').textContent=frame;$('widthValue').textContent=$('width').value+'%';$('heightValue').textContent=$('height').value+'%';$('fireValue').textContent=$('fire').value+'%';$('yValue').textContent=$('y').value+' px'}
 function tick(ts){if(!playing)return;if(ts-last>1000/12){frame=frame>=60?1:frame+1;last=ts;render()}raf=requestAnimationFrame(tick)}
