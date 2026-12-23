@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.2.5, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.2.6, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Source syntax and preset JSON validation passed; actual MZ 1.8.0 visual playtest pending
+**Status:** Plugin / preview syntax, preset JSON and opacity / timing assertions passed; actual MZ 1.8.0 visual playtest pending
 
 ## Ownership
 
@@ -45,7 +45,7 @@ Supported v0.2 component renderers are:
 | Type | Purpose | Event use |
 |---|---|---|
 | flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
-| slashArc | Directional flame ribbon sweeping from Actor toward target, with trailing flame particles | play |
+| slashArc | Directional pointed crescent sweeping from Actor toward target, with trailing fire motes | play |
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
@@ -70,8 +70,7 @@ Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 |---:|---|
 | 9–16 | Charge flame is visible behind Saren |
 | 16–19 | Existing Saren sword artwork performs the forward cut with a slight downward angle |
-| 17–26 | Directional fire arc sweeps toward the target with moving flame particles and trailing embers |
-| 17–26 | The thin crescent-shaped slash moves toward the target while small fire motes peel away and trail it |
+| 17–26 | A more strongly bowed, narrow crescent sweeps toward the target; small fire motes peel away and trail behind it |
 
 The slash silhouette follows the supplied side-view crescent reference: a clean, narrow, pointed horizontal arc. Fire particles are added around the moving slash; no ground-impact burst, explosion, dust puff or secondary impact effect is used by this preset.
 
@@ -91,7 +90,7 @@ If the earlier CC_SarenFireSlashVFX.js prototype is present, disable and remove 
 
 ## Validation boundary
 
-JavaScript syntax, JSON parsing and a focused shared-engine mock harness pass (9/9). The harness covers preset loading, frame 8 charge start, frame 24 charge stop / slash, frame 26 ground impact, particle emission, completion cleanup, scene termination and no-target rejection. It does not render pixels in RPG Maker MZ. Actual MZ 1.8.0 visual and regression playtesting remains required.
+The earlier 9/9 activation/lifecycle harness did not check PIXI opacity scaling and did not render pixels. v0.2.6 source validation covers JavaScript syntax, preview-script syntax, preset JSON parsing, normalized 0–1 PIXI alpha assignments, the crescent texture and the no-impact event timeline. These checks do not render pixels in RPG Maker MZ. Actual MZ 1.8.0 visual and regression playtesting remains required.
 
 ## Visual refinement — fiery half-circle
 
@@ -130,7 +129,7 @@ The Actor artwork remains the existing Saren `actor_02_skill0` clip at 20 FPS. I
 
 The VFX event API reports a completed-frame callback before the animation advances to the next visible frame. Therefore the slash event is authored on completed callback 16 so the fire sweep first appears with visible animation frame 17. The sweep lasts 30 scene ticks, which spans ten visible animation frames at 20 FPS (three 60-Hz scene ticks per animation frame), and finishes with visible frame 26. The ground impact remains attached to completed callback 26, beginning as visible frame 27 starts.
 
-Current timeline: charge starts after completed callback 8; charge stops and the fire sweep starts after completed callback 16; the fire arc and trailing particles cover visible frames 17–26; impact follows after completed callback 26. This is a preset / preview timing change only. No Actor Animation sheet, sword artwork, skill gameplay, damage, targeting, Mana or cooldown is modified.
+Current timeline: charge starts after completed callback 8; charge stops and the crescent starts after completed callback 16; the crescent and trailing particles cover visible frames 17–26; no impact follows. This is a preset / preview timing change only. No Actor Animation sheet, sword artwork, skill gameplay, damage, targeting, Mana or cooldown is modified.
 
 
 ## Crescent slash with fire motes — v0.2.5
@@ -138,3 +137,12 @@ Current timeline: charge starts after completed callback 8; charge stops and the
 The Fire Slash texture is now a clean, thin, pointed crescent matching the supplied side-view slash reference. The thick flame ribbon and separate flame tongues have been removed. Small flame particles are emitted along the moving slash and drift backward / upward; the crescent itself remains the primary visual.
 
 The Fire Slash preset contains no ground-impact event or impact component. The charge begins after completed callback 8, fades when the slash begins after completed callback 16, and the slash plus fire particles run on visible frames 17–26. No ground burst follows. The generic renderer may retain reusable groundBurst support for other future presets, but `fiery_slash` does not reference it.
+
+
+## PIXI opacity and crescent readability correction — v0.2.6
+
+PIXI Sprite alpha is normalized to 0–1. The previous renderer wrote 8-bit opacity values (for example 148 and 244) directly to Sprite.alpha, which kept the charge, slash and particles effectively opaque until their final update. v0.2.6 divides every 8-bit opacity constant by 255 for the charge, slash, burst, dust and particle lifecycle paths, allowing their intended fades to run across their full durations.
+
+The slash texture now uses a more strongly bowed pointed crescent with a fine hot outer edge and a subtler inner filament. It remains a narrow side-view slash rather than a thick flame ribbon. The preset slightly increases vertical scale and ember size; it retains the 10-degree downward travel, 30 scene-tick duration, and visible-frame 17–26 timing. Ground impact remains absent.
+
+The Canvas preview mirrors the new crescent geometry, preset scaling, ember size and normalized opacity envelope. It remains an approximation of the PIXI renderer. No Actor animation artwork, skill logic, damage, target selection, Mana or cooldown behavior changes.
