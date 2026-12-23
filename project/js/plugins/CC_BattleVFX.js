@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.2 Actor-anchored battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.2 Actor-anchored shoulder-to-right sword-sweep VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -821,8 +821,8 @@
                     }
 
                     if (entry.age % reveal.emitEveryTicks === 0 && progress < 0.98) {
-                        const textureWidth = finite(sprite.texture && sprite.texture.width, 220);
-                        const textureHeight = finite(sprite.texture && sprite.texture.height, 420);
+                        const textureWidth = finite(sprite.texture && sprite.texture.width, 360);
+                        const textureHeight = finite(sprite.texture && sprite.texture.height, 280);
                         const scaledWidth = textureWidth * Math.abs(entry.baseScaleX);
                         const scaledHeight = textureHeight * entry.baseScaleY;
                         const cos = Math.abs(Math.cos(reveal.angleRadians));
