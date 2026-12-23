@@ -12,7 +12,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}
 canvas{display:block;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 50% 80%,#29313b,#111720 70%);border-radius:8px}
 .controls{display:grid;gap:13px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 button,select,input{accent-color:#f39a32}button,select{background:#283242;color:#fff;border:1px solid #455269;border-radius:7px;padding:8px 11px;cursor:pointer}
-label{display:grid;gap:5px;color:#b9c4d3}input[type=range]{width:100%}
+label{display:grid;gap:5px;color:#b9c4d3}input[type=range]{width:100%}a{color:#f3b25f}
 small,.status{color:#94a2b5}.status{min-height:20px}
 .value{float:right;color:#fff;font-variant-numeric:tabular-nums}
 @media(max-width:850px){main{grid-template-columns:1fr}}
@@ -26,8 +26,9 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 </section>
 <aside class="panel controls">
 <label>Preset<select id="preset"><option value="fiery_slash">Saren · Fire Slash</option></select></label>
+<div class="line"><button id="loadGitHub">Load latest preset from GitHub</button><a href="https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/rpgmaker-class-role-integration/project/data/CC_BattleVFXPresets.json" target="_blank" rel="noopener">Open raw preset JSON</a></div>
 <label>Load your game's preset JSON <input id="presetFile" type="file" accept=".json,application/json"></label>
-<small>Select E:\\RPG MZ\\Chain Chronicle\\data\\CC_BattleVFXPresets.json. This works even when browser fetch is blocked.</small>
+<small>Choose the actual CC_BattleVFXPresets.json file from your project's data folder. Do not save the normal GitHub file page (github.com/.../blob/...) as a .json file; that page is HTML. The raw link above returns the JSON itself.</small>
 <label>Slash width <span class="value" id="widthValue">90%</span><input id="width" type="range" min="40" max="160" value="90"></label>
 <label>Slash height <span class="value" id="heightValue">82%</span><input id="height" type="range" min="40" max="150" value="82"></label>
 <label>Horizontal stance offset <span class="value" id="xOffsetValue">92 px</span><input id="xOffset" type="range" min="-40" max="200" value="92"></label>
@@ -53,6 +54,7 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 (()=>{
 const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);let preset=null,presetData=null,frame=1,playing=true,last=0,raf=0;
+const RAW_PRESET_URL='https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/rpgmaker-class-role-integration/project/data/CC_BattleVFXPresets.json';
 const actor={x:390,y:520},target={x:900,y:520};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function activatePresetData(data,sourceLabel){
@@ -79,15 +81,30 @@ function activatePresetData(data,sourceLabel){
  $('status').textContent='Ready';$('copyStatus').textContent='Preset loaded. Adjust the sliders, then download your tuned JSON.';
  render();
 }
+function parsePresetText(rawText,sourceLabel){
+ const textValue=String(rawText??'').replace(/^\\uFEFF/,'').trim();
+ if(!textValue||textValue[0]==='<')throw Error(sourceLabel+' returned an HTML page, not JSON. Use the “Open raw preset JSON” link or load the actual data/CC_BattleVFXPresets.json file.');
+ try{return JSON.parse(textValue)}
+ catch(error){throw Error(sourceLabel+' is not valid JSON: '+error.message)}
+}
+async function loadFromUrl(url,sourceLabel){
+ const response=await fetch(url,{cache:'no-store'});
+ if(!response.ok)throw Error(sourceLabel+' returned HTTP '+response.status);
+ const data=parsePresetText(await response.text(),sourceLabel);
+ activatePresetData(data,sourceLabel);
+}
 async function load(){
- try{
-  const r=await fetch('../../data/CC_BattleVFXPresets.json');
-  if(!r.ok)throw Error('HTTP '+r.status);
-  activatePresetData(await r.json(),'project preset JSON');
- }catch(e){
-  $('loadStatus').textContent='Automatic load failed ('+e.message+'). Select your game file above: data/CC_BattleVFXPresets.json.';
-  $('status').textContent='Choose preset JSON';render();
+ const sources=[
+  {url:'../../data/CC_BattleVFXPresets.json',label:'project preset JSON'},
+  {url:RAW_PRESET_URL,label:'latest GitHub branch preset'}
+ ];
+ const errors=[];
+ for(const source of sources){
+  try{await loadFromUrl(source.url,source.label);return}
+  catch(error){errors.push(error.message)}
  }
+ $('loadStatus').textContent='Automatic loading failed. '+errors.join(' / ')+' Use “Load latest preset from GitHub” or select your local data/CC_BattleVFXPresets.json file.';
+ $('status').textContent='Choose preset JSON';render();
 }
 function eventFrame(action,id){return preset?.events.find(e=>e.action===action&&e.component===id)?.frame??0}
 function visibleFrame(action,id){return eventFrame(action,id)+1}
@@ -182,8 +199,8 @@ $('preset').onchange=()=>{
 };
 $('presetFile').onchange=async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
- try{activatePresetData(JSON.parse(await file.text()),file.name)}
- catch(error){$('loadStatus').textContent='Could not read preset JSON: '+error.message;$('status').textContent='Preset load failed'}
+ try{activatePresetData(parsePresetText(await file.text(),file.name),file.name)}
+ catch(error){$('loadStatus').textContent='Could not load selected file: '+error.message;$('status').textContent='Preset load failed'}
 };
 $('copyBend').onclick=async()=>{
  syncTuning();
@@ -198,6 +215,7 @@ $('downloadPreset').onclick=()=>{
  a.href=url;a.download='CC_BattleVFXPresets-tuned.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  $('copyStatus').textContent='Tuned preset JSON downloaded.';
 };
+$('loadGitHub').onclick=()=>loadFromUrl(RAW_PRESET_URL,'latest GitHub branch preset').catch(error=>{$('loadStatus').textContent='GitHub preset load failed: '+error.message;$('status').textContent='Preset load failed'});
 load();setPlaying(true);
 })();
 </script></body></html>
