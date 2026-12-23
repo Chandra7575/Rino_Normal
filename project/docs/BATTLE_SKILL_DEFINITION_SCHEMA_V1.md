@@ -78,6 +78,12 @@ The modes are mutually exclusive within one `impactArea` object. A future projec
 
 This projectile impact setting is distinct from direct damage targeting. For a non-projectile skill, `targeting.effectTargets.mode: "areaAroundPrimary"` continues to define the set of enemies receiving a direct AoE effect through `maxDistancePx` and optional `maxRowDistance`.
 
+### Formula-owned current HP scaling
+
+A formula damage power may optionally include `skillLevelScaling: false` when level growth is handled elsewhere. When omitted or true, the current formula level factor is 1 + 0.10 × (Skill Level − 1).
+
+Formula powers may also include optional `currentHpScaling: { mode: "missingHpBonus", maxBonusAtkMultiplier: number }` (maximum coefficient bonus 0–3). The runtime adds `maxBonusAtkMultiplier × (1 − currentHP / maxHP)` to the formula's base `atkMultiplier`. The term is recalculated from the source Actor's current HP for each damage packet; definitions without this property retain the standard formula. Sword of Phoenix / Skill ID 166 is the first consumer.
+
 ## Ordered effects
 
 Schema v1 registers these effect families:
@@ -119,7 +125,7 @@ autoUse is data-owned per skill. Its condition expression supports nested non-em
 
 Conditions are declarative data only. No JSON condition can execute JavaScript or evaluate arbitrary formulas. The loader validates the condition tree and value types; the M4 Auto Skill executor will interpret it.
 
-## Current seven definitions
+## Current eight definitions
 
 These IDs and native names were read from the user's actual RPG Maker database and confirmed during M3:
 
@@ -130,6 +136,7 @@ These IDs and native names were read from the user's actual RPG Maker database a
 | 163 | Arrow Rain | archerPiercingShot | 1 | 10s |
 | 164 | Fire Slash | warriorPowerSlash | 1 | 7s |
 | 165 | Elegant Air | warriorElegantAir | 0 | 18s |
+| 166 | Sword of Phoenix | warriorSwordOfPhoenix | 2 | 22s |
 | 167 | Arcane Nova | mageNova | 1 | 10s |
 | 168 | Guard | knightGuard | 1 | 12s |
 
