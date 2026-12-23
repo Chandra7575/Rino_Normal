@@ -205,28 +205,6 @@
             "referenceDamage": 52
           },
           "element": "source"
-        },
-        {
-          "type": "buff",
-          "buffKey": "atk_up",
-          "targetSelector": "source",
-          "percent": 20,
-          "percentParameter": {
-            "plugin": "CC_BuffDebuff",
-            "name": "WarriorSkillAtkUpPercent"
-          },
-          "durationSeconds": 4,
-          "durationParameter": {
-            "plugin": "CC_BuffDebuff",
-            "name": "WarriorSkillBuffDuration"
-          },
-          "skipIfBattleResult": true,
-          "enabledParameters": [
-            {
-              "plugin": "CC_BuffDebuff",
-              "name": "EnableWarriorSkillBuff"
-            }
-          ]
         }
       ],
       "autoUse": {
