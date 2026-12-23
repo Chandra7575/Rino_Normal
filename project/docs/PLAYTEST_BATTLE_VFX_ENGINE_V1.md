@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.2.1 (#20)  
+**Plugin:** CC_BattleVFX.js v0.2.2 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -61,3 +61,16 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 - [ ] Play, pause, replay, step and scrub frames 8 / 24 / 26.
 - [ ] Adjust slash width, height, fire intensity and vertical position; confirm the preview updates.
 - [ ] Confirm the preview remains clearly labelled as an approximation and compare final appearance in RPG Maker MZ 1.8.0.
+
+
+## v0.2.2 activation diagnostics
+
+- [ ] Replace plugin #20 with `CC_BattleVFX.js` v0.2.2; keep preset JSON unchanged.
+- [ ] In battle, use Fire Slash / Skill 164, then run `CC_BattleVFX.diagnostics(SceneManager._scene)` while the skill animation is active.
+- [ ] Confirm `lastActivation.outcome` is `sequence-created`, `lastActivation.presetId` is `fiery_slash`, and `activeSequenceCount` is at least 1 before the animation finishes.
+- [ ] After completed animation frame 8, confirm `textureReady: true` and `lastAnimationFrame.state: "skill"` with frame at least 8.
+- [ ] Confirm the crescent appears after frame 24 and ground impact after frame 26.
+- [ ] After the animation and effect finish, confirm the active sequence count returns to zero.
+- [ ] If `lastActivation.outcome` is not `sequence-created`, record the full `lastActivation` object and `lastAnimationFrame` object; do not infer a successful VFX test from preset readiness alone.
+
+**Acceptance status:** source code updated to v0.2.2; actual MZ retest not yet confirmed.
