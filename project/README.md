@@ -386,4 +386,4 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 
 ### Standalone VFX browser preview
 
-A no-build Canvas previewer is available at [tools/vfx-preview/index.html](tools/vfx-preview/index.html). It reads the live VFX preset JSON and supports playback, frame scrubbing and visual tuning. It is an approximation of the RPG Maker PIXI renderer, not a replacement for MZ visual testing. See [the VFX engine spec](docs/BATTLE_VFX_ENGINE_V1.md) for setup and limitations.
+A no-build Canvas previewer is available at [tools/vfx-preview/index.html](tools/vfx-preview/index.html). It reads the live VFX preset JSON and previews the current v0.2.4 horizontal flame sweep, slight downward travel angle and trailing particles, with playback, frame scrubbing and visual tuning. It is an approximation of the RPG Maker PIXI renderer, not a replacement for MZ visual testing. See [the VFX engine spec](docs/BATTLE_VFX_ENGINE_V1.md) for setup and limitations.
