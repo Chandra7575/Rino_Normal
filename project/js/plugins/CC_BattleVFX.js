@@ -731,7 +731,7 @@
             (bitmap.width !== asset.columns * asset.cellWidth ||
                 bitmap.height !== asset.rows * asset.cellHeight)) {
             reportIssue("spritesheet-dimensions",
-                "Sprite sheet " + assetId + " must be " +
+                "Sprite sheet " + config.asset + " must be " +
                 (asset.columns * asset.cellWidth) + "x" +
                 (asset.rows * asset.cellHeight) + " pixels.");
             return;
