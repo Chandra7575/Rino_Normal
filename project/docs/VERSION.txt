@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX AOE RANGE PREVIEW (2026-12-24)
+
+- Updated plugin #18 CC_ActorSkillExecution.js to v0.5.4.
+- Successful Saren / Actor 2 / Skill 166 / Slot 3 activation displays a translucent orange circle centered on the selected primary target, using the tactical definition's 125 px radius.
+- Visual style matches Rino's Arrow Rain marker: fill alpha 0.13, 3 px orange outline alpha 0.72, overall alpha 0.9, 2.4-second lifetime and live target following.
+- Marker is clipped to the enemy battlefield half and reuses Arrow Rain's existing marker collection / update / cleanup lifecycle. No new asset, preset or plugin position.
+- Presentation-only: targeting, enemyAreaDistance, damage timing, Mana and cooldown are unchanged.
+- JavaScript syntax and focused marker lifecycle / style harness PASS. Actual MZ 1.8.0 visual test pending.
+
 CURRENT SOURCE UPDATE — SAREN SKILL DAMAGE IMPACT FRAMES (2026-12-24)
 
 - Updated plugin #18 `CC_ActorSkillExecution.js` to v0.5.3.
