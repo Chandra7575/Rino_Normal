@@ -45,7 +45,7 @@ Supported v0.2 component renderers are:
 | Type | Purpose | Event use |
 |---|---|---|
 | flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
-| slashArc | Tall semicircular fire crescent between source and target | play |
+| slashArc | Directional flame ribbon sweeping from Actor toward target, with trailing flame particles | play |
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
@@ -66,11 +66,12 @@ Component lifetimes, particle cadence and fade durations use 60-Hz scene update 
 
 Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 
-| Completed skill frame | Action |
+| Completed-frame callback | Visible side-view animation / effect |
 |---:|---|
-| 8 | Start the orange charge flame behind the Actor and emit embers |
-| 24 | Stop / fade the charge; play the bright semicircular fire crescent |
-| 26 | Play the flattened golden ground burst, outward fire fragments and dust |
+| 8 | Charge flame starts; it is visible from animation frame 9 |
+| 16 | Sword cut is already in its forward-swing portion; charge fades and the fire sweep begins on visible frame 17 |
+| 17–26 | Saren's sword animation uses visible frames 17–19 for the forward, slightly downward cut; the moving fire arc and ember trail continue through visible frame 26 |
+| 26 | Ground impact event fires after completed frame 26 and appears as visible frame 27 begins |
 
 The preset is based on the supplied 1280×720 reference clip. It intentionally uses a flattened energy flare rather than a hard outlined circular shockwave.
 
@@ -121,3 +122,12 @@ A runtime playtest showed that the legacy class-based slot config could expose S
 The Fire Slash component is now a moving, left-to-right (relative to the Actor's facing direction) flame ribbon with a shallow downward angle. It travels across the source-to-target midpoint rather than displaying a stationary upright half-circle. The procedural texture combines a hot gold / white core, orange outer flame, short trailing flame tongues and a soft heat haze. Small flame particles emit repeatedly near the moving leading edge and drift backward / upward to leave a brief ember trail.
 
 The preset controls the sweep angle, travel distance, particle interval, size and lifetime. Existing event timing is unchanged: charge starts at completed skill frame 8, the charge fades and slash begins at frame 24, and ground impact begins at frame 26. Skill damage, target selection, Mana, cooldown and Actor Animation frames are unchanged.
+
+
+## Fire Slash timing correction — side-view synchronization
+
+The Actor artwork remains the existing Saren `actor_02_skill0` clip at 20 FPS. Its visible frames 16–19 carry the forward sword swing with a slight downward direction; the VFX does not rotate or replace the Actor sprite.
+
+The VFX event API reports a completed-frame callback before the animation advances to the next visible frame. Therefore the slash event is authored on completed callback 16 so the fire sweep first appears with visible animation frame 17. The sweep lasts 30 scene ticks, which spans ten visible animation frames at 20 FPS (three 60-Hz scene ticks per animation frame), and finishes with visible frame 26. The ground impact remains attached to completed callback 26, beginning as visible frame 27 starts.
+
+Current timeline: charge starts after completed callback 8; charge stops and the fire sweep starts after completed callback 16; the fire arc and trailing particles cover visible frames 17–26; impact follows after completed callback 26. This is a preset / preview timing change only. No Actor Animation sheet, sword artwork, skill gameplay, damage, targeting, Mana or cooldown is modified.
