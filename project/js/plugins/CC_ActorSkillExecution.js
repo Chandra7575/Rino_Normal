@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.4 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.5 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ActorSkillExecution.js
+ * CC_ActorSkillExecution.js v0.5.5
  * ---------------------------------------------------------------------------
  * M4C10 - PRICONNE-STYLE PRIMARY TARGET POLICY
  * - Accept frontmostValidInActorStrikeRange for primary-target acquisition.
