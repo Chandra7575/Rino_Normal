@@ -2,11 +2,11 @@
 
 **Status:** Source candidate; actual RPG Maker MZ 1.8.0 playtest pending  
 **Branch:** `feature/rpgmaker-class-role-integration`
-**Source checks:** Actor Skill Execution v0.5.4 syntax PASS; impact helper harness PASS; Sword of Phoenix AoE marker lifecycle / style harness PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
+**Source checks:** Actor Skill Execution v0.5.5 syntax PASS; definition validator v0.2.9 syntax PASS; Fire Slash ellipse geometry checks PASS; impact helper harness PASS; both Saren AoE marker lifecycle / style checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
 
 ## Install
 
-Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including Actor Skill Execution #18 v0.5.4. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
+Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including CC_BattleSkillDefinitions #17 v0.2.9 and Actor Skill Execution #18 v0.5.5. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
 
 ## Loader and assignment
 
@@ -17,6 +17,18 @@ Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate�
 - [ ] Slot 3 uses `actor_02_skill2.png`; Skill 166 does not play `skill0` or `skill1`.
 - [ ] Saren remains WARRIOR / BOOSTER.
 - [ ] WARRIOR progression UI lists Sword of Phoenix and the stored Skill Level is 1–5.
+
+## Fire Slash / Slot 1 cleave gameplay
+
+- [ ] Fire Slash still requires its normal front-side primary target within Saren's 42 px melee strike reach.
+- [ ] All valid, living, non-entering enemies whose remaining footprint gaps satisfy `(horizontalGap / 80)^2 + (verticalGap / 36)^2 <= 1` receive one damage packet.
+- [ ] Confirm the primary target is included and enemies outside the ellipse are excluded.
+- [ ] Confirm nearby enemies in adjacent lanes are hit only when their vertical footprint gap fits the 36 px semi-axis; no hard row filter is applied.
+- [ ] Manual focus sets the ellipse center but does not reduce damage to the focused enemy alone.
+- [ ] Damage membership is re-evaluated at visible frame 18, so enemies moving into / out of the ellipse before impact are handled correctly.
+- [ ] Fire Slash retains 1 Mana, 7-second Slot 1 cooldown, 2.7368421053× Effective ATK coefficient, and 20% ATK Up for 4 seconds.
+- [ ] The damage popup appears on visible frame 18 for each enemy hit; Critical / Skill Chain / damage pipeline behavior remains intact.
+- [ ] Approved Fire Slash spritesheet VFX, scale, offsets, rotation, opacity and duration are unchanged.
 
 ## Ultimate gameplay
 
@@ -32,14 +44,14 @@ Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate�
 - [ ] Damage popups, Critical, Skill Chain and Mana-on-kill behavior remain on the existing shared pipeline.
 - [ ] Failed activation for no valid targets / insufficient Mana spends no Mana and starts no cooldown.
 
-## AoE range marker
+## AoE range markers
 
-- [ ] A successful Sword of Phoenix activation shows one translucent orange circle centered on the selected primary enemy.
-- [ ] Marker radius is 125 px, sourced from Skill 166's maxDistancePx definition value.
-- [ ] Marker uses the same transparency / outline style as Rino's Arrow Rain, follows the selected enemy and fades over 2.4 seconds.
-- [ ] Marker is clipped to the enemy battlefield half and does not tint the allied formation or HUD.
-- [ ] The marker is visual-only; actual damage still uses enemyAreaDistance and the configured 125 px footprint-gap test.
-- [ ] Fire Slash, Elegant Air, Arrow Rain and other skills do not show this Saren-only marker.
+- [ ] Fire Slash activation displays one translucent orange ellipse centered on the primary enemy, using 80 px horizontal and 36 px vertical radii from Skill 164's definition.
+- [ ] Fire Slash marker follows the target, uses the existing enemy-side clipping and fades over 1.2 seconds.
+- [ ] Sword of Phoenix still displays one translucent orange circle with 125 px radius and a 2.4-second fade.
+- [ ] Both markers reuse the existing Arrow Rain marker lifecycle and never tint the allied formation / HUD.
+- [ ] Neither marker changes damage targeting; the configured ellipse / circle remains authoritative.
+- [ ] Elegant Air, Arrow Rain and other skills do not show either Saren-only marker.
 
 ## Saren skill impact timing
 
@@ -76,7 +88,7 @@ For a deterministic check, temporarily set Saren to each HP ratio while holding 
 
 ## Regression
 
-- [ ] Fire Slash (164) still plays its approved 18-frame spritesheet / Slot 1 `skill0` timing and retains its approved size / offset / rotation settings.
+- [ ] Fire Slash (164) still plays its approved 18-frame spritesheet / Slot 1 `skill0` timing and retains its approved size / offset / rotation settings; only the damage target set changes to the 80 × 36 px cleave.
 - [ ] Elegant Air (165) still reduces only the nearest eligible ally's Slot 3 cooldown and retains 0 Mana / 18-second cooldown.
 - [ ] Rino's Break Arrow, Concentration and Arrow Rain remain unchanged.
 - [ ] Mana cap, queue FIFO, Leader Skill HUD, buff indicators, damage popups, target priority and Actor movement remain unchanged.
