@@ -130,6 +130,7 @@ No new image asset or plugin position is required; Skill 166 now references a de
 - `CC_SkillProgression.js` v0.3.5: exposes Sword of Phoenix in the WARRIOR skill-level progression list.
 - `CC_BattleSkillDefinitions.js` v0.2.9: validates circular radii or paired horizontal / vertical ellipse radii, plus the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
 - `CC_ActorSkillExecution.js` v0.5.6: resolves Skill 164's 80 × 36 px footprint ellipse and Skill 166's 125 px circle at impact, defers damage to visible frames 18 / 29, and creates the matching skill-specific AoE preview.
+- `CC_BattleVFX.js` v0.5.1 / `CC_BattleVFXPresets.json`: assigns the shared procedural `saren_sword_of_phoenix` sequence to Skill 166; no new external image sheet is added.
 - `CC_BuffDebuff.js` v0.9.3.3: resolves the additive coefficient from the source Actor's live HP ratio.
 
 ## Compatibility boundaries
