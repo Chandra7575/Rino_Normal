@@ -47,7 +47,8 @@
           "trailParticleScale": 0.17,
           "trailParticleLifeTicks": 18,
           "upperTipBend": 0.8,
-          "lowerTipBend": 0.8
+          "lowerTipBend": 0.8,
+          "tipClosure": 0.45
         }
       }
     }
