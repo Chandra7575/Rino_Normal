@@ -89,7 +89,7 @@ Sequences are started only after successful skill activation and only when a tar
 
 ## Installation
 
-Enable CC_BattleVFX.js as optional plugin #20 after CC_LeaderSkill.js (#19), and copy data/CC_BattleVFXPresets.json into the deployed project's data folder and img/skill-effects/fire_slash.png into the matching image folder. Use CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7.
+Enable CC_BattleVFX.js as optional plugin #20 after CC_LeaderSkill.js (#19), and copy data/CC_BattleVFXPresets.json into the deployed project's data folder and img/skill-effects/fire_slash.png into the matching image folder. Use CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.9.
 
 If the earlier CC_SarenFireSlashVFX.js prototype is present, disable and remove it. Do not load both plugins.
 
