@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.2.7, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.2.8, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Plugin / preview syntax, preset JSON and opacity / timing assertions passed; actual MZ 1.8.0 visual playtest pending
 
@@ -70,9 +70,9 @@ Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 |---:|---|
 | 9–16 | Charge flame is visible behind Saren |
 | 16–19 | Existing Saren sword artwork performs the forward cut with a slight downward angle |
-| 17–26 | A more strongly bowed, narrow crescent sweeps toward the target; small fire motes peel away and trail behind it |
+| 17–26 | A narrow crescent with softly hooked upper and lower tips sweeps toward the target; small fire motes peel away and trail behind it |
 
-The Fire Slash is a near-vertical, narrow, pointed crescent, like a front-facing sword cut. Its convex side faces the selected target; the upright crescent travels horizontally from Saren toward that target. Fire motes trail the forward edge. No ground-impact burst, explosion, dust puff or secondary impact effect is used by this preset.
+The Fire Slash is a near-vertical, narrow, pointed crescent, like a front-facing sword cut. Both tips bend gently inward, creating a smoother hooked transition at the top and bottom without thickening the middle into a ribbon. Its convex side faces the selected target; the upright crescent travels horizontally from Saren toward that target. Fire motes trail the forward edge. No ground-impact burst, explosion, dust puff or secondary impact effect is used by this preset.
 
 All textures are generated lazily from Canvas and reused for the plugin session. No additional PNG files or Plugin Manager parameters are required.
 
@@ -153,3 +153,8 @@ The Canvas preview mirrors the new crescent geometry, preset scaling, ember size
 The previous v0.2.6 texture was 420×220 and its geometry was drawn left-to-right. Its 8–10 degree rotation only tilted that horizontal streak slightly, so the visible crescent remained horizontal. v0.2.7 replaces it with a 220×420 vertical texture: two pointed ends run from upper to lower frame, and the convex side bows toward the selected target. The renderer continues moving the sprite from source to target on its existing horizontal travel path; motion direction and slash orientation are now independent.
 
 The preset uses an 8-degree tilt from vertical. The charge / slash event timing, 30-tick slash lifetime, normalized PIXI alpha, particle lifecycle, damage, targeting, Mana, cooldown and no-impact ending are unchanged. The Canvas preview uses the same tall texture geometry and orientation. Actual RPG Maker MZ 1.8.0 visual verification remains required.
+
+
+## Upper and lower tip curvature refinement — v0.2.8
+
+The v0.2.8 slash silhouette divides the outer and inner crescent edges into upper and lower Bézier sections. This adds a small inward hook to both pointed tips and makes the transition into the curved body more continuous. The crescent remains near-vertical and narrow; its forward travel, 8-degree lean, target-facing convex side, particle trail, frame timing, fades and no-impact ending are unchanged. The Canvas preview mirrors the updated outline. Actual RPG Maker MZ 1.8.0 visual confirmation is still required.
