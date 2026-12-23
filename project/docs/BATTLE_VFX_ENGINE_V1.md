@@ -66,12 +66,12 @@ Component lifetimes, particle cadence and fade durations use 60-Hz scene update 
 
 Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 
-| Completed-frame callback | Visible side-view animation / effect |
+| Visible animation frame(s) | Side-view animation / effect |
 |---:|---|
-| 8 | Charge flame starts; it is visible from animation frame 9 |
-| 16 | Sword cut is already in its forward-swing portion; charge fades and the fire sweep begins on visible frame 17 |
-| 17–26 | Saren's sword animation uses visible frames 17–19 for the forward, slightly downward cut; the moving fire arc and ember trail continue through visible frame 26 |
-| 26 | Ground impact event fires after completed frame 26 and appears as visible frame 27 begins |
+| 9–16 | Charge flame is visible behind Saren |
+| 16–19 | Existing Saren sword artwork performs the forward cut with a slight downward angle |
+| 17–26 | Directional fire arc sweeps toward the target with moving flame particles and trailing embers |
+| 27 | Ground impact appears after the completed-frame-26 callback |
 
 The preset is based on the supplied 1280×720 reference clip. It intentionally uses a flattened energy flare rather than a hard outlined circular shockwave.
 
