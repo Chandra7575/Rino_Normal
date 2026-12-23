@@ -203,3 +203,11 @@ Acceptance status: plugin / preview syntax and preset / bend mapping assertions 
 Install: replace `CC_BattleVFX.js` with v0.3.0 and replace `data/CC_BattleVFXPresets.json` with the matching version. The browser editor now offers a tip-spacing closure slider and exports that setting in the tuned preset. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
 
 Acceptance status: plugin / preview syntax, preset JSON and parameter-mapping assertions PASS; actual RPG Maker MZ 1.8.0 visual retest required.
+
+
+## Local JSON loading check — preview maintenance
+
+- [ ] Open the preview and verify the automatic fetch status when served from the game root.
+- [ ] When automatic fetch fails, choose the actual `E:\RPG MZ\Chain Chronicle\data\CC_BattleVFXPresets.json` file in the file picker.
+- [ ] Confirm the editor loads the preset and displays the current bend / closure values from that file.
+- [ ] Change a slider and download the tuned JSON; confirm the downloaded file is valid JSON and contains the chosen values.
