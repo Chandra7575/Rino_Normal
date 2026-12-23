@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.2.4, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.2.5, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Source syntax and preset JSON validation passed; actual MZ 1.8.0 visual playtest pending
 
@@ -71,9 +71,9 @@ Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 | 9–16 | Charge flame is visible behind Saren |
 | 16–19 | Existing Saren sword artwork performs the forward cut with a slight downward angle |
 | 17–26 | Directional fire arc sweeps toward the target with moving flame particles and trailing embers |
-| 27 | Ground impact appears after the completed-frame-26 callback |
+| 17–26 | The thin crescent-shaped slash moves toward the target while small fire motes peel away and trail it |
 
-The preset is based on the supplied 1280×720 reference clip. It intentionally uses a flattened energy flare rather than a hard outlined circular shockwave.
+The slash silhouette follows the supplied side-view crescent reference: a clean, narrow, pointed horizontal arc. Fire particles are added around the moving slash; no ground-impact burst, explosion, dust puff or secondary impact effect is used by this preset.
 
 All textures are generated lazily from Canvas and reused for the plugin session. No additional PNG files or Plugin Manager parameters are required.
 
@@ -131,3 +131,10 @@ The Actor artwork remains the existing Saren `actor_02_skill0` clip at 20 FPS. I
 The VFX event API reports a completed-frame callback before the animation advances to the next visible frame. Therefore the slash event is authored on completed callback 16 so the fire sweep first appears with visible animation frame 17. The sweep lasts 30 scene ticks, which spans ten visible animation frames at 20 FPS (three 60-Hz scene ticks per animation frame), and finishes with visible frame 26. The ground impact remains attached to completed callback 26, beginning as visible frame 27 starts.
 
 Current timeline: charge starts after completed callback 8; charge stops and the fire sweep starts after completed callback 16; the fire arc and trailing particles cover visible frames 17–26; impact follows after completed callback 26. This is a preset / preview timing change only. No Actor Animation sheet, sword artwork, skill gameplay, damage, targeting, Mana or cooldown is modified.
+
+
+## Crescent slash with fire motes — v0.2.5
+
+The Fire Slash texture is now a clean, thin, pointed crescent matching the supplied side-view slash reference. The thick flame ribbon and separate flame tongues have been removed. Small flame particles are emitted along the moving slash and drift backward / upward; the crescent itself remains the primary visual.
+
+The Fire Slash preset contains no ground-impact event or impact component. The charge begins after completed callback 8, fades when the slash begins after completed callback 16, and the slash plus fire particles run on visible frames 17–26. No ground burst follows. The generic renderer may retain reusable groundBurst support for other future presets, but `fiery_slash` does not reference it.
