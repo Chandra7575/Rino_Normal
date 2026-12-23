@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.4.0, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.4.1, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Plugin / preview syntax, preset schema, spritesheet geometry and 18-frame timing checks passed; actual MZ 1.8.0 visual playtest pending
 
@@ -77,7 +77,7 @@ Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 
 Fire Slash / Skill 164 uses `img/skill-effects/fire_slash.png`, a transparent 3072×1536 PNG laid out as 6 columns × 3 rows of 512×512 cells. The VFX engine preloads this image through RPG Maker's Bitmap loader and crops the current cell with the native Sprite frame API; it does not generate or mask a procedural crescent. The 18 atlas cells play over 30 scene-update ticks, aligned with visible skill frames 17–26 (10 actor frames at 20 FPS). The sheet's own artwork includes its slash progression and breakup particles, so no additional slash-mask or fire-mote emitter is layered over it.
 
-The effect is attached to the ally's battlefield root, follows the ally during playback and mirrors with the ally's facing direction. Preset values control its stance offset, scale, angle, opacity and duration. The charge still starts after completed skill frame 8 and stops after completed frame 16; the spritesheet begins after completed frame 16, when visible frame 17 starts. No ground-impact burst, explosion, dust puff or separate particle trail follows the slash.
+The effect is attached to the ally's battlefield root, follows the ally during playback and mirrors with the ally's facing direction. Preset values control its stance offset, scale, angle, opacity and duration. The current Fire Slash test preset is scaleX 0.80, scaleY 0.50, offsetX +100px, offsetY −60px, rotation +15°, opacity 1.0 and duration 30 ticks. The charge still starts after completed skill frame 8 and stops after completed frame 16; the spritesheet begins after completed frame 16, when visible frame 17 starts. No ground-impact burst, explosion, dust puff or separate particle trail follows the slash.
 
 The sprite sheet is preloaded when the preset library is installed. Runtime diagnostics expose `spriteSheets` readiness, error state and dimensions. The asset dimensions are checked before the renderer displays it.
 
