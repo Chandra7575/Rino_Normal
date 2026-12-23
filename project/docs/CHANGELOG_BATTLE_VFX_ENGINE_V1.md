@@ -164,3 +164,14 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Automatic fetch failure now gives an actionable prompt instead of leaving the user without a tuning path.
 - Preset validation checks schema v1, preset set ID, selected preset and slash component before activating the visual editor.
 - Kept the browser sliders, tuned JSON export, game plugin, preset schema, animation timing, and all battle behavior unchanged.
+
+
+## Actor-anchored left-to-right crescent and expanded tuning — v0.3.1
+
+- Reworked Fire Slash from a source-to-target travelling effect into an actor-anchored stance slash. The crescent is positioned relative to the ally's battlefield root and follows that ally during the effect; it does not fly toward the enemy.
+- Added a left-to-right reveal mask. The stationary crescent is uncovered from its screen-left edge to its screen-right edge over the configured duration.
+- Changed the preset anchor to `source`; target distance no longer controls slash location or width.
+- Added exported preset controls for horizontal / vertical stance offset, slash width / height, angle, opacity, reveal duration, glow intensity, ember size, ember frequency and ember opacity. Existing independent tip bends and tip closure remain.
+- Added reveal-mask cleanup on normal completion, battle result, animation interruption and scene cleanup. Fire motes emit along the advancing reveal edge and drift backward / upward.
+- Kept skill damage, targeting, Mana, cooldown, sword animation timing, skill-frame callbacks and the no-ground-impact ending unchanged.
+- Actual RPG Maker MZ 1.8.0 visual validation is required.
