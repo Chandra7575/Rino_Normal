@@ -1,10 +1,11 @@
 # Shared Battle VFX Engine v1 — RPG Maker MZ 1.8.0 Playtest
 
-**Status:** Pending user visual playtest  
+**Status:** Fire Slash transform settings approved by the user; broader regression / device checks pending  
 **Branch:** feature/rpgmaker-class-role-integration  
 **Plugin:** CC_BattleVFX.js v0.4.1 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 **Source validation:** Plugin / preview syntax, preset schema, PNG dimensions / transparency, 18-frame timing and focused eight-instance Bitmap-sharing / cleanup harness PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+**User acceptance:** The user approved the exact Fire Slash transform values above as “perfect” on 2026-12-23. Keep them as the baseline. This approval does not mark broader regression or device-concurrency checks complete.
 
 ## Install / loader checks
 
@@ -17,7 +18,7 @@
 - [ ] CC_BattleVFX.diagnostics() reports installed: true, presetState: ready, and includes fiery_slash.
 - [ ] Diagnostics show spriteSheets[fire_slash] ready=true, error=false, width=3072 and height=1536.
 
-## Current Fire Slash visual checks — v0.4.0
+## Current Fire Slash visual checks — v0.4.1
 
 - [ ] Saren / Skill 164 / Slot 1 starts the charge after completed skill frame 8 and stops it after completed frame 16.
 - [ ] The charge remains behind Saren and does not obscure the Actor atlas.
@@ -25,7 +26,7 @@
 - [ ] All 18 cells play in row-major order across 30 scene ticks, covering visible skill frames 17–26 (the ten-frame Fire Slash window).
 - [ ] The opening cells begin as the small slash mark, the main arc builds across the middle of the animation, and the closing cells break up into the small remaining flame fragments authored in the sheet.
 - [ ] The spritesheet stays attached to Saren's battlefield root, uses the configured stance offset, and mirrors when Saren faces the opposite direction.
-- [ ] Current tuning: scaleX 0.80, scaleY 0.50, offsetX +100px, offsetY −60px, rotation +15°, opacity 100%, duration 30 ticks.
+- [x] User-approved baseline: scaleX 0.80, scaleY 0.50, offsetX +100px, offsetY −60px, rotation +15°, opacity 100%, duration 30 ticks.
 - [ ] The spritesheet is not covered by a procedural crescent, PIXI reveal mask or second fire-mote emitter; its own animation already contains the authored breakup.
 - [ ] VFX remain above units but below damage popups and top UI.
 - [ ] The sprite and charge are cleaned up after normal completion, interruption, battle result and scene termination.
