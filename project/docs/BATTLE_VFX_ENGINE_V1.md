@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.2.8, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.2.9, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Plugin / preview syntax, preset JSON and opacity / timing assertions passed; actual MZ 1.8.0 visual playtest pending
 
@@ -72,7 +72,7 @@ Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 | 16–19 | Existing Saren sword artwork performs the forward cut with a slight downward angle |
 | 17–26 | A narrow crescent with softly hooked upper and lower tips sweeps toward the target; small fire motes peel away and trail behind it |
 
-The Fire Slash is a near-vertical, narrow, pointed crescent, like a front-facing sword cut. Both tips bend gently inward, creating a smoother hooked transition at the top and bottom without thickening the middle into a ribbon. Its convex side faces the selected target; the upright crescent travels horizontally from Saren toward that target. Fire motes trail the forward edge. No ground-impact burst, explosion, dust puff or secondary impact effect is used by this preset.
+The Fire Slash is a near-vertical, narrow, pointed crescent, like a front-facing sword cut. Both tips bend inward, creating a smoother hooked transition at the top and bottom without thickening the middle into a ribbon. The upper and lower bend amounts are independent preset controls (`upperTipBend` and `lowerTipBend`, each 0–1). Its convex side faces the selected target; the upright crescent travels horizontally from Saren toward that target. Fire motes trail the forward edge. No ground-impact burst, explosion, dust puff or secondary impact effect is used by this preset.
 
 All textures are generated lazily from Canvas and reused for the plugin session. No additional PNG files or Plugin Manager parameters are required.
 
@@ -101,7 +101,7 @@ The Fire Slash preset increases the arc height and display duration slightly. Ch
 
 ## Standalone browser previewer
 
-A browser-only visual preview is available at `tools/vfx-preview/index.html` (inside the project folder). Open it through the repository's GitHub Pages deployment when Pages is enabled, or serve the repository/project folder locally over HTTP. The page fetches the live `data/CC_BattleVFXPresets.json` file and provides frame scrubbing, playback, replay, and visual tuning controls for slash width, height, fire intensity and vertical offset. It uses Canvas to preview the preset sequence; it is a visual approximation, not the RPG Maker PIXI runtime. Confirm final appearance in RPG Maker MZ 1.8.0.
+A browser-only visual preview is available at `tools/vfx-preview/index.html` (inside the project folder). Open it through the repository's GitHub Pages deployment when Pages is enabled, or serve the repository/project folder locally over HTTP. The page fetches the live `data/CC_BattleVFXPresets.json` file and provides frame scrubbing, playback, replay, and visual tuning controls for slash width, height, independent upper / lower tip bending, fire intensity and vertical offset. The bend controls update the silhouette live; Copy bend values copies the two numeric settings, and Download tuned preset JSON exports the full preset file with the selected values for use by the MZ renderer. It uses Canvas to preview the preset sequence; it is a visual approximation, not the RPG Maker PIXI runtime. Confirm final appearance in RPG Maker MZ 1.8.0.
 
 
 ## Activation wrapper hardening — v0.2.2
@@ -158,3 +158,8 @@ The preset uses an 8-degree tilt from vertical. The charge / slash event timing,
 ## Upper and lower tip curvature refinement — v0.2.8
 
 The v0.2.8 slash silhouette divides the outer and inner crescent edges into upper and lower Bézier sections. This adds a small inward hook to both pointed tips and makes the transition into the curved body more continuous. The crescent remains near-vertical and narrow; its forward travel, 8-degree lean, target-facing convex side, particle trail, frame timing, fades and no-impact ending are unchanged. The Canvas preview mirrors the updated outline. Actual RPG Maker MZ 1.8.0 visual confirmation is still required.
+
+
+## Live crescent-shape tuning — v0.2.9
+
+The slash renderer reads two validated preset values: `upperTipBend` and `lowerTipBend`, each in the 0–1 range. The values adjust the Bézier control points around the respective pointed tip. The browser preview exposes independent sliders and updates the Canvas silhouette immediately. Users can copy the two values or download a full tuned preset JSON; the same settings are consumed by the RPG Maker PIXI renderer. The default Fire Slash values are 0.80 / 0.80, a modest increase over the prior fixed contour. This visual editor remains a Canvas approximation, so final shape and layering still require MZ testing.
