@@ -175,3 +175,13 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Added reveal-mask cleanup on normal completion, battle result, animation interruption and scene cleanup. Fire motes emit along the advancing reveal edge and drift backward / upward.
 - Kept skill damage, targeting, Mana, cooldown, sword animation timing, skill-frame callbacks and the no-ground-impact ending unchanged.
 - Post-commit static checks: runtime plugin JavaScript syntax PASS; browser preview JavaScript syntax PASS; preset JSON parse PASS; preview element references and slider-to-preset export mapping PASS. Actual RPG Maker MZ 1.8.0 visual validation is still required.
+
+
+## Browser preview preset-loader hardening — 2026-12-23
+
+- The preview first attempts the project-relative `data/CC_BattleVFXPresets.json` path and then falls back to the active branch's `raw.githubusercontent.com` preset URL.
+- Added a **Load latest preset from GitHub** action and a direct raw-JSON link for manual recovery.
+- Local-file loading now checks the selected content before parsing. HTML pages (including GitHub `blob` pages saved with a `.json` extension) are rejected with an explanation that identifies the HTML-versus-JSON mismatch.
+- Handles a UTF-8 BOM before JSON parsing. Invalid preset schema still receives the existing schema validation.
+- This changes only the standalone browser preview and its preset-loading guidance; the RPG Maker plugin, preset content, Fire Slash presentation and combat behavior are unchanged.
+- Validation target: preview script syntax, both fetch fallback paths, JSON-file parsing, HTML rejection and BOM parsing. Actual browser-host verification remains to be performed.
