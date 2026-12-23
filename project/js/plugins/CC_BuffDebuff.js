@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.3.2 Shared ATK / DEF damage formula, variance, previews and extended skill buff timers (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.3.3 Shared ATK / DEF damage formula, variance, previews and extended skill buff timers (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -132,7 +132,7 @@
  * @help
  * CC_BuffDebuff.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.3.2 - EXTENDED ACTOR-OWNED SKILL BUFF TIMERS
+ * VERSION 0.9.3.3 - EXTENDED ACTOR-OWNED SKILL BUFF TIMERS
  * - Allow explicit tactical skill buff durations up to 120 seconds; Rino's
  *   99-second Concentration Crit Rate buff is no longer clipped to 60 seconds.
  * - Keep the Plugin Manager default duration and all current shorter buffs unchanged.
@@ -376,7 +376,26 @@
             ? Math.max(0, Number(formula.elementFactor)) : 1;
         const otherMultiplier = Number.isFinite(Number(formula.otherDamageMultiplier))
             ? Math.max(0, Number(formula.otherDamageMultiplier)) : 1;
-        const rawDamage = (effectiveAtk * atkMultiplier + flatPower) * levelFactor;
+        // Optional formula-owned missing-HP bonus. The bonus is added to
+        // the ATK coefficient and reaches its configured maximum at 0% HP.
+        // Skills without this field retain the exact existing damage formula.
+        let effectiveAtkMultiplier = atkMultiplier;
+        const hpScaling = formula.currentHpScaling;
+        if (hpScaling !== undefined) {
+            if (!hpScaling || typeof hpScaling !== "object" ||
+                hpScaling.mode !== "missingHpBonus" ||
+                !Number.isFinite(Number(hpScaling.maxBonusAtkMultiplier)) ||
+                Number(hpScaling.maxBonusAtkMultiplier) < 0 ||
+                Number(hpScaling.maxBonusAtkMultiplier) > 3) return NaN;
+            const currentHp = Number(source.hp);
+            const maximumHp = Number(source.maxHp);
+            if (!Number.isFinite(currentHp) || !Number.isFinite(maximumHp) ||
+                maximumHp <= 0) return NaN;
+            const missingHpFraction = 1 - clamp(currentHp / maximumHp, 0, 1);
+            effectiveAtkMultiplier +=
+                Number(hpScaling.maxBonusAtkMultiplier) * missingHpFraction;
+        }
+        const rawDamage = (effectiveAtk * effectiveAtkMultiplier + flatPower) * levelFactor;
         if (!(rawDamage > 0)) return 0;
 
         // Variance is rolled before the outer Critical and Skill Chain wrappers.
