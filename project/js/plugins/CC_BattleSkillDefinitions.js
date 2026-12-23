@@ -40,7 +40,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.2.8";
+    const VERSION = "0.2.9";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -125,9 +125,26 @@
                 skillId, field);
             return;
         }
-        if (!positiveNumber(shape.maxDistancePx)) {
+        const hasCircleRadius = shape.maxDistancePx !== undefined;
+        const hasEllipseRadius = shape.maxDistanceXPx !== undefined ||
+            shape.maxDistanceYPx !== undefined;
+        if (hasCircleRadius && hasEllipseRadius) {
+            issue("error", "target-distance-shape-conflict",
+                "Area target must define either a circular radius or both ellipse radii, not both.",
+                skillId, field);
+        } else if (hasCircleRadius && !positiveNumber(shape.maxDistancePx)) {
             issue("error", "target-distance-invalid",
                 "Area target maxDistancePx must be a positive number.",
+                skillId, field);
+        } else if (hasEllipseRadius &&
+            (!positiveNumber(shape.maxDistanceXPx) ||
+             !positiveNumber(shape.maxDistanceYPx))) {
+            issue("error", "target-ellipse-distance-invalid",
+                "Area target ellipse must define positive maxDistanceXPx and maxDistanceYPx values.",
+                skillId, field);
+        } else if (!hasCircleRadius && !hasEllipseRadius) {
+            issue("error", "target-distance-invalid",
+                "Area target must define maxDistancePx or both ellipse radii.",
                 skillId, field);
         }
         if (shape.maxRowDistance !== undefined &&
