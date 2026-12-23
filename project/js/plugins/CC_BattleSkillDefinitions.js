@@ -13,7 +13,7 @@
  *
  * PURPOSE
  * - Load schema-versioned tactical definitions keyed by native MZ Skill ID.
- * - Validate costs, cooldowns, flat / ATK-scaled damage powers, target selectors, ordered effects, parameter
+ * - Validate costs, cooldowns, flat / ATK-scaled damage powers (including optional missing-HP coefficient scaling), target selectors, ordered effects, parameter
  *   references, Auto Skill conditions, native Skill records and Actor mappings.
  * - Expose immutable definitions to CC_ActorSkillExecution.js (#18).
  *
