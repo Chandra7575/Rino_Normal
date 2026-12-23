@@ -21,6 +21,15 @@
 - PriConne's original 700 range is not interpreted as 700 pixels; 125 px is the local battlefield-scale equivalent chosen from the project's established AoE geometry.
 - No JavaScript changes are required: `CC_ActorSkillExecution.js` already supports `areaAroundPrimary`.
 
+## Frame-synchronized damage
+
+- Updated `CC_ActorSkillExecution.js` to v0.5.3.
+- Fire Slash / Skill 164 / Slot 1 now resolves its damage packet and popup on visible skill frame 18 (after completed callback frame 17).
+- Sword of Phoenix / Skill 166 / Slot 3 now resolves its damage packet and popup on visible skill frame 20 (after completed callback frame 19).
+- Mana and cooldown are still committed at activation. Formula damage, Critical / Skill Chain processing, damage popups and Sword of Phoenix's 125 px impact-time AoE resolution remain on the existing shared pipeline.
+- The pending hit is cleared if the Actor Animation clip is interrupted before impact. The immediate-damage compatibility path remains when Saren's Actor Animation runtime is unavailable.
+- Actual MZ 1.8.0 visual timing test is pending.
+
 ## Shared formula extension
 
 - CC_BuffDebuff.js v0.9.3.3 recognizes optional `currentHpScaling` in formula damage descriptors.
@@ -32,7 +41,7 @@
 
 - Slot meanings and animation mapping remain unchanged: Slot 3 always uses `skill2`.
 - No new Actor animation sheet, VFX asset, VFX preset, plugin position or native MP / TP behavior.
-- Fire Slash (164), Elegant Air (165), Rino skills, Skill Chain, Critical, damage popups and queue behavior are unchanged.
+- Elegant Air (165), Rino skills, Skill Chain, Critical, queue behavior and all non-Saren frame-damage paths are unchanged. Fire Slash's damage timing is intentionally moved to visible frame 18; Sword of Phoenix uses visible frame 20.
 
 ## Validation
 
