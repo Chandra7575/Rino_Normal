@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.4 Role-gated critical passive effects with DEF rating and safe migration (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.5 Role-gated critical passive effects with DEF rating and safe migration (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.3.4 - BUFF SKILL LEVEL PROGRESSION
+ * VERSION 0.3.5 - BUFF SKILL LEVEL PROGRESSION
  * - Critical specialization ranks only affect WARRIOR / ARCHER / MAGE.
  * - Ranks are retained when the Actor changes to KNIGHT / another role and
  *   reactivate if the Actor changes back to an eligible role.
@@ -32,7 +32,7 @@
  * - Skill ranks and passive ranks are saved independently for each Actor.
  *
  * CURRENT CUSTOM BATTLE SKILLS
- * - WARRIOR: Power Slash.
+ * - WARRIOR: Power Slash, Sword of Phoenix.
  * - KNIGHT: Guard.
  * - ARCHER: Concentration, Break Arrow, Arrow Rain.
  * - MAGE: Arcane Nova.
@@ -81,7 +81,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.3.4";
+    const VERSION = "0.3.5";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -96,7 +96,8 @@
 
     const SKILLS_BY_ROLE = Object.freeze({
         WARRIOR: Object.freeze([
-            Object.freeze({ key: "warriorPowerSlash", name: "POWER SLASH", kind: "damage" })
+            Object.freeze({ key: "warriorPowerSlash", name: "POWER SLASH", kind: "damage" }),
+            Object.freeze({ key: "warriorSwordOfPhoenix", name: "SWORD OF PHOENIX", kind: "damage" })
         ]),
         KNIGHT: Object.freeze([
             Object.freeze({ key: "knightGuard", name: "GUARD", kind: "guard" })
