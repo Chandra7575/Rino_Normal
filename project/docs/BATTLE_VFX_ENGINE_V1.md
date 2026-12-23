@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.2.1, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.2.2, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Source and mock-harness validation passed; actual MZ visual playtest pending
 
@@ -102,3 +102,10 @@ The Fire Slash preset increases the arc height and display duration slightly. Ch
 ## Standalone browser previewer
 
 A browser-only visual preview is available at `tools/vfx-preview/index.html` (inside the project folder). Open it through the repository's GitHub Pages deployment when Pages is enabled, or serve the repository/project folder locally over HTTP. The page fetches the live `data/CC_BattleVFXPresets.json` file and provides frame scrubbing, playback, replay, and visual tuning controls for slash width, height, fire intensity and vertical offset. It uses Canvas to preview the preset sequence; it is a visual approximation, not the RPG Maker PIXI runtime. Confirm final appearance in RPG Maker MZ 1.8.0.
+
+
+## Activation wrapper hardening — v0.2.2
+
+A successful skill activation now creates its VFX sequence using the requested zero-based skill slot. It no longer requires `unit._ccActorAnimation.state === "skill"` to already be visible at the exact instant the outer activation wrapper returns. The existing completed-animation-frame callback remains the event clock for frames 8 / 24 / 26. This avoids silently rejecting a valid VFX sequence because of activation-wrapper timing.
+
+Runtime diagnostics now include `lastActivation` (result, Skill ID, slot, preset, target / coordinate validity, animation state and sequence ID) and `lastAnimationFrame` (last frame and number of matching active sequences). Use `CC_BattleVFX.diagnostics(SceneManager._scene)` immediately after activating Fire Slash to confirm `lastActivation.outcome === "sequence-created"`; after completed frame 8, `textureReady` should become true.
