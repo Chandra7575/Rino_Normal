@@ -28,7 +28,7 @@ No Actor Animation profile, animation atlas, slot meaning or plugin position cha
 
 ## Intended gameplay
 
-Sword of Phoenix is a direct Physical-damage Ultimate that hits every valid enemy in Saren's forward strike range.
+Sword of Phoenix is a direct Physical-damage Ultimate. Saren acquires its primary target using her existing front-side melee strike rules; the actual damage area then hits every valid enemy within a 125 px radius of that primary target.
 
 | Setting | Value |
 |---|---:|
@@ -37,7 +37,8 @@ Sword of Phoenix is a direct Physical-damage Ultimate that hits every valid enem
 | Full-HP ATK coefficient | 2.10× Effective ATK |
 | Maximum missing-HP bonus | +1.20× ATK coefficient |
 | Near-zero-HP coefficient | 3.30× Effective ATK |
-| Targeting | All valid enemies in Saren's forward strike range |
+| Primary target | Frontmost valid enemy in Saren's existing melee strike range (42 px default) |
+| Damage AoE | 125 px radius around the selected primary target; no row restriction |
 | Auto Skill | Enabled, conditional |
 | Native animation target | None; uses Saren's existing `skill2` Actor sheet |
 
@@ -70,16 +71,20 @@ HP is sampled from Saren's live battler values when formula damage is resolved, 
 Auto Skill is eligible when Saren has at least 2 Mana and a valid primary enemy in range, plus one of:
 
 - A boss is in Saren's strike range.
-- At least three valid enemies are in the forward strike range.
-- Auto Strategy is Aggressive and at least two valid enemies are in range.
+- At least three valid enemies satisfy the existing forward strike-range group check.
+- Auto Strategy is Aggressive and at least two valid enemies satisfy that same group check.
 
-Manual activation remains possible when the skill is otherwise legal and has a valid target set.
+Manual activation remains possible when the skill is otherwise legal and has a valid primary target. Manual focus selects the center of the AoE; it does not collapse the damage area to that one enemy.
+
+### AoE scale
+
+PriConne's original 700 range value is not copied as 700 battlefield pixels. This project uses its established direct-AoE geometry: **125 px**, matching the existing Mage Nova damage radius. The 125 px check uses `enemyAreaDistance`, which measures the gap between enemy footprints in 2D; the primary target itself is included. The existing 42 px WARRIOR strike reach remains only the primary-target acquisition requirement.
 
 ## Implementation
 
 - `Actors.json`: Actor 2 Note assigns Skill 166 to Slot 3.
 - `Skills.json`: Skill 166 keeps its native ID / name, has a current-HP description and uses `<CCBattleSkill:warriorSwordOfPhoenix>`.
-- `CC_BattleSkillDefinitions.json`: Skill 166 owns Mana, cooldown, frontline AoE targeting, the formula, Auto Skill policy and no extra VFX preset.
+- `CC_BattleSkillDefinitions.json`: Skill 166 owns Mana, cooldown, primary-target acquisition, the 125 px `areaAroundPrimary` damage AoE, formula, Auto Skill policy and no extra VFX preset.
 - `CC_SkillDatabaseAdapter.js` v0.1.4: recognizes the new stable legacy key and compact label.
 - `CC_SkillProgression.js` v0.3.5: exposes Sword of Phoenix in the WARRIOR skill-level progression list.
 - `CC_BattleSkillDefinitions.js` v0.2.8: validates the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
