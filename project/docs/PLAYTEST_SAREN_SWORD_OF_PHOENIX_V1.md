@@ -2,11 +2,11 @@
 
 **Status:** Source candidate; actual RPG Maker MZ 1.8.0 playtest pending  
 **Branch:** `feature/rpgmaker-class-role-integration`
-**Source checks:** Five plugin syntax checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
+**Source checks:** Actor Skill Execution v0.5.3 syntax PASS; impact helper harness PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
 
 ## Install
 
-Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md). Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
+Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including Actor Skill Execution #18 v0.5.3. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
 
 ## Loader and assignment
 
@@ -31,6 +31,17 @@ Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate�
 - [ ] A primary target outside Saren's legal melee strike reach cannot be used to start the Ultimate.
 - [ ] Damage popups, Critical, Skill Chain and Mana-on-kill behavior remain on the existing shared pipeline.
 - [ ] Failed activation for no valid targets / insufficient Mana spends no Mana and starts no cooldown.
+
+## Saren skill impact timing
+
+- [ ] Fire Slash / Slot 1 applies damage and creates its popup on visible skill frame 18, not on activation or an earlier frame.
+- [ ] Sword of Phoenix / Slot 3 applies damage and creates its popup on visible skill frame 20.
+- [ ] Confirm the callback threshold is after completed frame 17 for Slot 1 and after completed frame 19 for Slot 3; the next visible frame is the impact frame.
+- [ ] Mana and the relevant cooldown are committed once on activation, not again at impact.
+- [ ] Sword of Phoenix uses Saren's current HP at visible frame 20 when resolving its formula.
+- [ ] Sword of Phoenix rechecks living, non-entering enemies within 125 px of the selected primary target at impact.
+- [ ] Interrupt Saren's skill before the impact frame and confirm no delayed damage is applied afterward.
+- [ ] Elegant Air / Slot 2 and Reid's projectile skills retain their existing timing.
 
 ## Current-HP coefficient
 
