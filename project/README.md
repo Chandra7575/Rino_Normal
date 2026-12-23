@@ -382,3 +382,8 @@ See [docs/INSTALL.md](docs/INSTALL.md) for the exact plugin order, actor paramet
 - The user has confirmed in RPG Maker MZ 1.8.0 that candidate 0.9.9.35 fixes the intermittent boss melee ally-bumping issue.
 - Version 0.9.9.42 has been playtested by the user; enemy pushing is now very rare, though not confirmed completely eliminated. The single-enemy-per-cell rule and existing plugin order are retained. No animation sheets, profiles, projectile assets, or optional animation plugins were changed for that fix.
 - The user confirmed that v0.9.9.43 works in RPG Maker MZ 1.8.0: Saren / Actor 2 is WARRIOR, the Actor 2 animation profile is selected, and Knight remains a separate defensive role.
+
+
+### Standalone VFX browser preview
+
+A no-build Canvas previewer is available at [tools/vfx-preview/index.html](tools/vfx-preview/index.html). It reads the live VFX preset JSON and supports playback, frame scrubbing and visual tuning. It is an approximation of the RPG Maker PIXI renderer, not a replacement for MZ visual testing. See [the VFX engine spec](docs/BATTLE_VFX_ENGINE_V1.md) for setup and limitations.
