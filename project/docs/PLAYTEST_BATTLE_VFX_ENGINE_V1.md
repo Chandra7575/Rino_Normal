@@ -163,3 +163,16 @@ Acceptance status: source / preview syntax, JSON parsing and opacity / timing as
 Install: replace CC_BattleVFX.js with v0.2.7 and keep data/CC_BattleVFXPresets.json in sync. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
 
 Acceptance status: source syntax, preview syntax, preset JSON and orientation assertions PASS; actual RPG Maker MZ 1.8.0 visual retest required.
+
+
+## v0.2.8 upper / lower tip curvature checks
+
+- [ ] Confirm both pointed ends bend gently inward, with a smooth transition into the crescent body.
+- [ ] Confirm the added curvature is visible at the top and bottom without making the middle too wide or ribbon-like.
+- [ ] Confirm the near-vertical orientation and target-facing convex side remain correct.
+- [ ] Confirm forward travel, the 8-degree lean, fire-mote trail, smooth fades, visible frames 17–26 and no-impact ending remain unchanged.
+- [ ] Confirm sword artwork, damage, target, Mana, cooldown, popup layering and other Actor VFX remain unchanged.
+
+Install: replace `CC_BattleVFX.js` with v0.2.8. The preset JSON values and event timing are unchanged; keep the existing `data/CC_BattleVFXPresets.json` file. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
+
+Acceptance status: source / preview syntax, Bézier path assertions and preset JSON parsing PASS; actual RPG Maker MZ 1.8.0 visual retest required.
