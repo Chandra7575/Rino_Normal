@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — FIRE SLASH FRAME SYNCHRONIZATION (2026-12-23)
+
+- Fire Slash now uses the Saren side-view sword animation timing: visible sword-cut frames 16–19; directional fire arc and flame particles visible across frames 17–26.
+- The preset slash event is authored on completed callback 16 because that callback fires before visible frame 17 is applied. The slash lasts 30 scene ticks, covering ten animation frames at 20 FPS.
+- Ground impact remains on completed callback 26 and appears as visible frame 27 begins.
+- This is a preset / preview timing correction only. CC_BattleVFX.js v0.2.4, CC_ActorAnimation.js v0.9.1.12, Actor artwork, gameplay, damage, targeting, Mana and cooldown are unchanged.
+- Source checks: preset JSON parsing PASS; preview JavaScript syntax PASS. Actual RPG Maker MZ 1.8.0 visual retest PENDING.
+- Replace only data/CC_BattleVFXPresets.json. Keep plugin #20 unchanged.
+
 CURRENT SOURCE UPDATE — DIRECTIONAL FIRE SLASH SWEEP (2026-12-23)
 
 - Updated optional plugin #20 CC_BattleVFX.js to v0.2.4. Fire Slash now uses a moving horizontal flame ribbon travelling from the Actor's rear side toward the target, with a slight downward angle and repeated trailing flame particles.
