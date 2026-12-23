@@ -184,4 +184,4 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Local-file loading now checks the selected content before parsing. HTML pages (including GitHub `blob` pages saved with a `.json` extension) are rejected with an explanation that identifies the HTML-versus-JSON mismatch.
 - Handles a UTF-8 BOM before JSON parsing. Invalid preset schema still receives the existing schema validation.
 - This changes only the standalone browser preview and its preset-loading guidance; the RPG Maker plugin, preset content, Fire Slash presentation and combat behavior are unchanged.
-- Validation target: preview script syntax, both fetch fallback paths, JSON-file parsing, HTML rejection and BOM parsing. Actual browser-host verification remains to be performed.
+- Validation: preview script syntax PASS; current preset JSON / schema parsing PASS; HTML-page rejection PASS; UTF-8 BOM parsing PASS; preview DOM-reference check PASS; raw GitHub endpoint confirmed to return JSON. Actual browser-host verification remains pending.
