@@ -5484,7 +5484,7 @@
       "type": 1,
       "variance": 20
     },
-    "description": "Slashes enemies near the target in a narrow horizontal area. Increases ATK for 4 seconds.",
+    "description": "Slashes enemies near the target in a narrow horizontal area.",
     "effects": [],
     "hitType": 0,
     "iconIndex": 76,
