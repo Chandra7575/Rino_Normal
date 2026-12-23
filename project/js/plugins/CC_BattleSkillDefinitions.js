@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.8 Validates tactical definitions and optional presentation VFX preset references (MZ 1.8.0).
+ * @plugindesc v0.2.9 Validates tactical definitions and optional presentation VFX preset references (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.2.8
+ * CC_BattleSkillDefinitions.js v0.2.9
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
