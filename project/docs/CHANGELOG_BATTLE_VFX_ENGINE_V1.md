@@ -185,3 +185,12 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Handles a UTF-8 BOM before JSON parsing. Invalid preset schema still receives the existing schema validation.
 - This changes only the standalone browser preview and its preset-loading guidance; the RPG Maker plugin, preset content, Fire Slash presentation and combat behavior are unchanged.
 - Validation: preview script syntax PASS; current preset JSON / schema parsing PASS; HTML-page rejection PASS; UTF-8 BOM parsing PASS; preview DOM-reference check PASS; raw GitHub endpoint confirmed to return JSON. Actual browser-host verification remains pending.
+
+
+## Preview crescent clipping and compact controls — 2026-12-23
+
+- Corrected the Canvas preview's texture origin to match the runtime PIXI sprite's centered anchor (0.5, 0.5). The former top-left-based drawing origin was inconsistent with the center-based reveal rectangle and particle coordinates, so the visible crescent was partly outside the clip.
+- The reveal clip now spans the centered texture bounds from left to right and can uncover the entire crescent.
+- Reorganized tuning controls into two side-by-side columns on desktop. Preset selectors, file loading, notes, buttons and JSON output retain full width; narrow screens fall back to one column.
+- This is a browser-preview alignment / layout correction only. `CC_BattleVFX.js`, preset values, animation timing and combat behavior are unchanged.
+- Validation: preview syntax, parser and UI element checks pass; centered texture / clip coordinate geometry is statically verified. Actual browser render comparison remains pending.
