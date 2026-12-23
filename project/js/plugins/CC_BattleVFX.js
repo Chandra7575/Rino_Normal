@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.1 Actor-anchored battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.2 Actor-anchored battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.3.1
+ * CC_BattleVFX.js v0.3.2
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.3.1";
+    const VERSION = "0.3.2";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -303,68 +303,69 @@
 
     function createSlashTexture(upperTipBend, lowerTipBend, tipClosure, glowIntensity) {
         const glow = clamp(finite(glowIntensity, 1), 0, 2);
-        const upperBend = clamp(finite(upperTipBend, 0.8), 0, 1) * 28;
-        const lowerBend = clamp(finite(lowerTipBend, 0.8), 0, 1) * 28;
-        const tipInset = clamp(finite(tipClosure, 0.5), 0, 0.8) * 140;
-        const topTipY = 12 + tipInset;
-        const bottomTipY = 408 - tipInset;
-        return makeTexture(220, 420, (ctx, w, h) => {
-            // Near-vertical front slash. It remains beside the ally while
-            // a left-to-right reveal mask uncovers the crescent in place.
+        const upperBend = clamp(finite(upperTipBend, 0.8), 0, 1) * 22;
+        const lowerBend = clamp(finite(lowerTipBend, 0.8), 0, 1) * 18;
+        const arcFullness = clamp(finite(tipClosure, 0.45), 0, 0.8) * 18;
+        return makeTexture(360, 280, (ctx, w, h) => {
+            // A single diagonal sword trail: it starts behind the ally's
+            // left shoulder and finishes on the right/front side.
+            // The reveal mask follows this path from texture-left to right.
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
+
             ctx.beginPath();
-            ctx.moveTo(68, topTipY);
-            // Upper and lower endpoints move toward the center as tipClosure
-            // increases, narrowing the open gap between the two pointed ends.
-            ctx.bezierCurveTo(202 - upperBend, 54 + tipInset * 0.35,
-                236 - upperBend * 0.18, 142 + tipInset * 0.15, 226, 224);
-            ctx.bezierCurveTo(220, 316 - tipInset * 0.15,
-                158 - lowerBend, 382 - tipInset * 0.35, 68, bottomTipY);
-            // Return along the open side with independent tip hooks.
-            ctx.bezierCurveTo(111 - lowerBend * 0.55, 377 - tipInset * 0.35,
-                151 - lowerBend * 0.16, 331 - tipInset * 0.15, 159, 275);
-            ctx.bezierCurveTo(174, 190, 132 - upperBend * 0.55,
-                77 + tipInset * 0.35, 68, topTipY);
+            ctx.moveTo(24, 24);
+            ctx.bezierCurveTo(
+                112, -10 - upperBend,
+                260, 10 - upperBend * 0.78,
+                338, 194
+            );
+            ctx.bezierCurveTo(
+                265, 145 + arcFullness + lowerBend,
+                118, 64 + arcFullness + lowerBend * 0.7,
+                24, 24
+            );
             ctx.closePath();
 
-            const body = ctx.createLinearGradient(36, 0, 202, 0);
-            body.addColorStop(0, "rgba(255,119,18,0.78)");
-            body.addColorStop(0.32, "rgba(255,169,43,0.96)");
-            body.addColorStop(0.66, "rgba(255,229,132,1)");
-            body.addColorStop(1, "rgba(255,145,28,0.88)");
-            ctx.shadowColor = "rgba(255,120,22,0.90)";
-            ctx.shadowBlur = 16 * glow;
+            const body = ctx.createLinearGradient(24, 10, 338, 210);
+            body.addColorStop(0, "rgba(255,126,20,0.76)");
+            body.addColorStop(0.34, "rgba(255,166,38,0.94)");
+            body.addColorStop(0.70, "rgba(255,230,136,1)");
+            body.addColorStop(1, "rgba(255,143,26,0.90)");
+            ctx.shadowColor = "rgba(255,120,22,0.92)";
+            ctx.shadowBlur = 18 * glow;
             ctx.fillStyle = body;
             ctx.fill();
 
-            // Hot outer edge follows the tall convex sweep.
-            ctx.shadowBlur = 7 * glow;
-            ctx.strokeStyle = "rgba(255,249,211,0.98)";
-            ctx.lineWidth = 3.2;
+            // Bright cutting edge traces the outside of the swing.
+            ctx.shadowBlur = 8 * glow;
+            ctx.strokeStyle = "rgba(255,249,214,0.98)";
+            ctx.lineWidth = 3.4;
             ctx.beginPath();
-            ctx.moveTo(76, topTipY + 10);
-            ctx.bezierCurveTo(196 - upperBend, 62 + tipInset * 0.35,
-                224 - upperBend * 0.18, 145 + tipInset * 0.15, 214, 224);
-            ctx.bezierCurveTo(204, 313 - tipInset * 0.15,
-                150 - lowerBend, 370 - tipInset * 0.35, 76, bottomTipY - 10);
+            ctx.moveTo(27, 27);
+            ctx.bezierCurveTo(
+                112, -6 - upperBend,
+                258, 14 - upperBend * 0.78,
+                335, 191
+            );
             ctx.stroke();
 
-            // A fine inner filament keeps the crescent's open side readable.
+            // A thinner inner edge makes the swept curve read as a sword cut.
             ctx.shadowBlur = 3 * glow;
-            ctx.strokeStyle = "rgba(255,223,126,0.78)";
+            ctx.strokeStyle = "rgba(255,222,124,0.82)";
             ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.moveTo(76, bottomTipY - 12);
-            ctx.bezierCurveTo(119 - lowerBend * 0.55, 365 - tipInset * 0.35,
-                149 - lowerBend * 0.16, 323 - tipInset * 0.15, 151, 274);
-            ctx.bezierCurveTo(157, 190, 125 - upperBend * 0.55,
-                84 + tipInset * 0.35, 76, topTipY + 12);
+            ctx.moveTo(333, 196);
+            ctx.bezierCurveTo(
+                263, 148 + arcFullness + lowerBend,
+                118, 68 + arcFullness + lowerBend * 0.7,
+                26, 29
+            );
             ctx.stroke();
 
             ctx.shadowBlur = 0;
-            const haze = ctx.createRadialGradient(w * 0.68, h * 0.50, 2, w * 0.68, h * 0.50, 132);
-            haze.addColorStop(0, "rgba(255,169,48,0.12)");
+            const haze = ctx.createRadialGradient(w * 0.66, h * 0.57, 2, w * 0.66, h * 0.57, 140);
+            haze.addColorStop(0, "rgba(255,169,48,0.14)");
             haze.addColorStop(1, "rgba(255,87,8,0)");
             ctx.fillStyle = haze;
             ctx.fillRect(0, 0, w, h);
@@ -650,7 +651,7 @@
         const scaleX = clamp(finite(config.scaleX, 0.90), 0.1, 3);
         const scaleY = clamp(finite(config.scaleY, 0.82), 0.1, 3);
         const offsetX = finite(config.offsetX, 92) * direction;
-        const offsetY = finite(config.offsetY, -145);
+        const offsetY = finite(config.offsetY, -15);
         const centerX = point.x + offsetX;
         const centerY = point.y + offsetY;
         const angleRadians = clamp(finite(config.sweepAngleDeg, 8), -35, 35) *
@@ -676,8 +677,8 @@
             particleOpacity: clamp(finite(config.trailOpacity, 0.85), 0, 1)
         };
 
-        // The mask advances across the stationary slash from screen-left to
-        // screen-right. The sprite itself never moves toward the target.
+        // The mask advances along the sword stroke from the ally's rear shoulder
+        // toward the right/front side. The slash stays attached to the ally.
         const layer = ensureVfxLayer(scene);
         if (layer && typeof PIXI.Graphics === "function") {
             entry.revealMask = new PIXI.Graphics();
@@ -799,8 +800,8 @@
                     sprite.y = source.y + reveal.offsetY;
 
                     if (entry.revealMask) {
-                        const textureWidth = finite(sprite.texture && sprite.texture.width, 220);
-                        const textureHeight = finite(sprite.texture && sprite.texture.height, 420);
+                        const textureWidth = finite(sprite.texture && sprite.texture.width, 360);
+                        const textureHeight = finite(sprite.texture && sprite.texture.height, 280);
                         const scaledWidth = textureWidth * Math.abs(entry.baseScaleX);
                         const scaledHeight = textureHeight * entry.baseScaleY;
                         const cos = Math.abs(Math.cos(reveal.angleRadians));
@@ -811,8 +812,11 @@
                         const top = sprite.y - boundsHeight * 0.5;
                         entry.revealMask.clear();
                         entry.revealMask.beginFill(0xffffff, 1);
-                        entry.revealMask.drawRect(left, top,
-                            Math.max(1, boundsWidth * eased), boundsHeight);
+                        const revealWidth = Math.max(1, boundsWidth * eased);
+                        const revealLeft = reveal.direction > 0
+                            ? left : left + boundsWidth - revealWidth;
+                        entry.revealMask.drawRect(revealLeft, top,
+                            revealWidth, boundsHeight);
                         entry.revealMask.endFill();
                     }
 
@@ -825,15 +829,22 @@
                         const sin = Math.abs(Math.sin(reveal.angleRadians));
                         const boundsWidth = scaledWidth * cos + scaledHeight * sin;
                         const left = sprite.x - boundsWidth * 0.5;
-                        const localY = Math.sin(progress * Math.PI * 2) * scaledHeight * 0.22;
-                        const particleX = left + boundsWidth * eased;
-                        const particleY = sprite.y + localY;
+                        const localX = (textureWidth * eased - textureWidth * 0.5) *
+                            Math.abs(entry.baseScaleX) * reveal.direction;
+                        const pathY = 24 + 170 * eased - 55 * Math.sin(Math.PI * eased);
+                        const localY = (pathY - textureHeight * 0.5) * reveal.particleScale * 0 +
+                            (pathY - textureHeight * 0.5) * entry.baseScaleY;
+                        const rotation = reveal.angleRadians * reveal.direction;
+                        const particleX = sprite.x +
+                            Math.cos(rotation) * localX - Math.sin(rotation) * localY;
+                        const particleY = sprite.y +
+                            Math.sin(rotation) * localX + Math.cos(rotation) * localY;
                         for (let p = 0; p < 2; p++) {
                             addParticle(scene, sequence,
                                 particleX - reveal.direction * p * 10,
                                 particleY - p * 5,
                                 -reveal.direction * (0.30 + p * 0.12),
-                                -0.50 - p * 0.14,
+                                -0.38 - p * 0.12,
                                 reveal.particleLifeTicks,
                                 reveal.particleScale * (p === 0 ? 1 : 0.78),
                                 -reveal.direction * 0.22,
