@@ -237,3 +237,14 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - These values are now the documented baseline; do not alter them unless requested.
 - This documentation-only sync does not modify `CC_BattleVFX.js` v0.4.1 or `CC_BattleVFXPresets.json`.
 - Focused source harness verified both facing directions, all 18 cells, one shared Bitmap load and cleanup. Broader MZ 1.8.0 regression / Android device stress testing remains a separate validation task.
+
+
+## v0.5.1 — Reference-matched Sword of Phoenix VFX
+
+- Added five reusable procedural renderers to the shared engine: golden charge orb, expanding starburst, scene dim overlay, broad diagonal flame slash with dark debris, and a brief warm-white impact flash.
+- Added component validation and bounded timing / scale / debris controls. All new renderers are data-selected; no Actor ID, Skill ID, class-name condition or actor-specific plugin was added.
+- Added the `saren_sword_of_phoenix` preset while preserving the existing `fiery_slash` preset unchanged.
+- Aligned events to Saren's existing 30-frame, 20-FPS `skill2` clip: callbacks 3 / 9 / 14 / 16 / 27 for charge / burst / dim / slash / flash, respectively.
+- Corrected the charge, slash, dim and flash fade envelopes so their configured fade-out runs during the final configured ticks rather than remaining opaque until sprite removal.
+- Procedural textures are generated at runtime; no new image asset is required. The VFX layer remains non-interactive and below damage popups.
+- Validation: JavaScript syntax and preset JSON parsing PASS. A complete mock-scene lifecycle harness and actual RPG Maker MZ 1.8.0 visual / Android performance testing remain required.
