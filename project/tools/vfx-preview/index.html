@@ -18,7 +18,7 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 @media(max-width:850px){main{grid-template-columns:1fr}}
 </style></head>
 <body>
-<h1>Rino VFX Previewer</h1><p class="sub">Side-view timing preview · sword cut on frames 16–19, near-vertical crescent with adjustable upper / lower tip bending and tip spacing, plus fire motes on frames 17–26; no ground impact</p>
+<h1>Rino VFX Previewer</h1><p class="sub">Actor-anchored slash · the crescent stays beside the ally and reveals from left to right on visible frames 17–26; tune the stance position, shape, angle, glow and fire motes</p>
 <main><section class="panel">
 <canvas id="view" width="1280" height="720"></canvas>
 <div class="line" style="margin-top:12px"><button id="play">Pause</button><button id="restart">Replay</button><button id="stepBack">−1 frame</button><button id="stepForward">+1 frame</button><span class="status" id="status">Loading preset…</span></div>
@@ -28,19 +28,26 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 <label>Preset<select id="preset"><option value="fiery_slash">Saren · Fire Slash</option></select></label>
 <label>Load your game's preset JSON <input id="presetFile" type="file" accept=".json,application/json"></label>
 <small>Select E:\\RPG MZ\\Chain Chronicle\\data\\CC_BattleVFXPresets.json. This works even when browser fetch is blocked.</small>
-<label>Slash width <span class="value" id="widthValue">100%</span><input id="width" type="range" min="60" max="150" value="100"></label>
-<label>Slash height <span class="value" id="heightValue">100%</span><input id="height" type="range" min="60" max="150" value="100"></label>
+<label>Slash width <span class="value" id="widthValue">90%</span><input id="width" type="range" min="40" max="160" value="90"></label>
+<label>Slash height <span class="value" id="heightValue">82%</span><input id="height" type="range" min="40" max="150" value="82"></label>
+<label>Horizontal stance offset <span class="value" id="xOffsetValue">92 px</span><input id="xOffset" type="range" min="-40" max="200" value="92"></label>
+<label>Vertical stance offset <span class="value" id="yValue">−145 px</span><input id="y" type="range" min="-260" max="-40" value="-145"></label>
+<label>Slash angle <span class="value" id="angleValue">8°</span><input id="angle" type="range" min="-25" max="25" value="8"></label>
 <label>Upper tip bend <span class="value" id="upperBendValue">80%</span><input id="upperBend" type="range" min="0" max="100" value="80"></label>
 <label>Lower tip bend <span class="value" id="lowerBendValue">80%</span><input id="lowerBend" type="range" min="0" max="100" value="80"></label>
 <label>Tip spacing closure <span class="value" id="tipClosureValue">45%</span><input id="tipClosure" type="range" min="0" max="80" value="45"></label>
-<label>Fire intensity <span class="value" id="fireValue">100%</span><input id="fire" type="range" min="30" max="160" value="100"></label>
-<label>Effect vertical position <span class="value" id="yValue">−52 px</span><input id="y" type="range" min="-140" max="30" value="-52"></label>
+<label>Slash opacity <span class="value" id="opacityValue">100%</span><input id="opacity" type="range" min="15" max="100" value="100"></label>
+<label>Left-to-right reveal duration <span class="value" id="durationValue">30 ticks</span><input id="duration" type="range" min="12" max="60" step="3" value="30"></label>
+<label>Glow intensity <span class="value" id="glowValue">100%</span><input id="glow" type="range" min="0" max="200" value="100"></label>
+<label>Fire mote size <span class="value" id="emberSizeValue">17%</span><input id="emberSize" type="range" min="5" max="50" value="17"></label>
+<label>Fire mote frequency <span class="value" id="emberRateValue">Every 2 ticks</span><input id="emberRate" type="range" min="1" max="8" value="2"></label>
+<label>Fire mote opacity <span class="value" id="emberOpacityValue">85%</span><input id="emberOpacity" type="range" min="0" max="100" value="85"></label>
 <div class="line"><label><input id="showActor" type="checkbox" checked> Show actor marker</label><label><input id="showTarget" type="checkbox" checked> Show target marker</label></div>
-<div class="line"><button id="copyBend">Copy bend values</button><button id="downloadPreset">Download tuned preset JSON</button></div>
-<textarea id="tuningOutput" rows="4" readonly aria-label="Current bend values"></textarea>
+<div class="line"><button id="copyBend">Copy current settings</button><button id="downloadPreset">Download tuned preset JSON</button></div>
+<textarea id="tuningOutput" rows="4" readonly aria-label="Current VFX settings"></textarea>
 <p class="status" id="copyStatus">Change the bend and tip-spacing sliders to tune the shape live.</p>
 <p class="status" id="loadStatus"></p>
-<small>Changes are preview-only until exported. Downloading creates a preset JSON with the current bend values; replace the game's data/CC_BattleVFXPresets.json with that file to use the same shape in MZ. Automatic loading needs the page served from the project folder; otherwise select your JSON file above.</small>
+<small>All tuning sliders are exported into the preset JSON. Replace the game's data/CC_BattleVFXPresets.json with the downloaded file to use the same anchored position, left-to-right reveal, shape, opacity, glow and ember settings in MZ. Automatic loading needs the page served from the project folder; otherwise select your JSON file above.</small>
 </aside></main>
 <script>
 (()=>{
@@ -53,9 +60,21 @@ function activatePresetData(data,sourceLabel){
  const selected=data.presets[$('preset').value];
  if(!selected||!selected.components?.slash)throw Error('The selected preset or its slash component is missing.');
  presetData=data;preset=selected;
- $('upperBend').value=Math.round(Number(preset.components.slash.upperTipBend??0.8)*100);
- $('lowerBend').value=Math.round(Number(preset.components.slash.lowerTipBend??0.8)*100);
- $('tipClosure').value=Math.round(Number(preset.components.slash.tipClosure??0.45)*100);
+ const slash=preset.components.slash;
+ $('width').value=Math.round(Number(slash.scaleX??0.9)*100);
+ $('height').value=Math.round(Number(slash.scaleY??0.82)*100);
+ $('xOffset').value=Math.round(Number(slash.offsetX??92));
+ $('y').value=Math.round(Number(slash.offsetY??-145));
+ $('angle').value=Math.round(Number(slash.sweepAngleDeg??8));
+ $('upperBend').value=Math.round(Number(slash.upperTipBend??0.8)*100);
+ $('lowerBend').value=Math.round(Number(slash.lowerTipBend??0.8)*100);
+ $('tipClosure').value=Math.round(Number(slash.tipClosure??0.45)*100);
+ $('opacity').value=Math.round(Number(slash.opacity??1)*100);
+ $('duration').value=Math.round(Number(slash.durationTicks??30));
+ $('glow').value=Math.round(Number(slash.glowIntensity??1)*100);
+ $('emberSize').value=Math.round(Number(slash.trailParticleScale??0.17)*100);
+ $('emberRate').value=Math.round(Number(slash.trailEmitEveryTicks??2));
+ $('emberOpacity').value=Math.round(Number(slash.trailOpacity??0.85)*100);
  $('loadStatus').textContent='Loaded '+sourceLabel+'.';
  $('status').textContent='Ready';$('copyStatus').textContent='Preset loaded. Adjust the sliders, then download your tuned JSON.';
  render();
@@ -79,58 +98,84 @@ function drawCharge(t){if(t<=0)return;const c=preset.components.charge,alpha=cla
 function drawSlash(t){
 if(t<=0||t>1)return;
 const c=preset.components.slash,life=clamp(t,0,1),fade=Math.sin(Math.PI*life);
-const direction=target.x>=actor.x?1:-1,angleDeg=Number(c.sweepAngleDeg??8),angleRad=angleDeg*Math.PI/180;
-const distance=Math.abs(target.x-actor.x),travel=clamp(distance*Number(c.sweepDistanceScale??.52),150,260);
-const distanceScale=clamp(distance/Math.max(10,Number(c.referenceDistancePx??330)),Number(c.minDistanceScale??.56),Number(c.maxDistanceScale??.88));
-const centerX=(actor.x+target.x)/2,centerY=actor.y-165+Number($('y').value)+52;
-const eased=1-Math.pow(1-life,2),x=centerX-direction*travel*.5+direction*travel*eased;
-const y=centerY-Math.tan(angleRad)*travel*.5+Math.tan(angleRad)*travel*eased;
-const w=220*distanceScale*Number($('width').value)/100,h=420*Number(c.scaleY??.82)*Number($('height').value)/100,fire=Number($('fire').value)/100;
-ctx.save();ctx.globalAlpha=(244/255)*fade;ctx.translate(x,y);ctx.rotate(angleRad*direction);ctx.scale(w/220*direction,h/420);
-const upperBend=Number($('upperBend').value)/100*28,lowerBend=Number($('lowerBend').value)/100*28,tipInset=Number($('tipClosure').value)/100*140,topTipY=12+tipInset,bottomTipY=408-tipInset;
+const angleDeg=Number($('angle').value),angleRad=angleDeg*Math.PI/180;
+const centerX=actor.x+Number($('xOffset').value),centerY=actor.y+Number($('y').value);
+const widthScale=Number($('width').value)/100,heightScale=Number($('height').value)/100;
+const w=220*widthScale,h=420*heightScale,glowPower=Number($('glow').value)/100;
+const reveal=1-Math.pow(1-life,2);
+const upperBend=Number($('upperBend').value)/100*28,lowerBend=Number($('lowerBend').value)/100*28;
+const tipInset=Number($('tipClosure').value)/100*140,topTipY=12+tipInset,bottomTipY=408-tipInset;
+ctx.save();ctx.globalAlpha=Number($('opacity').value)/100*fade;
+ctx.translate(centerX,centerY);ctx.rotate(angleRad);ctx.scale(w/220,h/420);
+ctx.beginPath();ctx.rect(-110,-210,220*reveal,420);ctx.clip();
 ctx.beginPath();ctx.moveTo(68,topTipY);ctx.bezierCurveTo(202-upperBend,54+tipInset*.35,236-upperBend*.18,142+tipInset*.15,226,224);ctx.bezierCurveTo(220,316-tipInset*.15,158-lowerBend,382-tipInset*.35,68,bottomTipY);ctx.bezierCurveTo(111-lowerBend*.55,377-tipInset*.35,151-lowerBend*.16,331-tipInset*.15,159,275);ctx.bezierCurveTo(174,190,132-upperBend*.55,77+tipInset*.35,68,topTipY);ctx.closePath();
 const body=ctx.createLinearGradient(36,0,202,0);body.addColorStop(0,'rgba(255,119,18,.78)');body.addColorStop(.32,'rgba(255,169,43,.96)');body.addColorStop(.66,'rgba(255,229,132,1)');body.addColorStop(1,'rgba(255,145,28,.88)');
-ctx.shadowColor='rgba(255,120,22,.90)';ctx.shadowBlur=16*fire;ctx.fillStyle=body;ctx.fill();
-ctx.shadowBlur=7*fire;ctx.strokeStyle='rgba(255,249,211,.98)';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(76,topTipY+10);ctx.bezierCurveTo(196-upperBend,62+tipInset*.35,224-upperBend*.18,145+tipInset*.15,214,224);ctx.bezierCurveTo(204,313-tipInset*.15,150-lowerBend,370-tipInset*.35,76,bottomTipY-10);ctx.stroke();
-ctx.shadowBlur=3*fire;ctx.strokeStyle='rgba(255,223,126,.78)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(76,bottomTipY-12);ctx.bezierCurveTo(119-lowerBend*.55,365-tipInset*.35,149-lowerBend*.16,323-tipInset*.15,151,274);ctx.bezierCurveTo(157,190,125-upperBend*.55,84+tipInset*.35,76,topTipY+12);ctx.stroke();ctx.restore();
-const emitEvery=Math.max(1,Number(c.trailEmitEveryTicks||2)),elapsed=life*Number(c.durationTicks||30);
+ctx.shadowColor='rgba(255,120,22,.90)';ctx.shadowBlur=16*glowPower;ctx.fillStyle=body;ctx.fill();
+ctx.shadowBlur=7*glowPower;ctx.strokeStyle='rgba(255,249,211,.98)';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(76,topTipY+10);ctx.bezierCurveTo(196-upperBend,62+tipInset*.35,224-upperBend*.18,145+tipInset*.15,214,224);ctx.bezierCurveTo(204,313-tipInset*.15,150-lowerBend,370-tipInset*.35,76,bottomTipY-10);ctx.stroke();
+ctx.shadowBlur=3*glowPower;ctx.strokeStyle='rgba(255,223,126,.78)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(76,bottomTipY-12);ctx.bezierCurveTo(119-lowerBend*.55,365-tipInset*.35,149-lowerBend*.16,323-tipInset*.15,151,274);ctx.bezierCurveTo(157,190,125-upperBend*.55,84+tipInset*.35,76,topTipY+12);ctx.stroke();ctx.restore();
+const emitEvery=Math.max(1,Number($('emberRate').value)),elapsed=life*Number($('duration').value);
+const particleLife=Number(c.trailParticleLifeTicks||18),particleScale=Number($('emberSize').value)/100,particleOpacity=Number($('emberOpacity').value)/100;
 for(let born=emitEvery;born<=elapsed;born+=emitEvery){
- const age=elapsed-born;if(age>Number(c.trailParticleLifeTicks||18))continue;
- const bornProgress=born/Number(c.durationTicks||30),bornEase=1-Math.pow(1-bornProgress,2);
- const headX=centerX-direction*travel*.5+direction*travel*bornEase+direction*112*distanceScale;
- const headY=centerY-Math.tan(angleRad)*travel*.5+Math.tan(angleRad)*travel*bornEase+Math.tan(angleRad)*112*distanceScale;
- for(let p=0;p<2;p++){
-  const px=headX-direction*p*12-direction*(.36+p*.16)*age,py=headY-p*5-(.52+p*.18)*age;
-  const particleAlpha=clamp(1-age/(Number(c.trailParticleLifeTicks||18)),0,1)*fade;
-  ctx.save();ctx.globalAlpha=(218/255)*particleAlpha;
-  glow(px,py,5-p*.7,'rgba(255,156,35,ALPHA)',.72*fire);
-  ctx.fillStyle=p===0?'#fff0a6':'#ff9b2b';ctx.beginPath();ctx.ellipse(px,py,2.4-p*.4,4.8-p*.7,-.35*direction,0,Math.PI*2);ctx.fill();ctx.restore();
- }
+ const age=elapsed-born;if(age>particleLife)continue;
+ const bornProgress=born/Number($('duration').value),bornReveal=1-Math.pow(1-bornProgress,2);
+ const localX=-110+220*bornReveal,localY=Math.sin(bornProgress*Math.PI*2)*92;
+ const px=centerX+Math.cos(angleRad)*(localX*widthScale)-Math.sin(angleRad)*(localY*heightScale)-.35*age;
+ const py=centerY+Math.sin(angleRad)*(localX*widthScale)+Math.cos(angleRad)*(localY*heightScale)-.5*age;
+ const particleAlpha=clamp(1-age/particleLife,0,1)*fade*particleOpacity;
+ ctx.save();ctx.globalAlpha=(218/255)*particleAlpha;
+ glow(px,py,5*particleScale/0.17,'rgba(255,156,35,ALPHA)',.72*glowPower);
+ ctx.fillStyle='#fff0a6';ctx.beginPath();ctx.ellipse(px,py,2.4*particleScale/0.17,4.8*particleScale/0.17,angleRad,0,Math.PI*2);ctx.fill();ctx.restore();
+}
 }
 }function render(){ctx.clearRect(0,0,1280,720);const grd=ctx.createLinearGradient(0,0,0,720);grd.addColorStop(0,'#111925');grd.addColorStop(1,'#242d37');ctx.fillStyle=grd;ctx.fillRect(0,0,1280,720);ctx.strokeStyle='rgba(180,195,210,.12)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,560);ctx.lineTo(1240,560);ctx.stroke();
 if($('showActor').checked)drawActor(actor.x,actor.y,'#bd7b45','SAREN');if($('showTarget').checked)drawActor(target.x,target.y,'#657b96','TARGET');
 if(preset){const start=visibleFrame('start','charge'),stop=visibleFrame('stop','charge'),slash=visibleFrame('play','slash');
-const slashFrames=Math.max(1,Math.round(Number(preset.components.slash.durationTicks||30)/3));
+const slashFrames=Math.max(1,Math.round(Number($('duration').value)/3));
 if(frame>=start&&frame<stop)drawCharge((frame-start+0.5)/(stop-start));
 if(frame>=slash&&frame<slash+slashFrames)drawSlash((frame-slash+0.5)/slashFrames)}
 ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='16px system-ui';ctx.fillText('SAREN · FIRE SLASH  /  FRAME '+frame,40,42);
-$('frame').value=frame;$('frameValue').textContent=frame;$('widthValue').textContent=$('width').value+'%';$('heightValue').textContent=$('height').value+'%';$('upperBendValue').textContent=$('upperBend').value+'%';$('lowerBendValue').textContent=$('lowerBend').value+'%';$('tipClosureValue').textContent=$('tipClosure').value+'%';$('fireValue').textContent=$('fire').value+'%';$('yValue').textContent=$('y').value+' px';syncTuning()}
+$('frame').value=frame;$('frameValue').textContent=frame;
+$('widthValue').textContent=$('width').value+'%';$('heightValue').textContent=$('height').value+'%';
+$('xOffsetValue').textContent=$('xOffset').value+' px';$('yValue').textContent=$('y').value+' px';
+$('angleValue').textContent=$('angle').value+'°';$('upperBendValue').textContent=$('upperBend').value+'%';
+$('lowerBendValue').textContent=$('lowerBend').value+'%';$('tipClosureValue').textContent=$('tipClosure').value+'%';
+$('opacityValue').textContent=$('opacity').value+'%';$('durationValue').textContent=$('duration').value+' ticks';
+$('glowValue').textContent=$('glow').value+'%';$('emberSizeValue').textContent=$('emberSize').value+'%';
+$('emberRateValue').textContent='Every '+$('emberRate').value+' ticks';$('emberOpacityValue').textContent=$('emberOpacity').value+'%';syncTuning()
 function syncTuning(){
- const values={upperTipBend:Number($('upperBend').value)/100,lowerTipBend:Number($('lowerBend').value)/100,tipClosure:Number($('tipClosure').value)/100};
+ const values={
+  scaleX:Number($('width').value)/100,scaleY:Number($('height').value)/100,
+  offsetX:Number($('xOffset').value),offsetY:Number($('y').value),
+  sweepAngleDeg:Number($('angle').value),
+  upperTipBend:Number($('upperBend').value)/100,lowerTipBend:Number($('lowerBend').value)/100,
+  tipClosure:Number($('tipClosure').value)/100,opacity:Number($('opacity').value)/100,
+  durationTicks:Number($('duration').value),glowIntensity:Number($('glow').value)/100,
+  trailParticleScale:Number($('emberSize').value)/100,trailEmitEveryTicks:Number($('emberRate').value),
+  trailOpacity:Number($('emberOpacity').value)/100
+ };
  $('tuningOutput').value=JSON.stringify(values,null,2);
 }
 function updatePresetBendValues(){
  const slash=presetData?.presets?.[$('preset').value]?.components?.slash;
  if(!slash)return;
+ slash.scaleX=Number($('width').value)/100;slash.scaleY=Number($('height').value)/100;
+ slash.offsetX=Number($('xOffset').value);slash.offsetY=Number($('y').value);
+ slash.sweepAngleDeg=Number($('angle').value);
  slash.upperTipBend=Number($('upperBend').value)/100;
  slash.lowerTipBend=Number($('lowerBend').value)/100;
  slash.tipClosure=Number($('tipClosure').value)/100;
+ slash.opacity=Number($('opacity').value)/100;
+ slash.durationTicks=Number($('duration').value);
+ slash.glowIntensity=Number($('glow').value)/100;
+ slash.trailParticleScale=Number($('emberSize').value)/100;
+ slash.trailEmitEveryTicks=Number($('emberRate').value);
+ slash.trailOpacity=Number($('emberOpacity').value)/100;
 }
 function tick(ts){if(!playing)return;if(ts-last>1000/12){frame=frame>=60?1:frame+1;last=ts;render()}raf=requestAnimationFrame(tick)}
 function setPlaying(v){playing=v;$('play').textContent=playing?'Pause':'Play';if(playing){last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)}
 $('play').onclick=()=>setPlaying(!playing);$('restart').onclick=()=>{frame=1;render();setPlaying(true)};$('stepBack').onclick=()=>{setPlaying(false);frame=clamp(frame-1,1,60);render()};$('stepForward').onclick=()=>{setPlaying(false);frame=clamp(frame+1,1,60);render()};
 $('frame').oninput=e=>{setPlaying(false);frame=+e.target.value;render()};
-['width','height','upperBend','lowerBend','tipClosure','fire','y','showActor','showTarget'].forEach(id=>$(id).addEventListener('input',render));
+['width','height','xOffset','y','angle','upperBend','lowerBend','tipClosure','opacity','duration','glow','emberSize','emberRate','emberOpacity','showActor','showTarget'].forEach(id=>$(id).addEventListener('input',render));
 $('preset').onchange=()=>{
  if(presetData){try{activatePresetData(presetData,'selected preset')}catch(e){$('loadStatus').textContent=e.message}}
  else load();
@@ -142,7 +187,7 @@ $('presetFile').onchange=async e=>{
 };
 $('copyBend').onclick=async()=>{
  syncTuning();
- try{await navigator.clipboard.writeText($('tuningOutput').value);$('copyStatus').textContent='Bend values copied.'}
+ try{await navigator.clipboard.writeText($('tuningOutput').value);$('copyStatus').textContent='All VFX settings copied.'}
  catch(e){$('tuningOutput').focus();$('tuningOutput').select();$('copyStatus').textContent='Clipboard unavailable here. The values are selected; copy them manually.'}
 };
 $('downloadPreset').onclick=()=>{
