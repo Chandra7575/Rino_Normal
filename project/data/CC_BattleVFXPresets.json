@@ -42,10 +42,15 @@
           "anchor": "between",
           "offsetY": -52,
           "durationTicks": 21,
-          "scaleY": 0.92,
+          "scaleY": 0.72,
           "minDistanceScale": 0.66,
           "maxDistanceScale": 0.96,
-          "referenceDistancePx": 330
+          "referenceDistancePx": 330,
+          "sweepAngleDeg": 10,
+          "sweepDistanceScale": 0.52,
+          "trailEmitEveryTicks": 2,
+          "trailParticleScale": 0.16,
+          "trailParticleLifeTicks": 18
         },
         "impact": {
           "type": "groundBurst",
