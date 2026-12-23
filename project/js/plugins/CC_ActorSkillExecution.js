@@ -1,11 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.5 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.6 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ActorSkillExecution.js v0.5.5
+ * CC_ActorSkillExecution.js v0.5.6
  * ---------------------------------------------------------------------------
+ * M4C11 - REFERENCE-TIMED SWORD OF PHOENIX IMPACT
+ * - Align Saren / Skill 166 damage and popup with visible skill frame 29.
+ * - Preserve the current-HP damage formula, 125px AoE, Mana and cooldown.
+ *
  * M4C10 - PRICONNE-STYLE PRIMARY TARGET POLICY
  * - Accept frontmostValidInActorStrikeRange for primary-target acquisition.
  * - Preserve manual focus, queued target locks and all-in-range multi-target sets.
@@ -435,7 +439,7 @@
     // is one less than the requested impact frame.
     const SAREN_FRAME_DAMAGE_RULES = Object.freeze({
         "164": Object.freeze({ slotIndex: 0, visibleFrame: 18 }),
-        "166": Object.freeze({ slotIndex: 2, visibleFrame: 20 })
+        "166": Object.freeze({ slotIndex: 2, visibleFrame: 29 })
     });
 
     function sarenFrameDamageRule(unit, config, slotIndex, damageActionCount) {
