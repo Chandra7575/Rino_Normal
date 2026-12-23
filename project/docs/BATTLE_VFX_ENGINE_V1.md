@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.3.1, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.4.0, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Plugin / preview syntax, preset JSON and opacity / timing assertions passed; actual MZ 1.8.0 visual playtest pending
 
@@ -12,13 +12,15 @@ The system separates data selection from visual rendering:
 
 - CC_BattleSkillDefinitions.json assigns an optional preset ID through presentation.vfxPreset.
 - CC_BattleVFXPresets.json stores reusable components, event frames, offsets, sizes, particle counts and lifetimes.
-- CC_BattleVFX.js loads the preset library, validates its restricted schema, generates / caches procedural textures, draws effects, updates particles, manages layer order and cleans up.
+- CC_BattleVFX.js loads the preset library, validates its restricted schema and allow-listed asset IDs, preloads / caches image assets, generates legacy procedural textures, advances spritesheet cells, manages layer order and cleans up.
 - CC_ActorAnimation.js emits the generic completed-frame callback for attack / skill playback.
 - Actor IDs, Skill IDs, class names and per-character conditions do not belong in the shared VFX engine.
 
 A skill without presentation.vfxPreset has no VFX. Several skills or Actors may reference the same preset. Preset variations belong in data; new renderer component types are implemented in the shared engine once, not in a separate plugin per Actor.
 
 ## Data contract
+
+The `spriteSheet` component type references a built-in allow-listed asset ID rather than an arbitrary file path. The current `fire_slash` asset maps to `img/skill-effects/fire_slash.png` (3072×1536 PNG), with 6 columns × 3 rows and 512×512 cells. Asset paths and cell geometry are defined once in the shared plugin; preset JSON controls position, scale, rotation, opacity and duration.
 
 A skill definition may contain:
 
@@ -45,7 +47,8 @@ Supported v0.2 component renderers are:
 | Type | Purpose | Event use |
 |---|---|---|
 | flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
-| slashArc | Directional pointed crescent sweeping from Actor toward target, with trailing fire motes | play |
+| slashArc | Legacy procedural slash renderer retained for older / future presets | play |
+| spriteSheet | Preloaded, frame-cropped image atlas animation attached to the source Actor | play |
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
@@ -70,11 +73,13 @@ Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 |---:|---|
 | 9–16 | Charge flame is visible behind Saren |
 | 16–19 | Existing Saren sword artwork performs the forward cut with a slight downward angle |
-| 17–26 | A narrow crescent with softly hooked upper and lower tips sweeps toward the target; small fire motes peel away and trail behind it |
+| 17–26 | Uploaded Fire Slash spritesheet plays all 18 cells in row-major order over 30 scene ticks (0.5 seconds) |
 
-The Fire Slash is a near-vertical, narrow, pointed crescent anchored to the ally's battlefield position and offset toward the sword-side stance. It does not fly toward the target. A left-to-right reveal mask uncovers the stationary crescent across its width during the sword cut, then the effect fades in place. Its convex side faces the selected target. The upper and lower bend amounts are independent preset controls (`upperTipBend` and `lowerTipBend`, each 0–1); `tipClosure` (0–0.8) moves both endpoints inward. Position, width, height, angle, opacity, reveal duration, glow and ember settings are all preset-driven. Fire motes emit along the reveal edge and drift backward / upward. No ground-impact burst, explosion, dust puff or secondary impact effect is used by this preset.
+Fire Slash / Skill 164 uses `img/skill-effects/fire_slash.png`, a transparent 3072×1536 PNG laid out as 6 columns × 3 rows of 512×512 cells. The VFX engine preloads this image through RPG Maker's Bitmap loader and crops the current cell with the native Sprite frame API; it does not generate or mask a procedural crescent. The 18 atlas cells play over 30 scene-update ticks, aligned with visible skill frames 17–26 (10 actor frames at 20 FPS). The sheet's own artwork includes its slash progression and breakup particles, so no additional slash-mask or fire-mote emitter is layered over it.
 
-All textures are generated lazily from Canvas and reused for the plugin session. No additional PNG files or Plugin Manager parameters are required.
+The effect is attached to the ally's battlefield root, follows the ally during playback and mirrors with the ally's facing direction. Preset values control its stance offset, scale, angle, opacity and duration. The charge still starts after completed skill frame 8 and stops after completed frame 16; the spritesheet begins after completed frame 16, when visible frame 17 starts. No ground-impact burst, explosion, dust puff or separate particle trail follows the slash.
+
+The sprite sheet is preloaded when the preset library is installed. Runtime diagnostics expose `spriteSheets` readiness, error state and dimensions. The asset dimensions are checked before the renderer displays it.
 
 ## Layering and lifecycle
 
@@ -84,7 +89,7 @@ Sequences are started only after successful skill activation and only when a tar
 
 ## Installation
 
-Enable CC_BattleVFX.js as optional plugin #20 after CC_LeaderSkill.js (#19), and copy data/CC_BattleVFXPresets.json into the deployed project's data folder. Use CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7.
+Enable CC_BattleVFX.js as optional plugin #20 after CC_LeaderSkill.js (#19), and copy data/CC_BattleVFXPresets.json into the deployed project's data folder and img/skill-effects/fire_slash.png into the matching image folder. Use CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7.
 
 If the earlier CC_SarenFireSlashVFX.js prototype is present, disable and remove it. Do not load both plugins.
 
@@ -101,7 +106,7 @@ The Fire Slash preset increases the arc height and display duration slightly. Ch
 
 ## Standalone browser previewer
 
-A browser-only visual preview is available at `tools/vfx-preview/index.html` (inside the project folder). Open it through the repository's GitHub Pages deployment when Pages is enabled, or serve the repository/project folder locally over HTTP. The page attempts to fetch `../../data/CC_BattleVFXPresets.json` automatically and also provides a local file picker so you can select the preset directly from the game's `data` folder if browser fetch is blocked (for example when opening the page with `file://`). It provides frame scrubbing, playback, replay, and visual tuning controls for slash width, height, independent upper / lower tip bending, tip-spacing closure, fire intensity and vertical offset. The tip-spacing slider moves both pointed ends toward the center so the crescent opening becomes narrower; its value is exported in the tuned preset JSON. The bend controls update the silhouette live; Copy bend values copies the two numeric settings, and Download tuned preset JSON exports the full preset file with the selected values for use by the MZ renderer. It uses Canvas to preview the preset sequence; it is a visual approximation, not the RPG Maker PIXI runtime. Confirm final appearance in RPG Maker MZ 1.8.0.
+A browser-only spritesheet preview is available at `tools/vfx-preview/index.html`. It loads the same `img/skill-effects/fire_slash.png` atlas, crops the 6×3 grid at 512×512 per cell, and plays all 18 frames over the visible skill-frame 17–26 window. It offers frame scrubbing, playback, replay and sliders for width, height, stance offsets, rotation, opacity and total duration. Download tuned preset JSON to carry the selected values into MZ. The Canvas preview is an approximation of the PIXI runtime; confirm final scale, facing, position and frame timing in RPG Maker MZ 1.8.0.
 
 
 ## Activation wrapper hardening — v0.2.2
