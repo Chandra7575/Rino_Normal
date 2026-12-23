@@ -46,13 +46,24 @@ function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fil
 function drawActor(x,y,color,label){ctx.save();ctx.translate(x,y);ctx.fillStyle=color;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(0,-78,28,0,Math.PI*2);ctx.fill();ctx.fillStyle='#cbd5e1';roundedRect(-24,-48,48,92,12);ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillText(label,0,75);ctx.restore()}
 function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace('ALPHA',alpha));g.addColorStop(1,color.replace('ALPHA','0'));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 function drawCharge(t){if(t<=0)return;const c=preset.components.charge,alpha=clamp(t/4,0,1);ctx.save();ctx.globalAlpha=alpha;glow(actor.x-30,actor.y-92,115,'rgba(255,125,20,ALPHA)',.35);for(let i=0;i<12;i++){const a=i*2.399+t*.18,rad=20+(i%4)*17;const x=actor.x-30+Math.cos(a)*rad,y=actor.y-92+Math.sin(a)*rad*.55;glow(x,y,14,'rgba(255,173,43,ALPHA)',.7);ctx.fillStyle='#ffcc62';ctx.beginPath();ctx.ellipse(x,y,4,10,a,0,Math.PI*2);ctx.fill()}ctx.restore()}
-function drawSlash(t){if(t<=0||t>1)return;const c=preset.components.slash;const life=clamp(t,0,1),fade=Math.sin(Math.PI*life);const cx=(actor.x+target.x)/2,cy=actor.y-165+Number($('y').value)+52;const w=260*Number($('width').value)/100,h=194*Number($('height').value)/100,fire=Number($('fire').value)/100;
-ctx.save();ctx.globalAlpha=fade;ctx.translate(cx,cy);ctx.scale(w/260,h/194);
-function arc(color,width,blur,ry){ctx.shadowColor='rgba(255,105,12,.95)';ctx.shadowBlur=blur*fire;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.ellipse(0,0,125,ry,0,Math.PI*1.08,Math.PI*1.92);ctx.stroke()}
-const g=ctx.createLinearGradient(0,0,0,-190);g.addColorStop(0,'rgba(255,80,8,.05)');g.addColorStop(.3,'#ff790e');g.addColorStop(.72,'#ffc64c');g.addColorStop(1,'rgba(255,125,18,.1)');arc(g,36,24,158);arc('#ffe28b',13,16,146);arc('#fffbe2',4,7,134);
-for(let i=0;i<7;i++){const x=-112+i*36,top=-120-Math.sin(i*.8)*55;ctx.strokeStyle=i%2?'rgba(255,175,45,.95)':'rgba(255,235,142,.9)';ctx.lineWidth=8+(i%3)*3;ctx.shadowBlur=13*fire;ctx.beginPath();ctx.moveTo(x,-20);ctx.quadraticCurveTo(x+18,top+35,x+Math.sin(i)*15,top);ctx.stroke()}
-glow(0,-90,145,'rgba(255,139,24,ALPHA)',.22*fire);ctx.restore()}
-function drawImpact(t){if(t<=0||t>1)return;const k=t,alpha=1-k;ctx.save();ctx.globalAlpha=alpha;const x=target.x,y=target.y-8;ctx.translate(x,y);ctx.scale(.35+k*1.05,.35+k*.5);ctx.strokeStyle='#ffbd4b';ctx.lineWidth=9;ctx.shadowColor='#ff7a18';ctx.shadowBlur=24;ctx.beginPath();ctx.ellipse(0,0,105,27,0,0,Math.PI*2);ctx.stroke();glow(0,0,90,'rgba(255,174,48,ALPHA)',.5*alpha);for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle='#ffb34a';ctx.beginPath();ctx.arc(Math.cos(a)*75,Math.sin(a)*20,5,0,Math.PI*2);ctx.fill()}ctx.restore()}
+function drawSlash(t){
+if(t<=0||t>1)return;
+const c=preset.components.slash,life=clamp(t,0,1),fade=Math.sin(Math.PI*life);
+const direction=target.x>=actor.x?1:-1,angleDeg=Number(c.sweepAngleDeg??10),angleRad=angleDeg*Math.PI/180;
+const distance=Math.abs(target.x-actor.x),travel=clamp(distance*Number(c.sweepDistanceScale??.52),150,260);
+const centerX=(actor.x+target.x)/2,centerY=actor.y-165+Number($('y').value)+52;
+const eased=1-Math.pow(1-life,2),x=centerX-direction*travel*.5+direction*travel*eased;
+const y=centerY-Math.tan(angleRad)*travel*.5+Math.tan(angleRad)*travel*eased;
+const w=420*Number($('width').value)/100,h=200*Number($('height').value)/100,fire=Number($('fire').value)/100;
+ctx.save();ctx.globalAlpha=fade;ctx.translate(x,y);ctx.rotate(angleRad*direction);ctx.scale(w/420*direction,h/200);
+function stroke(color,width,blur){ctx.shadowColor='rgba(255,105,12,.95)';ctx.shadowBlur=blur*fire;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-205,-52);ctx.bezierCurveTo(-99,-98,28,-28,205,52);ctx.stroke()}
+const g=ctx.createLinearGradient(-205,-52,205,52);g.addColorStop(0,'rgba(255,88,12,.08)');g.addColorStop(.2,'#ff7410');g.addColorStop(.55,'#ffc13e');g.addColorStop(.83,'#ffe18a');g.addColorStop(1,'rgba(255,123,20,.08)');
+stroke(g,48,25);stroke('#ffe08b',23,16);stroke('#fffbe1',6,7);
+const tongues=[[-150,-63,-161,-90,-176,-105],[-90,-70,-106,-99,-121,-119],[-25,-42,-43,-70,-54,-87],[42,-17,23,-47,15,-67],[110,12,91,-19,82,-40],[165,37,148,7,143,-17]];
+for(let i=0;i<tongues.length;i++){const a=tongues[i];ctx.strokeStyle=i%2?'rgba(255,179,54,.94)':'rgba(255,238,150,.92)';ctx.lineWidth=i%2?9:12;ctx.shadowBlur=12*fire;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(a[2],a[3],a[4],a[5]);ctx.stroke()}
+for(let i=0;i<9;i++){const back=26+i*17,px=-back,py=-23+(i%3)*15;glow(px,py,4+(i%2)*2,'rgba(255,190,70,ALPHA)',.72*fire);ctx.fillStyle=i%2?'#fff0a0':'#ff9b2b';ctx.beginPath();ctx.arc(px,py,1.8+(i%2),0,Math.PI*2);ctx.fill()}
+glow(-8,0,112,'rgba(255,133,25,ALPHA)',.18*fire);ctx.restore()
+}function drawImpact(t){if(t<=0||t>1)return;const k=t,alpha=1-k;ctx.save();ctx.globalAlpha=alpha;const x=target.x,y=target.y-8;ctx.translate(x,y);ctx.scale(.35+k*1.05,.35+k*.5);ctx.strokeStyle='#ffbd4b';ctx.lineWidth=9;ctx.shadowColor='#ff7a18';ctx.shadowBlur=24;ctx.beginPath();ctx.ellipse(0,0,105,27,0,0,Math.PI*2);ctx.stroke();glow(0,0,90,'rgba(255,174,48,ALPHA)',.5*alpha);for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle='#ffb34a';ctx.beginPath();ctx.arc(Math.cos(a)*75,Math.sin(a)*20,5,0,Math.PI*2);ctx.fill()}ctx.restore()}
 function render(){ctx.clearRect(0,0,1280,720);const grd=ctx.createLinearGradient(0,0,0,720);grd.addColorStop(0,'#111925');grd.addColorStop(1,'#242d37');ctx.fillStyle=grd;ctx.fillRect(0,0,1280,720);ctx.strokeStyle='rgba(180,195,210,.12)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,560);ctx.lineTo(1240,560);ctx.stroke();
 if($('showActor').checked)drawActor(actor.x,actor.y,'#bd7b45','SAREN');if($('showTarget').checked)drawActor(target.x,target.y,'#657b96','TARGET');
 if(preset){const start=eventFrame('start','charge'),stop=eventFrame('stop','charge'),slash=eventFrame('play','slash'),impact=eventFrame('play','impact');
