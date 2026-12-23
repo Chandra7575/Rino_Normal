@@ -1314,7 +1314,7 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.3.1",
+        version: "0.9.3.3",
         damageFormula: Object.freeze({ defenseScale: 300, varianceMin: DAMAGE_VARIANCE_MIN, varianceMax: DAMAGE_VARIANCE_MAX }),
         rollDamageVariance,
         previewFormulaDamage(enemy, source, formula) {
