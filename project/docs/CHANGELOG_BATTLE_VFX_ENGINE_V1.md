@@ -53,3 +53,11 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Increased Fire Slash arc height and display duration through preset data.
 - Kept frame events (8 / 24 / 26), charge gather, target selection and gameplay unchanged.
 - Source validation is pending final check; MZ visual playtest remains pending.
+
+
+## Standalone browser previewer
+
+- Added `tools/vfx-preview/index.html`, a no-build browser preview for the current Fire Slash preset.
+- Reads the project's live VFX preset JSON; includes playback, replay, frame stepping / scrubbing, and width / height / intensity / vertical-position controls.
+- Preview uses Canvas and is not pixel-identical to the MZ PIXI renderer. GitHub Pages must be enabled for a hosted URL; otherwise serve the project folder locally over HTTP.
+- RPG Maker MZ visual playtest remains required.
