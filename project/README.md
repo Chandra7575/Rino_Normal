@@ -151,8 +151,8 @@ Stable positions #1–#8 and existing optional positions #9–#19 remain unchang
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.4 | Adds `warriorSwordOfPhoenix` / PHOENIX mapping for native Skill 166 |
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.8 | Adds validated `currentHpScaling` formula extension for Sword of Phoenix; schema remains v1 |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.2 | Carries formula-owned current-HP scaling into damage and preview contexts; MZ playtest pending |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates circular and elliptical area targeting plus formula-owned `currentHpScaling`; schema remains v1 |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.5 | Resolves Saren Fire Slash's 80 × 36 px ellipse and Sword of Phoenix's 125 px circle at frame-synchronized impact; MZ playtest pending |
 
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill party effects user-confirmed; integrated top-HUD display source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.4.1 | Preloaded 18-frame Fire Slash spritesheet; 30-tick playback on visible frames 17–26; MZ visual playtest pending |
