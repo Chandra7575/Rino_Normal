@@ -9,7 +9,7 @@
 
 Replaced the Actor-specific CC_SarenFireSlashVFX.js prototype with one shared renderer:
 
-- CC_BattleVFX.js v0.2.1, optional plugin #20.
+- CC_BattleVFX.js v0.2.2, optional plugin #20.
 - data/CC_BattleVFXPresets.json, preset schema v1.
 - Skill ID 164 / Fire Slash references fiery_slash through presentation.vfxPreset.
 - The old Saren-specific plugin file was removed from the active branch.
@@ -61,3 +61,11 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Reads the project's live VFX preset JSON; includes playback, replay, frame stepping / scrubbing, and width / height / intensity / vertical-position controls.
 - Preview uses Canvas and is not pixel-identical to the MZ PIXI renderer. GitHub Pages must be enabled for a hosted URL; otherwise serve the project folder locally over HTTP.
 - RPG Maker MZ visual playtest remains required.
+
+
+## Activation wrapper hardening — v0.2.2
+
+- Removed the sequence-creation requirement that the Actor Animation state already be `skill` immediately after the outer `activateSkill` wrapper returns. The successful activation's zero-based slot is now authoritative.
+- Completed animation-frame callbacks still control the configured event frames; actor animation timing, gameplay and skill execution are unchanged.
+- Added `lastActivation` and `lastAnimationFrame` to runtime diagnostics, including explicit sequence-creation outcome and target / coordinate checks.
+- Source-level control-flow review completed. Actual RPG Maker MZ 1.8.0 retest is pending; the previous user report had `activeSequenceCount: 0` and `textureReady: false` after the skill was used.
