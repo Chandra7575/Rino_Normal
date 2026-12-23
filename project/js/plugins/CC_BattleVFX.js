@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.8 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.9 Shared battlefield VFX with crescent fire slashes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.2.8
+ * CC_BattleVFX.js v0.2.9
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.2.8";
+    const VERSION = "0.2.9";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -120,6 +120,7 @@
             particleScale: [0.05, 1], particleLifeTicks: [1, 180],
             minDistanceScale: [0.1, 2], maxDistanceScale: [0.1, 2],
             referenceDistancePx: [10, 2000],
+            upperTipBend: [0, 1], lowerTipBend: [0, 1],
             sweepAngleDeg: [-35, 35], sweepDistanceScale: [0.1, 1.5],
             trailEmitEveryTicks: [1, 60], trailParticleScale: [0.05, 1],
             trailParticleLifeTicks: [1, 180],
@@ -298,7 +299,9 @@
         });
     }
 
-    function createSlashTexture() {
+    function createSlashTexture(upperTipBend, lowerTipBend) {
+        const upperBend = clamp(finite(upperTipBend, 0.8), 0, 1) * 28;
+        const lowerBend = clamp(finite(lowerTipBend, 0.8), 0, 1) * 28;
         return makeTexture(220, 420, (ctx, w, h) => {
             // Near-vertical front slash. Its convex edge bows toward the
             // target-facing side; the sprite travels independently toward
@@ -309,11 +312,11 @@
             ctx.moveTo(68, 12);
             // The two outer segments give the upper and lower tips a gentle
             // inward hook instead of a straight, unbent transition.
-            ctx.bezierCurveTo(202, 54, 236, 142, 226, 224);
-            ctx.bezierCurveTo(220, 316, 158, 382, 68, 408);
-            // Return along the open side with matching curved tip transitions.
-            ctx.bezierCurveTo(111, 377, 151, 331, 159, 275);
-            ctx.bezierCurveTo(174, 190, 132, 77, 68, 12);
+            ctx.bezierCurveTo(202 - upperBend, 54, 236 - upperBend * 0.18, 142, 226, 224);
+            ctx.bezierCurveTo(220, 316, 158 - lowerBend, 382, 68, 408);
+            // Return along the open side with independently adjustable tip hooks.
+            ctx.bezierCurveTo(111 - lowerBend * 0.55, 377, 151 - lowerBend * 0.16, 331, 159, 275);
+            ctx.bezierCurveTo(174, 190, 132 - upperBend * 0.55, 77, 68, 12);
             ctx.closePath();
 
             const body = ctx.createLinearGradient(36, 0, 202, 0);
@@ -332,8 +335,8 @@
             ctx.lineWidth = 3.2;
             ctx.beginPath();
             ctx.moveTo(76, 22);
-            ctx.bezierCurveTo(196, 62, 224, 145, 214, 224);
-            ctx.bezierCurveTo(204, 313, 150, 370, 76, 398);
+            ctx.bezierCurveTo(196 - upperBend, 62, 224 - upperBend * 0.18, 145, 214, 224);
+            ctx.bezierCurveTo(204, 313, 150 - lowerBend, 370, 76, 398);
             ctx.stroke();
 
             // A fine inner filament keeps the crescent's open side readable.
@@ -342,8 +345,8 @@
             ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.moveTo(76, 396);
-            ctx.bezierCurveTo(119, 365, 149, 323, 151, 274);
-            ctx.bezierCurveTo(157, 190, 125, 84, 76, 24);
+            ctx.bezierCurveTo(119 - lowerBend * 0.55, 365, 149 - lowerBend * 0.16, 323, 151, 274);
+            ctx.bezierCurveTo(157, 190, 125 - upperBend * 0.55, 84, 76, 24);
             ctx.stroke();
 
             ctx.shadowBlur = 0;
@@ -415,11 +418,22 @@
         textureCache = {
             flame: createFlameTexture(),
             charge: createChargeTexture(),
-            slash: createSlashTexture(),
             groundBurst: createGroundBurstTexture(),
             dust: createDustTexture()
         };
         return textureCache;
+    }
+
+    const slashTextureCache = new Map();
+
+    function slashTextureFor(config) {
+        const upperTipBend = clamp(finite(config.upperTipBend, 0.8), 0, 1);
+        const lowerTipBend = clamp(finite(config.lowerTipBend, 0.8), 0, 1);
+        const key = upperTipBend.toFixed(2) + ":" + lowerTipBend.toFixed(2);
+        if (slashTextureCache.has(key)) return slashTextureCache.get(key);
+        const texture = createSlashTexture(upperTipBend, lowerTipBend);
+        if (slashTextureCache.size < 64) slashTextureCache.set(key, texture);
+        return texture;
     }
 
     function ensureVfxLayer(scene) {
@@ -631,7 +645,7 @@
         const sweepAngle = clamp(finite(config.sweepAngleDeg, 10), -35, 35) *
             Math.PI / 180;
         const halfTravel = travelDistance * 0.5;
-        const entry = addSprite(scene, sequence, textures().slash,
+        const entry = addSprite(scene, sequence, slashTextureFor(config),
             centerX - direction * halfTravel,
             centerY - Math.tan(sweepAngle) * halfTravel,
             "slashArc", finite(config.durationTicks, 21), config);
