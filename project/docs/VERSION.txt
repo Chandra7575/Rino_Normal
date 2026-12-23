@@ -1,3 +1,13 @@
+CURRENT SOURCE UPDATE — CRESCENT FIRE SLASH / NO GROUND IMPACT (2026-12-23)
+
+- Updated optional plugin #20 CC_BattleVFX.js to v0.2.5. The Fire Slash texture is now a clean, thin, pointed crescent based on the supplied side-view reference, instead of a thick flame ribbon with separate flame tongues.
+- Small orange / gold fire motes emit along the moving crescent and trail backward / upward through visible frames 17–26.
+- Removed the ground-impact event and impact component from the fiery_slash preset. No impact burst, explosion or dust effect follows the slash.
+- Charge timing, sword animation frames 16–19, fire slash timing 17–26, damage, targeting, Mana and cooldown remain unchanged.
+- Updated the browser preview, installation instructions, changelog and playtest checklist.
+- Source checks: plugin syntax PASS; preview JavaScript syntax PASS; preset JSON parse PASS. Actual RPG Maker MZ 1.8.0 visual retest PENDING.
+- Replace CC_BattleVFX.js and data/CC_BattleVFXPresets.json only; keep plugin #20 and CC_ActorAnimation.js v0.9.1.12.
+
 CURRENT SOURCE UPDATE — FIRE SLASH FRAME SYNCHRONIZATION (2026-12-23)
 
 - Fire Slash now uses the Saren side-view sword animation timing: visible sword-cut frames 16–19; directional fire arc and flame particles visible across frames 17–26.
