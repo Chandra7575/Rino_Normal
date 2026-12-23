@@ -9,7 +9,7 @@
 
 Replaced the Actor-specific CC_SarenFireSlashVFX.js prototype with one shared renderer:
 
-- CC_BattleVFX.js v0.2.2, optional plugin #20.
+- CC_BattleVFX.js v0.2.3, optional plugin #20.
 - data/CC_BattleVFXPresets.json, preset schema v1.
 - Skill ID 164 / Fire Slash references fiery_slash through presentation.vfxPreset.
 - The old Saren-specific plugin file was removed from the active branch.
@@ -69,3 +69,12 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Completed animation-frame callbacks still control the configured event frames; actor animation timing, gameplay and skill execution are unchanged.
 - Added `lastActivation` and `lastAnimationFrame` to runtime diagnostics, including explicit sequence-creation outcome and target / coordinate checks.
 - Validation: JavaScript syntax compilation PASS. A focused mock-scene regression PASS confirms a successful Skill 164 activation creates a sequence even when `_ccActorAnimation` is not yet present at the outer wrapper return; completed frames 8 / 24 / 26 are received, and frame 8 creates the charge texture. Actual RPG Maker MZ 1.8.0 retest is pending; the previous user report had `activeSequenceCount: 0` and `textureReady: false` after the skill was used.
+
+
+## Skill-definition metadata fallback — v0.2.3
+
+- Runtime diagnostics identified that successful Saren Fire Slash activation could reach the VFX hook with Skill ID 164 but without `config.presentation.vfxPreset`; the hook therefore recorded `no-preset` despite the validated skill definition containing `fiery_slash`.
+- The renderer now falls back to `CC_BattleSkillDefinitions.getDefinition(skillId).presentation` when the runtime config does not carry a VFX preset. Diagnostics report `presentationSource: "tactical-definition"` for this path.
+- The target is re-resolved after successful activation when the pre-activation wrapper could not see it, accommodating queued / focus target selection.
+- Validation: JavaScript syntax PASS; focused mock-scene regression PASS with a legacy runtime config containing Skill ID 164 but no presentation object, and a target only becoming visible after successful activation. The preset resolved, a sequence was created, the charge texture was created on frame 8, and frame 24 / 26 callbacks were received.
+- Actual RPG Maker MZ 1.8.0 retest remains pending.
