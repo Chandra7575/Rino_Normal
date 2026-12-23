@@ -6,7 +6,7 @@
 
 ## Added
 
-- Changed Fire Slash / Skill 164 / Slot 1 from primary-target-only damage to a compact `areaAroundPrimary` ellipse while preserving its existing 1-Mana cost, 7-second cooldown, 2.7368421053× ATK coefficient, 20% ATK Up for 4 seconds, and approved Fire Slash VFX preset.
+- Changed Fire Slash / Skill 164 / Slot 1 from primary-target-only damage to a compact `areaAroundPrimary` ellipse while preserving its existing 1-Mana cost, 7-second cooldown, 2.7368421053× ATK coefficient, damage-only effect, and approved Fire Slash VFX preset.
 - Added definition-schema validation for either a circular `maxDistancePx` or a paired elliptical `maxDistanceXPx` / `maxDistanceYPx` shape.
 - Added a matching transient Fire Slash ellipse preview using the existing Arrow Rain marker lifecycle; Sword of Phoenix keeps its circular preview.
 
@@ -58,6 +58,11 @@
 - Updated the native Skill 164 description to describe the narrow horizontal slash only; it no longer promises an ATK increase.
 - Preserved Fire Slash's 1-Mana cost, 7-second cooldown, 2.7368421053× Effective ATK coefficient, 80 × 36 px cleave, frame-18 impact / popup and approved `fiery_slash` VFX.
 - No plugin JavaScript or plugin-order change was needed for this data-only balance adjustment.
+
+## Plugin version metadata correction
+
+- Aligned the RPG Maker Plugin Manager `@plugindesc` and help-header versions with the internal constants: `CC_BattleSkillDefinitions.js` v0.2.9 and `CC_ActorSkillExecution.js` v0.5.5.
+- The ellipse / circle AoE validation, impact-time target resolution and Saren preview-marker implementations were already present; this correction makes the installed versions visible accurately in Plugin Manager and diagnostics. No runtime behavior or plugin order changed.
 
 ## Shared formula extension
 
