@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.2.0, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.2.1, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Source and mock-harness validation passed; actual MZ visual playtest pending
 
@@ -45,7 +45,7 @@ Supported v0.2 component renderers are:
 | Type | Purpose | Event use |
 |---|---|---|
 | flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
-| slashArc | Short horizontal tapered energy arc between source and target | play |
+| slashArc | Tall semicircular fire crescent between source and target | play |
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
@@ -69,7 +69,7 @@ Fire Slash / Skill ID 164 uses presentation.vfxPreset: "fiery_slash".
 | Completed skill frame | Action |
 |---:|---|
 | 8 | Start the orange charge flame behind the Actor and emit embers |
-| 24 | Stop / fade the charge; play the bright tapered slash arc |
+| 24 | Stop / fade the charge; play the bright semicircular fire crescent |
 | 26 | Play the flattened golden ground burst, outward fire fragments and dust |
 
 The preset is based on the supplied 1280×720 reference clip. It intentionally uses a flattened energy flare rather than a hard outlined circular shockwave.
@@ -91,3 +91,9 @@ If the earlier CC_SarenFireSlashVFX.js prototype is present, disable and remove 
 ## Validation boundary
 
 JavaScript syntax, JSON parsing and a focused shared-engine mock harness pass (9/9). The harness covers preset loading, frame 8 charge start, frame 24 charge stop / slash, frame 26 ground impact, particle emission, completion cleanup, scene termination and no-target rejection. It does not render pixels in RPG Maker MZ. Actual MZ 1.8.0 visual and regression playtesting remains required.
+
+## Visual refinement — fiery half-circle
+
+The slash texture is now a tall semicircular crescent rather than a shallow horizontal streak. It uses a broad orange outer flame, a hot gold / white inner edge, and short flame tongues that flare outward from the arc. The slash remains a shared renderer component and can be reused by any skill preset.
+
+The Fire Slash preset increases the arc height and display duration slightly. Charge and ground-impact event frames are unchanged. No actor-specific plugin or image asset is introduced.
