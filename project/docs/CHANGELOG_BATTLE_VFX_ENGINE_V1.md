@@ -146,3 +146,13 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - The preview updates the crescent in real time and offers copyable bend values plus a downloadable full preset JSON for use in MZ.
 - Preserved frame timing, horizontal forward travel, 8-degree lean, particle trail, fade behavior, no-impact ending and all gameplay behavior.
 - Validation: plugin / preview JavaScript syntax, preset JSON parsing, slider-to-renderer mapping, default bend values and no-impact timing assertions PASS. Actual RPG Maker MZ 1.8.0 visual retest remains required.
+
+
+## Closer crescent tips and spacing control — v0.3.0
+
+- Added the validated `tipClosure` preset value (0–0.8), moving both pointed endpoints inward equally and reducing the opening gap.
+- Defaulted Fire Slash to 0.45 closure while preserving 0.80 upper / lower bend values.
+- Exposed a live tip-spacing slider in the browser visual editor; copied settings and downloaded preset JSON now include tipClosure.
+- The shared renderer generates / caches slash textures using upper bend, lower bend and tip closure together.
+- Preserved frame timing, forward travel, 8-degree lean, fire motes, opacity fades, no-impact ending and all gameplay behavior.
+- Validation: plugin / preview syntax, preset JSON, shape parameter mapping and event timeline PASS; actual RPG Maker MZ 1.8.0 visual retest pending.
