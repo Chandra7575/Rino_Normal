@@ -781,3 +781,10 @@ Expected with the current configured Actor mapping:
 Missing Attribute / Strategic Role warnings are expected until those fields are assigned. Invalid database references and duplicate slot assignments are reported in `diagnostics().issues`; they must not prevent boot or battle startup.
 
 See [CHANGELOG_CHARACTER_REGISTRY_0.1.0.md](CHANGELOG_CHARACTER_REGISTRY_0.1.0.md) and [PLAYTEST_CHARACTER_REGISTRY_0.1.0.md](PLAYTEST_CHARACTER_REGISTRY_0.1.0.md). The user confirmed the registry and protected battle regression in actual RPG Maker MZ 1.8.0 on 2026-12-19.
+
+
+## Optional shared battlefield VFX — plugin #20
+
+For the shared Fire Slash presentation, enable `CC_BattleVFX.js` as optional plugin #20 immediately after `CC_LeaderSkill.js` (#19). Use `CC_ActorAnimation.js` v0.9.1.12 or later and `CC_BattleSkillDefinitions.js` v0.2.7. Copy `data/CC_BattleVFXPresets.json` into the deployed project's `data` folder.
+
+Current renderer: `CC_BattleVFX.js` v0.2.4. The Fire Slash preset uses a directional horizontal flame sweep and trailing particles; its event frames remain 8 / 24 / 26. Keep the earlier `CC_SarenFireSlashVFX.js` prototype disabled / removed. See [BATTLE_VFX_ENGINE_V1.md](BATTLE_VFX_ENGINE_V1.md) and [PLAYTEST_BATTLE_VFX_ENGINE_V1.md](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
