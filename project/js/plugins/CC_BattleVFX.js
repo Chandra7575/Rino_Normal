@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.4.0 Spritesheet-based actor skill VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.4.1 Spritesheet-based actor skill VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.4.0
+ * CC_BattleVFX.js v0.4.1
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.4.0";
+    const VERSION = "0.4.1";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
