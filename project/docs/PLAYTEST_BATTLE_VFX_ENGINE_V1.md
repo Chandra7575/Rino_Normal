@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.2.3 (#20)  
+**Plugin:** CC_BattleVFX.js v0.2.4 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -86,3 +86,16 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 - [ ] Confirm no VFX is shown for skills without a `presentation.vfxPreset` reference.
 
 **Acceptance status:** focused source harness PASS; actual MZ 1.8.0 visual retest pending.
+
+
+## v0.2.4 directional flame-sweep visual checks
+
+- [ ] Confirm the slash travels horizontally from the Actor's rear side toward the selected target, rather than sweeping from top to bottom.
+- [ ] Confirm the slash has a slight downward angle in its travel direction.
+- [ ] Confirm the orange flame ribbon, gold / white hot core and short flame tongues remain visually connected during movement.
+- [ ] Confirm repeated flame particles emit near the leading edge and trail backward / upward without obscuring the Actor or target.
+- [ ] Confirm the slash fades cleanly after its sweep.
+- [ ] Confirm charge still begins at completed skill frame 8, slash at frame 24 and ground impact at frame 26.
+- [ ] Confirm damage, target, Mana, cooldown, skill animation, damage popups and other Actors' VFX behavior remain unchanged.
+
+**Acceptance status:** source / JSON checks pending at commit time; actual RPG Maker MZ 1.8.0 visual playtest required.
