@@ -45,7 +45,9 @@
           "sweepDistanceScale": 0.52,
           "trailEmitEveryTicks": 2,
           "trailParticleScale": 0.17,
-          "trailParticleLifeTicks": 18
+          "trailParticleLifeTicks": 18,
+          "upperTipBend": 0.8,
+          "lowerTipBend": 0.8
         }
       }
     }
