@@ -5546,7 +5546,7 @@
       "type": 1,
       "variance": 20
     },
-    "description": "Inflicts Physical Damage to all enemies in the frontline.\nDamage dealt increases as Saren's Current HP decreases.",
+    "description": "Inflicts Physical Damage to all enemies near the target. Damage dealt increases as Saren's Current HP decreases.",
     "effects": [],
     "hitType": 0,
     "iconIndex": 76,
