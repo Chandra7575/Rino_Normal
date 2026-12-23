@@ -7,15 +7,17 @@
 :root{color-scheme:dark;font:14px/1.45 system-ui,sans-serif;background:#101319;color:#e9edf4}
 *{box-sizing:border-box}body{margin:0;padding:22px;max-width:1400px;margin-inline:auto}
 h1{font-size:22px;margin:0 0 4px}.sub{color:#9da8b8;margin:0 0 18px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(390px,500px);gap:16px}
 .panel{background:#191f29;border:1px solid #303a49;border-radius:12px;padding:14px}
 canvas{display:block;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 50% 80%,#29313b,#111720 70%);border-radius:8px}
-.controls{display:grid;gap:13px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:13px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.controls>.line,.controls>small,.controls>textarea,.controls>p{grid-column:1/-1}
 button,select,input{accent-color:#f39a32}button,select{background:#283242;color:#fff;border:1px solid #455269;border-radius:7px;padding:8px 11px;cursor:pointer}
 label{display:grid;gap:5px;color:#b9c4d3}input[type=range]{width:100%}a{color:#f3b25f}
 small,.status{color:#94a2b5}.status{min-height:20px}
 .value{float:right;color:#fff;font-variant-numeric:tabular-nums}
-@media(max-width:850px){main{grid-template-columns:1fr}}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+@media(max-width:560px){.controls{grid-template-columns:1fr}}
 </style></head>
 <body>
 <h1>Rino VFX Previewer</h1><p class="sub">Actor-anchored slash · the crescent stays beside the ally and reveals from left to right on visible frames 17–26; tune the stance position, shape, angle, glow and fire motes</p>
@@ -125,7 +127,10 @@ const upperBend=Number($('upperBend').value)/100*28,lowerBend=Number($('lowerBen
 const tipInset=Number($('tipClosure').value)/100*140,topTipY=12+tipInset,bottomTipY=408-tipInset;
 ctx.save();ctx.globalAlpha=Number($('opacity').value)/100*fade;
 ctx.translate(centerX,centerY);ctx.rotate(angleRad);ctx.scale(w/220,h/420);
-ctx.beginPath();ctx.rect(-110,-210,220*reveal,420);ctx.clip();
+// Match PIXI.Sprite anchor.set(0.5, 0.5): center the source texture before drawing.
+// The reveal rectangle then spans the same -110..110 texture bounds as the runtime mask.
+ctx.translate(-110,-210);
+ctx.beginPath();ctx.rect(0,0,220*reveal,420);ctx.clip();
 ctx.beginPath();ctx.moveTo(68,topTipY);ctx.bezierCurveTo(202-upperBend,54+tipInset*.35,236-upperBend*.18,142+tipInset*.15,226,224);ctx.bezierCurveTo(220,316-tipInset*.15,158-lowerBend,382-tipInset*.35,68,bottomTipY);ctx.bezierCurveTo(111-lowerBend*.55,377-tipInset*.35,151-lowerBend*.16,331-tipInset*.15,159,275);ctx.bezierCurveTo(174,190,132-upperBend*.55,77+tipInset*.35,68,topTipY);ctx.closePath();
 const body=ctx.createLinearGradient(36,0,202,0);body.addColorStop(0,'rgba(255,119,18,.78)');body.addColorStop(.32,'rgba(255,169,43,.96)');body.addColorStop(.66,'rgba(255,229,132,1)');body.addColorStop(1,'rgba(255,145,28,.88)');
 ctx.shadowColor='rgba(255,120,22,.90)';ctx.shadowBlur=16*glowPower;ctx.fillStyle=body;ctx.fill();
