@@ -1,3 +1,10 @@
+CURRENT SOURCE UPDATE — DIRECTIONAL FIRE SLASH SWEEP (2026-12-23)
+
+- Updated optional plugin #20 CC_BattleVFX.js to v0.2.4. Fire Slash now uses a moving horizontal flame ribbon travelling from the Actor's rear side toward the target, with a slight downward angle and repeated trailing flame particles.
+- Rebuilt the procedural slash texture with orange outer fire, a hot gold / white core, and short flame tongues. Preset values control sweep angle, travel distance and particle emission / size / lifetime.
+- Existing event timing remains: charge frame 8, slash frame 24 and ground impact frame 26. Skill damage, targeting, Mana, cooldown and Actor Animation frames are unchanged.
+- Updated the standalone browser preview and VFX engine documentation / playtest checklist. Actual RPG Maker MZ 1.8.0 visual playtest is PENDING.
+
 CURRENT SOURCE UPDATE — FIRE SLASH VFX PRESENTATION FALLBACK (2026-12-23)
 
 - Updated optional plugin #20 CC_BattleVFX.js to v0.2.3. When a runtime skill-slot config carries Skill ID 164 but omits presentation.vfxPreset, the renderer now resolves the optional presentation from the validated CC_BattleSkillDefinitions entry by Skill ID.
