@@ -15,9 +15,10 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
-| #8 | `CC_BuffDebuff.js` | 0.9.3.3 | Shared ATK / DEF resolver, variance and formula previews; explicit skill buff duration cap raised to 120s for Rino's 99s Crit Rate buff; MZ pending |
+| #8 | `CC_BuffDebuff.js` | 0.9.3.3 | Shared formula / variance / preview; optional missing-HP ATK coefficient scaling; MZ pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.12 | Emits generic completed attack / skill frame callbacks while preserving selective projectile release callbacks; syntax PASS, MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
+| #11 | `CC_SkillProgression.js` | 0.3.5 | Includes Sword of Phoenix in WARRIOR skill-level progression; MZ pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.4 | Registers Elegant Air / Skill 165 and Sword of Phoenix / Skill 166 adapter mappings |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.8 | Validates ordered effects, optional VFX, impact areas and formula-owned missing-HP scaling |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.2 | Executes Actor-owned effects and passes current-HP scaling through formula damage |
@@ -26,7 +27,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder and img/skill-effects/fire_slash.png into the matching deployed image folder. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
 
-## Installing Saren's Elegant Air cooldown support v1
+## Installing Saren's Elegant Air cooldown support v1 (current compatible files)
 
 Replace only these files in the deployed RPG Maker MZ 1.8.0 project:
 
@@ -34,10 +35,10 @@ Replace only these files in the deployed RPG Maker MZ 1.8.0 project:
 |---:|---|---|
 | #14 | `CC_SkillDatabaseAdapter.js` | v0.1.4 |
 | #17 | `CC_BattleSkillDefinitions.js` | v0.2.8 |
-| #18 | `CC_ActorSkillExecution.js` | v0.5.1 |
+| #18 | `CC_ActorSkillExecution.js` | v0.5.2 |
 | Data | `data/Actors.json` | Actor 2 / Saren Slot 2 assigns Skill ID 165 |
 | Data | `data/Skills.json` | Skill 165 description and adapter Note tag |
-| Data | `data/CC_BattleSkillDefinitions.json` | Adds Skill 166 Sword of Phoenix HP-scaling AoE definition |
+| Data | `data/CC_BattleSkillDefinitions.json` | Retains Skill 165 cooldown-reduction definition |
 
 Keep all plugin positions #1–#18 unchanged. Do not change the optional Leader Skill plugin #19. No new Plugin Manager parameters, save migration, battle Mana rules or native MP / TP costs are introduced.
 
