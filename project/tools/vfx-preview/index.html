@@ -11,7 +11,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(390px,500px);gap:16
 .panel{background:#191f29;border:1px solid #303a49;border-radius:12px;padding:14px}
 canvas{display:block;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 50% 80%,#29313b,#111720 70%);border-radius:8px}
 .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:13px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.controls>.line,.controls>small,.controls>textarea,.controls>p{grid-column:1/-1}
+.controls>.wide,.controls>.line,.controls>small,.controls>textarea,.controls>p{grid-column:1/-1}
 button,select,input{accent-color:#f39a32}button,select{background:#283242;color:#fff;border:1px solid #455269;border-radius:7px;padding:8px 11px;cursor:pointer}
 label{display:grid;gap:5px;color:#b9c4d3}input[type=range]{width:100%}a{color:#f3b25f}
 small,.status{color:#94a2b5}.status{min-height:20px}
@@ -27,9 +27,9 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 <label style="margin-top:12px">Animation frame <span class="value" id="frameValue">1</span><input id="frame" type="range" min="1" max="60" value="1"></label>
 </section>
 <aside class="panel controls">
-<label>Preset<select id="preset"><option value="fiery_slash">Saren · Fire Slash</option></select></label>
+<label class="wide">Preset<select id="preset"><option value="fiery_slash">Saren · Fire Slash</option></select></label>
 <div class="line"><button id="loadGitHub">Load latest preset from GitHub</button><a href="https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/rpgmaker-class-role-integration/project/data/CC_BattleVFXPresets.json" target="_blank" rel="noopener">Open raw preset JSON</a></div>
-<label>Load your game's preset JSON <input id="presetFile" type="file" accept=".json,application/json"></label>
+<label class="wide">Load your game's preset JSON <input id="presetFile" type="file" accept=".json,application/json"></label>
 <small>Choose the actual CC_BattleVFXPresets.json file from your project's data folder. Do not save the normal GitHub file page (github.com/.../blob/...) as a .json file; that page is HTML. The raw link above returns the JSON itself.</small>
 <label>Slash width <span class="value" id="widthValue">90%</span><input id="width" type="range" min="40" max="160" value="90"></label>
 <label>Slash height <span class="value" id="heightValue">82%</span><input id="height" type="range" min="40" max="150" value="82"></label>
