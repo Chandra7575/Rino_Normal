@@ -4,7 +4,7 @@
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.3.0
+ * CC_BattleVFX.js v0.3.1
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
