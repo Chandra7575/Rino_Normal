@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — FIRE SLASH VFX PRESENTATION FALLBACK (2026-12-23)
+
+- Updated optional plugin #20 CC_BattleVFX.js to v0.2.3. When a runtime skill-slot config carries Skill ID 164 but omits presentation.vfxPreset, the renderer now resolves the optional presentation from the validated CC_BattleSkillDefinitions entry by Skill ID.
+- The renderer re-resolves the target after successful activation if the outer wrapper could not see it before activation. Diagnostics now identify presentationSource.
+- Runtime evidence from the user's test showed outcome=no-preset, skillId=164, presetId="", targetResolved=false, and lastAnimationFrame=null. This establishes that the preset link was absent from the runtime slot config, rather than a preset-loader or PIXI render failure.
+- Validation: JavaScript syntax PASS; focused mock-scene regression PASS with a runtime config lacking presentation and a target that becomes visible after activation. It resolves fiery_slash, creates the sequence, creates textures at frame 8, and receives frames 24 / 26.
+- Actual RPG Maker MZ 1.8.0 visual retest is PENDING. Replace only js/plugins/CC_BattleVFX.js with v0.2.3; keep #20 and preserve plugin positions #1–#19. The VFX preset JSON is unchanged.
+- See [specification](BATTLE_VFX_ENGINE_V1.md), [changelog](CHANGELOG_BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md) and [installation instructions](INSTALL.md).
+
 CURRENT SOURCE UPDATE — FIRE SLASH VFX ACTIVATION HARDENING (2026-12-23)
 
 - Updated optional plugin #20 CC_BattleVFX.js to v0.2.2. A successful skill activation now creates its VFX sequence using the activation's zero-based skill slot instead of requiring the Actor Animation state to already equal "skill" at the instant the outer activation wrapper returns.
