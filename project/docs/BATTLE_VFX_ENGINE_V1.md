@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.2.2, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.2.3, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Source and mock-harness validation passed; actual MZ visual playtest pending
 
@@ -109,3 +109,8 @@ A browser-only visual preview is available at `tools/vfx-preview/index.html` (in
 A successful skill activation now creates its VFX sequence using the requested zero-based skill slot. It no longer requires `unit._ccActorAnimation.state === "skill"` to already be visible at the exact instant the outer activation wrapper returns. The existing completed-animation-frame callback remains the event clock for frames 8 / 24 / 26. This avoids silently rejecting a valid VFX sequence because of activation-wrapper timing. A focused mock-scene regression confirms sequence creation without a pre-existing actor-animation object and dispatch of all three configured event frames.
 
 Runtime diagnostics now include `lastActivation` (result, Skill ID, slot, preset, target / coordinate validity, animation state and sequence ID) and `lastAnimationFrame` (last frame and number of matching active sequences). Use `CC_BattleVFX.diagnostics(SceneManager._scene)` immediately after activating Fire Slash to confirm `lastActivation.outcome === "sequence-created"`; after completed frame 8, `textureReady` should become true.
+
+
+## Skill-definition metadata fallback — v0.2.3
+
+A runtime playtest showed that the legacy class-based slot config could expose Skill ID 164 without carrying the optional `presentation.vfxPreset` property from the validated tactical definition. The VFX engine now resolves presentation metadata from `CC_BattleSkillDefinitions.getDefinition(config.skillId)` when the runtime config omits a usable VFX preset. It also re-resolves the target after successful activation if no target was visible to the outer activation wrapper before activation. Runtime diagnostics include `presentationSource` so the source of the preset reference is explicit. No skill damage, targeting, Mana, cooldown or animation timing is changed.
