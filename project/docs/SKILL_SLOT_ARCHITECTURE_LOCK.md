@@ -52,7 +52,26 @@ The native RPG Maker Skills database must retain these Skill IDs and use these n
 | 161 | Break Arrow | Inflicts Medium Physical Damage to one Enemy in Front |
 | 163 | Arrow Rain | Fires a 10-arrow barrage at valid enemies in Front Range |
 
-These Actor Note tags and native Skill records live in the user's local RPG Maker project; the repository does not contain `Actors.json` or `Skills.json`. The tactical definitions and installation checklist document the required local update, but do not claim to edit those local database records.
+The native RPG Maker database records are tracked in this repository at `project/data/Actors.json` and `project/data/Skills.json`. The Actor Note tags shown above match the current checked-in records for Actor 1 / Rino.
+
+## 3A. Saren / Actor 2 reference kit
+
+| Slot | Type | Native Skill ID | Skill | Actor animation | Tactical behavior |
+|---|---|---:|---|---|---|
+| 1 | Normal | 164 | Fire Slash | `skill0` | Single-target Warrior slash; shared Fire Slash spritesheet presentation |
+| 2 | Normal | 165 | Elegant Air | `skill1` | Self-activated support; reduces the nearest eligible ally's remaining Ultimate cooldown by up to 4 seconds |
+| 3 | Ultimate | 166 | Sword of Phoenix | `skill2` | Physical damage to all valid enemies in Saren's frontline strike range; coefficient increases as Saren loses HP |
+
+Saren / Actor 2's database Note is now:
+
+```text
+<CCBattleSkillSlot1:164>
+<CCBattleSkillSlot2:165>
+<CCBattleSkillSlot3:166>
+<CCBattleStrategicRole:BOOSTER>
+```
+
+The three slots continue to use the universal animation mapping. Slot 3 selects `actor_02_skill2.png`; no Actor Animation plugin or profile remapping is required. Native MZ database files `Actors.json` and `Skills.json` are tracked in this repository under `project/data/`, and the active branch now contains the Saren Slot 3 assignment and Skill 166 adapter tag.
 
 ## 4. Initial Reid tuning (provisional)
 
