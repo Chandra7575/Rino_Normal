@@ -4,6 +4,7 @@
 **Branch:** feature/rpgmaker-class-role-integration  
 **Plugin:** CC_BattleVFX.js v0.4.0 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
+**Source validation:** Plugin / preview syntax, preset schema, PNG dimensions / transparency, 18-frame timing and focused two-instance Bitmap-sharing / cleanup harness PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
 
 ## Install / loader checks
 
