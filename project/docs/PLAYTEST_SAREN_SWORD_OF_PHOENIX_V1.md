@@ -2,6 +2,7 @@
 
 **Status:** Source candidate; actual RPG Maker MZ 1.8.0 playtest pending  
 **Branch:** `feature/rpgmaker-class-role-integration`
+**Source checks:** Five plugin syntax checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS. Actual MZ 1.8.0 playtest pending.
 
 ## Install
 
