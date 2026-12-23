@@ -132,7 +132,9 @@
  * @help
  * CC_BuffDebuff.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.3.3 - EXTENDED ACTOR-OWNED SKILL BUFF TIMERS
+ * VERSION 0.9.3.3 - EXTENDED ACTOR-OWNED SKILL BUFF TIMERS + HP FORMULA SCALING
+ * - Explicit current-HP formula metadata may add a bounded linear missing-HP bonus to the ATK coefficient.
+ * - The bonus reads live source HP / Max HP per damage packet; formulas without the field remain unchanged.
  * - Allow explicit tactical skill buff durations up to 120 seconds; Rino's
  *   99-second Concentration Crit Rate buff is no longer clipped to 60 seconds.
  * - Keep the Plugin Manager default duration and all current shorter buffs unchanged.
