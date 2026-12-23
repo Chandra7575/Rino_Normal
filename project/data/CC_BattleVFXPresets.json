@@ -40,11 +40,11 @@
         "slash": {
           "type": "slashArc",
           "anchor": "between",
-          "offsetY": -36,
-          "durationTicks": 17,
-          "scaleY": 0.76,
-          "minDistanceScale": 0.56,
-          "maxDistanceScale": 0.88,
+          "offsetY": -52,
+          "durationTicks": 21,
+          "scaleY": 0.92,
+          "minDistanceScale": 0.66,
+          "maxDistanceScale": 0.96,
           "referenceDistancePx": 330
         },
         "impact": {
