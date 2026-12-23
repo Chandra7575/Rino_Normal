@@ -128,3 +128,12 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Updated the browser preview and playtest checklist to show / verify the vertical slash orientation.
 - Preserved the v0.2.6 normalized PIXI alpha correction, charge timing, visible frames 17–26, particles, no-impact ending, gameplay and plugin order.
 - Source syntax, preview syntax, preset JSON and orientation assertions PASS; actual RPG Maker MZ 1.8.0 visual retest is pending.
+
+
+## Upper and lower crescent tip curvature — v0.2.8
+
+- Split the near-vertical crescent's outer and inner contours into upper and lower Bézier sections.
+- Added a subtle inward hook to both pointed tips so the top and bottom bend more naturally into the arc; kept the middle narrow rather than turning it into a broad flame ribbon.
+- Mirrored the exact silhouette in the browser Canvas preview.
+- Preserved horizontal forward travel, the 8-degree lean, target-facing convex side, frame 17–26 appearance, normalized opacity, fire motes, no-impact ending, damage, target, Mana and cooldown behavior.
+- Validation covers source / preview syntax, shape-path presence and preset JSON consistency. Actual RPG Maker MZ 1.8.0 visual retest is pending.
