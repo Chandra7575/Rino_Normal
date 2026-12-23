@@ -194,3 +194,14 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Reorganized tuning controls into two side-by-side columns on desktop. Preset selectors, file loading, notes, buttons and JSON output retain full width; narrow screens fall back to one column.
 - This is a browser-preview alignment / layout correction only. `CC_BattleVFX.js`, preset values, animation timing and combat behavior are unchanged.
 - Validation: preview syntax, parser and UI element checks pass; centered texture / clip coordinate geometry is statically verified. Actual browser render comparison remains pending.
+
+
+## Shoulder-to-right sword sweep — v0.3.2
+
+- Replaced the vertical crescent with a tapered diagonal sword trail. Its start point is positioned behind the ally's left shoulder; its curved path sweeps down across the ally's front and ends at the right/front side.
+- The reveal mask now follows the slash from the ally's rear side toward the front. For an Actor facing left, the texture and reveal direction mirror together so the stroke still advances from rear to front.
+- Fire motes emit at the advancing end of the curved stroke and drift back along the swing path.
+- Updated the browser preview to use the same 360×280 path, curve controls, centered origin and shoulder-to-right stance. The editor retains width / height, stance, angle, arc, opacity, duration, glow and ember sliders.
+- Preset defaults now use `offsetY: -15` and `sweepAngleDeg: 0`; all other Fire Slash gameplay data and frame timing remain unchanged (charge after completed frame 8; slash after completed frame 16 / visible frames 17–26).
+- The effect remains attached to the ally and never flies toward the target. No impact burst or ground effect is added.
+- Validation: plugin / preview syntax, preset JSON parsing, path / mask direction checks and editor-to-preset mapping are pending final static pass. Actual RPG Maker MZ 1.8.0 visual testing is pending.
