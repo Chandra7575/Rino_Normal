@@ -20,8 +20,8 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.5 | Includes Sword of Phoenix in WARRIOR skill-level progression; MZ pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.4 | Registers Elegant Air / Skill 165 and Sword of Phoenix / Skill 166 adapter mappings |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.8 | Validates ordered effects, optional VFX, impact areas and formula-owned missing-HP scaling |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.2 | Executes Actor-owned effects and passes current-HP scaling through formula damage |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.5 | Resolves Fire Slash ellipse / Sword of Phoenix circle at synchronized impact frames and displays both AoE previews |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.4.1 | Preloaded 18-frame Fire Slash spritesheet renderer; 30-tick playback on visible frames 17–26; MZ visual playtest pending |
 
@@ -49,7 +49,7 @@ See [Elegant Air v1 source changelog](CHANGELOG_ELEGANT_AIR_V1.md) and [MZ playt
 
 ## Installing Saren's Sword of Phoenix Ultimate — Slot 3
 
-This source candidate assigns Saren / Actor 2's native Skill ID 166 to the existing Ultimate slot. Slot 1 Fire Slash (164), Slot 2 Elegant Air (165), the universal three-slot contract and Saren's existing actor animation atlas mapping remain unchanged.
+This source candidate includes Saren / Actor 2's Fire Slash Slot 1 cleave and Sword of Phoenix Slot 3 Ultimate. Slot 2 Elegant Air (165), the universal three-slot contract and Saren's existing actor animation atlas mapping remain unchanged.
 
 Replace the following files in the RPG Maker MZ 1.8.0 project:
 
@@ -58,19 +58,19 @@ Replace the following files in the RPG Maker MZ 1.8.0 project:
 | #8 | `CC_BuffDebuff.js` | v0.9.3.3 — optional current-HP damage formula scaling |
 | #11 | `CC_SkillProgression.js` | v0.3.5 — includes Sword of Phoenix in WARRIOR progression |
 | #14 | `CC_SkillDatabaseAdapter.js` | v0.1.4 — recognizes `warriorSwordOfPhoenix` |
-| #17 | `CC_BattleSkillDefinitions.js` | v0.2.8 — validates currentHpScaling formula metadata |
-| #18 | `CC_ActorSkillExecution.js` | v0.5.4 — aligns Saren impact frames and shows the translucent 125 px Sword of Phoenix AoE marker |
+| #17 | `CC_BattleSkillDefinitions.js` | v0.2.9 — validates circle and ellipse area geometry plus currentHpScaling formula metadata |
+| #18 | `CC_ActorSkillExecution.js` | v0.5.5 — resolves Fire Slash / Sword of Phoenix AoE and synchronized damage frames; shows both area markers |
 | Data | `data/Actors.json` | Saren Note includes `<CCBattleSkillSlot3:166>` |
-| Data | `data/Skills.json` | Skill 166 uses `<CCBattleSkill:warriorSwordOfPhoenix>` |
-| Data | `data/CC_BattleSkillDefinitions.json` | Skill 166 definition with 125 px `areaAroundPrimary` damage geometry |
+| Data | `data/Skills.json` | Skill 164 Fire Slash description and Skill 166 `<CCBattleSkill:warriorSwordOfPhoenix>` record |
+| Data | `data/CC_BattleSkillDefinitions.json` | Skill 164 80 × 36 px elliptical cleave and Skill 166 125 px circular `areaAroundPrimary` damage geometry |
 
-Keep all plugin positions #1–#20 unchanged. The existing Actor Animation profile already maps Slot 3 to `actor_02_skill2.png`; no animation plugin, atlas or profile change is required. Keep Fire Slash's approved spritesheet preset and Elegant Air's confirmed behavior unchanged.
+Keep all plugin positions #1–#20 unchanged. The existing Actor Animation profile already maps Slot 1 / 2 / 3 to `skill0` / `skill1` / `skill2`; no animation plugin, atlas or profile change is required. Fire Slash's approved spritesheet VFX tuning and Elegant Air's confirmed behavior remain unchanged.
 
-**Current assumed tuning:** 2 Mana, 22-second cooldown; primary target acquired within Saren's existing 42 px default front-side melee reach; damage then hits valid enemies within a 125 px radius around that primary target, using the same 2D footprint-distance AoE scale as Mage Nova. No row restriction is applied. Damage coefficient starts at 2.10× Effective ATK at full HP and adds up to 1.20× based on missing HP, reaching a maximum 3.30× as HP approaches 0. The bonus is linear. Skill Levels add the existing +10% relative factor per level above 1. Auto Skill trigger conditions remain the existing boss / group checks based on Saren's strike-range candidates; the 125 px secondary AoE can hit additional enemies beyond that trigger count.
+**Current assumed tuning:** Fire Slash costs 1 Mana, has a 7-second cooldown, and hits valid enemies inside an 80 × 36 px horizontal ellipse around its primary target. Sword of Phoenix costs 2 Mana, has a 22-second cooldown, and hits valid enemies within a 125 px circle around its primary target. Both acquire the primary target using Saren's existing 42 px default front-side melee reach; Fire Slash uses footprint-axis gaps while Sword of Phoenix retains `enemyAreaDistance`. Damage coefficient starts at 2.10× Effective ATK at full HP and adds up to 1.20× based on missing HP, reaching a maximum 3.30× as HP approaches 0. The bonus is linear. Skill Levels add the existing +10% relative factor per level above 1. Auto Skill trigger conditions remain the existing boss / group checks based on Saren's strike-range candidates; the 125 px secondary AoE can hit additional enemies beyond that trigger count.
 
 This is a source candidate. Actual RPG Maker MZ 1.8.0 playtest is required for Slot 3 button / preview, skill2 animation, damage, HP scaling, AoE target set, Mana and cooldown. No MZ playtest pass is claimed yet.
 
-See [Sword of Phoenix design](SAREN_SWORD_OF_PHOENIX_V1.md), [playtest checklist](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md) and [changelog](CHANGELOG_SAREN_SWORD_OF_PHOENIX_V1.md).
+See [Saren skill AoE design](SAREN_SWORD_OF_PHOENIX_V1.md), [playtest checklist](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md) and [changelog](CHANGELOG_SAREN_SWORD_OF_PHOENIX_V1.md).
 
 ## Installing the shared Battle VFX engine v1 — optional plugin #20
 
