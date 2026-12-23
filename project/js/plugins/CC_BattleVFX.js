@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.0 Shared data-driven battlefield VFX engine (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.1 Shared data-driven battlefield VFX engine (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.2.0";
+    const VERSION = "0.2.1";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -294,47 +294,33 @@
     }
 
     function createSlashTexture() {
-        return makeTexture(360, 150, (ctx, w, h) => {
-            ctx.lineCap = "round";
-            ctx.lineJoin = "round";
-            const outer = ctx.createLinearGradient(0, h * 0.82, w, h * 0.18);
-            outer.addColorStop(0, "rgba(255,92,10,0)");
-            outer.addColorStop(0.18, "rgba(255,112,14,0.78)");
-            outer.addColorStop(0.66, "rgba(255,158,23,0.95)");
-            outer.addColorStop(1, "rgba(255,90,8,0)");
-            ctx.shadowColor = "rgba(255,116,20,0.90)";
-            ctx.shadowBlur = 24;
-            ctx.strokeStyle = outer;
-            ctx.lineWidth = 46;
-            ctx.beginPath();
-            ctx.moveTo(16, 112);
-            ctx.bezierCurveTo(100, 18, 236, 6, 345, 39);
-            ctx.stroke();
-            const gold = ctx.createLinearGradient(0, h * 0.76, w, h * 0.15);
-            gold.addColorStop(0, "rgba(255,176,33,0)");
-            gold.addColorStop(0.28, "rgba(255,208,76,0.95)");
-            gold.addColorStop(0.72, "rgba(255,240,156,0.98)");
-            gold.addColorStop(1, "rgba(255,186,50,0)");
-            ctx.shadowBlur = 13;
-            ctx.strokeStyle = gold;
-            ctx.lineWidth = 22;
-            ctx.beginPath();
-            ctx.moveTo(19, 108);
-            ctx.bezierCurveTo(114, 35, 242, 18, 340, 40);
-            ctx.stroke();
-            ctx.shadowBlur = 4;
-            ctx.strokeStyle = "rgba(255,255,220,0.96)";
-            ctx.lineWidth = 7;
-            ctx.beginPath();
-            ctx.moveTo(33, 102);
-            ctx.bezierCurveTo(119, 49, 246, 27, 328, 42);
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-            const haze = ctx.createRadialGradient(w * 0.58, h * 0.42, 5, w * 0.58, h * 0.42, 132);
-            haze.addColorStop(0, "rgba(255,210,94,0.30)");
-            haze.addColorStop(1, "rgba(255,100,10,0)");
-            ctx.fillStyle = haze;
-            ctx.fillRect(0, 0, w, h);
+        return makeTexture(360, 260, (ctx, w, h) => {
+            const cx=w*0.5, cy=h*0.91, rx=w*0.43, ry=h*0.80;
+            const a0=Math.PI*1.08, a1=Math.PI*1.92;
+            function arc(color,width,blur,ix,iy){
+                ctx.shadowColor="rgba(255,112,18,0.88)";ctx.shadowBlur=blur;
+                ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";
+                ctx.beginPath();ctx.ellipse(cx,cy,rx-ix,ry-iy,0,a0,a1,false);ctx.stroke();
+            }
+            const fire=ctx.createLinearGradient(0,h*0.94,0,h*0.08);
+            fire.addColorStop(0,"rgba(255,72,8,0.04)");fire.addColorStop(0.2,"rgba(255,104,12,0.90)");
+            fire.addColorStop(0.55,"rgba(255,143,20,0.98)");fire.addColorStop(0.82,"rgba(255,194,54,0.94)");
+            fire.addColorStop(1,"rgba(255,104,12,0.12)");arc(fire,48,25,0,0);
+            const gold=ctx.createLinearGradient(0,h*0.90,0,h*0.16);
+            gold.addColorStop(0,"rgba(255,154,24,0.08)");gold.addColorStop(0.28,"rgba(255,207,70,0.98)");
+            gold.addColorStop(0.72,"rgba(255,245,174,1)");gold.addColorStop(1,"rgba(255,164,28,0.10)");
+            arc(gold,22,17,0,15);
+            ctx.shadowBlur=7;ctx.strokeStyle="rgba(255,255,224,0.96)";ctx.lineWidth=7;
+            ctx.beginPath();ctx.ellipse(cx,cy,rx-4,ry-25,0,a0+0.08,a1-0.08,false);ctx.stroke();
+            const tongues=[[42,132,17,83,30,54],[78,77,91,43,80,20],[132,38,145,12,135,4],[190,31,205,6,195,0],[247,52,273,24,260,12],[296,103,326,76,318,50]];
+            for(let i=0;i<tongues.length;i++){const t=tongues[i],g=ctx.createLinearGradient(t[0],t[1],t[4],t[5]);
+                g.addColorStop(0,"rgba(255,105,12,0.04)");g.addColorStop(0.45,"rgba(255,155,28,0.88)");
+                g.addColorStop(1,"rgba(255,239,148,0.06)");ctx.strokeStyle=g;ctx.lineWidth=i%2===0?15:11;
+                ctx.shadowColor="rgba(255,111,15,0.78)";ctx.shadowBlur=12;ctx.beginPath();
+                ctx.moveTo(t[0],t[1]);ctx.quadraticCurveTo(t[2],t[3],t[4],t[5]);ctx.stroke();}
+            ctx.shadowBlur=0;const haze=ctx.createRadialGradient(cx,h*0.42,4,cx,h*0.42,145);
+            haze.addColorStop(0,"rgba(255,177,45,0.24)");haze.addColorStop(1,"rgba(255,78,8,0)");
+            ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
         });
     }
 
