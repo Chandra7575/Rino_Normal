@@ -82,7 +82,7 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 - [ ] Confirm the plugin preloads the image before the first Fire Slash and reports its ready state and exact 3072×1536 dimensions.
 - [ ] Confirm the 18 512×512 cells use row-major order: six cells per row, three rows total.
 - [ ] Confirm the renderer updates the source frame without recreating the Bitmap or texture for each cell.
-- [ ] Confirm simultaneous skill instances reuse the same preloaded Bitmap while maintaining independent animation frame counters.
+- [ ] Confirm up to eight simultaneous Fire Slash instances reuse the same preloaded Bitmap while maintaining independent animation frame counters.
 - [ ] Confirm missing / failed / wrong-size assets skip only the optional VFX and do not interrupt skill execution.
 - [ ] Confirm the Fire Slash begins after completed callback 16 and occupies only the visible skill-frame 17–26 window.
 - [ ] Confirm no procedural slash texture, reveal mask or duplicate particles are active for the `spriteSheet` component.
