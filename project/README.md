@@ -125,7 +125,7 @@ Michelle / Actor 4 and Arcane Nova / Skill ID 167 are present in the branch data
 
 Saren / Actor 2 now assigns native Skill ID 166 to Slot 3, which plays the existing `actor_02_skill2.png` clip. The new Actor-owned definition is a frontline AoE: 2 Mana, 22-second cooldown, base 2.10× Effective ATK at full HP, with up to +1.20× ATK coefficient as Saren's HP falls. The missing-HP bonus is linear: `1 − currentHP / maxHP`; Skill Levels retain the existing +10% per level above Lv 1. All valid enemies in Saren's forward strike range are affected. Auto Skill is enabled for bosses, groups of three or more, or aggressive strategy against groups of two or more. The definition uses no new VFX; it uses Saren's existing Slot 3 Actor animation.
 
-Source validation passes: five plugin syntax checks, database / tactical JSON parsing, Actor Skill Kit and definition loader cross-validation (eight definitions, eight mappings, six assigned slots, zero errors / warnings), and deterministic HP-scaling formula curve. Actual RPG Maker MZ 1.8.0 UI / battle acceptance remains pending.
+Source validation passes: five plugin syntax checks, database / tactical JSON parsing, Actor Skill Kit / definition cross-validation (eight definitions, eight mappings, six assigned slots, zero errors / warnings), the 2.10×–3.30× HP coefficient curve, and a Slot 3 mock-scene execution hitting three enemies while spending Mana / cooldown once. Actual RPG Maker MZ 1.8.0 UI / battle acceptance remains pending.
 
 See [Sword of Phoenix design / implementation](docs/SAREN_SWORD_OF_PHOENIX_V1.md), [MZ playtest checklist](docs/PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md), and [changelog](docs/CHANGELOG_SAREN_SWORD_OF_PHOENIX_V1.md).
 
