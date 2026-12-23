@@ -56,10 +56,10 @@ const eased=1-Math.pow(1-life,2),x=centerX-direction*travel*.5+direction*travel*
 const y=centerY-Math.tan(angleRad)*travel*.5+Math.tan(angleRad)*travel*eased;
 const w=420*Number($('width').value)/100,h=200*Number($('height').value)/100,fire=Number($('fire').value)/100;
 ctx.save();ctx.globalAlpha=fade;ctx.translate(x,y);ctx.rotate(angleRad*direction);ctx.scale(w/420*direction,h/200);
-function stroke(color,width,blur){ctx.shadowColor='rgba(255,105,12,.95)';ctx.shadowBlur=blur*fire;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-205,-52);ctx.bezierCurveTo(-99,-98,28,-28,205,52);ctx.stroke()}
+function stroke(color,width,blur){ctx.shadowColor='rgba(255,105,12,.95)';ctx.shadowBlur=blur*fire;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-205,-12);ctx.bezierCurveTo(-99,-55,28,-30,205,8);ctx.stroke()}
 const g=ctx.createLinearGradient(-205,-52,205,52);g.addColorStop(0,'rgba(255,88,12,.08)');g.addColorStop(.2,'#ff7410');g.addColorStop(.55,'#ffc13e');g.addColorStop(.83,'#ffe18a');g.addColorStop(1,'rgba(255,123,20,.08)');
 stroke(g,48,25);stroke('#ffe08b',23,16);stroke('#fffbe1',6,7);
-const tongues=[[-150,-63,-161,-90,-176,-105],[-90,-70,-106,-99,-121,-119],[-25,-42,-43,-70,-54,-87],[42,-17,23,-47,15,-67],[110,12,91,-19,82,-40],[165,37,148,7,143,-17]];
+const tongues=[[-150,-28,-161,-55,-176,-70],[-90,-40,-106,-68,-121,-88],[-25,-30,-43,-58,-54,-75],[42,-15,23,-45,15,-65],[110,-2,91,-33,82,-54],[165,8,148,-22,143,-46]];
 for(let i=0;i<tongues.length;i++){const a=tongues[i];ctx.strokeStyle=i%2?'rgba(255,179,54,.94)':'rgba(255,238,150,.92)';ctx.lineWidth=i%2?9:12;ctx.shadowBlur=12*fire;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(a[2],a[3],a[4],a[5]);ctx.stroke()}
 for(let i=0;i<9;i++){const back=26+i*17,px=-back,py=-23+(i%3)*15;glow(px,py,4+(i%2)*2,'rgba(255,190,70,ALPHA)',.72*fire);ctx.fillStyle=i%2?'#fff0a0':'#ff9b2b';ctx.beginPath();ctx.arc(px,py,1.8+(i%2),0,Math.PI*2);ctx.fill()}
 glow(-8,0,112,'rgba(255,133,25,ALPHA)',.18*fire);ctx.restore()
