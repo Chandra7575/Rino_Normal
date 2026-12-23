@@ -63,6 +63,9 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 - [ ] Select the actual local `data/CC_BattleVFXPresets.json` file and confirm its values populate the sliders.
 - [ ] Select an HTML page renamed with a `.json` extension; confirm the preview explains that the selected file is HTML and does not report a generic JSON parse failure.
 - [ ] Open the **Open raw preset JSON** link and confirm it displays JSON content, not a GitHub `blob` page.
+- [ ] Scrub through the complete reveal and confirm the preview shows the entire crescent; no half or side remains permanently clipped after the reveal reaches 100%.
+- [ ] Confirm the texture stays centered on the actor-side stance, consistent with the runtime PIXI sprite anchor.
+- [ ] Confirm tuning sliders appear in two columns on desktop and switch to one column on narrow screens.
 - [ ] Play, pause, replay, step and scrub visible frames 17–26.
 - [ ] Adjust slash width, height, stance offsets, angle, opacity, reveal duration, glow and ember settings; confirm the preview updates and the downloaded JSON contains the changed values.
 - [ ] Confirm the preview remains an approximation and compare the final appearance in RPG Maker MZ 1.8.0.
