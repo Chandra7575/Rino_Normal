@@ -1,10 +1,15 @@
 # Saren — Sword of Phoenix Slot 3 Changelog
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-24  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Status:** Source candidate; MZ 1.8.0 playtest pending
 
 ## Added
+
+- Changed Fire Slash / Skill 164 / Slot 1 from primary-target-only damage to a compact `areaAroundPrimary` ellipse while preserving its existing 1-Mana cost, 7-second cooldown, 2.7368421053× ATK coefficient, 20% ATK Up for 4 seconds, and approved Fire Slash VFX preset.
+- Added definition-schema validation for either a circular `maxDistancePx` or a paired elliptical `maxDistanceXPx` / `maxDistanceYPx` shape.
+- Added a matching transient Fire Slash ellipse preview using the existing Arrow Rain marker lifecycle; Sword of Phoenix keeps its circular preview.
+
 
 - Assigned native Skill ID 166 / Sword of Phoenix to Saren / Actor 2 / Slot 3.
 - Registered `warriorSwordOfPhoenix` in the Skill Database Adapter with compact label `PHOENIX`.
@@ -13,13 +18,21 @@
 - Implemented linear missing-HP bonus scaling: base 2.10× ATK coefficient plus up to +1.20× based on Saren's missing-HP fraction.
 - Kept the existing +10% per Skill Level above Level 1.
 
+## Fire Slash AoE adjustment
+
+- Fire Slash / Skill 164 now uses `multipleEnemies` + `areaAroundPrimary` with `maxDistanceXPx: 80` and `maxDistanceYPx: 36`.
+- Its damage target selector is `effectTargets`; the existing frontmost target inside Saren's 42 px melee strike reach remains the ellipse center.
+- Secondary targets use remaining horizontal / vertical enemy-footprint gaps with the established 0.42 footprint inset, then the 80 × 36 px ellipse test. No hard row filter is used.
+- Damage membership is recalculated at visible frame 18, preserving the existing frame-synchronized damage popup.
+- A translucent orange 80 × 36 px ellipse follows the selected target and fades over 1.2 seconds. It is presentation-only and uses the current Arrow Rain marker layer / mask / cleanup lifecycle.
+
 ## AoE range adjustment
 
 - Sword of Phoenix now uses `areaAroundPrimary` with `maxDistancePx: 125`, matching the existing direct-AoE radius used by Mage Nova.
 - The primary enemy is still acquired through Saren's normal front-side WARRIOR strike-range check (42 px default). The selected target becomes the center of the 125 px AoE.
 - Secondary targets are resolved using the existing `enemyAreaDistance` 2D footprint-gap metric, without a row restriction. Manual focus selects the center but does not suppress other enemies in the radius.
 - PriConne's original 700 range is not interpreted as 700 pixels; 125 px is the local battlefield-scale equivalent chosen from the project's established AoE geometry.
-- No JavaScript changes are required: `CC_ActorSkillExecution.js` already supports `areaAroundPrimary`.
+- Sword of Phoenix's existing circular AoE remains unchanged. The shared resolver now also supports paired ellipse radii for Fire Slash.
 
 ## Frame-synchronized damage
 
@@ -30,32 +43,32 @@
 - The pending hit is cleared if the Actor Animation clip is interrupted before impact. The immediate-damage compatibility path remains when Saren's Actor Animation runtime is unavailable.
 - Actual MZ 1.8.0 visual timing test is pending.
 
-## Translucent AoE range marker
+## Translucent AoE range markers
 
-- Updated CC_ActorSkillExecution.js to v0.5.4.
-- A successful Saren / Actor 2 / Skill 166 / Slot 3 activation draws a translucent orange 125 px circle around the selected primary target.
-- The fill alpha (0.13), outline alpha (0.72), 3 px outline, overall alpha (0.9), 2.4-second fade and enemy-field clipping match the existing Rino Arrow Rain marker.
-- The marker follows its target and reuses the existing Arrow Rain marker update / cleanup lifecycle.
-- It is presentation-only; Sword of Phoenix damage targeting and enemyAreaDistance remain unchanged.
-- Focused marker harness passed for radius, colors, mask, target-follow, fade / removal and Actor 2 / Skill 166 isolation. Actual MZ 1.8.0 visual playtest is pending.
+- Updated CC_ActorSkillExecution.js to v0.5.5.
+- Fire Slash / Skill 164 / Slot 1 draws an orange 80 × 36 px ellipse with a 1.2-second lifetime.
+- Sword of Phoenix / Skill 166 / Slot 3 retains its orange 125 px circle and 2.4-second lifetime.
+- Both use fill alpha 0.13, outline alpha 0.72, 3 px outline, overall alpha 0.9, enemy-field clipping and the existing Arrow Rain target-follow / fade / cleanup lifecycle.
+- Fire Slash damage uses the footprint-based ellipse resolver; Sword of Phoenix damage continues to use enemyAreaDistance. Both markers remain presentation-only.
+- Focused marker harness checks cover each marker's geometry, target-follow, fade / removal and Actor / Skill / Slot isolation. Actual MZ 1.8.0 visual playtest is pending.
 
 ## Shared formula extension
 
 - CC_BuffDebuff.js v0.9.3.3 recognizes optional `currentHpScaling` in formula damage descriptors.
-- CC_BattleSkillDefinitions.js v0.2.8 validates the optional `missingHpBonus` mode and a 0–3 maximum additive ATK coefficient.
-- CC_ActorSkillExecution.js v0.5.4 passes the validated descriptor into the formula damage path / deterministic preview, synchronizes Saren's impact frames, and displays the Sword of Phoenix AoE marker.
+- CC_BattleSkillDefinitions.js v0.2.9 validates circular and elliptical area shapes plus the optional `missingHpBonus` mode and a 0–3 maximum additive ATK coefficient.
+- CC_ActorSkillExecution.js v0.5.5 passes the validated descriptor into the formula damage path / deterministic preview, resolves Fire Slash's ellipse and Sword of Phoenix's circle at their respective impact frames, and displays both AoE markers.
 - Other formula definitions without this optional property retain their prior damage math.
 
 ## Preserved
 
 - Slot meanings and animation mapping remain unchanged: Slot 3 always uses `skill2`.
-- No new Actor animation sheet, VFX asset, VFX preset, plugin position or native MP / TP behavior; the range marker reuses the Arrow Rain graphics / lifecycle.
+- No new Actor animation sheet, VFX asset, VFX preset, plugin position or native MP / TP behavior; both range markers reuse the Arrow Rain graphics / lifecycle. Fire Slash's approved spritesheet tuning is unchanged.
 - Elegant Air (165), Rino skills, Skill Chain, Critical, queue behavior and all non-Saren frame-damage paths are unchanged. Fire Slash's damage timing is intentionally moved to visible frame 18; Sword of Phoenix uses visible frame 20.
 
 ## Validation
 
-- JavaScript syntax checks passed for all five updated plugins. Actor / Skill / tactical JSON parsing, Saren's exact three-slot assignments, adapter key, WARRIOR progression key and tactical definition consistency passed.
+- JavaScript syntax checks passed for `CC_BattleSkillDefinitions.js` and `CC_ActorSkillExecution.js`. Actor / Skill / tactical JSON parsing, Saren's exact three-slot assignments, adapter key, WARRIOR progression key and tactical definition consistency passed.
 - The tactical definition loader harness reported ready with eight definitions, eight legacy mappings covered, six configured active slots covered, zero errors and zero warnings.
 - Actor Skill Execution v0.5.2 mock-scene harness resolved Skill 166 as Slot 3 / Ultimate, damaged all three valid frontline enemies, spent 2 Mana once, set only Slot 3 to 22 seconds and produced three 270-damage packets at 50% HP / 100 ATK.
 - Deterministic formula curve checks passed: at 100 / 75 / 50 / 25 / 1% HP the coefficients resolve to 2.10 / 2.40 / 2.70 / 3.00 / 3.288× ATK; Level 5 at 50% HP resolves to 3.78× ATK after the existing 1.40 level factor. Formula skills without currentHpScaling retain their old damage result.
-- Actual MZ 1.8.0 test of UI, animation, AoE marker visibility / clipping / fade, Mana, cooldown and current-HP scaling is pending. See [PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md).
+- Focused geometry checks pass for Fire Slash's ellipse inclusion / exclusion, footprint inset and the unchanged Sword of Phoenix circle path. Actual MZ 1.8.0 test of both markers, frame timing, Mana, cooldown, buff and current-HP scaling is pending. See [PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md).
