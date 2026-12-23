@@ -45,6 +45,91 @@
           "sweepAngleDeg": 15
         }
       }
+    },
+    "saren_sword_of_phoenix": {
+      "events": [
+        {
+          "frame": 3,
+          "action": "play",
+          "component": "charge"
+        },
+        {
+          "frame": 9,
+          "action": "play",
+          "component": "chargeBurst"
+        },
+        {
+          "frame": 14,
+          "action": "play",
+          "component": "dim"
+        },
+        {
+          "frame": 16,
+          "action": "play",
+          "component": "slash"
+        },
+        {
+          "frame": 27,
+          "action": "play",
+          "component": "flash"
+        }
+      ],
+      "components": {
+        "charge": {
+          "type": "phoenixCharge",
+          "anchor": "source",
+          "offsetX": -34,
+          "offsetY": -82,
+          "scaleX": 0.72,
+          "scaleY": 0.72,
+          "durationTicks": 23,
+          "fadeOutTicks": 8,
+          "opacity": 0.96
+        },
+        "chargeBurst": {
+          "type": "phoenixChargeBurst",
+          "anchor": "source",
+          "offsetX": -34,
+          "offsetY": -82,
+          "scaleX": 0.74,
+          "scaleY": 0.74,
+          "durationTicks": 16,
+          "fadeOutTicks": 9,
+          "opacity": 0.96
+        },
+        "dim": {
+          "type": "sceneDim",
+          "anchor": "source",
+          "durationTicks": 90,
+          "fadeInTicks": 5,
+          "fadeOutTicks": 28,
+          "opacity": 0.62
+        },
+        "slash": {
+          "type": "phoenixSlash",
+          "anchor": "source",
+          "offsetX": 220,
+          "offsetY": -145,
+          "scaleX": 1.16,
+          "scaleY": 1.26,
+          "durationTicks": 36,
+          "fadeInTicks": 4,
+          "fadeOutTicks": 12,
+          "opacity": 0.98,
+          "debrisCount": 16,
+          "debrisLifeTicks": 30,
+          "debrisScale": 0.32,
+          "debrisSpeed": 2.3
+        },
+        "flash": {
+          "type": "screenFlash",
+          "anchor": "source",
+          "durationTicks": 8,
+          "fadeInTicks": 1,
+          "fadeOutTicks": 7,
+          "opacity": 0.54
+        }
+      }
     }
   }
 }
