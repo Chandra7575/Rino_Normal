@@ -306,6 +306,80 @@
         "actionCue": "skill"
       }
     },
+    "166": {
+      "legacyBattleKey": "warriorSwordOfPhoenix",
+      "manaCost": 2,
+      "cooldownSeconds": 22,
+      "targeting": {
+        "type": "multipleEnemies",
+        "primaryTarget": {
+          "mode": "frontmostValidInActorStrikeRange"
+        },
+        "effectTargets": {
+          "mode": "allValidInActorStrikeRange",
+          "manualFocusPolicy": "preserveAllCandidates"
+        }
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "targetSelector": "effectTargets",
+          "power": {
+            "mode": "formula",
+            "atkMultiplier": 2.1,
+            "flatPower": 0,
+            "defensePenetration": 0,
+            "referenceDamage": 52,
+            "currentHpScaling": {
+              "mode": "missingHpBonus",
+              "maxBonusAtkMultiplier": 1.2
+            }
+          },
+          "element": "source"
+        }
+      ],
+      "autoUse": {
+        "enabled": true,
+        "priority": 85,
+        "when": {
+          "all": [
+            {
+              "type": "hasPrimaryTarget"
+            },
+            {
+              "type": "manaAtLeast",
+              "value": 2
+            },
+            {
+              "any": [
+                {
+                  "type": "bossInActorStrikeRange"
+                },
+                {
+                  "type": "targetCountAtLeast",
+                  "value": 3
+                },
+                {
+                  "all": [
+                    {
+                      "type": "autoStrategyIs",
+                      "value": "aggressive"
+                    },
+                    {
+                      "type": "targetCountAtLeast",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
+    },
     "167": {
       "legacyBattleKey": "mageNova",
       "manaCost": 1,
