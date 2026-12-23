@@ -24,7 +24,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.4.0 | Preloaded 18-frame Fire Slash spritesheet renderer; 30-tick playback on visible frames 17–26; MZ visual playtest pending |
 
-The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
+The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder and img/skill-effects/fire_slash.png into the matching deployed image folder. M4C9 replaces six existing plugin files and one tactical JSON file, without reordering plugins.
 
 ## Installing Saren's Elegant Air cooldown support v1
 
