@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.2.0 (#20)  
+**Plugin:** CC_BattleVFX.js v0.2.1 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -18,7 +18,7 @@
 
 - [ ] Saren / Skill 164 / Slot 1 starts the flame gather after completed skill frame 8.
 - [ ] The charge flame stays behind Saren and its ember particles do not obscure the actor atlas.
-- [ ] After completed skill frame 24, the charge fades and the tapered yellow-white / orange slash crosses the selected target.
+- [ ] After completed skill frame 24, the charge fades and the large half-circle of yellow-white / orange fire sweeps around the selected target.
 - [ ] After completed skill frame 26, the flattened golden ground flare appears at the target's feet.
 - [ ] Sparks / embers spread outward, and the dust puff fades without a full-screen flash.
 - [ ] The ground effect looks like a flattened expanding flare, not a hard outlined circle.
@@ -44,3 +44,11 @@
 - [ ] Skill queue, Leader Skill HUD, buff indicators, damage popups and battle-result behavior remain unchanged.
 
 Record deployed plugin versions and any visual timing / positioning issue. Source harness PASS is not a substitute for this MZ 1.8.0 playtest.
+
+## Updated visual checks
+
+- [ ] Frame 24 produces a clearly visible half-circle / semicircular flame arc, not a straight slash.
+- [ ] Orange outer edge and white-gold inner edge remain distinct.
+- [ ] Flame tongues extend outward without looking like separate spikes.
+- [ ] Arc is tall enough to read as a half-circle without covering actor / UI.
+- [ ] Effect fades cleanly before the next action.
