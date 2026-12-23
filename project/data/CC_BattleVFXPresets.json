@@ -33,23 +33,16 @@
           "fadeTicks": 12
         },
         "slash": {
-          "type": "slashArc",
+          "type": "spriteSheet",
           "anchor": "source",
+          "asset": "fire_slash",
           "offsetX": 92,
           "offsetY": -15,
           "durationTicks": 30,
-          "scaleX": 0.9,
-          "scaleY": 0.82,
+          "scaleX": 0.62,
+          "scaleY": 0.62,
           "opacity": 1,
-          "glowIntensity": 1,
-          "sweepAngleDeg": 0,
-          "trailOpacity": 0.85,
-          "trailEmitEveryTicks": 2,
-          "trailParticleScale": 0.17,
-          "trailParticleLifeTicks": 18,
-          "upperTipBend": 0.8,
-          "lowerTipBend": 0.8,
-          "tipClosure": 0.45
+          "sweepAngleDeg": 0
         }
       }
     }
