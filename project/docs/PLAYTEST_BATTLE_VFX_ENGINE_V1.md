@@ -211,3 +211,21 @@ Acceptance status: plugin / preview syntax, preset JSON and parameter-mapping as
 - [ ] When automatic fetch fails, choose the actual `E:\RPG MZ\Chain Chronicle\data\CC_BattleVFXPresets.json` file in the file picker.
 - [ ] Confirm the editor loads the preset and displays the current bend / closure values from that file.
 - [ ] Change a slider and download the tuned JSON; confirm the downloaded file is valid JSON and contains the chosen values.
+
+
+## v0.3.1 actor-anchored slash / left-to-right reveal checks
+
+- [ ] Confirm the crescent stays beside the ally and follows the ally's battlefield position; it must not move toward the enemy.
+- [ ] Confirm the crescent is placed on the ally's sword-side stance using the horizontal / vertical offset sliders.
+- [ ] Confirm the crescent reveals progressively from screen-left to screen-right, then fades without flying away.
+- [ ] Confirm changing the target distance does not change the crescent's location, width or reveal path.
+- [ ] Tune horizontal offset, vertical offset, width, height, angle, opacity, reveal duration, glow, ember size, ember frequency and ember opacity; confirm the downloaded JSON contains every selected value.
+- [ ] Confirm upper bend, lower bend and tip closure still update the crescent independently.
+- [ ] Confirm fire motes spawn along the reveal edge, drift backward / upward and clean up after their lifetime.
+- [ ] Confirm mask and particle cleanup after normal skill completion, interrupted skill, battle victory / defeat and scene termination.
+- [ ] Confirm sword animation frames 16–19 remain aligned with the crescent reveal on visible frames 17–26.
+- [ ] Confirm damage, target selection, Mana, cooldown, damage popup layering and other Actor VFX remain unchanged.
+
+Install: replace `CC_BattleVFX.js` with v0.3.1 and replace `data/CC_BattleVFXPresets.json` with the matching actor-anchored preset. Keep plugin #20, CC_ActorAnimation.js v0.9.1.12 and plugin positions #1–#19 unchanged.
+
+Acceptance status: source implementation updated; actual RPG Maker MZ 1.8.0 visual playtest pending.
