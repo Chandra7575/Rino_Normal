@@ -125,7 +125,7 @@ No new image asset or plugin position is required; Skill 166 now references a de
 
 - `Actors.json`: Actor 2 Note assigns Skill 166 to Slot 3.
 - `Skills.json`: Skill 166 keeps its native ID / name, has a current-HP description and uses `<CCBattleSkill:warriorSwordOfPhoenix>`.
-- `CC_BattleSkillDefinitions.json`: Skill 166 owns Mana, cooldown, primary-target acquisition, the 125 px `areaAroundPrimary` damage AoE, formula, Auto Skill policy and no extra VFX preset.
+- `CC_BattleSkillDefinitions.json`: Skill 166 owns Mana, cooldown, primary-target acquisition, the 125 px `areaAroundPrimary` damage AoE, formula and Auto Skill policy; its presentation references `saren_sword_of_phoenix`.
 - `CC_SkillDatabaseAdapter.js` v0.1.4: recognizes the new stable legacy key and compact label.
 - `CC_SkillProgression.js` v0.3.5: exposes Sword of Phoenix in the WARRIOR skill-level progression list.
 - `CC_BattleSkillDefinitions.js` v0.2.9: validates circular radii or paired horizontal / vertical ellipse radii, plus the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
