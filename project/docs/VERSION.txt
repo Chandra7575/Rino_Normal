@@ -1,11 +1,11 @@
-CURRENT SOURCE UPDATE — SHARED BATTLE VFX ENGINE V1 (2026-12-23)
+CURRENT SOURCE UPDATE — FIERY SEMICIRCLE VFX REFINEMENT (2026-12-23)
 
-- Replaced the Saren-specific CC_SarenFireSlashVFX.js prototype with one shared optional plugin #20: CC_BattleVFX.js v0.2.0.
+- Replaced the Saren-specific CC_SarenFireSlashVFX.js prototype with one shared optional plugin #20: CC_BattleVFX.js v0.2.1.
 - Added data/CC_BattleVFXPresets.json schema v1. Skills reference reusable preset IDs through the optional presentation.vfxPreset field; Skill 164 / Fire Slash references fiery_slash.
 - The shared engine owns the reusable procedural renderers, particle updates, VFX layering, event dispatch and cleanup. Presets own component parameters and completed animation-frame triggers. No Actor ID, Skill ID or class name is hard-coded in the engine.
 - Added generic completed attack / skill frame notifications in CC_ActorAnimation.js v0.9.1.12 while retaining the selective onActorAnimationFrameComplete callbacks used by existing projectiles.
 - Updated CC_BattleSkillDefinitions.js to v0.2.7 to validate optional presentation.vfxPreset identifiers. Skill-definition schema remains version 1.
-- Fire Slash events: charge starts after completed skill frame 8; charge stops and the slash plays after frame 24; ground impact plays after frame 26. Procedural Canvas textures are generated lazily; no new PNG assets or Plugin Manager parameters are required.
+- Fire Slash visual refinement: slash renderer now draws a tall semicircular fire crescent with a bright inner cutting edge and outward flame tongues; frame timing remains 8 / 24 / 26. Procedural Canvas textures are generated lazily; no new PNG assets or Plugin Manager parameters are required.
 - Source syntax checks PASS for the changed JavaScript files; skill-definition and VFX preset JSON parsing PASS; focused shared-engine frame-event / lifecycle mock harness PASS (9/9). Actual RPG Maker MZ 1.8.0 visual playtest is PENDING.
 - Plugin positions #1–#19 are unchanged; shared VFX engine remains optional plugin #20.
 - See [Battle VFX engine specification](BATTLE_VFX_ENGINE_V1.md), [changelog](CHANGELOG_BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md) and [installation instructions](INSTALL.md).
