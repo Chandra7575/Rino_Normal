@@ -10,12 +10,12 @@
           "component": "charge"
         },
         {
-          "frame": 24,
+          "frame": 16,
           "action": "stop",
           "component": "charge"
         },
         {
-          "frame": 24,
+          "frame": 16,
           "action": "play",
           "component": "slash"
         },
@@ -41,7 +41,7 @@
           "type": "slashArc",
           "anchor": "between",
           "offsetY": -52,
-          "durationTicks": 21,
+          "durationTicks": 30,
           "scaleY": 0.72,
           "minDistanceScale": 0.66,
           "maxDistanceScale": 0.96,
