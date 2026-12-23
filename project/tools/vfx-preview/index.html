@@ -20,7 +20,7 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 @media(max-width:560px){.controls{grid-template-columns:1fr}}
 </style></head>
 <body>
-<h1>Rino VFX Previewer</h1><p class="sub">Actor-anchored slash · the crescent stays beside the ally and reveals from left to right on visible frames 17–26; tune the stance position, shape, angle, glow and fire motes</p>
+<h1>Rino VFX Previewer</h1><p class="sub">Actor-anchored sword sweep · starts behind the ally's left shoulder, cuts diagonally across the front and finishes on the right side; no projectile travel</p>
 <main><section class="panel">
 <canvas id="view" width="1280" height="720"></canvas>
 <div class="line" style="margin-top:12px"><button id="play">Pause</button><button id="restart">Replay</button><button id="stepBack">−1 frame</button><button id="stepForward">+1 frame</button><span class="status" id="status">Loading preset…</span></div>
@@ -34,13 +34,13 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 <label>Slash width <span class="value" id="widthValue">90%</span><input id="width" type="range" min="40" max="160" value="90"></label>
 <label>Slash height <span class="value" id="heightValue">82%</span><input id="height" type="range" min="40" max="150" value="82"></label>
 <label>Horizontal stance offset <span class="value" id="xOffsetValue">92 px</span><input id="xOffset" type="range" min="-40" max="200" value="92"></label>
-<label>Vertical stance offset <span class="value" id="yValue">−145 px</span><input id="y" type="range" min="-260" max="-40" value="-145"></label>
-<label>Slash angle <span class="value" id="angleValue">8°</span><input id="angle" type="range" min="-25" max="25" value="8"></label>
-<label>Upper tip bend <span class="value" id="upperBendValue">80%</span><input id="upperBend" type="range" min="0" max="100" value="80"></label>
-<label>Lower tip bend <span class="value" id="lowerBendValue">80%</span><input id="lowerBend" type="range" min="0" max="100" value="80"></label>
-<label>Tip spacing closure <span class="value" id="tipClosureValue">45%</span><input id="tipClosure" type="range" min="0" max="80" value="45"></label>
+<label>Vertical stance offset <span class="value" id="yValue">−15 px</span><input id="y" type="range" min="-150" max="130" value="-15"></label>
+<label>Slash angle <span class="value" id="angleValue">0°</span><input id="angle" type="range" min="-25" max="25" value="0"></label>
+<label>Upper arc curvature <span class="value" id="upperBendValue">80%</span><input id="upperBend" type="range" min="0" max="100" value="80"></label>
+<label>Lower arc depth <span class="value" id="lowerBendValue">80%</span><input id="lowerBend" type="range" min="0" max="100" value="80"></label>
+<label>Swing arc fullness <span class="value" id="tipClosureValue">45%</span><input id="tipClosure" type="range" min="0" max="80" value="45"></label>
 <label>Slash opacity <span class="value" id="opacityValue">100%</span><input id="opacity" type="range" min="15" max="100" value="100"></label>
-<label>Left-to-right reveal duration <span class="value" id="durationValue">30 ticks</span><input id="duration" type="range" min="12" max="60" step="3" value="30"></label>
+<label>Sword-swing duration <span class="value" id="durationValue">30 ticks</span><input id="duration" type="range" min="12" max="60" step="3" value="30"></label>
 <label>Glow intensity <span class="value" id="glowValue">100%</span><input id="glow" type="range" min="0" max="200" value="100"></label>
 <label>Fire mote size <span class="value" id="emberSizeValue">17%</span><input id="emberSize" type="range" min="5" max="50" value="17"></label>
 <label>Fire mote frequency <span class="value" id="emberRateValue">Every 2 ticks</span><input id="emberRate" type="range" min="1" max="8" value="2"></label>
@@ -48,9 +48,9 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 <div class="line"><label><input id="showActor" type="checkbox" checked> Show actor marker</label><label><input id="showTarget" type="checkbox" checked> Show target marker</label></div>
 <div class="line"><button id="copyBend">Copy current settings</button><button id="downloadPreset">Download tuned preset JSON</button></div>
 <textarea id="tuningOutput" rows="4" readonly aria-label="Current VFX settings"></textarea>
-<p class="status" id="copyStatus">Change the bend and tip-spacing sliders to tune the shape live.</p>
+<p class="status" id="copyStatus">Adjust the sword-swing curve, arc fullness and stance position to tune the cut.</p>
 <p class="status" id="loadStatus"></p>
-<small>All tuning sliders are exported into the preset JSON. Replace the game's data/CC_BattleVFXPresets.json with the downloaded file to use the same anchored position, left-to-right reveal, shape, opacity, glow and ember settings in MZ. Automatic loading needs the page served from the project folder; otherwise select your JSON file above.</small>
+<small>All tuning sliders are exported into the preset JSON. Replace the game's data/CC_BattleVFXPresets.json with the downloaded file to use the same anchored position, shoulder-to-right sword sweep, shape, opacity, glow and ember settings in MZ. Automatic loading needs the page served from the project folder; otherwise select your JSON file above.</small>
 </aside></main>
 <script>
 (()=>{
@@ -68,8 +68,8 @@ function activatePresetData(data,sourceLabel){
  $('width').value=Math.round(Number(slash.scaleX??0.9)*100);
  $('height').value=Math.round(Number(slash.scaleY??0.82)*100);
  $('xOffset').value=Math.round(Number(slash.offsetX??92));
- $('y').value=Math.round(Number(slash.offsetY??-145));
- $('angle').value=Math.round(Number(slash.sweepAngleDeg??8));
+ $('y').value=Math.round(Number(slash.offsetY??-15));
+ $('angle').value=Math.round(Number(slash.sweepAngleDeg??0));
  $('upperBend').value=Math.round(Number(slash.upperTipBend??0.8)*100);
  $('lowerBend').value=Math.round(Number(slash.lowerTipBend??0.8)*100);
  $('tipClosure').value=Math.round(Number(slash.tipClosure??0.45)*100);
@@ -117,33 +117,41 @@ function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g
 function drawCharge(t){if(t<=0)return;const c=preset.components.charge,alpha=clamp(t/4,0,1);ctx.save();ctx.globalAlpha=(148/255)*alpha;glow(actor.x-30,actor.y-92,115,'rgba(255,125,20,ALPHA)',.35);for(let i=0;i<12;i++){const a=i*2.399+t*.18,rad=20+(i%4)*17;const x=actor.x-30+Math.cos(a)*rad,y=actor.y-92+Math.sin(a)*rad*.55;glow(x,y,14,'rgba(255,173,43,ALPHA)',.7);ctx.fillStyle='#ffcc62';ctx.beginPath();ctx.ellipse(x,y,4,10,a,0,Math.PI*2);ctx.fill()}ctx.restore()}
 function drawSlash(t){
 if(t<=0||t>1)return;
-const c=preset.components.slash,life=clamp(t,0,1),fade=Math.sin(Math.PI*life);
+const cfg=preset.components.slash,life=clamp(t,0,1),fade=Math.sin(Math.PI*life);
 const angleDeg=Number($('angle').value),angleRad=angleDeg*Math.PI/180;
 const centerX=actor.x+Number($('xOffset').value),centerY=actor.y+Number($('y').value);
 const widthScale=Number($('width').value)/100,heightScale=Number($('height').value)/100;
-const w=220*widthScale,h=420*heightScale,glowPower=Number($('glow').value)/100;
+const w=360*widthScale,h=280*heightScale,glowPower=Number($('glow').value)/100;
 const reveal=1-Math.pow(1-life,2);
-const upperBend=Number($('upperBend').value)/100*28,lowerBend=Number($('lowerBend').value)/100*28;
-const tipInset=Number($('tipClosure').value)/100*140,topTipY=12+tipInset,bottomTipY=408-tipInset;
+const upperBend=Number($('upperBend').value)/100*22;
+const lowerBend=Number($('lowerBend').value)/100*18;
+const arcFullness=Number($('tipClosure').value)/100*18;
 ctx.save();ctx.globalAlpha=Number($('opacity').value)/100*fade;
-ctx.translate(centerX,centerY);ctx.rotate(angleRad);ctx.scale(w/220,h/420);
-// Match PIXI.Sprite anchor.set(0.5, 0.5): center the source texture before drawing.
-// The reveal rectangle then spans the same -110..110 texture bounds as the runtime mask.
-ctx.translate(-110,-210);
-ctx.beginPath();ctx.rect(0,0,220*reveal,420);ctx.clip();
-ctx.beginPath();ctx.moveTo(68,topTipY);ctx.bezierCurveTo(202-upperBend,54+tipInset*.35,236-upperBend*.18,142+tipInset*.15,226,224);ctx.bezierCurveTo(220,316-tipInset*.15,158-lowerBend,382-tipInset*.35,68,bottomTipY);ctx.bezierCurveTo(111-lowerBend*.55,377-tipInset*.35,151-lowerBend*.16,331-tipInset*.15,159,275);ctx.bezierCurveTo(174,190,132-upperBend*.55,77+tipInset*.35,68,topTipY);ctx.closePath();
-const body=ctx.createLinearGradient(36,0,202,0);body.addColorStop(0,'rgba(255,119,18,.78)');body.addColorStop(.32,'rgba(255,169,43,.96)');body.addColorStop(.66,'rgba(255,229,132,1)');body.addColorStop(1,'rgba(255,145,28,.88)');
-ctx.shadowColor='rgba(255,120,22,.90)';ctx.shadowBlur=16*glowPower;ctx.fillStyle=body;ctx.fill();
-ctx.shadowBlur=7*glowPower;ctx.strokeStyle='rgba(255,249,211,.98)';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(76,topTipY+10);ctx.bezierCurveTo(196-upperBend,62+tipInset*.35,224-upperBend*.18,145+tipInset*.15,214,224);ctx.bezierCurveTo(204,313-tipInset*.15,150-lowerBend,370-tipInset*.35,76,bottomTipY-10);ctx.stroke();
-ctx.shadowBlur=3*glowPower;ctx.strokeStyle='rgba(255,223,126,.78)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(76,bottomTipY-12);ctx.bezierCurveTo(119-lowerBend*.55,365-tipInset*.35,149-lowerBend*.16,323-tipInset*.15,151,274);ctx.bezierCurveTo(157,190,125-upperBend*.55,84+tipInset*.35,76,topTipY+12);ctx.stroke();ctx.restore();
+ctx.translate(centerX,centerY);ctx.rotate(angleRad);ctx.scale(w/360,h/280);
+ctx.translate(-180,-140);
+ctx.beginPath();ctx.rect(0,0,360*reveal,280);ctx.clip();
+ctx.beginPath();ctx.moveTo(24,24);
+ctx.bezierCurveTo(112,-10-upperBend,260,10-upperBend*.78,338,194);
+ctx.bezierCurveTo(265,145+arcFullness+lowerBend,118,64+arcFullness+lowerBend*.7,24,24);
+ctx.closePath();
+const body=ctx.createLinearGradient(24,10,338,210);
+body.addColorStop(0,'rgba(255,126,20,.76)');body.addColorStop(.34,'rgba(255,166,38,.94)');
+body.addColorStop(.70,'rgba(255,230,136,1)');body.addColorStop(1,'rgba(255,143,26,.90)');
+ctx.shadowColor='rgba(255,120,22,.92)';ctx.shadowBlur=18*glowPower;ctx.fillStyle=body;ctx.fill();
+ctx.shadowBlur=8*glowPower;ctx.strokeStyle='rgba(255,249,214,.98)';ctx.lineWidth=3.4;
+ctx.beginPath();ctx.moveTo(27,27);ctx.bezierCurveTo(112,-6-upperBend,258,14-upperBend*.78,335,191);ctx.stroke();
+ctx.shadowBlur=3*glowPower;ctx.strokeStyle='rgba(255,222,124,.82)';ctx.lineWidth=1.8;
+ctx.beginPath();ctx.moveTo(333,196);ctx.bezierCurveTo(263,148+arcFullness+lowerBend,118,68+arcFullness+lowerBend*.7,26,29);ctx.stroke();
+ctx.restore();
 const emitEvery=Math.max(1,Number($('emberRate').value)),elapsed=life*Number($('duration').value);
-const particleLife=Number(c.trailParticleLifeTicks||18),particleScale=Number($('emberSize').value)/100,particleOpacity=Number($('emberOpacity').value)/100;
+const particleLife=Number(cfg.trailParticleLifeTicks||18),particleScale=Number($('emberSize').value)/100,particleOpacity=Number($('emberOpacity').value)/100;
 for(let born=emitEvery;born<=elapsed;born+=emitEvery){
  const age=elapsed-born;if(age>particleLife)continue;
- const bornProgress=born/Number($('duration').value),bornReveal=1-Math.pow(1-bornProgress,2);
- const localX=-110+220*bornReveal,localY=Math.sin(bornProgress*Math.PI*2)*92;
- const px=centerX+Math.cos(angleRad)*(localX*widthScale)-Math.sin(angleRad)*(localY*heightScale)-.35*age;
- const py=centerY+Math.sin(angleRad)*(localX*widthScale)+Math.cos(angleRad)*(localY*heightScale)-.5*age;
+ const q=1-Math.pow(1-born/Number($('duration').value),2);
+ const localX=(360*q-180)*widthScale;
+ const pathY=24+170*q-55*Math.sin(Math.PI*q),localY=(pathY-140)*heightScale;
+ const px=centerX+Math.cos(angleRad)*localX-Math.sin(angleRad)*localY-.28*age;
+ const py=centerY+Math.sin(angleRad)*localX+Math.cos(angleRad)*localY-.28*age;
  const particleAlpha=clamp(1-age/particleLife,0,1)*fade*particleOpacity;
  ctx.save();ctx.globalAlpha=(218/255)*particleAlpha;
  glow(px,py,5*particleScale/0.17,'rgba(255,156,35,ALPHA)',.72*glowPower);
