@@ -23,9 +23,12 @@ Replace the files listed under â€œInstalling Saren's Sword of Phoenix Ultimateâ€
 - [ ] Sword of Phoenix is manual-usable with a legal target and at least 2 Mana.
 - [ ] A successful activation spends exactly 2 Mana and starts only Slot 3's 22-second cooldown.
 - [ ] Slot 1 and Slot 2 cooldowns remain unchanged.
-- [ ] Every valid enemy in Saren's forward strike range receives one damage packet.
-- [ ] Enemies outside the forward strike range, defeated enemies and entering enemies receive no damage.
-- [ ] Manual focus on one target does not restrict the Ultimate AoE from its other valid frontline targets.
+- [ ] Saren can acquire the primary target using her existing 42 px default front-side melee strike reach.
+- [ ] Every valid enemy within 125 px of the selected primary target receives one damage packet, including the primary target.
+- [ ] Confirm the radius uses the existing 2D enemy-footprint distance: clustered enemies in adjacent lanes can be hit when within 125 px.
+- [ ] Enemies outside the 125 px AoE, defeated enemies and entering enemies receive no damage.
+- [ ] Manual focus chooses the AoE center but does not restrict the damage to that one enemy.
+- [ ] A primary target outside Saren's legal melee strike reach cannot be used to start the Ultimate.
 - [ ] Damage popups, Critical, Skill Chain and Mana-on-kill behavior remain on the existing shared pipeline.
 - [ ] Failed activation for no valid targets / insufficient Mana spends no Mana and starts no cooldown.
 
@@ -45,8 +48,9 @@ For a deterministic check, temporarily set Saren to each HP ratio while holding 
 
 - [ ] Auto Skill does not activate without 2 Mana or a valid primary target.
 - [ ] A boss in range can satisfy the target condition.
-- [ ] Three or more valid enemies in range satisfy the group condition.
-- [ ] Aggressive strategy with two valid enemies in range can satisfy the group condition.
+- [ ] Three or more valid enemies satisfy the existing forward strike-range Auto Skill group condition.
+- [ ] Aggressive strategy with two valid enemies satisfies that same group condition.
+- [ ] The 125 px secondary AoE may hit more enemies than are counted by the Auto Skill trigger; this is expected.
 - [ ] Balanced strategy with exactly two non-boss enemies does not activate solely because there are two targets.
 - [ ] Slot 3 remains an Ultimate and manual commands retain normal queue / target lock behavior.
 
