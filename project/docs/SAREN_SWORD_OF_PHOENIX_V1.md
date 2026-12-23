@@ -1,6 +1,6 @@
 # Saren — Sword of Phoenix Ultimate v1
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-24  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Engine target:** RPG Maker MZ 1.8.0  
 **Status:** Source implementation candidate; actual MZ 1.8.0 playtest pending
@@ -27,6 +27,21 @@ The Actor Note is:
 No Actor Animation profile, animation atlas, slot meaning or plugin position changes are required. Slot 3 already resolves to the existing `skill2` clip in Saren's profile.
 
 ## Intended gameplay
+
+### Fire Slash (Slot 1) cleave geometry
+
+Fire Slash remains Saren's 1-Mana / 7-second Normal Skill, keeps its existing 2.7368421053× Effective ATK damage coefficient and 20% ATK Up for 4 seconds, and retains the approved `fiery_slash` spritesheet / VFX settings. Its damage now cleaves enemies in a compact horizontal ellipse around the selected primary enemy:
+
+| Setting | Value |
+|---|---:|
+| Primary target | Frontmost valid enemy in Saren's existing 42 px front-side melee strike reach |
+| Damage shape | Ellipse centered on the selected primary target |
+| Horizontal footprint-gap radius | 80 px |
+| Vertical footprint-gap radius | 36 px |
+| Damage impact | Visible `skill0` frame 18; callback after frame 17 completes |
+| Preview | Translucent orange ellipse, follows the primary target, fades over 1.2 seconds |
+
+The resolver measures the remaining horizontal and vertical gaps between enemy footprints using the same 0.42 footprint inset as `enemyAreaDistance`, then checks the ellipse equation `(horizontalGap / 80)^2 + (verticalGap / 36)^2 <= 1`. The primary target is always inside the ellipse. This is not a strict lane filter: enemies in adjacent lanes can be hit only when their vertical footprint gap also fits the 36 px semi-axis. The target set is re-evaluated at the visible frame-18 impact. Manual focus selects the ellipse center but does not restrict the cleave to one enemy.
 
 Sword of Phoenix is a direct Physical-damage Ultimate. Saren acquires its primary target using her existing front-side melee strike rules; the actual damage area then hits every valid enemy within a 125 px radius of that primary target.
 
@@ -79,7 +94,9 @@ Manual activation remains possible when the skill is otherwise legal and has a v
 
 ### AoE scale
 
-PriConne's original 700 range value is not copied as 700 battlefield pixels. This project uses its established direct-AoE geometry: **125 px**, matching the existing Mage Nova damage radius. The 125 px check uses `enemyAreaDistance`, which measures the gap between enemy footprints in 2D; the primary target itself is included. The existing 42 px WARRIOR strike reach remains only the primary-target acquisition requirement.
+PriConne's original 700 range value is not copied as 700 battlefield pixels. Sword of Phoenix uses the established direct-AoE geometry: **125 px circular radius**, matching the existing Mage Nova damage radius. The 125 px check uses `enemyAreaDistance`, which measures the gap between enemy footprints in 2D; the primary target itself is included. The existing 42 px WARRIOR strike reach remains only the primary-target acquisition requirement.
+
+Fire Slash deliberately uses different geometry: an **80 × 36 px horizontal ellipse** measured against footprint gaps. This keeps the Normal Skill a close cleave rather than duplicating the Ultimate's wider circular blast.
 
 ## Damage impact timing
 
@@ -94,17 +111,15 @@ Damage is committed on the selected visible frame of Saren's existing non-loopin
 
 If the skill clip is interrupted before its impact frame, the pending hit is discarded. When Saren's Actor Animation runtime is unavailable, the existing immediate-damage path remains the compatibility fallback. Slot 2 Elegant Air and all other Actor skills keep their existing timing.
 
-## AoE range preview
+## AoE range previews
 
-On successful Sword of Phoenix activation, a translucent orange circle appears around the selected primary enemy:
+Both markers reuse the existing Arrow Rain marker collection, enemy-field mask, update, follow, fade and cleanup lifecycle. They are presentation-only and do not enlarge the damage area.
 
-- Radius is read from the validated Skill 166 definition (maxDistancePx: 125).
-- Visual style matches Rino's Arrow Rain marker: orange fill alpha 0.13, orange outline alpha 0.72 at 3 px, overall alpha 0.9.
-- The marker follows the selected enemy and fades out over 2.4 seconds.
-- It is clipped to the enemy battlefield half, keeping it off the allied formation / HUD.
-- The overlay is presentation-only. It does not expand the target set or change the enemyAreaDistance footprint-gap damage check.
+**Fire Slash / Slot 1:** translucent orange ellipse with 80 px horizontal and 36 px vertical radii, 0.13 fill alpha, 0.72 outline alpha at 3 px, 0.9 overall alpha and 1.2-second lifetime. It follows the selected primary enemy and is clipped to the enemy battlefield half.
 
-The marker reuses the existing Arrow Rain marker collection and update / cleanup lifecycle; no new asset, plugin position or VFX preset is required.
+**Sword of Phoenix / Slot 3:** translucent orange circle with 125 px radius, the same fill / outline style, 0.9 overall alpha and 2.4-second lifetime. It follows the selected primary enemy and is clipped to the enemy battlefield half.
+
+No new image asset, plugin position or VFX preset is required.
 
 ## Implementation
 
@@ -113,13 +128,13 @@ The marker reuses the existing Arrow Rain marker collection and update / cleanup
 - `CC_BattleSkillDefinitions.json`: Skill 166 owns Mana, cooldown, primary-target acquisition, the 125 px `areaAroundPrimary` damage AoE, formula, Auto Skill policy and no extra VFX preset.
 - `CC_SkillDatabaseAdapter.js` v0.1.4: recognizes the new stable legacy key and compact label.
 - `CC_SkillProgression.js` v0.3.5: exposes Sword of Phoenix in the WARRIOR skill-level progression list.
-- `CC_BattleSkillDefinitions.js` v0.2.8: validates the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
-- `CC_ActorSkillExecution.js` v0.5.4: validates formula scaling, defers Saren Skill 164 / 166 damage to visible frames 18 / 20, and creates the Sword of Phoenix AoE range marker on successful activation.
+- `CC_BattleSkillDefinitions.js` v0.2.9: validates circular radii or paired horizontal / vertical ellipse radii, plus the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
+- `CC_ActorSkillExecution.js` v0.5.5: resolves Skill 164's 80 × 36 px footprint ellipse and Skill 166's 125 px circle at impact, defers damage to visible frames 18 / 20, and creates the matching skill-specific AoE preview.
 - `CC_BuffDebuff.js` v0.9.3.3: resolves the additive coefficient from the source Actor's live HP ratio.
 
 ## Compatibility boundaries
 
-- Saren's Slot 1 Fire Slash and approved VFX settings are unchanged.
+- Fire Slash's targeting is now a compact horizontal cleave; its approved spritesheet, scale, offsets, rotation, opacity, duration and VFX preset remain unchanged.
 - Saren's Slot 2 Elegant Air (0 Mana / 18-second cooldown / up to 4-second ally Ultimate reduction) is unchanged.
 - Universal Slot 3 remains the Ultimate and still maps to Actor animation `skill2`.
 - No change to native MP / TP, normal attacks, party Mana cap, Skill Chain, Critical, Damage Popup, target priority, other Actors or plugin order.
@@ -128,4 +143,4 @@ The marker reuses the existing Arrow Rain marker collection and update / cleanup
 
 ## Validation boundary
 
-Source syntax / JSON checks pass. The loader harness resolves eight definitions and eight legacy mappings with zero errors / warnings; the focused execution harness resolved Skill 166 as Slot 3 and applied three 270-damage packets at 50% HP / 100 ATK, committing 2 Mana once and a 22-second Slot 3 cooldown. The standalone formula test also matches the expected 2.10×–3.30× coefficient curve. Source syntax, the impact-scheduler harness and the AoE marker lifecycle / style harness pass. Actual RPG Maker MZ 1.8.0 testing must confirm the Slot 3 UI, current-HP damage curve, all-frontline target set, frame-20 popup timing, frame-18 Fire Slash popup timing, orange 125 px AoE marker visibility / fade, resource commit and regression of Elegant Air. Android concurrency / performance is also separate validation; this implementation adds no new animated image or runtime particle system.
+Source syntax / JSON checks pass. The loader harness resolves eight definitions and eight legacy mappings with zero errors / warnings. The focused geometry harness confirms Fire Slash includes its primary target and enemies within its footprint-based 80 × 36 px ellipse while excluding targets outside the ellipse; the circular 125 px Sword of Phoenix path remains unchanged. The existing Skill 166 execution harness applied three 270-damage packets at 50% HP / 100 ATK, committing 2 Mana once and a 22-second Slot 3 cooldown. The standalone formula test also matches the expected 2.10×–3.30× coefficient curve. Source syntax, the impact-scheduler harness and the AoE marker lifecycle / style harness pass. Actual RPG Maker MZ 1.8.0 testing must confirm Slot 1's 80 × 36 px ellipse / frame-18 multi-target popup / 1-Mana and 7-second cooldown / 20% ATK buff; Slot 3's UI, current-HP damage curve, 125 px area target set, frame-20 popup, circular marker visibility / fade and 2-Mana / 22-second cooldown; plus regression of Elegant Air. Android concurrency / performance is also separate validation; this implementation adds no new animated image or runtime particle system.
