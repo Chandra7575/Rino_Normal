@@ -132,7 +132,7 @@ ctx.translate(-180,-140);
 ctx.beginPath();ctx.rect(0,0,360*reveal,280);ctx.clip();
 ctx.beginPath();ctx.moveTo(24,24);
 ctx.bezierCurveTo(112,-10-upperBend,260,10-upperBend*.78,338,194);
-ctx.bezierCurveTo(265,145+arcFullness+lowerBend,118,64+arcFullness+lowerBend*.7,24,24);
+ctx.bezierCurveTo(258,55+arcFullness*.15+lowerBend*.55,120,30+arcFullness*.15+lowerBend*.3,24,24);
 ctx.closePath();
 const body=ctx.createLinearGradient(24,10,338,210);
 body.addColorStop(0,'rgba(255,126,20,.76)');body.addColorStop(.34,'rgba(255,166,38,.94)');
@@ -141,7 +141,7 @@ ctx.shadowColor='rgba(255,120,22,.92)';ctx.shadowBlur=18*glowPower;ctx.fillStyle
 ctx.shadowBlur=8*glowPower;ctx.strokeStyle='rgba(255,249,214,.98)';ctx.lineWidth=3.4;
 ctx.beginPath();ctx.moveTo(27,27);ctx.bezierCurveTo(112,-6-upperBend,258,14-upperBend*.78,335,191);ctx.stroke();
 ctx.shadowBlur=3*glowPower;ctx.strokeStyle='rgba(255,222,124,.82)';ctx.lineWidth=1.8;
-ctx.beginPath();ctx.moveTo(333,196);ctx.bezierCurveTo(263,148+arcFullness+lowerBend,118,68+arcFullness+lowerBend*.7,26,29);ctx.stroke();
+ctx.beginPath();ctx.moveTo(333,196);ctx.bezierCurveTo(256,58+arcFullness*.15+lowerBend*.55,120,34+arcFullness*.15+lowerBend*.3,26,29);ctx.stroke();
 ctx.restore();
 const emitEvery=Math.max(1,Number($('emberRate').value)),elapsed=life*Number($('duration').value);
 const particleLife=Number(cfg.trailParticleLifeTicks||18),particleScale=Number($('emberSize').value)/100,particleOpacity=Number($('emberOpacity').value)/100;
