@@ -59,7 +59,7 @@ Replace the following files in the RPG Maker MZ 1.8.0 project:
 | #11 | `CC_SkillProgression.js` | v0.3.5 — includes Sword of Phoenix in WARRIOR progression |
 | #14 | `CC_SkillDatabaseAdapter.js` | v0.1.4 — recognizes `warriorSwordOfPhoenix` |
 | #17 | `CC_BattleSkillDefinitions.js` | v0.2.8 — validates currentHpScaling formula metadata |
-| #18 | `CC_ActorSkillExecution.js` | v0.5.3 — carries HP-scaling data and aligns Saren Slot 1 / 3 damage with visible frames 18 / 20 |
+| #18 | `CC_ActorSkillExecution.js` | v0.5.4 — aligns Saren impact frames and shows the translucent 125 px Sword of Phoenix AoE marker |
 | Data | `data/Actors.json` | Saren Note includes `<CCBattleSkillSlot3:166>` |
 | Data | `data/Skills.json` | Skill 166 uses `<CCBattleSkill:warriorSwordOfPhoenix>` |
 | Data | `data/CC_BattleSkillDefinitions.json` | Skill 166 definition with 125 px `areaAroundPrimary` damage geometry |
