@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.1 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.2 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -94,7 +94,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.1";
+    const VERSION = "0.5.2";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -433,13 +433,22 @@
                 const power = effect.power;
                 const validFlat = power && power.mode === "flat" &&
                     Number.isFinite(Number(power.value)) && Number(power.value) >= 0;
+                const hpScaling = power && power.currentHpScaling;
+                const validHpScaling = hpScaling === undefined ||
+                    (!!hpScaling && typeof hpScaling === "object" &&
+                        !Array.isArray(hpScaling) &&
+                        hpScaling.mode === "missingHpBonus" &&
+                        Number.isFinite(Number(hpScaling.maxBonusAtkMultiplier)) &&
+                        Number(hpScaling.maxBonusAtkMultiplier) >= 0 &&
+                        Number(hpScaling.maxBonusAtkMultiplier) <= 3);
                 const validFormula = power && power.mode === "formula" &&
                     Number.isFinite(Number(power.atkMultiplier)) && Number(power.atkMultiplier) >= 0 &&
                     Number.isFinite(Number(power.flatPower)) && Number(power.flatPower) >= 0 &&
                     (power.defensePenetration === undefined ||
                         (Number.isFinite(Number(power.defensePenetration)) &&
                          Number(power.defensePenetration) >= 0 &&
-                         Number(power.defensePenetration) <= 1));
+                         Number(power.defensePenetration) <= 1)) &&
+                    validHpScaling;
                 return (effect.targetSelector === "primaryTarget" ||
                         effect.targetSelector === "effectTargets") &&
                     (validFlat || validFormula) &&
@@ -572,7 +581,9 @@
                         flatPower: Number(power.flatPower),
                         defensePenetration: Number(power.defensePenetration) || 0,
                         skillLevel: Math.max(1, Math.min(5, Math.floor(Number(config.skillLevel) || 1))),
-                        skillLevelScaling: power.skillLevelScaling !== false
+                        skillLevelScaling: power.skillLevelScaling !== false,
+                        currentHpScaling: power.currentHpScaling
+                            ? Object.assign({}, power.currentHpScaling) : undefined
                     };
                 }
                 effectActions.push({ type: "damage", targets, damage, formulaContext });
@@ -999,7 +1010,9 @@
                 flatPower: Number(power.flatPower) || 0,
                 defensePenetration: Number(power.defensePenetration) || 0,
                 skillLevel: Math.max(1, Math.min(5, Math.floor(Number(config.skillLevel) || 1))),
-                skillLevelScaling: power.skillLevelScaling !== false
+                skillLevelScaling: power.skillLevelScaling !== false,
+                currentHpScaling: power.currentHpScaling
+                    ? Object.assign({}, power.currentHpScaling) : undefined
             };
             const estimateFor = target => {
                 if (!target) return NaN;
