@@ -304,8 +304,8 @@
             ctx.lineJoin = "round";
             const path = () => {
                 ctx.beginPath();
-                ctx.moveTo(10, 48);
-                ctx.bezierCurveTo(116, 2, 238, 72, 410, 132);
+                ctx.moveTo(10, 78);
+                ctx.bezierCurveTo(116, 35, 238, 60, 410, 98);
             };
 
             const fire = ctx.createLinearGradient(0, 0, w, h * 0.45);
@@ -340,12 +340,12 @@
 
             // Short flame tongues trail from the upper edge of the moving cut.
             const tongues = [
-                [52, 37, 38, 15, 22, -5],
-                [112, 31, 94, 3, 82, -20],
-                [174, 48, 157, 18, 145, -6],
-                [236, 73, 219, 44, 212, 20],
-                [300, 95, 284, 68, 279, 43],
-                [354, 113, 340, 89, 336, 67]
+                [52, 62, 38, 40, 22, 20],
+                [112, 55, 94, 27, 82, 4],
+                [174, 68, 157, 38, 145, 14],
+                [236, 78, 219, 49, 212, 25],
+                [300, 89, 284, 62, 279, 37],
+                [354, 96, 340, 72, 336, 50]
             ];
             for (let i = 0; i < tongues.length; i++) {
                 const t = tongues[i];
