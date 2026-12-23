@@ -78,3 +78,13 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - The target is re-resolved after successful activation when the pre-activation wrapper could not see it, accommodating queued / focus target selection.
 - Validation: JavaScript syntax PASS; focused mock-scene regression PASS with a legacy runtime config containing Skill ID 164 but no presentation object, and a target only becoming visible after successful activation. The preset resolved, a sequence was created, the charge texture was created on frame 8, and frame 24 / 26 callbacks were received.
 - Actual RPG Maker MZ 1.8.0 retest remains pending.
+
+
+## Directional flame-sweep slash — v0.2.4
+
+- Replaced the static upright crescent with a horizontally travelling flame ribbon that sweeps from the Actor's rear side toward the target, with a slight downward angle.
+- Rebuilt the slash texture as a tapered, curved orange / gold / white streak with short upward flame tongues.
+- Added repeated flame-particle emission near the leading edge. Particles drift backward and upward to form a short trailing ember path.
+- Added validated preset controls for sweep angle, sweep distance, trail emission interval, particle scale and particle lifetime.
+- Preserved event timing (charge frame 8; slash frame 24; impact frame 26), skill gameplay, targeting, Mana, cooldown and Actor Animation clips.
+- JavaScript syntax and preset JSON validation are being checked for this source update; actual RPG Maker MZ 1.8.0 visual playtest is pending.
