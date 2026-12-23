@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.2.6 (#20)  
+**Plugin:** CC_BattleVFX.js v0.2.7 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -146,3 +146,20 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 Install: replace CC_BattleVFX.js with v0.2.6 and keep data/CC_BattleVFXPresets.json in sync with the v0.2.6 preset. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
 
 Acceptance status: source / preview syntax, JSON parsing and opacity / timing assertions PASS; actual RPG Maker MZ 1.8.0 visual retest required.
+
+
+## v0.2.7 near-vertical front slash checks
+
+- [ ] Replace plugin #20 with CC_BattleVFX.js v0.2.7 and keep the matching preset JSON.
+- [ ] Confirm the crescent is near-vertical, not horizontal: its pointed ends are above and below its center.
+- [ ] Confirm its convex side faces the selected target, reading like a front-facing sword cut.
+- [ ] Confirm the near-vertical crescent travels horizontally from Saren toward the selected target without turning into a horizontal streak.
+- [ ] Confirm the slight 8-degree tilt from vertical is visible but does not make the slash look diagonal.
+- [ ] Confirm fire motes trail the target-facing edge and drift backward / upward.
+- [ ] Confirm the charge and slash still fade smoothly with normalized PIXI alpha.
+- [ ] Confirm the slash runs on visible frames 17–26 and no ground-impact effect follows.
+- [ ] Confirm sword artwork frames 16–19, damage, target, Mana, cooldown, popup layering and other Actor VFX remain unchanged.
+
+Install: replace CC_BattleVFX.js with v0.2.7 and keep data/CC_BattleVFXPresets.json in sync. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
+
+Acceptance status: source syntax, preview syntax, preset JSON and orientation assertions PASS; actual RPG Maker MZ 1.8.0 visual retest required.
