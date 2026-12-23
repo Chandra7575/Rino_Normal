@@ -4,7 +4,7 @@
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.2.2
+ * CC_BattleVFX.js v0.2.3
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -42,7 +42,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.2.2";
+    const VERSION = "0.2.3";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -469,6 +469,55 @@
         };
     }
 
+    function resolvePresentation(config) {
+        const configuredPresentation = config && isObject(config.presentation)
+            ? config.presentation : null;
+        if (configuredPresentation && String(configuredPresentation.vfxPreset || "").trim()) {
+            return {
+                presentation: configuredPresentation,
+                source: "runtime-config",
+                definition: null
+            };
+        }
+
+        // Some valid legacy/class-based slot configs contain the mapped native
+        // Skill ID but do not carry the Actor-owned definition's presentation
+        // metadata. Resolve the same validated definition by Skill ID so an
+        // optional VFX reference is not lost at the adapter boundary.
+        const skillId = Math.max(0, Math.floor(Number(
+            config && (config.skillId || config.databaseSkillId)
+        ) || 0));
+        const definitions = window.CC_BattleSkillDefinitions;
+        const definition = skillId > 0 && definitions &&
+            typeof definitions.getDefinition === "function"
+            ? definitions.getDefinition(skillId) : null;
+        const definitionPresentation = definition && isObject(definition.presentation)
+            ? definition.presentation : null;
+        if (definitionPresentation &&
+            String(definitionPresentation.vfxPreset || "").trim()) {
+            return {
+                presentation: definitionPresentation,
+                source: "tactical-definition",
+                definition
+            };
+        }
+        return {
+            presentation: configuredPresentation,
+            source: configuredPresentation ? "runtime-config-no-preset" : "missing",
+            definition
+        };
+    }
+
+    function targetConfigForPresentation(config, resolution) {
+        const result = Object.assign({}, config || {});
+        const definitionTargeting = resolution && resolution.definition &&
+            resolution.definition.targeting;
+        if (!result.targetType && definitionTargeting && definitionTargeting.type) {
+            result.targetType = definitionTargeting.type;
+        }
+        return result;
+    }
+
     function resolveTarget(scene, unit, chosenTarget, config) {
         if (config && config.targetType === "self") return unit;
         if (validUnit(chosenTarget)) return chosenTarget;
@@ -845,14 +894,20 @@
         proto.activateSkill = function(unit, chosenTarget = null, slotIndex = 0) {
             const config = unit && typeof this.getSkillSlotConfig === "function"
                 ? this.getSkillSlotConfig(unit, slotIndex) : null;
-            const presetId = String(config && config.presentation &&
-                config.presentation.vfxPreset || "").trim();
-            const target = presetId ? resolveTarget(this, unit, chosenTarget, config) : null;
+            const presentationResolution = resolvePresentation(config);
+            const presentation = presentationResolution.presentation;
+            const presetId = String(presentation && presentation.vfxPreset || "").trim();
+            const targetConfig = targetConfigForPresentation(config, presentationResolution);
+            let target = presetId ? resolveTarget(this, unit, chosenTarget, targetConfig) : null;
             const result = originalActivateSkill.apply(this, arguments);
             let outcome = !result ? "activation-rejected" : "no-preset";
             let sequenceId = 0;
             let presetAvailable = false;
             if (result && presetId) {
+                // The target may be selected or locked by the activation path.
+                // Re-resolve after success if the outer wrapper could not see it
+                // before activation.
+                if (!target) target = resolveTarget(this, unit, chosenTarget, targetConfig);
                 const preset = presetState === "ready" ? presets.get(presetId) : null;
                 presetAvailable = !!preset;
                 if (!preset) {
@@ -860,7 +915,7 @@
                     warnUnknownPreset(presetId);
                 } else {
                     const sequence = resolvePresetSequence(
-                        this, unit, target, config, presetId, preset, slotIndex
+                        this, unit, target, targetConfig, presetId, preset, slotIndex
                     );
                     if (sequence) {
                         ensureVfxLayer(this);
@@ -890,6 +945,7 @@
                 skillId: Number(config && config.skillId) || 0,
                 slotIndex: Number.isInteger(slotIndex) ? slotIndex : -1,
                 presetId,
+                presentationSource: presentationResolution.source,
                 presetAvailable,
                 targetResolved: !!target,
                 sourcePositionValid: Number.isFinite(source.x) && Number.isFinite(source.y),
