@@ -1,3 +1,14 @@
+CURRENT SOURCE UPDATE — ACTOR-ANCHORED FIRE SLASH / LEFT-TO-RIGHT REVEAL (2026-12-23)
+
+- Updated optional plugin #20 CC_BattleVFX.js to v0.3.1.
+- The Fire Slash crescent is anchored to the ally's battlefield root and positioned beside the ally's sword-side stance. It no longer flies or travels toward the enemy.
+- The crescent reveals from screen-left to screen-right in place, aligned with the existing visible skill frames 17–26.
+- Expanded the preset editor with exportable stance offsets, width / height, angle, opacity, reveal duration, glow intensity, ember size, ember frequency and ember opacity sliders. Existing tip bend and closure controls remain.
+- Runtime preset JSON uses the source anchor; target distance no longer determines slash position or size.
+- Added explicit reveal-mask cleanup for completion, interruption, battle result and scene cleanup. Skill damage, target selection, Mana, cooldown, sword animation and no-impact ending remain unchanged.
+- Actual RPG Maker MZ 1.8.0 visual retest is pending.
+- Replace CC_BattleVFX.js, CC_BattleVFXPresets.json and tools/vfx-preview/index.html. Keep plugin #20 and all plugin positions #1–#19 unchanged.
+
 CURRENT SOURCE UPDATE — CRESCENT FIRE SLASH / NO GROUND IMPACT (2026-12-23)
 
 - Updated optional plugin #20 CC_BattleVFX.js to v0.2.5. The Fire Slash texture is now a clean, thin, pointed crescent based on the supplied side-view reference, instead of a thick flame ribbon with separate flame tongues.
