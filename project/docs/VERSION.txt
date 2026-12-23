@@ -1,3 +1,12 @@
+CURRENT DOCUMENTATION SYNC — USER-APPROVED FIRE SLASH BASELINE (2026-12-23)
+
+- User approved the current Fire Slash spritesheet appearance as “perfect”.
+- Approved baseline for `fiery_slash.components.slash`: asset fire_slash; scaleX 0.80; scaleY 0.50; offsetX +100px; offsetY −60px; sweepAngleDeg +15°; opacity 1.0; durationTicks 30.
+- Keep these values unchanged unless a later user request supersedes them.
+- Renderer remains CC_BattleVFX.js v0.4.1 at plugin #20; preset JSON and runtime were not changed by this documentation sync.
+- Updated BATTLE_VFX_ENGINE_V1.md, INSTALL.md, PLAYTEST_BATTLE_VFX_ENGINE_V1.md, CHANGELOG_BATTLE_VFX_ENGINE_V1.md and README.md.
+- Source harness passed for both facing directions, all 18 atlas cells and cleanup. Broader RPG Maker MZ 1.8.0 regression / device stress testing remains pending.
+
 CURRENT SOURCE UPDATE — FIRE SLASH TRANSFORM TEST SETTINGS (2026-12-23)
 
 - Current shared renderer: CC_BattleVFX.js v0.4.1 (#20).
