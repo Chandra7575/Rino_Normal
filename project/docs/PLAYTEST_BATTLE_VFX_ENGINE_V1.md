@@ -189,3 +189,17 @@ Acceptance status: source / preview syntax, Bézier path assertions and preset J
 Install: replace `CC_BattleVFX.js` with v0.2.9 and replace `data/CC_BattleVFXPresets.json` with the matching tuned file. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
 
 Acceptance status: plugin / preview syntax and preset / bend mapping assertions PASS; actual RPG Maker MZ 1.8.0 visual retest required.
+
+
+## v0.3.0 closer tip-spacing checks
+
+- [ ] Confirm the upper and lower pointed ends sit noticeably closer together than in v0.2.9, forming a more closed crescent.
+- [ ] Confirm both endpoints move inward symmetrically when the tip-spacing closure slider increases.
+- [ ] Confirm upper and lower bend sliders still control their respective curves independently.
+- [ ] Confirm no overlap, pinching or blunt tips at the default 0.45 closure.
+- [ ] Confirm vertical orientation, forward travel, 8-degree lean, fire-mote trail, fade, visible frames 17–26 and no-impact ending remain unchanged.
+- [ ] Confirm sword animation, damage, targeting, Mana, cooldown, popup layering and other Actor VFX remain unchanged.
+
+Install: replace `CC_BattleVFX.js` with v0.3.0 and replace `data/CC_BattleVFXPresets.json` with the matching version. The browser editor now offers a tip-spacing closure slider and exports that setting in the tuned preset. Keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged.
+
+Acceptance status: plugin / preview syntax, preset JSON and parameter-mapping assertions PASS; actual RPG Maker MZ 1.8.0 visual retest required.
