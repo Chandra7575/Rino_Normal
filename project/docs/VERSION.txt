@@ -5,7 +5,7 @@ CURRENT SOURCE UPDATE — FIRE SLASH SPRITESHEET INTEGRATION (2026-12-23)
 - The shared engine preloads the Bitmap once and uses native Sprite.setFrame to play all 18 cells across 30 scene ticks. This maps to visible Saren skill frames 17–26 after the completed-frame-16 callback.
 - The sprite follows the ally's battlefield root and mirrors with facing. It already contains the slash and breakup particles; the renderer no longer generates a second slash shape or ember trail for Fire Slash.
 - Updated the VFX preview, preset JSON, architecture spec, install guide, README, changelog and MZ playtest checklist.
-- Static validation and actual MZ visual / concurrency testing are tracked separately; actual RPG Maker MZ 1.8.0 playtest remains pending.
+- Static validation PASS: plugin / preview syntax, preset schema, PNG signature / palette transparency / 3072×1536 dimensions, 18-frame coverage in 30 ticks, two simultaneous sprites sharing one Bitmap load with independent counters, diagnostics and cleanup. Actual RPG Maker MZ 1.8.0 visual / concurrency playtest remains pending.
 
 CURRENT SOURCE UPDATE — SHOULDER-TO-RIGHT FIRE SLASH SWORD SWEEP (2026-12-23)
 
