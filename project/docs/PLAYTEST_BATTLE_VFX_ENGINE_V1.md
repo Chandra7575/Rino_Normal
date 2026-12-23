@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.3.1 (#20)  
+**Plugin:** CC_BattleVFX.js v0.3.2 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -14,13 +14,13 @@
 - [ ] Battle starts without preset-load, skill-definition, VFX or PIXI errors.
 - [ ] CC_BattleVFX.diagnostics() reports installed: true, presetState: ready, and includes fiery_slash.
 
-## Current Fire Slash visual checks — v0.3.1
+## Current Fire Slash visual checks — v0.3.2
 
 - [ ] Saren / Skill 164 / Slot 1 starts the flame gather after completed skill frame 8.
 - [ ] The charge remains behind Saren and its ember particles do not obscure the actor atlas.
 - [ ] After completed callback 16, the charge stops and the crescent begins revealing on visible frame 17.
-- [ ] The near-vertical crescent stays beside Saren at the configured sword-side stance; it must not travel toward the enemy or use target distance to position itself.
-- [ ] The crescent reveals from screen-left to screen-right in place and fades through visible frames 17–26.
+- [ ] The diagonal sword trail begins behind Saren's left shoulder, sweeps down across the front of the body and finishes on the right side.
+- [ ] The reveal follows the slash path from rear shoulder to right/front side through visible frames 17–26; it must not look like a vertical crescent being uncovered sideways.
 - [ ] Fire motes emit along the reveal edge and drift backward / upward without forming a separate ribbon.
 - [ ] No ground-impact flare, explosion, sparks burst or dust puff appears after the slash.
 - [ ] VFX remain above units but below damage popups and top UI.
@@ -230,6 +230,7 @@ Acceptance status: plugin / preview syntax, preset JSON and parameter-mapping as
 - [ ] Tune horizontal offset, vertical offset, width, height, angle, opacity, reveal duration, glow, ember size, ember frequency and ember opacity; confirm the downloaded JSON contains every selected value.
 - [ ] Confirm upper bend, lower bend and tip closure still update the crescent independently.
 - [ ] Confirm fire motes spawn along the reveal edge, drift backward / upward and clean up after their lifetime.
+- [ ] Confirm the moving edge remains at the leading end of the diagonal stroke and the ember trail follows the curved path without forming a detached line.
 - [ ] Confirm mask and particle cleanup after normal skill completion, interrupted skill, battle victory / defeat and scene termination.
 - [ ] Confirm sword animation frames 16–19 remain aligned with the crescent reveal on visible frames 17–26.
 - [ ] Confirm damage, target selection, Mana, cooldown, damage popup layering and other Actor VFX remain unchanged.
