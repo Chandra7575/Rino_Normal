@@ -259,3 +259,26 @@ Acceptance status: plugin / preview syntax, preset JSON and parameter-mapping as
 Install: replace `CC_BattleVFX.js` with v0.3.1 and replace `data/CC_BattleVFXPresets.json` with the matching actor-anchored preset. Keep plugin #20, CC_ActorAnimation.js v0.9.1.12 and plugin positions #1–#19 unchanged.
 
 Acceptance status: source implementation updated; actual RPG Maker MZ 1.8.0 visual playtest pending.
+
+
+## v0.5.1 — Sword of Phoenix reference sequence
+
+**Status:** Source candidate; actual RPG Maker MZ 1.8.0 visual playtest pending.
+
+- [ ] Deploy `CC_BattleVFX.js` v0.5.1 at optional plugin #20 and the matching `data/CC_BattleVFXPresets.json`.
+- [ ] Confirm the existing `fiery_slash` preset and Fire Slash Skill 164 look / timing are unchanged.
+- [ ] On Saren / Actor 2 / Slot 3, confirm the small golden orb appears beside Saren after completed skill frame 3.
+- [ ] Confirm the golden orb expands into a bright star-like burst after completed frame 9, then fades without a lingering orb.
+- [ ] Confirm the battlefield darkens once after completed frame 14; the overlay must not dim HUD text / damage popups outside the VFX layer or capture pointer input.
+- [ ] Confirm a broad diagonal flame wedge appears after completed frame 16, rises from lower-left toward upper-right, and uses a bright gold-white cutting core with orange flame edges.
+- [ ] Confirm dark rock fragments travel outward along the attack and fall naturally; ember particles remain subordinate to the main slash.
+- [ ] Confirm one brief warm-white impact flash begins after completed frame 27; no repeated flashing / strobing occurs.
+- [ ] Confirm the overlay and slash fade smoothly and all VFX are removed after the skill / scene finishes.
+- [ ] Confirm effects mirror toward the target when Saren faces left, while source offsets remain anchored to Saren.
+- [ ] Confirm the damage popup appears on visible animation frame 29 and is layered above VFX.
+- [ ] Confirm Skill 166's 125px circle, missing-HP coefficient, 2 Mana and 22-second cooldown are unchanged.
+- [ ] Interrupt the clip, trigger victory / defeat, and terminate the scene; confirm visual and overlay sprites clean up.
+- [ ] Test at 1280×720 on Windows and check allocation / frame pacing on Android.
+- [ ] Regression-test Fire Slash, Elegant Air, Rino skills, damage popups and other Actor animations.
+
+**Source boundary:** plugin syntax and preset JSON parsing were checked. Do not mark these visual checks complete until they are performed in RPG Maker MZ 1.8.0.
