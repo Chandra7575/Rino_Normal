@@ -98,3 +98,13 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Kept the ground-impact event on completed callback 26, so it appears as visible frame 27 begins.
 - The Actor Animation sprite sheet / sword artwork, skill gameplay, damage, targeting, Mana and cooldown are unchanged. Only preset timing and browser-preview frame mapping were adjusted.
 - Validation: preset JSON parsing and preview JavaScript syntax PASS. Actual RPG Maker MZ 1.8.0 visual verification is pending.
+
+
+## Crescent slash and no-impact correction — v0.2.5
+
+- Reworked the procedural slash texture into a clean, thin, pointed crescent matching the user's side-view reference image.
+- Removed the thick flame ribbon and separate flame tongues; small fire motes now provide the flame treatment around the crescent.
+- Kept the directional left-to-right sweep with a slight downward angle and the existing particle trail emission through visible frames 17–26.
+- Removed the ground-impact event and impact component from the `fiery_slash` preset. No ground burst, explosion or dust effect follows the slash.
+- Preserved the existing charge start / fade timing, sword animation, damage, target, Mana and cooldown.
+- Validation: JavaScript syntax, preview script syntax and preset JSON parsing PASS. Actual RPG Maker MZ 1.8.0 visual retest is pending.
