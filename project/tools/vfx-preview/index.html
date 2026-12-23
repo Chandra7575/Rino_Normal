@@ -127,7 +127,7 @@ for(let born=emitEvery;born<=elapsed;born+=emitEvery){
  ctx.fillStyle='#fff0a6';ctx.beginPath();ctx.ellipse(px,py,2.4*particleScale/0.17,4.8*particleScale/0.17,angleRad,0,Math.PI*2);ctx.fill();ctx.restore();
 }
 }
-}function render(){ctx.clearRect(0,0,1280,720);const grd=ctx.createLinearGradient(0,0,0,720);grd.addColorStop(0,'#111925');grd.addColorStop(1,'#242d37');ctx.fillStyle=grd;ctx.fillRect(0,0,1280,720);ctx.strokeStyle='rgba(180,195,210,.12)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,560);ctx.lineTo(1240,560);ctx.stroke();
+function render(){ctx.clearRect(0,0,1280,720);const grd=ctx.createLinearGradient(0,0,0,720);grd.addColorStop(0,'#111925');grd.addColorStop(1,'#242d37');ctx.fillStyle=grd;ctx.fillRect(0,0,1280,720);ctx.strokeStyle='rgba(180,195,210,.12)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,560);ctx.lineTo(1240,560);ctx.stroke();
 if($('showActor').checked)drawActor(actor.x,actor.y,'#bd7b45','SAREN');if($('showTarget').checked)drawActor(target.x,target.y,'#657b96','TARGET');
 if(preset){const start=visibleFrame('start','charge'),stop=visibleFrame('stop','charge'),slash=visibleFrame('play','slash');
 const slashFrames=Math.max(1,Math.round(Number($('duration').value)/3));
