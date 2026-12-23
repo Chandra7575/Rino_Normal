@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — FIRE SLASH VFX ACTIVATION HARDENING (2026-12-23)
+
+- Updated optional plugin #20 CC_BattleVFX.js to v0.2.2. A successful skill activation now creates its VFX sequence using the activation's zero-based skill slot instead of requiring the Actor Animation state to already equal "skill" at the instant the outer activation wrapper returns.
+- Completed animation-frame events remain authoritative for frame 8 charge, frame 24 slash and frame 26 ground impact. Gameplay / animation frame timing and the preset JSON are unchanged.
+- Added lastActivation and lastAnimationFrame fields to CC_BattleVFX.diagnostics() to expose sequence-creation outcome, Skill ID / slot, preset, target / position validity and matching frame callbacks.
+- Previous runtime diagnostic after the user's playtest reported installed=true and presetState=ready, but activeSequenceCount=0 and textureReady=false. This update addresses the sequence-creation gate; actual RPG Maker MZ 1.8.0 visual retest is PENDING.
+- Replace only js/plugins/CC_BattleVFX.js with v0.2.2. Keep plugin #20, preserve #1–#19, and leave data/CC_BattleVFXPresets.json unchanged.
+- See [Battle VFX specification](BATTLE_VFX_ENGINE_V1.md), [changelog](CHANGELOG_BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md) and [installation instructions](INSTALL.md).
+
 CURRENT SOURCE UPDATE — FIERY SEMICIRCLE VFX REFINEMENT (2026-12-23)
 
 - Replaced the Saren-specific CC_SarenFireSlashVFX.js prototype with one shared optional plugin #20: CC_BattleVFX.js v0.2.1.
