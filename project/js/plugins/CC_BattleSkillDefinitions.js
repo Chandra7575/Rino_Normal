@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.7 Validates tactical definitions and optional presentation VFX preset references (MZ 1.8.0).
+ * @plugindesc v0.2.8 Validates tactical definitions and optional presentation VFX preset references (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.2.7
+ * CC_BattleSkillDefinitions.js v0.2.8
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
@@ -40,7 +40,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.2.7";
+    const VERSION = "0.2.8";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -324,6 +324,14 @@
                             skillId, field + ".power.value");
                     }
                 } else if (power.mode === "formula") {
+                    const hpScaling = power.currentHpScaling;
+                    const hpScalingValid = hpScaling === undefined ||
+                        (!!hpScaling && typeof hpScaling === "object" &&
+                            !Array.isArray(hpScaling) &&
+                            hpScaling.mode === "missingHpBonus" &&
+                            finiteNumber(hpScaling.maxBonusAtkMultiplier) &&
+                            hpScaling.maxBonusAtkMultiplier >= 0 &&
+                            hpScaling.maxBonusAtkMultiplier <= 3);
                     if (!finiteNumber(power.atkMultiplier) || power.atkMultiplier < 0 ||
                         !finiteNumber(power.flatPower) || power.flatPower < 0 ||
                         (power.defensePenetration !== undefined &&
@@ -332,9 +340,10 @@
                         (power.referenceDamage !== undefined &&
                             (!finiteNumber(power.referenceDamage) || power.referenceDamage < 0)) ||
                         (power.skillLevelScaling !== undefined &&
-                            typeof power.skillLevelScaling !== "boolean")) {
+                            typeof power.skillLevelScaling !== "boolean") ||
+                        !hpScalingValid) {
                         issue("error", "damage-formula-power-invalid",
-                            "Formula power requires non-negative atkMultiplier / flatPower, optional 0–1 defensePenetration, optional referenceDamage, and optional boolean skillLevelScaling.",
+                            "Formula power requires non-negative atkMultiplier / flatPower, optional 0–1 defensePenetration, optional referenceDamage / skillLevelScaling, and optional currentHpScaling { mode: missingHpBonus, maxBonusAtkMultiplier: 0–3 }.",
                             skillId, field + ".power");
                     }
                 } else {
