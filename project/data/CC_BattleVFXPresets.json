@@ -36,13 +36,13 @@
           "type": "spriteSheet",
           "anchor": "source",
           "asset": "fire_slash",
-          "offsetX": 92,
-          "offsetY": -15,
+          "offsetX": 100,
+          "offsetY": -60,
           "durationTicks": 30,
-          "scaleX": 0.62,
-          "scaleY": 0.62,
+          "scaleX": 0.8,
+          "scaleY": 0.5,
           "opacity": 1,
-          "sweepAngleDeg": 0
+          "sweepAngleDeg": 15
         }
       }
     }
