@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.0 Shared procedural / spritesheet actor skill VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.1 Shared procedural / spritesheet actor skill VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.5.0
+ * CC_BattleVFX.js v0.5.1
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -43,7 +43,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.5.0";
+    const VERSION = "0.5.1";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -1392,8 +1392,7 @@
                 const config = entry.config || {};
                 const fadeOutTicks = Math.max(1, Math.floor(finite(config.fadeOutTicks,
                     entry.kind === "phoenixCharge" ? 10 : 9)));
-                const fadeOut = clamp((entry.duration - entry.age + fadeOutTicks) /
-                    fadeOutTicks, 0, 1);
+                const fadeOut = clamp((entry.duration - entry.age + 1) / fadeOutTicks, 0, 1);
                 const growth = entry.kind === "phoenixCharge"
                     ? 0.42 + 0.76 * (1 - Math.pow(1 - progress, 2))
                     : 0.48 + 0.82 * progress;
@@ -1416,8 +1415,7 @@
                 const fadeInTicks = Math.max(1, Math.floor(finite(config.fadeInTicks, 4)));
                 const fadeOutTicks = Math.max(1, Math.floor(finite(config.fadeOutTicks, 14)));
                 const fadeIn = clamp(entry.age / fadeInTicks, 0, 1);
-                const fadeOut = clamp((entry.duration - entry.age + fadeOutTicks) /
-                    fadeOutTicks, 0, 1);
+                const fadeOut = clamp((entry.duration - entry.age + 1) / fadeOutTicks, 0, 1);
                 const expansion = 0.88 + 0.12 * (1 - Math.pow(1 - progress, 2));
                 sprite.alpha = (244 / 255) *
                     clamp(finite(config.opacity, 0.98), 0.05, 1) *
@@ -1431,7 +1429,7 @@
                 const fadeIn = fadeInTicks > 0
                     ? clamp(entry.age / fadeInTicks, 0, 1) : 1;
                 const fadeOut = fadeOutTicks > 0
-                    ? clamp((entry.duration - entry.age + fadeOutTicks) / fadeOutTicks, 0, 1)
+                    ? clamp((entry.duration - entry.age + 1) / fadeOutTicks, 0, 1)
                     : 1;
                 sprite.alpha = entry.opacity * Math.min(fadeIn, fadeOut);
             } else if (entry.kind === "groundBurst") {
