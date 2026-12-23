@@ -54,7 +54,7 @@ Sword of Phoenix is a direct Physical-damage Ultimate. Saren acquires its primar
 | Near-zero-HP coefficient | 3.30× Effective ATK |
 | Primary target | Frontmost valid enemy in Saren's existing melee strike range (42 px default) |
 | Damage AoE | 125 px radius around the selected primary target; no row restriction |
-| Damage impact | Visible `skill2` frame 20; callback after frame 19 completes |
+| Damage impact | Visible `skill2` frame 29; callback after frame 28 completes |
 | Auto Skill | Enabled, conditional |
 | Native animation target | None; uses Saren's existing `skill2` Actor sheet |
 
@@ -105,9 +105,9 @@ Damage is committed on the selected visible frame of Saren's existing non-loopin
 | Skill | Slot | Visible impact frame | Callback threshold |
 |---|---:|---:|---|
 | Fire Slash (164) | 1 | 18 | After completed frame 17 |
-| Sword of Phoenix (166) | 3 | 20 | After completed frame 19 |
+| Sword of Phoenix (166) | 3 | 29 | After completed frame 28 |
 
-`onActorAnimationFrame` reports the frame that has just completed before the next frame is applied. The executor therefore triggers at callback 17 / 19 so the HP change and damage popup align with visible frame 18 / 20. Mana and cooldown remain committed at successful activation; only the damage packet and popup are deferred. Sword of Phoenix samples Saren's live HP when the frame-20 hit resolves and re-evaluates the 125 px AoE around the originally selected primary target at impact.
+`onActorAnimationFrame` reports the frame that has just completed before the next frame is applied. The executor therefore triggers at callback 17 / 28 so the HP change and damage popup align with visible frame 18 / 29. Mana and cooldown remain committed at successful activation; only the damage packet and popup are deferred. Sword of Phoenix samples Saren's live HP when the frame-29 hit resolves and re-evaluates the 125 px AoE around the originally selected primary target at impact.
 
 If the skill clip is interrupted before its impact frame, the pending hit is discarded. When Saren's Actor Animation runtime is unavailable, the existing immediate-damage path remains the compatibility fallback. Slot 2 Elegant Air and all other Actor skills keep their existing timing.
 
@@ -119,7 +119,7 @@ Both markers reuse the existing Arrow Rain marker collection, enemy-field mask, 
 
 **Sword of Phoenix / Slot 3:** translucent orange circle with 125 px radius, the same fill / outline style, 0.9 overall alpha and 2.4-second lifetime. It follows the selected primary enemy and is clipped to the enemy battlefield half.
 
-No new image asset, plugin position or VFX preset is required.
+No new image asset or plugin position is required; Skill 166 now references a dedicated preset in the shared VFX engine.
 
 ## Implementation
 
@@ -129,7 +129,7 @@ No new image asset, plugin position or VFX preset is required.
 - `CC_SkillDatabaseAdapter.js` v0.1.4: recognizes the new stable legacy key and compact label.
 - `CC_SkillProgression.js` v0.3.5: exposes Sword of Phoenix in the WARRIOR skill-level progression list.
 - `CC_BattleSkillDefinitions.js` v0.2.9: validates circular radii or paired horizontal / vertical ellipse radii, plus the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
-- `CC_ActorSkillExecution.js` v0.5.5: resolves Skill 164's 80 × 36 px footprint ellipse and Skill 166's 125 px circle at impact, defers damage to visible frames 18 / 20, and creates the matching skill-specific AoE preview.
+- `CC_ActorSkillExecution.js` v0.5.6: resolves Skill 164's 80 × 36 px footprint ellipse and Skill 166's 125 px circle at impact, defers damage to visible frames 18 / 29, and creates the matching skill-specific AoE preview.
 - `CC_BuffDebuff.js` v0.9.3.3: resolves the additive coefficient from the source Actor's live HP ratio.
 
 ## Compatibility boundaries
@@ -138,9 +138,31 @@ No new image asset, plugin position or VFX preset is required.
 - Saren's Slot 2 Elegant Air (0 Mana / 18-second cooldown / up to 4-second ally Ultimate reduction) is unchanged.
 - Universal Slot 3 remains the Ultimate and still maps to Actor animation `skill2`.
 - No change to native MP / TP, normal attacks, party Mana cap, Skill Chain, Critical, Damage Popup, target priority, other Actors or plugin order.
-- No new image asset or VFX preset is required.
+- No external image asset is required. Skill 166 uses the procedural `saren_sword_of_phoenix` preset in `CC_BattleVFXPresets.json`.
 - Auto Skill remains data-owned by Skill 166.
 
 ## Validation boundary
 
-Source syntax / JSON checks pass. The loader harness resolves eight definitions and eight legacy mappings with zero errors / warnings. The focused geometry harness confirms Fire Slash includes its primary target and enemies within its footprint-based 80 × 36 px ellipse while excluding targets outside the ellipse; the circular 125 px Sword of Phoenix path remains unchanged. The existing Skill 166 execution harness applied three 270-damage packets at 50% HP / 100 ATK, committing 2 Mana once and a 22-second Slot 3 cooldown. The standalone formula test also matches the expected 2.10×–3.30× coefficient curve. Source syntax, the impact-scheduler harness and the AoE marker lifecycle / style harness pass. Actual RPG Maker MZ 1.8.0 testing must confirm Slot 1's 80 × 36 px ellipse / frame-18 multi-target popup / 1-Mana and 7-second cooldown / no ATK buff applied; Slot 3's UI, current-HP damage curve, 125 px area target set, frame-20 popup, circular marker visibility / fade and 2-Mana / 22-second cooldown; plus regression of Elegant Air. Android concurrency / performance is also separate validation; this implementation adds no new animated image or runtime particle system.
+Source syntax / JSON checks pass. The loader harness resolves eight definitions and eight legacy mappings with zero errors / warnings. The focused geometry harness confirms Fire Slash includes its primary target and enemies within its footprint-based 80 × 36 px ellipse while excluding targets outside the ellipse; the circular 125 px Sword of Phoenix path remains unchanged. The existing Skill 166 execution harness applied three 270-damage packets at 50% HP / 100 ATK, committing 2 Mana once and a 22-second Slot 3 cooldown. The standalone formula test also matches the expected 2.10×–3.30× coefficient curve. Source syntax, the impact-scheduler harness and the AoE marker lifecycle / style harness pass. Actual RPG Maker MZ 1.8.0 testing must confirm Slot 1's 80 × 36 px ellipse / frame-18 multi-target popup / 1-Mana and 7-second cooldown / no ATK buff applied; Slot 3's UI, current-HP damage curve, 125 px area target set, frame-29 popup, circular marker visibility / fade and 2-Mana / 22-second cooldown; plus regression of Elegant Air. Android concurrency / performance is also separate validation; the new cinematic sequence uses procedural Canvas textures and a bounded runtime debris / ember particle effect; no external image sheet is added.
+
+
+## Reference-matched Sword of Phoenix cinematic sequence
+
+The supplied 2.56-second reference MP4 was inspected directly. The existing Saren `skill2` actor clip remains the source of character motion: 30 frames at 20 FPS, with no replacement sheet or actor-specific animation plugin.
+
+The shared VFX preset `saren_sword_of_phoenix` now reproduces the observed phases:
+
+| Visible skill frame | Approx. clip time | Procedural effect |
+|---:|---:|---|
+| 4 | 0.15s | Small golden energy orb appears beside Saren |
+| 10 | 0.45s | Orb expands into a gold-white star-like flash |
+| 15 | 0.70s | Battlefield darkening begins |
+| 17 | 0.80s | Saren's sword lunge is accompanied by a broad lower-left to upper-right flame wedge and dark flying fragments |
+| 28 | 1.35s | Brief warm-white impact flash |
+| 29 | 1.40s | Damage packet and popup resolve |
+
+The event callbacks occur after the preceding visible frame completes. The preset uses callbacks 3 / 9 / 14 / 16 / 27; the gameplay impact scheduler uses callback 28 for the visible-frame-29 popup. The slash is deliberately broader and more diagonal than Fire Slash's narrow crescent.
+
+Skill 166 keeps its existing 125 px target-centered AoE, 2-Mana cost, 22-second Slot 3 cooldown, formula base coefficient of 2.10× ATK and up to +1.20× missing-HP bonus. The late hit does not defer Mana / cooldown commitment; only the existing damage packet and popup are scheduled to the reference impact frame. The preset adds no new external image asset or plugin position.
+
+The source implementation and data checks are recorded separately from the required RPG Maker MZ 1.8.0 playtest. Final scale, screen composition, and visual matching remain pending confirmation in the running game.
