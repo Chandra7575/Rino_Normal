@@ -9,9 +9,17 @@
 - Assigned native Skill ID 166 / Sword of Phoenix to Saren / Actor 2 / Slot 3.
 - Registered `warriorSwordOfPhoenix` in the Skill Database Adapter with compact label `PHOENIX`.
 - Added Sword of Phoenix to the WARRIOR progression list.
-- Added a tactical definition for a 2-Mana / 22-second Ultimate that damages every valid enemy in Saren's forward strike range.
+- Added a tactical definition for a 2-Mana / 22-second Ultimate with a primary target in Saren's melee strike range and a 125 px target-centered damage AoE.
 - Implemented linear missing-HP bonus scaling: base 2.10× ATK coefficient plus up to +1.20× based on Saren's missing-HP fraction.
 - Kept the existing +10% per Skill Level above Level 1.
+
+## AoE range adjustment
+
+- Sword of Phoenix now uses `areaAroundPrimary` with `maxDistancePx: 125`, matching the existing direct-AoE radius used by Mage Nova.
+- The primary enemy is still acquired through Saren's normal front-side WARRIOR strike-range check (42 px default). The selected target becomes the center of the 125 px AoE.
+- Secondary targets are resolved using the existing `enemyAreaDistance` 2D footprint-gap metric, without a row restriction. Manual focus selects the center but does not suppress other enemies in the radius.
+- PriConne's original 700 range is not interpreted as 700 pixels; 125 px is the local battlefield-scale equivalent chosen from the project's established AoE geometry.
+- No JavaScript changes are required: `CC_ActorSkillExecution.js` already supports `areaAroundPrimary`.
 
 ## Shared formula extension
 
