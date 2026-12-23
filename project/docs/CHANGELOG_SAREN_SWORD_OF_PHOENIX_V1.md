@@ -28,5 +28,7 @@
 
 ## Validation
 
-- JavaScript syntax / JSON parsing and formula curve checks are tracked in the source validation record.
+- JavaScript syntax checks passed for all five updated plugins. Actor / Skill / tactical JSON parsing, Saren's exact three-slot assignments, adapter key, WARRIOR progression key and tactical definition consistency passed.
+- The tactical definition loader harness reported ready with eight definitions, eight legacy mappings covered, six configured active slots covered, zero errors and zero warnings.
+- Deterministic formula curve checks passed: at 100 / 75 / 50 / 25 / 1% HP the coefficients resolve to 2.10 / 2.40 / 2.70 / 3.00 / 3.288× ATK; Level 5 at 50% HP resolves to 3.78× ATK after the existing 1.40 level factor. Formula skills without currentHpScaling retain their old damage result.
 - Actual MZ 1.8.0 test of UI, animation, AoE, Mana, cooldown and current-HP scaling is pending. See [PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md).
