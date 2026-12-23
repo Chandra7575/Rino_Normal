@@ -82,7 +82,7 @@ function activatePresetData(data,sourceLabel){
  render();
 }
 function parsePresetText(rawText,sourceLabel){
- const textValue=String(rawText??'').replace(/^\\uFEFF/,'').trim();
+ const rawValue=String(rawText??'');\n const textValue=(rawValue.charCodeAt(0)===0xFEFF?rawValue.slice(1):rawValue).trim();
  if(!textValue||textValue[0]==='<')throw Error(sourceLabel+' returned an HTML page, not JSON. Use the “Open raw preset JSON” link or load the actual data/CC_BattleVFXPresets.json file.');
  try{return JSON.parse(textValue)}
  catch(error){throw Error(sourceLabel+' is not valid JSON: '+error.message)}
