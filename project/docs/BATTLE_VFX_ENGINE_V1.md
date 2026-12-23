@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.2.3, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.2.4, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Source and mock-harness validation passed; actual MZ visual playtest pending
 
@@ -114,3 +114,10 @@ Runtime diagnostics now include `lastActivation` (result, Skill ID, slot, preset
 ## Skill-definition metadata fallback — v0.2.3
 
 A runtime playtest showed that the legacy class-based slot config could expose Skill ID 164 without carrying the optional `presentation.vfxPreset` property from the validated tactical definition. The VFX engine now resolves presentation metadata from `CC_BattleSkillDefinitions.getDefinition(config.skillId)` when the runtime config omits a usable VFX preset. It also re-resolves the target after successful activation if no target was visible to the outer activation wrapper before activation. Runtime diagnostics include `presentationSource` so the source of the preset reference is explicit. No skill damage, targeting, Mana, cooldown or animation timing is changed.
+
+
+## Directional flame-sweep slash — v0.2.4
+
+The Fire Slash component is now a moving, left-to-right (relative to the Actor's facing direction) flame ribbon with a shallow downward angle. It travels across the source-to-target midpoint rather than displaying a stationary upright half-circle. The procedural texture combines a hot gold / white core, orange outer flame, short trailing flame tongues and a soft heat haze. Small flame particles emit repeatedly near the moving leading edge and drift backward / upward to leave a brief ember trail.
+
+The preset controls the sweep angle, travel distance, particle interval, size and lifetime. Existing event timing is unchanged: charge starts at completed skill frame 8, the charge fades and slash begins at frame 24, and ground impact begins at frame 26. Skill damage, target selection, Mana, cooldown and Actor Animation frames are unchanged.
