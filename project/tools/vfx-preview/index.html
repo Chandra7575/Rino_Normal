@@ -18,7 +18,7 @@ small,.status{color:#94a2b5}.status{min-height:20px}
 @media(max-width:850px){main{grid-template-columns:1fr}}
 </style></head>
 <body>
-<h1>Rino VFX Previewer</h1><p class="sub">Side-view timing preview · sword cut on frames 16–19, thin crescent fire slash and particles on frames 17–26; no ground impact</p>
+<h1>Rino VFX Previewer</h1><p class="sub">Side-view timing preview · sword cut on frames 16–19, near-vertical front-facing crescent slash and fire motes on frames 17–26; no ground impact</p>
 <main><section class="panel">
 <canvas id="view" width="1280" height="720"></canvas>
 <div class="line" style="margin-top:12px"><button id="play">Pause</button><button id="restart">Replay</button><button id="stepBack">−1 frame</button><button id="stepForward">+1 frame</button><span class="status" id="status">Loading preset…</span></div>
@@ -50,19 +50,19 @@ function drawCharge(t){if(t<=0)return;const c=preset.components.charge,alpha=cla
 function drawSlash(t){
 if(t<=0||t>1)return;
 const c=preset.components.slash,life=clamp(t,0,1),fade=Math.sin(Math.PI*life);
-const direction=target.x>=actor.x?1:-1,angleDeg=Number(c.sweepAngleDeg??10),angleRad=angleDeg*Math.PI/180;
+const direction=target.x>=actor.x?1:-1,angleDeg=Number(c.sweepAngleDeg??8),angleRad=angleDeg*Math.PI/180;
 const distance=Math.abs(target.x-actor.x),travel=clamp(distance*Number(c.sweepDistanceScale??.52),150,260);
 const distanceScale=clamp(distance/Math.max(10,Number(c.referenceDistancePx??330)),Number(c.minDistanceScale??.56),Number(c.maxDistanceScale??.88));
 const centerX=(actor.x+target.x)/2,centerY=actor.y-165+Number($('y').value)+52;
 const eased=1-Math.pow(1-life,2),x=centerX-direction*travel*.5+direction*travel*eased;
 const y=centerY-Math.tan(angleRad)*travel*.5+Math.tan(angleRad)*travel*eased;
-const w=420*distanceScale*Number($('width').value)/100,h=220*Number(c.scaleY??.82)*Number($('height').value)/100,fire=Number($('fire').value)/100;
-ctx.save();ctx.globalAlpha=(244/255)*fade;ctx.translate(x,y);ctx.rotate(angleRad*direction);ctx.scale(w/420*direction,h/220);
-ctx.beginPath();ctx.moveTo(10,176);ctx.bezierCurveTo(82,36,244,-18,410,56);ctx.bezierCurveTo(278,48,126,112,10,176);ctx.closePath();
-const body=ctx.createLinearGradient(0,16,420,190);body.addColorStop(0,'rgba(255,119,18,.82)');body.addColorStop(.22,'rgba(255,169,43,.96)');body.addColorStop(.50,'rgba(255,229,132,1)');body.addColorStop(.78,'rgba(255,183,67,.98)');body.addColorStop(1,'rgba(255,119,18,.76)');
+const w=220*distanceScale*Number($('width').value)/100,h=420*Number(c.scaleY??.82)*Number($('height').value)/100,fire=Number($('fire').value)/100;
+ctx.save();ctx.globalAlpha=(244/255)*fade;ctx.translate(x,y);ctx.rotate(angleRad*direction);ctx.scale(w/220*direction,h/420);
+ctx.beginPath();ctx.moveTo(68,12);ctx.bezierCurveTo(186,86,215,300,68,408);ctx.bezierCurveTo(132,300,145,126,68,12);ctx.closePath();
+const body=ctx.createLinearGradient(36,0,202,0);body.addColorStop(0,'rgba(255,119,18,.78)');body.addColorStop(.32,'rgba(255,169,43,.96)');body.addColorStop(.66,'rgba(255,229,132,1)');body.addColorStop(1,'rgba(255,145,28,.88)');
 ctx.shadowColor='rgba(255,120,22,.90)';ctx.shadowBlur=16*fire;ctx.fillStyle=body;ctx.fill();
-ctx.shadowBlur=7*fire;ctx.strokeStyle='rgba(255,249,211,.98)';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(19,165);ctx.bezierCurveTo(100,48,258,2,397,58);ctx.stroke();
-ctx.shadowBlur=3*fire;ctx.strokeStyle='rgba(255,223,126,.78)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(394,66);ctx.bezierCurveTo(278,61,132,119,22,169);ctx.stroke();ctx.restore();
+ctx.shadowBlur=7*fire;ctx.strokeStyle='rgba(255,249,211,.98)';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(76,22);ctx.bezierCurveTo(184,100,202,292,76,398);ctx.stroke();
+ctx.shadowBlur=3*fire;ctx.strokeStyle='rgba(255,223,126,.78)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(77,396);ctx.bezierCurveTo(142,292,154,126,77,24);ctx.stroke();ctx.restore();
 const emitEvery=Math.max(1,Number(c.trailEmitEveryTicks||2)),elapsed=life*Number(c.durationTicks||30);
 for(let born=emitEvery;born<=elapsed;born+=emitEvery){
  const age=elapsed-born;if(age>Number(c.trailParticleLifeTicks||18))continue;
