@@ -4,7 +4,7 @@
 **Branch:** feature/rpgmaker-class-role-integration  
 **Implementation:** CC_BattleVFX.js v0.2.4, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Source and mock-harness validation passed; actual MZ visual playtest pending
+**Status:** Source syntax and preset JSON validation passed; actual MZ 1.8.0 visual playtest pending
 
 ## Ownership
 
