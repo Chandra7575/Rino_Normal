@@ -2,11 +2,11 @@
 
 **Status:** Source candidate; actual RPG Maker MZ 1.8.0 playtest pending  
 **Branch:** `feature/rpgmaker-class-role-integration`
-**Source checks:** Actor Skill Execution v0.5.5 syntax PASS; definition validator v0.2.9 syntax PASS; Fire Slash ellipse geometry checks PASS; impact helper harness PASS; both Saren AoE marker lifecycle / style checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
+**Source checks:** Actor Skill Execution v0.5.6 syntax PASS; definition validator v0.2.9 syntax PASS; Fire Slash ellipse geometry checks PASS; impact helper harness PASS; both Saren AoE marker lifecycle / style checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
 
 ## Install
 
-Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including CC_BattleSkillDefinitions #17 v0.2.9 and Actor Skill Execution #18 v0.5.5. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
+Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including CC_BattleSkillDefinitions #17 v0.2.9 and Actor Skill Execution #18 v0.5.6. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
 
 ## Loader and assignment
 
@@ -57,10 +57,10 @@ Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate�
 ## Saren skill impact timing
 
 - [ ] Fire Slash / Slot 1 applies damage and creates its popup on visible skill frame 18, not on activation or an earlier frame.
-- [ ] Sword of Phoenix / Slot 3 applies damage and creates its popup on visible skill frame 20.
-- [ ] Confirm the callback threshold is after completed frame 17 for Slot 1 and after completed frame 19 for Slot 3; the next visible frame is the impact frame.
+- [ ] Sword of Phoenix / Slot 3 applies damage and creates its popup on visible skill frame 29.
+- [ ] Confirm the callback threshold is after completed frame 17 for Slot 1 and after completed frame 28 for Slot 3; the next visible frame is the impact frame.
 - [ ] Mana and the relevant cooldown are committed once on activation, not again at impact.
-- [ ] Sword of Phoenix uses Saren's current HP at visible frame 20 when resolving its formula.
+- [ ] Sword of Phoenix uses Saren's current HP at visible frame 29 when resolving its formula.
 - [ ] Sword of Phoenix rechecks living, non-entering enemies within 125 px of the selected primary target at impact.
 - [ ] Interrupt Saren's skill before the impact frame and confirm no delayed damage is applied afterward.
 - [ ] Elegant Air / Slot 2 and Reid's projectile skills retain their existing timing.
@@ -98,3 +98,21 @@ For a deterministic check, temporarily set Saren to each HP ratio while holding 
 - [ ] Saren's existing `actor_02_skill2.png` frames play to completion without visual clipping or interruption.
 
 Record the deployed versions and the observed damage / HP / cooldown values. Do not mark this checklist complete from source harness results alone.
+
+
+## Reference-matched cinematic sequence
+
+- [ ] Deploy `CC_BattleVFX.js` v0.5.1 and the preset JSON containing `saren_sword_of_phoenix`.
+- [ ] Deploy `CC_ActorSkillExecution.js` v0.5.6; keep Skill 166's damage coefficient, HP scaling, 125 px AoE, 2 Mana and 22-second cooldown unchanged.
+- [ ] Confirm the golden orb first appears on visible skill frame 4 and expands into the star flash on frame 10.
+- [ ] Confirm scene darkening begins on frame 15 without obscuring HUD / damage-popups outside the VFX layer.
+- [ ] Confirm the broad orange-gold diagonal wedge begins on frame 17 and reads as a large fiery sword cut, not a thin crescent or horizontal beam.
+- [ ] Confirm dark rock fragments are visible during the slash and fall away; ember particles remain subtle.
+- [ ] Confirm the brief warm-white impact flash occurs on frame 28 without repeated flashing.
+- [ ] Confirm Skill 166's damage packet and popup appear on visible frame 29 (callback after completed frame 28).
+- [ ] Confirm the charge, dim overlay, slash, debris and flash fade and clean up after completion, interruption, battle result and scene termination.
+- [ ] Confirm left-facing use mirrors the slash direction and source-attached charge correctly.
+- [ ] Confirm Fire Slash / Skill 164 still uses its existing `fiery_slash` preset and frame-18 damage; no Saren Skill 164 behavior changes.
+- [ ] Confirm no Skill 166 damage, target, AoE, Mana or cooldown regression.
+
+**Acceptance status:** The source files, preset JSON, JavaScript syntax and JSON parsing are checked. Actual RPG Maker MZ 1.8.0 visual / regression playtest remains pending.
