@@ -97,3 +97,8 @@ JavaScript syntax, JSON parsing and a focused shared-engine mock harness pass (9
 The slash texture is now a tall semicircular crescent rather than a shallow horizontal streak. It uses a broad orange outer flame, a hot gold / white inner edge, and short flame tongues that flare outward from the arc. The slash remains a shared renderer component and can be reused by any skill preset.
 
 The Fire Slash preset increases the arc height and display duration slightly. Charge and ground-impact event frames are unchanged. No actor-specific plugin or image asset is introduced.
+
+
+## Standalone browser previewer
+
+A browser-only visual preview is available at `tools/vfx-preview/index.html` (inside the project folder). Open it through the repository's GitHub Pages deployment when Pages is enabled, or serve the repository/project folder locally over HTTP. The page fetches the live `data/CC_BattleVFXPresets.json` file and provides frame scrubbing, playback, replay, and visual tuning controls for slash width, height, fire intensity and vertical offset. It uses Canvas to preview the preset sequence; it is a visual approximation, not the RPG Maker PIXI runtime. Confirm final appearance in RPG Maker MZ 1.8.0.
