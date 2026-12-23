@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.2 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.3 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -94,7 +94,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.2";
+    const VERSION = "0.5.3";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -110,6 +110,7 @@
     let sceneHookInstalled = false;
     let executionHookInstalled = false;
     let dependencyWarningShown = false;
+    let frameDamageHookInstalled = false;
 
     function addIssue(code, message, actorId = 0, skillId = 0, slot = 0) {
         const key = [code, actorId, skillId, slot].join(":");
@@ -377,6 +378,141 @@
             }
             return true;
         });
+    }
+
+    // Saren's actor-sheet clips resolve one-based visible frame numbers.
+    // onActorAnimationFrame reports the frame that just completed immediately
+    // before applying the following visible frame, so the callback threshold
+    // is one less than the requested impact frame.
+    const SAREN_FRAME_DAMAGE_RULES = Object.freeze({
+        "164": Object.freeze({ slotIndex: 0, visibleFrame: 18 }),
+        "166": Object.freeze({ slotIndex: 2, visibleFrame: 20 })
+    });
+
+    function sarenFrameDamageRule(unit, config, slotIndex, damageActionCount) {
+        if (positiveId(unit && unit.databaseActorId) !== 2 ||
+            !config || damageActionCount !== 1) return null;
+        const rule = SAREN_FRAME_DAMAGE_RULES[String(positiveId(config.skillId))];
+        if (!rule || rule.slotIndex !== slotIndex) return null;
+        return rule;
+    }
+
+    function queueSarenFrameDamage(scene, unit, primaryTarget, slotIndex,
+        config, action, definition, rule) {
+        const animation = unit && unit._ccActorAnimation;
+        if (!scene || !animation || !Array.isArray(animation.frames) ||
+            typeof scene.onActorAnimationFrame !== "function" ||
+            !action || !Array.isArray(action.targets) || action.targets.length === 0) {
+            return false;
+        }
+
+        const effectShape = definition && definition.targeting &&
+            definition.targeting.effectTargets;
+        const areaAroundPrimary = !!(effectShape &&
+            effectShape.mode === "areaAroundPrimary");
+        if (areaAroundPrimary && !primaryTarget) return false;
+
+        if (!Array.isArray(scene._ccPendingActorSkillImpacts)) {
+            scene._ccPendingActorSkillImpacts = [];
+        }
+        // A new committed skill for this Actor supersedes stale callbacks from
+        // an interrupted / replaced clip; normal queue execution is still FIFO.
+        scene._ccPendingActorSkillImpacts =
+            scene._ccPendingActorSkillImpacts.filter(entry => entry && entry.unit !== unit);
+        scene._ccPendingActorSkillImpacts.push({
+            unit,
+            actorId: 2,
+            skillId: positiveId(config.skillId),
+            slotIndex,
+            visibleFrame: rule.visibleFrame,
+            callbackFrame: rule.visibleFrame - 1,
+            skillName: String(config.name || "SKILL"),
+            primaryTarget: primaryTarget || null,
+            targets: action.targets.slice(),
+            areaShape: areaAroundPrimary ? Object.assign({}, effectShape) : null,
+            damage: action.damage,
+            formulaContext: action.formulaContext
+                ? Object.assign({}, action.formulaContext) : null
+        });
+        return true;
+    }
+
+    function removePendingSarenFrameDamage(scene, unit) {
+        if (!scene || !Array.isArray(scene._ccPendingActorSkillImpacts)) return 0;
+        const before = scene._ccPendingActorSkillImpacts.length;
+        scene._ccPendingActorSkillImpacts =
+            scene._ccPendingActorSkillImpacts.filter(entry => !entry || entry.unit !== unit);
+        return before - scene._ccPendingActorSkillImpacts.length;
+    }
+
+    function applySarenFrameDamage(scene, pending) {
+        if (!scene || !pending || !pending.unit || !pending.unit.alive ||
+            typeof scene.damageEnemy !== "function") return false;
+
+        let targets = pending.areaShape
+            ? resolveAreaTargets(scene, pending.primaryTarget, pending.areaShape)
+            : pending.targets;
+        if (!Array.isArray(targets)) targets = pending.targets;
+        const seen = new Set();
+        const validTargets = targets.filter(target => {
+            if (!target || seen.has(target) || !target.active ||
+                !target.alive || target.isEntering) return false;
+            seen.add(target);
+            return true;
+        });
+        let hitCount = 0;
+        let totalDamage = 0;
+        let singleTargetName = "";
+
+        for (const target of validTargets) {
+            const beforeHp = Number(target.hp);
+            const applyDamage = () => scene.damageEnemy(target, pending.damage);
+            const result = pending.formulaContext &&
+                typeof scene.withDamageFormulaContext === "function"
+                ? scene.withDamageFormulaContext(pending.unit,
+                    pending.formulaContext, applyDamage)
+                : applyDamage();
+            if (result === false) continue;
+            hitCount++;
+            if (hitCount === 1) singleTargetName = String(target.name || "TARGET");
+            const afterHp = Number(target.hp);
+            if (Number.isFinite(beforeHp) && Number.isFinite(afterHp)) {
+                totalDamage += Math.max(0, beforeHp - afterHp);
+            }
+        }
+
+        const detail = hitCount === 1 && validTargets.length === 1
+            ? singleTargetName + " -" + Math.round(totalDamage) + " HP"
+            : hitCount + " ENEMY(IES) HIT";
+        if (typeof scene.showStatusMessage === "function") {
+            scene.showStatusMessage(pending.skillName + "! " +
+                (hitCount > 0 ? detail : "NO VALID TARGET AT IMPACT"));
+        }
+        scene._skillUiSignature = "";
+        if (typeof scene.refreshSkillButtons === "function") scene.refreshSkillButtons();
+        if (typeof scene.refreshHud === "function") scene.refreshHud();
+        if (typeof scene.checkBattleResult === "function") scene.checkBattleResult();
+        return hitCount > 0;
+    }
+
+    function resolveSarenFrameDamageCallback(scene, unit, state, frameNumber, slotIndex) {
+        const pendingList = scene && scene._ccPendingActorSkillImpacts;
+        if (!Array.isArray(pendingList) || !unit) return;
+        const frame = Math.max(0, Math.floor(Number(frameNumber) || 0));
+        const animation = unit._ccActorAnimation;
+        for (let index = pendingList.length - 1; index >= 0; index--) {
+            const pending = pendingList[index];
+            if (!pending || pending.unit !== unit) continue;
+            if (state !== "skill" || slotIndex !== pending.slotIndex ||
+                !animation || animation.state !== "skill" ||
+                animation.skillSlot !== pending.slotIndex) {
+                pendingList.splice(index, 1);
+                continue;
+            }
+            if (frame < pending.callbackFrame) continue;
+            pendingList.splice(index, 1);
+            applySarenFrameDamage(scene, pending);
+        }
     }
 
     function findNearestAllyWithUltimateCooldown(scene, source) {
@@ -719,6 +855,9 @@
         // Execute effects in the exact order authored in the tactical definition.
         // All targets, parameter values and APIs were preflighted before Mana.
         const damageActionCount = effectActions.filter(action => action.type === "damage").length;
+        const sarenFrameRule = sarenFrameDamageRule(
+            unit, config, slotIndex, damageActionCount
+        );
         const isBreakArrowSkill =
             Number(unit && unit.databaseActorId) === 1 &&
             slotIndex === 0 &&
@@ -752,6 +891,17 @@
             if (action.type === "damage") {
                 let actionHitCount = 0;
                 let actionDeferredCount = 0;
+
+                if (sarenFrameRule && action === damageActions[0] &&
+                    queueSarenFrameDamage(
+                        scene, unit, resolvedPrimary, slotIndex, config,
+                        action, definition, sarenFrameRule
+                    )) {
+                    actionDeferredCount++;
+                    deferredDamageCount++;
+                    messages.push("IMPACT AT FRAME " + sarenFrameRule.visibleFrame);
+                    continue;
+                }
 
                 if (isArrowRainBarrage &&
                     action === damageActions[0] &&
@@ -899,6 +1049,37 @@
         if (typeof scene.refreshHud === "function") scene.refreshHud();
         if (typeof scene.checkBattleResult === "function") scene.checkBattleResult();
         return true;
+    }
+
+    if (proto) {
+        const originalActorAnimationFrame = proto.onActorAnimationFrame;
+        proto.onActorAnimationFrame = function(unit, state, frameNumber, skillSlot = 0) {
+            if (typeof originalActorAnimationFrame === "function") {
+                originalActorAnimationFrame.apply(this, arguments);
+            }
+            resolveSarenFrameDamageCallback(
+                this, unit, state, frameNumber, skillSlot
+            );
+        };
+
+        const originalActorAnimationComplete = proto.onActorAnimationComplete;
+        proto.onActorAnimationComplete = function(unit, state) {
+            if (typeof originalActorAnimationComplete === "function") {
+                originalActorAnimationComplete.apply(this, arguments);
+            }
+            if (state === "skill") removePendingSarenFrameDamage(this, unit);
+        };
+
+        const originalActorAnimationInterrupted = proto.onActorAnimationInterrupted;
+        proto.onActorAnimationInterrupted = function(unit, previousState, nextState) {
+            if (typeof originalActorAnimationInterrupted === "function") {
+                originalActorAnimationInterrupted.apply(this, arguments);
+            }
+            if (previousState === "skill" && nextState !== "skill") {
+                removePendingSarenFrameDamage(this, unit);
+            }
+        };
+        frameDamageHookInstalled = true;
     }
 
     if (!proto || typeof proto.getSkillSlotConfig !== "function") {
@@ -1281,6 +1462,7 @@
                 sceneHookInstalled,
                 executionHookInstalled,
                 nativeSkillAnimationHookInstalled,
+                frameDamageHookInstalled,
                 hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
                 executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition",
                 genericExecutionMode: "orderedFormulaDamageBuffStatusDebuffCooldownReduction",
@@ -1299,5 +1481,6 @@
         " installed; slot hook=" + (sceneHookInstalled ? "ready" : "missing") +
         "; execution hook=" + (executionHookInstalled ? "ready" : "missing") +
         "; native animation hook=" + (nativeSkillAnimationHookInstalled ? "ready" : "missing") +
+        "; frame damage hook=" + (frameDamageHookInstalled ? "ready" : "missing") +
         "; generic mode=orderedDamageBuffStatusDebuffCooldownReduction.");
 })();
