@@ -1,3 +1,13 @@
+CURRENT SOURCE UPDATE — SAREN FIRE SLASH SLOT 1 CLEAVE AOE (2026-12-24)
+
+- Changed Saren / Actor 2 / Skill 164 / Slot 1 from primary-target-only damage to a horizontal ellipse centered on the existing front-side primary target.
+- Range uses maxDistanceXPx: 80 and maxDistanceYPx: 36, measured between remaining enemy-footprint gaps with the established 0.42 inset. Nearby enemies can be hit across lanes only when they fit the vertical semi-axis; no hard row filter is used.
+- Damage targets are re-evaluated at visible skill frame 18; the existing frame-18 damage popup, 1-Mana cost, 7-second cooldown, 2.7368421053x ATK coefficient and 20% ATK Up for 4 seconds remain.
+- Added a translucent orange 80 x 36 px ellipse preview with a 1.2-second lifetime, reusing the Arrow Rain marker lifecycle and enemy-side clip.
+- Updated CC_BattleSkillDefinitions.js to v0.2.9 and CC_ActorSkillExecution.js to v0.5.5. Sword of Phoenix / Skill 166 keeps its 125 px circular AoE and 2.4-second preview.
+- Fire Slash's approved spritesheet and VFX tuning remain unchanged. No plugin positions or assets changed.
+- Source syntax, data parsing, definition-shape checks and focused ellipse inclusion / exclusion tests PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+
 CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX AOE RANGE PREVIEW (2026-12-24)
 
 - Updated plugin #18 CC_ActorSkillExecution.js to v0.5.4.
