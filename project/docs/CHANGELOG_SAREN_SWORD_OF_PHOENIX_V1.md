@@ -95,4 +95,4 @@
 - Updated `CC_ActorSkillExecution.js` to v0.5.6. Skill 166 damage and its damage popup now resolve on visible frame 29 (after callback 28), matching the reference's late damage-number appearance. Fire Slash remains on visible frame 18.
 - Mana and the Slot 3 cooldown still commit once on successful activation. Skill 166's 125 px circle, base 2.10× ATK coefficient, up to +1.20× missing-HP bonus, and existing Skill Level factor are unchanged.
 - No external image sheet or new plugin position is added. Existing Fire Slash preset and Actor animation sheets are preserved.
-- Source syntax and JSON parsing PASS; actual MZ 1.8.0 rendering / timing, target-facing, clip interruption cleanup, HUD layering and Android performance remain pending user playtest.
+- Source syntax and JSON parsing PASS. The CC_BattleVFX mock-scene harness created all five new visual components on their configured callbacks, emitted 23 bounded debris / ember particles, kept PIXI alpha normalized and cleaned the sequence after completion. Actual MZ 1.8.0 rendering / timing, target-facing, clip interruption cleanup, HUD layering and Android performance remain pending user playtest.
