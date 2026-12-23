@@ -84,3 +84,15 @@
 - Actor Skill Execution v0.5.2 mock-scene harness resolved Skill 166 as Slot 3 / Ultimate, damaged all three valid frontline enemies, spent 2 Mana once, set only Slot 3 to 22 seconds and produced three 270-damage packets at 50% HP / 100 ATK.
 - Deterministic formula curve checks passed: at 100 / 75 / 50 / 25 / 1% HP the coefficients resolve to 2.10 / 2.40 / 2.70 / 3.00 / 3.288× ATK; Level 5 at 50% HP resolves to 3.78× ATK after the existing 1.40 level factor. Formula skills without currentHpScaling retain their old damage result.
 - Focused geometry checks pass for Fire Slash's ellipse inclusion / exclusion, footprint inset and the unchanged Sword of Phoenix circle path. Actual MZ 1.8.0 test of both markers, frame timing, Mana, cooldown, confirmation that Fire Slash applies no ATK buff, and Sword of Phoenix current-HP scaling is pending. See [PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md).
+
+
+## Reference-matched Sword of Phoenix cinematic — 2026-12-24
+
+- Inspected the supplied 2.56-second MP4 and matched the sequence to Saren's existing 30-frame, 20-FPS `skill2` clip.
+- Added the `saren_sword_of_phoenix` preset to `CC_BattleVFXPresets.json` and assigned it through Skill 166's `presentation.vfxPreset`.
+- Updated shared `CC_BattleVFX.js` to v0.5.1 with reusable procedural renderers for the golden charge orb, expanding starburst, scene dim, broad diagonal flame wedge, dark falling debris and brief warm-white impact flash.
+- The visual events are triggered after completed callbacks 3 / 9 / 14 / 16 / 27, aligning with visible skill frames 4 / 10 / 15 / 17 / 28.
+- Updated `CC_ActorSkillExecution.js` to v0.5.6. Skill 166 damage and its damage popup now resolve on visible frame 29 (after callback 28), matching the reference's late damage-number appearance. Fire Slash remains on visible frame 18.
+- Mana and the Slot 3 cooldown still commit once on successful activation. Skill 166's 125 px circle, base 2.10× ATK coefficient, up to +1.20× missing-HP bonus, and existing Skill Level factor are unchanged.
+- No external image sheet or new plugin position is added. Existing Fire Slash preset and Actor animation sheets are preserved.
+- Source syntax and JSON parsing PASS; actual MZ 1.8.0 rendering / timing, target-facing, clip interruption cleanup, HUD layering and Android performance remain pending user playtest.
