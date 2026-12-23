@@ -115,7 +115,7 @@ $('copyBend').onclick=async()=>{
 $('downloadPreset').onclick=()=>{
  if(!presetData)return;
  updatePresetBendValues();
- const blob=new Blob([JSON.stringify(presetData,null,2)+'\\n'],{type:'application/json'});
+ const blob=new Blob([JSON.stringify(presetData,null,2)+'\n'],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='CC_BattleVFXPresets-tuned.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  $('copyStatus').textContent='Tuned preset JSON downloaded.';
