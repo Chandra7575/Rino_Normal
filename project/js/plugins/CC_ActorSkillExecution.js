@@ -94,7 +94,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.4";
+    const VERSION = "0.5.5";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -358,21 +358,69 @@
 
     function resolveAreaTargets(scene, primaryTarget, shape) {
         if (!shape || shape.mode !== "areaAroundPrimary" || !primaryTarget ||
-            !Array.isArray(scene._enemies) ||
-            typeof scene.enemyAreaDistance !== "function") return null;
-        const maxDistance = Number(shape.maxDistancePx);
+            !Array.isArray(scene._enemies)) return null;
+
+        const hasCircleRadius = shape.maxDistancePx !== undefined;
+        const hasEllipseRadius = shape.maxDistanceXPx !== undefined ||
+            shape.maxDistanceYPx !== undefined;
+        if (hasCircleRadius === hasEllipseRadius) return null;
+
+        const maxDistance = hasCircleRadius ? Number(shape.maxDistancePx) : null;
+        const radiusX = hasEllipseRadius ? Number(shape.maxDistanceXPx) : null;
+        const radiusY = hasEllipseRadius ? Number(shape.maxDistanceYPx) : null;
         const maxRowDistance = shape.maxRowDistance === undefined
             ? null : Number(shape.maxRowDistance);
-        if (!Number.isFinite(maxDistance) || maxDistance <= 0 ||
-            (maxRowDistance !== null &&
-                (!Number.isFinite(maxRowDistance) || maxRowDistance < 0 ||
-                 typeof scene.enemyRowDistance !== "function"))) {
-            return null;
-        }
+
+        if (hasCircleRadius &&
+            (!Number.isFinite(maxDistance) || maxDistance <= 0 ||
+             typeof scene.enemyAreaDistance !== "function")) return null;
+        if (hasEllipseRadius &&
+            (!Number.isFinite(radiusX) || radiusX <= 0 ||
+             !Number.isFinite(radiusY) || radiusY <= 0 ||
+             typeof scene.enemyWidthPx !== "function" ||
+             typeof scene.enemyHeightPx !== "function")) return null;
+        if (maxRowDistance !== null &&
+            (!Number.isFinite(maxRowDistance) || maxRowDistance < 0 ||
+             typeof scene.enemyRowDistance !== "function")) return null;
+
+        const primaryX = Number(primaryTarget.x);
+        const primaryY = Number(primaryTarget.y);
+        const primaryWidth = hasEllipseRadius
+            ? Number(scene.enemyWidthPx(primaryTarget)) : 0;
+        const primaryHeight = hasEllipseRadius
+            ? Number(scene.enemyHeightPx(primaryTarget)) : 0;
+        if (hasEllipseRadius &&
+            (![primaryX, primaryY, primaryWidth, primaryHeight].every(Number.isFinite) ||
+             primaryWidth <= 0 || primaryHeight <= 0)) return null;
+
         return scene._enemies.filter(enemy => {
             if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
-            const distance = Number(scene.enemyAreaDistance(enemy, primaryTarget));
-            if (!Number.isFinite(distance) || distance > maxDistance) return false;
+
+            if (hasCircleRadius) {
+                const distance = Number(scene.enemyAreaDistance(enemy, primaryTarget));
+                if (!Number.isFinite(distance) || distance > maxDistance) return false;
+            } else {
+                const enemyX = Number(enemy.x);
+                const enemyY = Number(enemy.y);
+                const enemyWidth = Number(scene.enemyWidthPx(enemy));
+                const enemyHeight = Number(scene.enemyHeightPx(enemy));
+                if (![enemyX, enemyY, enemyWidth, enemyHeight].every(Number.isFinite) ||
+                    enemyWidth <= 0 || enemyHeight <= 0) return false;
+
+                // Match enemyAreaDistance's 0.42 footprint inset on each axis,
+                // then apply the configured horizontal ellipse to the remaining gap.
+                const horizontalGap = Math.max(0,
+                    Math.abs(enemyX - primaryX) -
+                    (enemyWidth + primaryWidth) * 0.42);
+                const verticalGap = Math.max(0,
+                    Math.abs(enemyY - primaryY) -
+                    (enemyHeight + primaryHeight) * 0.42);
+                const normalizedDistance =
+                    Math.pow(horizontalGap / radiusX, 2) +
+                    Math.pow(verticalGap / radiusY, 2);
+                if (!Number.isFinite(normalizedDistance) || normalizedDistance > 1) return false;
+            }
+
             if (maxRowDistance !== null) {
                 const rowDistance = Number(scene.enemyRowDistance(enemy, primaryTarget));
                 if (!Number.isFinite(rowDistance) || rowDistance > maxRowDistance) return false;
@@ -475,18 +523,30 @@
         return !!scene._ccArrowRainAreaMarkerLayer;
     }
 
-    function createSarenSwordOfPhoenixAreaMarker(scene, unit, target, config) {
+    function createSarenSkillAreaMarker(scene, unit, target, config, slotIndex) {
+        const skillId = Number(config && config.skillId);
+        const expectedSlot = skillId === 164 ? 0 : (skillId === 166 ? 2 : -1);
         if (!scene || !unit || Number(unit.databaseActorId) !== 2 ||
+            slotIndex !== expectedSlot ||
             !target || !target.active || !target.alive || target.isEntering ||
-            !config || Number(config.skillId) !== 166 ||
+            !config || (skillId !== 164 && skillId !== 166) ||
             typeof scene.updateArrowRainAreaMarkers !== "function") return false;
 
         const effectShape = config.definition && config.definition.targeting &&
             config.definition.targeting.effectTargets;
-        const radius = Number(effectShape && effectShape.maxDistancePx);
+        const hasCircleRadius = effectShape && effectShape.maxDistancePx !== undefined;
+        const hasEllipseRadius = effectShape &&
+            effectShape.maxDistanceXPx !== undefined &&
+            effectShape.maxDistanceYPx !== undefined;
+        const radius = hasCircleRadius ? Number(effectShape.maxDistancePx) : null;
+        const radiusX = hasEllipseRadius ? Number(effectShape.maxDistanceXPx) : null;
+        const radiusY = hasEllipseRadius ? Number(effectShape.maxDistanceYPx) : null;
         const pixi = window.PIXI;
         if (!effectShape || effectShape.mode !== "areaAroundPrimary" ||
-            !Number.isFinite(radius) || radius <= 0 ||
+            hasCircleRadius === hasEllipseRadius ||
+            (hasCircleRadius && (!Number.isFinite(radius) || radius <= 0)) ||
+            (hasEllipseRadius && (!Number.isFinite(radiusX) || radiusX <= 0 ||
+                !Number.isFinite(radiusY) || radiusY <= 0)) ||
             !pixi || typeof pixi.Graphics !== "function" ||
             !ensureSarenAoEMarkerLayer(scene)) return false;
 
@@ -495,24 +555,36 @@
         }
 
         const sprite = new pixi.Graphics();
-        // These values intentionally match CC_ArrowProjectile's Arrow Rain marker.
-        sprite.beginFill(0xff842c, 0.13);
-        sprite.drawCircle(0, 0, radius);
-        sprite.endFill();
-        sprite.lineStyle(3, 0xffa34e, 0.72);
-        sprite.drawCircle(0, 0, radius);
+        if (hasEllipseRadius) {
+            if (typeof sprite.drawEllipse !== "function") {
+                if (typeof sprite.destroy === "function") sprite.destroy();
+                return false;
+            }
+            sprite.beginFill(0xff842c, 0.13);
+            sprite.drawEllipse(0, 0, radiusX, radiusY);
+            sprite.endFill();
+            sprite.lineStyle(3, 0xffa34e, 0.72);
+            sprite.drawEllipse(0, 0, radiusX, radiusY);
+        } else {
+            sprite.beginFill(0xff842c, 0.13);
+            sprite.drawCircle(0, 0, radius);
+            sprite.endFill();
+            sprite.lineStyle(3, 0xffa34e, 0.72);
+            sprite.drawCircle(0, 0, radius);
+        }
         sprite.x = Number(target.x) || 0;
         sprite.y = Number(target.y) || 0;
         sprite.alpha = 0.9;
         scene._ccArrowRainAreaMarkerLayer.addChild(sprite);
 
-        // The Arrow Projectile update loop follows the target, fades the marker,
-        // and removes it at the same lifetime used by Rino's Arrow Rain.
+        // Fire Slash uses a shorter preview; Sword of Phoenix retains its longer
+        // preview. Both reuse Arrow Rain's existing follow / fade / cleanup loop.
+        const lifetime = skillId === 164 ? 1.2 : 2.4;
         scene._ccArrowRainAreaMarkers.push({
             target,
             sprite,
-            remaining: 2.4,
-            maxLife: 2.4
+            remaining: lifetime,
+            maxLife: lifetime
         });
         return true;
     }
@@ -1482,12 +1554,12 @@
             if (result && animationId > 0 && targetSprites.length > 0) {
                 playNativeSkillAnimation(this, animationId, targetSprites);
             }
-            if (result && unit && slotIndex === 2 &&
-                Number(unit.databaseActorId) === 2 &&
+            if (result && unit && Number(unit.databaseActorId) === 2 &&
                 configForImpactPreview &&
-                Number(configForImpactPreview.skillId) === 166) {
-                createSarenSwordOfPhoenixAreaMarker(
-                    this, unit, primaryTarget, configForImpactPreview
+                ((slotIndex === 0 && Number(configForImpactPreview.skillId) === 164) ||
+                 (slotIndex === 2 && Number(configForImpactPreview.skillId) === 166))) {
+                createSarenSkillAreaMarker(
+                    this, unit, primaryTarget, configForImpactPreview, slotIndex
                 );
             }
             return result;
