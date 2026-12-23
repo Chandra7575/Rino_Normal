@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.2.4 (#20; no renderer code change for this preset timing correction)  
+**Plugin:** CC_BattleVFX.js v0.2.5 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 
 ## Install / loader checks
@@ -114,3 +114,18 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 **Install for this timing correction:** replace only `data/CC_BattleVFXPresets.json`. Keep `CC_BattleVFX.js` v0.2.4 at plugin #20 and `CC_ActorAnimation.js` v0.9.1.12 unchanged.
 
 **Acceptance status:** preset JSON and preview syntax PASS; actual RPG Maker MZ 1.8.0 visual retest required.
+
+
+## v0.2.5 crescent slash / no-impact checks
+
+- [ ] Confirm the slash resembles the supplied reference: a clean, narrow, pointed crescent rather than a thick flame ribbon.
+- [ ] Confirm the crescent travels from Saren toward the target with a slight downward angle.
+- [ ] Confirm small orange / gold fire motes appear around the moving crescent and trail behind it during visible frames 17–26.
+- [ ] Confirm there are no separate flame tongues, large flame ribbons, ground bursts, explosions or dust puffs.
+- [ ] Confirm charge is visible from frame 9 through frame 16 and fades when the slash starts on frame 17.
+- [ ] Confirm there is no impact effect after frame 26.
+- [ ] Confirm Saren's sword artwork (frames 16–19), skill damage, target, Mana, cooldown, damage popup and other Actor VFX remain unchanged.
+
+**Install:** replace `CC_BattleVFX.js` with v0.2.5 and `data/CC_BattleVFXPresets.json` with the updated preset. Keep plugin #20 and `CC_ActorAnimation.js` v0.9.1.12 unchanged.
+
+**Acceptance status:** JavaScript syntax, preview script syntax and preset JSON validation PASS; actual RPG Maker MZ 1.8.0 visual retest required.
