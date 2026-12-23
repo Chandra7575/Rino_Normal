@@ -94,6 +94,18 @@ Damage is committed on the selected visible frame of Saren's existing non-loopin
 
 If the skill clip is interrupted before its impact frame, the pending hit is discarded. When Saren's Actor Animation runtime is unavailable, the existing immediate-damage path remains the compatibility fallback. Slot 2 Elegant Air and all other Actor skills keep their existing timing.
 
+## AoE range preview
+
+On successful Sword of Phoenix activation, a translucent orange circle appears around the selected primary enemy:
+
+- Radius is read from the validated Skill 166 definition (maxDistancePx: 125).
+- Visual style matches Rino's Arrow Rain marker: orange fill alpha 0.13, orange outline alpha 0.72 at 3 px, overall alpha 0.9.
+- The marker follows the selected enemy and fades out over 2.4 seconds.
+- It is clipped to the enemy battlefield half, keeping it off the allied formation / HUD.
+- The overlay is presentation-only. It does not expand the target set or change the enemyAreaDistance footprint-gap damage check.
+
+The marker reuses the existing Arrow Rain marker collection and update / cleanup lifecycle; no new asset, plugin position or VFX preset is required.
+
 ## Implementation
 
 - `Actors.json`: Actor 2 Note assigns Skill 166 to Slot 3.
@@ -102,7 +114,7 @@ If the skill clip is interrupted before its impact frame, the pending hit is dis
 - `CC_SkillDatabaseAdapter.js` v0.1.4: recognizes the new stable legacy key and compact label.
 - `CC_SkillProgression.js` v0.3.5: exposes Sword of Phoenix in the WARRIOR skill-level progression list.
 - `CC_BattleSkillDefinitions.js` v0.2.8: validates the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
-- `CC_ActorSkillExecution.js` v0.5.3: validates and carries the current-HP scaling descriptor into formula damage / preview, and defers Saren Skill 164 / 166 damage to visible frames 18 / 20.
+- `CC_ActorSkillExecution.js` v0.5.4: validates formula scaling, defers Saren Skill 164 / 166 damage to visible frames 18 / 20, and creates the Sword of Phoenix AoE range marker on successful activation.
 - `CC_BuffDebuff.js` v0.9.3.3: resolves the additive coefficient from the source Actor's live HP ratio.
 
 ## Compatibility boundaries
@@ -116,4 +128,4 @@ If the skill clip is interrupted before its impact frame, the pending hit is dis
 
 ## Validation boundary
 
-Source syntax / JSON checks pass. The loader harness resolves eight definitions and eight legacy mappings with zero errors / warnings; the focused execution harness resolved Skill 166 as Slot 3 and applied three 270-damage packets at 50% HP / 100 ATK, committing 2 Mana once and a 22-second Slot 3 cooldown. The standalone formula test also matches the expected 2.10×–3.30× coefficient curve. Source syntax and the extracted impact-scheduler harness pass. Actual RPG Maker MZ 1.8.0 testing must confirm the Slot 3 UI, current-HP damage curve, all-frontline target set, frame-20 popup timing, frame-18 Fire Slash popup timing, resource commit and regression of Elegant Air. Android concurrency / performance is also separate validation; this implementation adds no new animated image or runtime particle system.
+Source syntax / JSON checks pass. The loader harness resolves eight definitions and eight legacy mappings with zero errors / warnings; the focused execution harness resolved Skill 166 as Slot 3 and applied three 270-damage packets at 50% HP / 100 ATK, committing 2 Mana once and a 22-second Slot 3 cooldown. The standalone formula test also matches the expected 2.10×–3.30× coefficient curve. Source syntax, the impact-scheduler harness and the AoE marker lifecycle / style harness pass. Actual RPG Maker MZ 1.8.0 testing must confirm the Slot 3 UI, current-HP damage curve, all-frontline target set, frame-20 popup timing, frame-18 Fire Slash popup timing, orange 125 px AoE marker visibility / fade, resource commit and regression of Elegant Air. Android concurrency / performance is also separate validation; this implementation adds no new animated image or runtime particle system.
