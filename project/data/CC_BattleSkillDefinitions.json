@@ -183,18 +183,20 @@
       "manaCost": 1,
       "cooldownSeconds": 7,
       "targeting": {
-        "type": "singleEnemy",
+        "type": "multipleEnemies",
         "primaryTarget": {
           "mode": "frontmostValidInActorStrikeRange"
         },
         "effectTargets": {
-          "mode": "primaryTarget"
+          "mode": "areaAroundPrimary",
+          "maxDistanceXPx": 80,
+          "maxDistanceYPx": 36
         }
       },
       "effects": [
         {
           "type": "damage",
-          "targetSelector": "primaryTarget",
+          "targetSelector": "effectTargets",
           "power": {
             "mode": "formula",
             "atkMultiplier": 2.7368421053,
