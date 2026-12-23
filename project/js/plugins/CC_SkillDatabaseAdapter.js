@@ -12,6 +12,7 @@
  * through one Note tag on each corresponding database Skill:
  *
  *   <CCBattleSkill:warriorPowerSlash>
+ *   <CCBattleSkill:warriorSwordOfPhoenix>
  *   <CCBattleSkill:knightGuard>
  *   <CCBattleSkill:archerVolley>
  *   <CCBattleSkill:archerPiercingShot>
