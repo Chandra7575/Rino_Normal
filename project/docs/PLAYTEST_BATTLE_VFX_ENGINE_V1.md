@@ -2,7 +2,7 @@
 
 **Status:** Pending user visual playtest  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.4.0 (#20)  
+**Plugin:** CC_BattleVFX.js v0.4.1 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 **Source validation:** Plugin / preview syntax, preset schema, PNG dimensions / transparency, 18-frame timing and focused eight-instance Bitmap-sharing / cleanup harness PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
 
@@ -25,6 +25,7 @@
 - [ ] All 18 cells play in row-major order across 30 scene ticks, covering visible skill frames 17–26 (the ten-frame Fire Slash window).
 - [ ] The opening cells begin as the small slash mark, the main arc builds across the middle of the animation, and the closing cells break up into the small remaining flame fragments authored in the sheet.
 - [ ] The spritesheet stays attached to Saren's battlefield root, uses the configured stance offset, and mirrors when Saren faces the opposite direction.
+- [ ] Current tuning: scaleX 0.80, scaleY 0.50, offsetX +100px, offsetY −60px, rotation +15°, opacity 100%, duration 30 ticks.
 - [ ] The spritesheet is not covered by a procedural crescent, PIXI reveal mask or second fire-mote emitter; its own animation already contains the authored breakup.
 - [ ] VFX remain above units but below damage popups and top UI.
 - [ ] The sprite and charge are cleaned up after normal completion, interruption, battle result and scene termination.
@@ -78,7 +79,7 @@ Record deployed plugin versions and any visual timing / positioning issue. Sourc
 
 ## v0.4.0 spritesheet integration checks
 
-- [ ] Replace plugin #20 with `CC_BattleVFX.js` v0.4.0, use the matching preset JSON and deploy `img/skill-effects/fire_slash.png`.
+- [ ] Replace plugin #20 with `CC_BattleVFX.js` v0.4.1, use the matching preset JSON and deploy `img/skill-effects/fire_slash.png`.
 - [ ] Confirm the plugin preloads the image before the first Fire Slash and reports its ready state and exact 3072×1536 dimensions.
 - [ ] Confirm the 18 512×512 cells use row-major order: six cells per row, three rows total.
 - [ ] Confirm the renderer updates the source frame without recreating the Bitmap or texture for each cell.
