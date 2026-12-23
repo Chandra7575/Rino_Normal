@@ -15,12 +15,12 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
-| #8 | `CC_BuffDebuff.js` | 0.9.3.2 | Shared ATK / DEF resolver, variance and formula previews; explicit skill buff duration cap raised to 120s for Rino's 99s Crit Rate buff; MZ pending |
+| #8 | `CC_BuffDebuff.js` | 0.9.3.3 | Shared ATK / DEF resolver, variance and formula previews; explicit skill buff duration cap raised to 120s for Rino's 99s Crit Rate buff; MZ pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.12 | Emits generic completed attack / skill frame callbacks while preserving selective projectile release callbacks; syntax PASS, MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.3 | Registers the native Elegant Air / Skill 165 adapter mapping |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.7 | Validates nearest-ally Ultimate cooldown reduction and optional presentation VFX preset references |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.1 | Executes Elegant Air's nearest-ally Ultimate cooldown reduction |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.4 | Registers Elegant Air / Skill 165 and Sword of Phoenix / Skill 166 adapter mappings |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.2.8 | Validates ordered effects, optional VFX, impact areas and formula-owned missing-HP scaling |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.2 | Executes Actor-owned effects and passes current-HP scaling through formula damage |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.4.1 | Preloaded 18-frame Fire Slash spritesheet renderer; 30-tick playback on visible frames 17–26; MZ visual playtest pending |
 
@@ -32,18 +32,44 @@ Replace only these files in the deployed RPG Maker MZ 1.8.0 project:
 
 | Position | File | Required version / data |
 |---:|---|---|
-| #14 | `CC_SkillDatabaseAdapter.js` | v0.1.3 |
-| #17 | `CC_BattleSkillDefinitions.js` | v0.2.6 |
+| #14 | `CC_SkillDatabaseAdapter.js` | v0.1.4 |
+| #17 | `CC_BattleSkillDefinitions.js` | v0.2.8 |
 | #18 | `CC_ActorSkillExecution.js` | v0.5.1 |
 | Data | `data/Actors.json` | Actor 2 / Saren Slot 2 assigns Skill ID 165 |
 | Data | `data/Skills.json` | Skill 165 description and adapter Note tag |
-| Data | `data/CC_BattleSkillDefinitions.json` | Adds Skill 165 cooldown-reduction definition |
+| Data | `data/CC_BattleSkillDefinitions.json` | Adds Skill 166 Sword of Phoenix HP-scaling AoE definition |
 
 Keep all plugin positions #1–#18 unchanged. Do not change the optional Leader Skill plugin #19. No new Plugin Manager parameters, save migration, battle Mana rules or native MP / TP costs are introduced.
 
 Elegant Air costs 0 Mana and starts an 18-second cooldown on Saren's Slot 2 after a successful activation. It selects the nearest other living deployed ally who has an assigned active Ultimate and a positive Slot 3 cooldown. It reduces that timer by up to 4 seconds; if less than 4 seconds remain, the timer becomes zero. It does not modify normal skill cooldowns. If no eligible ally exists, it does not activate and does not start Saren's cooldown.
 
 See [Elegant Air v1 source changelog](CHANGELOG_ELEGANT_AIR_V1.md) and [MZ playtest checklist](PLAYTEST_ELEGANT_AIR_V1.md).
+
+
+## Installing Saren's Sword of Phoenix Ultimate — Slot 3
+
+This source candidate assigns Saren / Actor 2's native Skill ID 166 to the existing Ultimate slot. Slot 1 Fire Slash (164), Slot 2 Elegant Air (165), the universal three-slot contract and Saren's existing actor animation atlas mapping remain unchanged.
+
+Replace the following files in the RPG Maker MZ 1.8.0 project:
+
+| Position / data | File | Required version / change |
+|---|---|---|
+| #8 | `CC_BuffDebuff.js` | v0.9.3.3 — optional current-HP damage formula scaling |
+| #11 | `CC_SkillProgression.js` | v0.3.5 — includes Sword of Phoenix in WARRIOR progression |
+| #14 | `CC_SkillDatabaseAdapter.js` | v0.1.4 — recognizes `warriorSwordOfPhoenix` |
+| #17 | `CC_BattleSkillDefinitions.js` | v0.2.8 — validates currentHpScaling formula metadata |
+| #18 | `CC_ActorSkillExecution.js` | v0.5.2 — carries HP-scaling data into formula execution / preview |
+| Data | `data/Actors.json` | Saren Note includes `<CCBattleSkillSlot3:166>` |
+| Data | `data/Skills.json` | Skill 166 uses `<CCBattleSkill:warriorSwordOfPhoenix>` |
+| Data | `data/CC_BattleSkillDefinitions.json` | Adds Skill 166 definition |
+
+Keep all plugin positions #1–#20 unchanged. The existing Actor Animation profile already maps Slot 3 to `actor_02_skill2.png`; no animation plugin, atlas or profile change is required. Keep Fire Slash's approved spritesheet preset and Elegant Air's confirmed behavior unchanged.
+
+**Current assumed tuning:** 2 Mana, 22-second cooldown, frontline AoE; damage coefficient starts at 2.10× Effective ATK at full HP and adds up to 1.20× based on missing HP, reaching a maximum 3.30× at 0 HP. The bonus is linear. Skill Levels add the existing +10% relative factor per level above 1. Auto Skill is enabled for a boss in range, at least three valid enemies, or aggressive strategy with at least two valid enemies.
+
+This is a source candidate. Actual RPG Maker MZ 1.8.0 playtest is required for Slot 3 button / preview, skill2 animation, damage, HP scaling, AoE target set, Mana and cooldown. No MZ playtest pass is claimed yet.
+
+See [Sword of Phoenix design](SAREN_SWORD_OF_PHOENIX_V1.md), [playtest checklist](PLAYTEST_SAREN_SWORD_OF_PHOENIX_V1.md) and [changelog](CHANGELOG_SAREN_SWORD_OF_PHOENIX_V1.md).
 
 ## Installing the shared Battle VFX engine v1 — optional plugin #20
 
