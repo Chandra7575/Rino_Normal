@@ -87,4 +87,4 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Added repeated flame-particle emission near the leading edge. Particles drift backward and upward to form a short trailing ember path.
 - Added validated preset controls for sweep angle, sweep distance, trail emission interval, particle scale and particle lifetime.
 - Preserved event timing (charge frame 8; slash frame 24; impact frame 26), skill gameplay, targeting, Mana, cooldown and Actor Animation clips.
-- JavaScript syntax and preset JSON validation are being checked for this source update; actual RPG Maker MZ 1.8.0 visual playtest is pending.
+- JavaScript syntax and preset JSON validation: PASS. Actual RPG Maker MZ 1.8.0 visual playtest is pending.
