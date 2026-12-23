@@ -47,7 +47,7 @@ See [Elegant Air v1 source changelog](CHANGELOG_ELEGANT_AIR_V1.md) and [MZ playt
 
 ## Installing the shared Battle VFX engine v1 — optional plugin #20
 
-1. Replace `js/plugins/CC_BattleVFX.js` with v0.2.8 and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
+1. Replace `js/plugins/CC_BattleVFX.js` with v0.2.9 and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
 2. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder.
 3. Ensure the deployed project uses CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7 in their existing positions. No plugin positions #1–#19 are changed.
 4. If the earlier CC_SarenFireSlashVFX.js prototype was installed, disable and remove that plugin entry before enabling CC_BattleVFX.js. Do not run both at once.
@@ -787,4 +787,4 @@ See [CHANGELOG_CHARACTER_REGISTRY_0.1.0.md](CHANGELOG_CHARACTER_REGISTRY_0.1.0.m
 
 For the shared Fire Slash presentation, enable `CC_BattleVFX.js` as optional plugin #20 immediately after `CC_LeaderSkill.js` (#19). Use `CC_ActorAnimation.js` v0.9.1.12 or later and `CC_BattleSkillDefinitions.js` v0.2.7. Copy `data/CC_BattleVFXPresets.json` into the deployed project's `data` folder.
 
-Current renderer: CC_BattleVFX.js v0.2.8. The Fire Slash effect is a near-vertical pointed crescent with gently inward-bending upper and lower tips and its convex side facing the selected target; it travels horizontally from Saren toward that target. Normalized PIXI opacity remains in place, with trailing fire motes on visible frames 17–26 and no ground-impact event. Replace both CC_BattleVFX.js and data/CC_BattleVFXPresets.json; keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged. Keep the earlier CC_SarenFireSlashVFX.js prototype disabled / removed. See [BATTLE_VFX_ENGINE_V1.md](BATTLE_VFX_ENGINE_V1.md) and [PLAYTEST_BATTLE_VFX_ENGINE_V1.md](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
+Current renderer: CC_BattleVFX.js v0.2.9. The Fire Slash effect is a near-vertical pointed crescent with independently tunable upper / lower tips (default 0.80 / 0.80) and its convex side facing the selected target; it travels horizontally from Saren toward that target. The browser preview lets you adjust the two bend values live and download a matching preset JSON. Normalized PIXI opacity remains in place, with trailing fire motes on visible frames 17–26 and no ground-impact event. Replace both CC_BattleVFX.js and data/CC_BattleVFXPresets.json; keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged. Keep the earlier CC_SarenFireSlashVFX.js prototype disabled / removed. See [BATTLE_VFX_ENGINE_V1.md](BATTLE_VFX_ENGINE_V1.md) and [PLAYTEST_BATTLE_VFX_ENGINE_V1.md](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
