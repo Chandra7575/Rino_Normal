@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.100 Shared enemy body collider geometry (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.101 Saren pursuit recovery and forward-only enemy movement (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,13 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.101 - PURSUIT RECOVERY + FORWARD-ONLY ENEMY MOVEMENT
+ * - After a target defeat, Saren only chains to a forward-side enemy with a reachable regular-enemy bypass route.
+ * - Skip unreachable continuation candidates instead of assigning a target that leaves Saren holding at her current position.
+ * - Reuse the same reachability guard during automatic Warrior target acquisition.
+ * - Make recalculated enemy entry destinations monotonic relative to the enemy's current X and the arena entry boundary.
+ * - Clamp normal enemy forward movement speed to zero or greater so the movement solver cannot choose a spawn-ward step.
+ *
  * VERSION 0.9.9.100 - SHARED ENEMY BODY COLLIDER
  * - Define one footprint-relative physical body collider: 44% enemy width and 40% enemy height per side.
  * - Reuse the shared dimensions for enemy-to-enemy separation, enemy-to-ally movement collision, melee approach and body-gap checks.
@@ -4626,6 +4633,33 @@
             return true;
         }
 
+        warriorCanContinueAfterTargetLoss(unit, enemy) {
+            if (!unit || !enemy || !enemy.active || !enemy.alive || enemy.isEntering) return false;
+
+            // WARRIOR / Saren must remain on the base-facing side. Do not chain
+            // a defeated focus order to an enemy that has already passed behind her.
+            if (unit.className === "WARRIOR" &&
+                !this.isWarriorOnFrontSideOfEnemy(unit, enemy)) return false;
+
+            // Boss approaches have their own collision-safe assignment planner.
+            if (enemy.isBoss) return true;
+
+            // A target already in basic-attack range needs no movement route.
+            if (this.playerAttackDistanceToEnemy(enemy, unit) <= this.playerStrikeRangePx(unit)) {
+                return true;
+            }
+
+            const offsets = this.regularMeleePursuitOffsets(unit, enemy);
+            const targetX = this.meleePursuitTargetXForUnit(enemy, offsets.x, unit);
+            const targetY = this.meleePursuitTargetYForUnit(enemy, unit, offsets.y);
+            const waypoint = this.warriorPursuitWaypoint(unit, enemy, targetX, targetY);
+
+            // warriorPursuitWaypoint deliberately returns the current position
+            // when neither legal bypass corridor is clear. Treat that as an
+            // unreachable candidate so a post-kill chain can try another enemy.
+            return Math.hypot(waypoint.x - unit.x, waypoint.y - unit.y) > 0.5;
+        }
+
         handleManualPursuitTargetLoss(unit, defeatedEnemy) {
             if (!unit || !defeatedEnemy ||
                 unit.manualTargetEnemy !== defeatedEnemy) return false;
@@ -4641,6 +4675,10 @@
             unit._ccRegularPursuitOffsetTarget = null;
             unit._ccRegularPursuitOffsetX = 0;
             unit._ccRegularPursuitOffsetY = 0;
+            unit._ccWarriorPathTarget = null;
+            unit._ccWarriorPathBlocker = null;
+            unit._ccWarriorPathSide = 0;
+            unit._ccWarriorPathBypassY = null;
             unit.manualReturnToFormation = true;
             if (this._autoBattle) this._autoPlanTimer = 0;
 
@@ -4651,13 +4689,16 @@
             // the enemy she just defeated without a full trip back to the grid.
             const candidates = this._enemies.filter(enemy =>
                 enemy && enemy !== defeatedEnemy && enemy.active &&
-                enemy.alive && !enemy.isEntering
+                enemy.alive && !enemy.isEntering &&
+                (unit.className !== "WARRIOR" || this.isWarriorOnFrontSideOfEnemy(unit, enemy))
             ).sort((a, b) =>
                 this.enemyDistanceToPosition(a, unit.x, unit.y) -
                 this.enemyDistanceToPosition(b, unit.x, unit.y)
             );
 
             for (const candidate of candidates) {
+                if (!this.warriorCanContinueAfterTargetLoss(unit, candidate)) continue;
+
                 // Reuse normal focus assignment so front-edge approach,
                 // per-side spacing, target markers and boss anti-collision
                 // reservations stay consistent with a player-issued order.
@@ -4668,7 +4709,12 @@
             }
 
             // No reachable active target (or no collision-safe boss slot):
-            // leave the normal return-to-formation path in control.
+            // clear the rejected route and leave normal return-to-formation /
+            // Auto Battle replanning in control instead of leaving a stale hold.
+            unit._ccWarriorPathTarget = null;
+            unit._ccWarriorPathBlocker = null;
+            unit._ccWarriorPathSide = 0;
+            unit._ccWarriorPathBypassY = null;
             return false;
         }
 
@@ -7303,7 +7349,8 @@
                         const rowTargets = activeEnemies.filter(enemy => enemy.active && enemy.alive &&
                             !enemy.isEntering &&
                             (unit.className !== "WARRIOR" ||
-                                this.isWarriorOnFrontSideOfEnemy(unit, enemy)));
+                                (this.isWarriorOnFrontSideOfEnemy(unit, enemy) &&
+                                    this.warriorCanContinueAfterTargetLoss(unit, enemy))));
                         const target = rowTargets.slice().sort((a, b) =>
                             aggressive
                                 ? this.autoMeleeTargetScore(b, unit, candidateX, candidateY) -
@@ -8333,7 +8380,12 @@
                 if (!enemy.active || !enemy.alive) continue;
 
                 if (enemy.isEntering) {
-                    const desiredX = this.findEnemyEntryX(enemy);
+                    const calculatedEntryX = this.findEnemyEntryX(enemy);
+                    const minimumInsideX = this._layout.left + this.enemyWidthPx(enemy) * 0.5 + 1;
+                    // A newly overlapping earlier enemy can pull the recalculated
+                    // queue point left. Entry motion is one-way: keep the current
+                    // progress and ensure the enemy can still clear the arena edge.
+                    const desiredX = Math.max(enemy.x, minimumInsideX, calculatedEntryX);
                     enemy.entryTargetX = desiredX;
                     const entryStep = Math.max(1, enemy.entrySpeed || 180) * dt;
                     enemy.x = Math.min(desiredX, enemy.x + entryStep);
@@ -8418,7 +8470,7 @@
 
                 const moveX = !holdingAttackPosition &&
                     (!targetPlayer || targetDistance > enemy.attackRange * 0.78)
-                    ? enemy.speed * dt : 0;
+                    ? Math.max(0, Number(enemy.speed) || 0) * dt : 0;
                 const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
                 const moveTowardY = (fromY, toY) => {
                     const delta = Math.max(-verticalStep, Math.min(verticalStep, toY - fromY));
@@ -8690,7 +8742,7 @@
                     }
                 }
 
-                enemy.x = destination.x;
+                enemy.x = Math.max(enemy.x, destination.x);
                 enemy.y = destination.y;
                 enemy.lane = this.nearestPlayerLane(enemy.y);
                 enemy.row = enemy.lane;
