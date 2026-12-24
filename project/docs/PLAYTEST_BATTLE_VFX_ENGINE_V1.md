@@ -427,3 +427,15 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Confirm Saren's custom orb / starburst / cleave / shockwave, frame-29 damage popup, targeting, AoE, Mana and cooldown are unchanged.
 
 **Acceptance boundary:** source-level easing checks do not establish visual comfort. Confirm the transition in RPG Maker MZ 1.8.0 at 1280×720.
+
+
+## v0.8.3 preset follow-up — restore visible tint
+
+- [ ] Copy the latest `data/CC_BattleVFXPresets.json` into the deployed project's `data` folder. The plugin remains v0.8.3.
+- [ ] Confirm `CC_BattleVFX.getPreset('ultimate_activation').components.dim` reports opacity 0.14, fadeInTicks 12, durationTicks 84 and fadeOutTicks 60.
+- [ ] Confirm the battlefield tint is clearly visible but restrained; the full-screen white flash must remain absent.
+- [ ] Confirm both fade-in and fade-out use smoothstep easing, with a 12-tick fade-in, 12-tick hold and 60-tick fade-out.
+- [ ] Confirm normal brightness returns smoothly, without a quick flash or sudden brightness jump.
+- [ ] Confirm the caster-attached pulse remains and Saren / Rino skill effects and combat results are unchanged.
+
+**Acceptance boundary:** JSON values and source easing are checked; confirm final visibility and visual comfort in RPG Maker MZ 1.8.0 at 1280×720.
