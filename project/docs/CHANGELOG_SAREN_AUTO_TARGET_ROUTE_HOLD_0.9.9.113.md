@@ -45,5 +45,6 @@ This explains why v0.9.9.112 had little visible effect: its fix applied only aft
 - Focused exact-source harness: WARRIOR retains a forward-side target while no immediate route exists; WARRIOR rejects a target behind her; KNIGHT still rejects the same no-route candidate: PASS.
 - Focused exact-source engagement harness: exact committed Auto target can acquire Saren across the root-lane mismatch; unrelated adjacent-lane enemy and target behind Saren are rejected: PASS.
 - JavaScript syntax check: PASS (full source parsed successfully).
-- Actual RPG Maker MZ 1.8.0 playtest: PENDING.
+- Actual RPG Maker MZ 1.8.0 playtest: PASS for the reported Saren solo-melee Auto Battle pursuit failure; user confirmed v0.9.9.113 fixed it on 2026-12-25.
+- Broader lane / mixed-party regression coverage and frame-time comparison: PENDING.
 - Frame-time comparison: PENDING.
