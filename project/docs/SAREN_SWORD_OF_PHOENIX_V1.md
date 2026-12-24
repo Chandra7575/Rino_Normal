@@ -194,7 +194,7 @@ Source checks cover JavaScript syntax, JSON / preset validation, exact asset dim
 
 Sword of Phoenix's target-anchored fire_cleave sheet is now horizontally flipped using the generic spriteSheet flipX option. Automatic left / right facing behavior still applies after the explicit atlas flip. Its configured scale is now 2.0×2.0, approximately 11% larger than v0.7.0. The new alphaBoost=1.05 raises peak sheet alpha to 100% (the prior renderer baseline was 244/255); the existing short fade-in and fade-out remain.
 
-The sheet remains target-anchored with a −35 / −35 px offset, moving its center 25 px toward Saren from the prior horizontal setting. It keeps 30-frame row-major playback over 60 scene ticks, the frame-16 start and the frame-20 ground shockwave. Fire Slash remains unchanged because flipX defaults to false and alphaBoost defaults to 1.
+The sheet remains target-anchored with the current −60 / −55 px horizontal / vertical offset. Compared with the previous −35 / −35 px placement, it moves another 25 px toward Saren and 20 px upward. It keeps 30-frame row-major playback over 60 scene ticks, the frame-16 start and the frame-20 ground shockwave. Fire Slash remains unchanged because flipX defaults to false and alphaBoost defaults to 1.
 
 
 ## Cleave position and overlay follow-up — 2026-12-24
@@ -204,3 +204,10 @@ The Sword of Phoenix `fire_cleave` sheet now uses `offsetX=-35` and `offsetY=-35
 The preset already includes a black scene-dim overlay and a warm-white impact flash. Both are full-screen tinted PIXI overlay sprites: `sceneDim` uses tint `0x000000`, opacity 0.70, duration 90 ticks and 4 / 24 tick fades; `screenFlash` uses tint `0xfff4d8`, opacity 0.92, duration 6 ticks and 1 / 5 tick fades. These are not native RPG Maker screen-flash or battler-tint commands, and the cleave atlas retains its authored colors.
 
 This is a data / editor-default adjustment only. `CC_BattleVFX.js` remains v0.7.1, and Skill 166's frame-29 damage, AoE, formula, Mana and cooldown are unchanged. Actual MZ visual confirmation remains pending.
+
+
+## Cleave placement refinement — 2026-12-24
+
+The `fire_cleave` sheet now uses `offsetX=-60` and `offsetY=-55` at the existing target anchor. This shifts the sheet 25 px farther toward Saren and 20 px upward from the previous −35 / −35 px position. The horizontal shift is facing-relative. The separate ground shockwave remains at its existing target-ground position.
+
+The change is presentation-only. The actor animation atlas, Skill 166's impact frame, AoE, formula, Mana, cooldown and all other VFX timings remain unchanged. Actual placement and ground-contact alignment must still be checked in RPG Maker MZ 1.8.0.
