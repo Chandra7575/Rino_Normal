@@ -16,7 +16,7 @@ The system separates data selection from visual rendering:
 - CC_ActorAnimation.js emits the generic completed-frame callback for attack / skill playback.
 - Actor IDs, Skill IDs, class names and per-character conditions do not belong in the shared VFX engine.
 
-A skill without presentation.vfxPreset has no VFX. Several skills or Actors may reference the same preset. Preset variations belong in data; new renderer component types are implemented in the shared engine once, not in a separate plugin per Actor.
+A skill without presentation.vfxPreset has no skill-specific VFX; however, a successful Slot 3 activation still receives the shared `ultimate_activation` cue. Several skills or Actors may reference the same custom preset. Preset variations belong in data; new renderer component types are implemented in the shared engine once, not in a separate plugin per Actor.
 
 ## Data contract
 
