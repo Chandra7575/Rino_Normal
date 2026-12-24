@@ -1,3 +1,10 @@
+CURRENT SOURCE UPDATE — SLOT 3 BATTLEFIELD TINT VISUAL-COMFORT REVISION (2026-12-24)
+
+- Preset-only adjustment to the shared ultimate_activation sceneDim: fade-out increased from 24 ticks (~0.40 sec) to 60 ticks (1.00 sec); duration increased from 48 to 84 ticks so the pre-fade hold remains 12 ticks.
+- Fade-in remains 12 ticks (~0.20 sec), peak black-overlay opacity remains 0.14, and the source pulse / warm-white flash / all skill timing remain unchanged.
+- No JavaScript plugin or gameplay execution changes. Deploy the updated data/CC_BattleVFXPresets.json with the existing CC_BattleVFX.js v0.8.1.
+- RPG Maker MZ 1.8.0 visual comfort retest is pending.
+
 CURRENT SOURCE UPDATE — BATTLE VFX SMOOTHING AND PERFORMANCE HARDENING (2026-12-24)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.0 to v0.8.1.
