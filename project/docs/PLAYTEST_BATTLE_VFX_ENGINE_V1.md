@@ -398,9 +398,20 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Confirm fade-in takes 18 ticks (0.30 seconds), followed by an 18-tick (0.30-second) hold.
 - [ ] Confirm fade-out is a steady linear decrease over 120 ticks (2.00 seconds), not a slow-start / fast-middle / slow-end smoothstep transition.
 - [ ] Confirm the overlay alpha reaches exactly zero on the final fade-out update and is removed without a visible pop.
-- [ ] Confirm the source pulse and 4-tick warm-white flash retain their previous appearance and timing.
+- [ ] Confirm the shared cue has no full-screen white flash; only the caster-attached source pulse and low-contrast battlefield dim remain.
 - [ ] Repeat Saren's Sword of Phoenix and Rino's Arrow Rain several times; confirm the shared cue does not flash, snap or cause discomfort.
 - [ ] Confirm Saren's custom orb / starburst / cleave / shockwave, frame-29 damage popup, targeting, AoE, Mana and cooldown are unchanged.
 - [ ] Confirm the VFX layer is cleaned up after normal completion, interruption, victory / defeat and scene termination.
 
 **Acceptance boundary:** source validation is not a display-level visual test. Leave these checks pending until reviewed in RPG Maker MZ 1.8.0 at the target 1280×720 resolution.
+
+
+## v0.8.2 preset follow-up — remove quick white flicker
+
+- [ ] Confirm `ultimate_activation.events` contains only `dim` and `sourcePulse`; it must not contain a `flash` event.
+- [ ] Confirm `ultimate_activation.components` has no `flash` / `screenFlash` component.
+- [ ] Confirm both Saren's Sword of Phoenix and Rino's Arrow Rain activate without a full-screen white flicker.
+- [ ] Confirm the caster-attached pulse remains visible and the 0.08-opacity battlefield dim still fades out linearly over 120 ticks.
+- [ ] Confirm no other skill's authored local impact effects or skill animation frames have changed.
+
+**Acceptance boundary:** source data confirms the shared screen flash is removed. Verify the absence of flicker in RPG Maker MZ 1.8.0 before marking the visual issue complete.
