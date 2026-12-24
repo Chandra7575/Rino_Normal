@@ -5,7 +5,7 @@ CURRENT SOURCE UPDATE — SWORD OF PHOENIX CUSTOM LIVE VFX EDITOR (2026-12-24)
 - Added a 1280×720 Canvas battle preview, play / replay / frame stepping / scrubbing, charge / starburst / dim / cleave / shockwave / flash timing, and draggable actor / target markers.
 - Added live component controls for scale X/Y, offsets, rotation, opacity, alphaBoost, flipX, playback duration and ground-shockwave geometry / particles. The timeline extends beyond the 30-frame actor clip to show lingering VFX fade.
 - Export downloads the complete tuned CC_BattleVFXPresets.json; copy exports the current component settings. Preset loading supports a local JSON picker and GitHub raw fetch.
-- HTML script syntax check PASS. Final pixel placement, PIXI render order and animation feel still require RPG Maker MZ 1.8.0 visual testing.
+- HTML script syntax, static element-ID references, preset loading fallback path and playback startup checks PASS. Final pixel placement, PIXI render order and animation feel still require RPG Maker MZ 1.8.0 visual testing.
 
 CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX CLEAVE FLIP / SIZE / OPACITY (2026-12-24)
 
