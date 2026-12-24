@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-## Current branch install state — 2026-12-23
+## Current branch install state — 2026-12-24
 
 Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](VERSION.txt) as the source of truth. The current runtime candidates relevant to the latest work are:
 
@@ -23,7 +23,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.6 | Resolves Fire Slash / Sword of Phoenix AoE; Skill 166 damage and popup align to visible `skill2` frame 29 |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.7.1 | Shared spritesheet / procedural renderer; flipped, enlarged, less-transparent Sword of Phoenix cleave plus horizontal ground shockwave; MZ visual playtest pending |
+| #20 | `CC_BattleVFX.js` | 0.8.0 | Shared spritesheet / procedural renderer; automatically adds a restrained source pulse, battlefield tint and brief flash to every successful Slot 3 Ultimate; MZ visual playtest pending |
 
 The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy `data/CC_BattleVFXPresets.json` into the deployed project's data folder and both `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` into the matching deployed image folder. Sword of Phoenix uses the uploaded `fire_cleave` spritesheet plus the shared ground-shockwave renderer.
 
@@ -74,7 +74,7 @@ See [Saren skill AoE design](SAREN_SWORD_OF_PHOENIX_V1.md), [playtest checklist]
 
 ## Installing the shared Battle VFX engine v1 — optional plugin #20
 
-1. Replace `js/plugins/CC_BattleVFX.js` with v0.7.1 and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
+1. Replace `js/plugins/CC_BattleVFX.js` with v0.8.0 and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
 2. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder.
 3. Copy img/skill-effects/fire_slash.png and img/skill-effects/fire_cleave.png into the deployed project's matching img/skill-effects/ folder.
 4. Ensure the deployed project uses CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.9 in their existing positions. No plugin positions #1–#19 are changed.
@@ -86,12 +86,12 @@ The fiery_slash preset starts its charge after completed skill frame 8 and stops
 
 ### Sword of Phoenix reference animation timing
 
-The supplied reference clip is aligned to Saren's existing 30-frame, 20-FPS `skill2` animation. The `saren_sword_of_phoenix` preset triggers the orb / starburst / dim / flame wave / speed lines / flash after completed callbacks 3 / 9 / 13 / 15 / 25 / 26. These appear on visible frames 4 / 10 / 14 / 16 / 26 / 27. The damage packet and popup remain on visible frame 29 (after callback 28).
+The supplied reference clip is aligned to Saren's existing 30-frame, 20-FPS `skill2` animation. Every successful Slot 3 Ultimate now receives the shared, low-intensity activation cue on visible skill frame 2. Saren's custom `saren_sword_of_phoenix` sequence then adds the orb / starburst after completed callbacks 3 / 9 (visible frames 4 / 10), the downward cleave after callback 15 (visible frame 16), and the ground shockwave after callback 19 (visible frame 20). The damage packet and popup remain on visible frame 29 (after callback 28).
 
 The Skill 166 impact timing change does not alter its 125 px circular AoE, current-HP damage coefficient, 2-Mana cost or 22-second cooldown. Fire Slash / Skill 164 continues to use its existing spritesheet preset and visible-frame-18 damage timing. The new Sword of Phoenix effects are generated procedurally; they do not require another image file or plugin position.
 
 
-**Browser live VFX editor:** `tools/vfx-preview/index.html` requests `../../data/CC_BattleVFXPresets.json`, then falls back to the active branch's raw JSON URL. It supports both Saren presets: Fire Slash / `fiery_slash` and Sword of Phoenix / `saren_sword_of_phoenix`. It loads the real `fire_slash.png` and `fire_cleave.png` sheets, previews the 6×3 / 512px and 6×5 / 192px atlases respectively, and includes playback / replay / frame stepping, a scrub timeline extended to show lingering VFX, draggable actor / target markers, live scale / offset / rotation / opacity / duration controls, plus Sword of Phoenix horizontal flip, alpha boost and ground-shockwave controls. Use **Download tuned preset JSON** to export the full edited preset file. The file picker requires the actual JSON from the deployed project's `data` folder. A GitHub `blob` URL is HTML, not JSON; use the **Open raw JSON** link or **Load latest preset**. The canvas is an approximation of RPG Maker's PIXI renderer; confirm final size, orientation, placement, facing and frame timing in MZ 1.8.0.
+**Browser live VFX editor:** `tools/vfx-preview/index.html` requests `../../data/CC_BattleVFXPresets.json`, then falls back to the active branch's raw JSON URL. It supports Fire Slash / `fiery_slash` and Sword of Phoenix / `saren_sword_of_phoenix`, and previews the shared Slot 3 Ultimate activation cue. It loads the real `fire_slash.png` and `fire_cleave.png` sheets, previews the 6×3 / 512px and 6×5 / 192px atlases respectively, and includes playback / replay / frame stepping, a scrub timeline extended to show lingering VFX, draggable actor / target markers, live scale / offset / rotation / opacity / duration controls, plus Sword of Phoenix horizontal flip, alpha boost and ground-shockwave controls. Use **Download tuned preset JSON** to export the full edited preset file. The file picker requires the actual JSON from the deployed project's `data` folder. A GitHub `blob` URL is HTML, not JSON; use the **Open raw JSON** link or **Load latest preset**. The canvas is an approximation of RPG Maker's PIXI renderer; confirm final size, orientation, placement, facing and frame timing in MZ 1.8.0.
 
 See [Battle VFX engine specification](BATTLE_VFX_ENGINE_V1.md), [implementation changelog](CHANGELOG_BATTLE_VFX_ENGINE_V1.md) and [MZ playtest checklist](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
 
@@ -825,3 +825,12 @@ See [CHANGELOG_CHARACTER_REGISTRY_0.1.0.md](CHANGELOG_CHARACTER_REGISTRY_0.1.0.m
 For the shared Fire Slash and Sword of Phoenix presentation, enable `CC_BattleVFX.js` v0.7.1 as optional plugin #20 immediately after `CC_LeaderSkill.js` (#19). Use `CC_ActorAnimation.js` v0.9.1.12 or later and `CC_BattleSkillDefinitions.js` v0.2.9. Copy `data/CC_BattleVFXPresets.json` into the deployed project's `data` folder and both Fire Slash / Fire Cleave PNGs into `img/skill-effects/`.
 
 Current renderer: CC_BattleVFX.js v0.7.1. Sword of Phoenix uses the `saren_sword_of_phoenix` preset for the compact gold orb, white-yellow starburst, battlefield dim, target-anchored 30-frame downward `fire_cleave` animation and a separate flattened horizontal ground shockwave / dust burst. The cleave begins on visible `skill2` frame 16; the shockwave and near-white flash begin on frame 20. Skill 166's damage and popup resolve on visible `skill2` frame 29; its 125 px AoE, missing-HP scaling, 2-Mana cost and 22-second cooldown are unchanged. The cleave sheet is 1152×960, 6×5 cells at 192×192, and is preloaded through the shared sprite-sheet allow-list. Its current preset uses flipX=true, scale 2.0×2.0 and alphaBoost=1.05 (peak alpha 1.0). Fire Slash uses the uploaded 18-frame spritesheet (6×3 cells at 512×512 each). It is preloaded and played over 30 scene ticks, aligned with visible skill frames 17–26 after the existing sword cut begins on frame 16. The effect follows the ally's position and mirrors for facing; its authored animation includes the slash progression and breakup particles. The preview exposes size, stance offsets, rotation, opacity and duration. If automatic fetch fails, use the preview's file picker to select the `E:\RPG MZ\Chain Chronicle\data\CC_BattleVFXPresets.json` file directly. For automatic loading, serve the game root with `py -m http.server 8000` and open `http://localhost:8000/tools/vfx-preview/`. A separate ground shockwave event now accompanies the cleave at visible frame 20. Replace CC_BattleVFX.js, data/CC_BattleVFXPresets.json and tools/vfx-preview/index.html; keep plugin #20 and CC_ActorAnimation.js v0.9.1.12 unchanged. Keep the earlier CC_SarenFireSlashVFX.js prototype disabled / removed. See [BATTLE_VFX_ENGINE_V1.md](BATTLE_VFX_ENGINE_V1.md) and [PLAYTEST_BATTLE_VFX_ENGINE_V1.md](PLAYTEST_BATTLE_VFX_ENGINE_V1.md).
+
+
+## Shared Slot 3 Ultimate cue — CC_BattleVFX.js v0.8.0
+
+No Actor Note, Skill definition or per-Actor preset assignment is required. The shared VFX plugin detects a successful Slot 3 activation (zero-based slot index 2) and adds the common cue to the existing custom preset, or uses the common cue alone when no custom preset exists. The cue begins on visible `skill2` frame 2.
+
+Current examples: Rino / Actor 1 / Arrow Rain (Skill 163) and Saren / Actor 2 / Sword of Phoenix (Skill 166). Future Actors automatically receive it when a Slot 3 Ultimate is assigned and successfully activated. Slots 1 and 2 are unaffected.
+
+The cue consists of a soft pale ring around the casting Actor (0.22 opacity / 22 ticks), a low-opacity black battlefield tint (0.14 / 48 ticks), and a brief warm-white flash (0.12 / 4 ticks). Saren's existing custom charge, cleave and shockwave remain. Deploy the v0.8.0 plugin and the matching preset JSON together. Actual MZ 1.8.0 visual testing is required before treating the visual intensity / layering as accepted.
