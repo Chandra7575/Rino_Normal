@@ -2256,8 +2256,11 @@
                 // bounded jitter avoids rigid row starts without making the
                 // first three distinct lanes collide in the single-file queue.
                 // A fourth group member intentionally reuses a lane and queues.
-                const spawnJitter = Math.min(this._layout.laneHeight * 0.12,
-                    Math.max(0, (this._layout.laneHeight - 64) * 0.5));
+                // The same-lane entrance queue measures full body overlap:
+                // two 1-row enemies overlap below 0.8 laneHeight + 8px.
+                // Keep adjacent lane entries at least 2px beyond that threshold.
+                const spawnJitter = Math.min(this._layout.laneHeight * 0.06,
+                    Math.max(0, (this._layout.laneHeight * 0.2 - 10) * 0.5));
                 const spawnY = isBoss
                     ? Math.max(spawnMinY, Math.min(spawnMaxY, laneCenterY))
                     : Math.max(spawnMinY, Math.min(spawnMaxY,
