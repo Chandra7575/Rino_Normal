@@ -8524,10 +8524,7 @@
                 targetPlayer = previousTarget;
                 targetDistance = previousTargetDistance;
             }
-            if (!targetPlayer || !Number.isFinite(targetDistance)) {
-                return { player: null, distance: Infinity };
-            }
-            return { player: targetPlayer, distance: targetDistance };
+            return targetPlayer && Number.isFinite(targetDistance) ? targetPlayer : null;
         }
 
         updateEnemyAttacksAndMovement(dt) {
@@ -8538,32 +8535,18 @@
             const enemyFramePositions = new Map(this._enemies.map(other => [
                 other, { x: other.x, y: other.y }
             ]));
-            const playerFramePositions = new Map(this._players.map(other => [
-                other, { x: other.x, y: other.y }
-            ]));
             const enemyGroundOffsets = new Map(this._enemies.map(other => [
                 other, this.enemyGroundFootOffsetY(other)
             ]));
-            const playerGroundOffsets = new Map(this._players.map(other => [
-                other, this.playerGroundFootOffsetY(other)
-            ]));
-            const framePosition = other => enemyFramePositions.get(other) ||
-                playerFramePositions.get(other) || other;
+            const framePosition = other => enemyFramePositions.get(other) || other;
             const frameGroundPosition = other => {
                 const root = framePosition(other);
-                const offset = other && other.isEnemyUnit
-                    ? (enemyGroundOffsets.get(other) || 0)
-                    : (playerGroundOffsets.get(other) || 0);
-                return { x: root.x, y: root.y + offset };
+                return { x: root.x, y: root.y + (Number(enemyGroundOffsets.get(other)) || 0) };
             };
             const enemyGroundOffset = enemy =>
                 Number(enemyGroundOffsets.get(enemy)) || 0;
-            const groundHalfWidth = other => other && other.isEnemyUnit
-                ? this.enemyGroundFootRadiusX(other)
-                : this.playerGroundFootRadiusX(other);
-            const groundHalfHeight = other => other && other.isEnemyUnit
-                ? this.enemyGroundFootRadiusY(other)
-                : this.playerGroundFootRadiusY(other);
+            const groundHalfWidth = other => this.enemyGroundFootRadiusX(other);
+            const groundHalfHeight = other => this.enemyGroundFootRadiusY(other);
             // Exact segment-vs-ellipse contact in normalized footprint space.
             // Each collider is a flattened ground ellipse, not a body rectangle.
             const segmentFootContactTime = (fromX, fromY, toX, toY,
@@ -8662,8 +8645,7 @@
 
                 // Resolve formation priority centrally; read live state for
                 // every enemy so same-frame Actor defeats are respected.
-                const targetSelection = this.selectEnemyTargetPlayer(enemy, enemyFramePositions);
-                const targetPlayer = targetSelection.player;
+                const targetPlayer = this.selectEnemyTargetPlayer(enemy, enemyFramePositions);
                 enemy.targetPlayer = targetPlayer;
                 let holdingAttackPosition = false;
 
