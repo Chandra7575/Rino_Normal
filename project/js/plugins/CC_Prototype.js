@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.105 Ranged enemy line-of-fire blocker awareness (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.106 Chain Chronicle-style enemy lane advancement (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,12 +15,20 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.106 - CHAIN CHRONICLE-STYLE ENEMY LANE ADVANCEMENT
+ * - Give each enemy a stable marching lane; normal movement no longer follows Actor positions.
+ * - Acquire combat targets only while a living Actor is inside valid attack range and ranged line of fire is clear.
+ * - Treat Actors as combat targets, not enemy movement obstacles; enemy-only crowd bypass remains.
+ * - Return to the assigned marching lane after passing an enemy blocker; preserve explicit lane-change transitions.
+ * - Remove the redundant ranged-target pre-scan and avoid copying the enemy movement-obstacle list per enemy update.
+ * - Leave Actor movement, Auto Battle, attack reach, damage, spawn queue and plugin order unchanged.
+ *
  * VERSION 0.9.9.105 - RANGED ENEMY LINE-OF-FIRE BLOCKER AWARENESS
  * - Check the shot segment against intervening enemy body footprints before a ranged enemy can attack.
  * - Prefer clear-shot targets; when every target is screened, keep moving and route around the enemy blocker.
  * - Use the same frame-start enemy positions for line-of-fire and movement decisions to avoid update-order changes.
  * - Keep melee attacks, enemy target priority tiers, Actor movement, spawn queue and ground-footprint collision unchanged.
- *
+
  * VERSION 0.9.9.104 - GROUND-FOOTPRINT CROWD MOVEMENT
  * - Separate small ground-contact ellipses from full enemy body / attack and artwork selection geometry.
  * - Measure enemy and Actor footing from rendered sprite bottoms / authored ground pivots where available.
@@ -2245,6 +2253,7 @@
                     deploymentCol,
                     x: spawnX,
                     y: spawnY,
+                    marchLaneY: spawnY,
                     hp: isBoss ? footprint.hp : (isBrute ? 66 : (isScout ? 34 : 42)),
                     maxHp: isBoss ? footprint.hp : (isBrute ? 66 : (isScout ? 34 : 42)),
                     speed: isBoss ? footprint.speed : (isBrute ? 32 : (isScout ? 48 : 41)),
@@ -2269,7 +2278,6 @@
                     attackWindup: isBoss ? footprint.attackWindup : 0.72,
                     targetPlayer: null,
                     avoidanceEnemy: null,
-                    avoidancePlayer: null,
                     avoidanceDirection: 0,
                     avoidanceAnchorY: null,
                     avoidanceOffsetY: 0,
@@ -8395,6 +8403,7 @@
                 this.positionUnitSprite(enemy);
                 if (move.elapsed >= move.duration) {
                     enemy.y = move.toY;
+                    enemy.marchLaneY = move.toY;
                     enemy.lane = move.toRow;
                     enemy.row = move.toRow;
                     enemy.laneMove = null;
@@ -8469,21 +8478,13 @@
             let previousTargetEligible = false;
             let previousTargetInvading = false;
             let previousTargetFormationColumn = Infinity;
-            const hasClearRangedTarget = !!(enemy && enemy.isRangedEnemy &&
-                (this._players || []).some(player =>
-                    this.enemyCanAcquirePlayer(enemy, player) &&
-                    !this.enemyRangedShotBlockedByEnemy(enemy, player, framePositions)
-                ));
 
-            for (const player of this._players) {
+            // Target acquisition is an attack decision, not a navigation goal.
+            // Enemies ignore Actors outside valid attack range. Ranged enemies
+            // also need a clear shot through the enemy body footprints.
+            for (const player of this._players || []) {
                 if (!this.enemyCanAcquirePlayer(enemy, player)) continue;
-                // If at least one target has a clear lane, prefer a clear lane
-                // over a closer / higher-priority Actor screened by another
-                // enemy. If every target is screened, retain a target identity
-                // but the attack gate below will keep the enemy advancing.
-                const shotBlocked = enemy && enemy.isRangedEnemy &&
-                    this.enemyRangedShotBlockedByEnemy(enemy, player, framePositions);
-                if (hasClearRangedTarget && shotBlocked) continue;
+                if (!this.enemyCanAttackPlayer(enemy, player, framePositions)) continue;
 
                 const distance = this.enemyCombatDistanceToPlayer(enemy, player);
                 if (!Number.isFinite(distance)) continue;
@@ -8495,6 +8496,7 @@
                     previousTargetInvading = invading;
                     previousTargetFormationColumn = formationColumn;
                 }
+
                 // Boss invasion remains the strongest exception. Otherwise
                 // front column (0) outranks middle (1) and rear (2).
                 const outranksBest = !bestPlayer ||
@@ -8510,7 +8512,9 @@
                     bestFormationColumn = formationColumn;
                 }
             }
-            // Retain a previous target only inside the same priority tier.
+
+            // Retain a previous target only while it remains attackable and
+            // within the same priority tier. Never chase it after it leaves range.
             let targetPlayer = bestPlayer;
             let targetDistance = bestDistance;
             if (bestPlayer && previousTargetEligible &&
@@ -8604,49 +8608,6 @@
                 }
                 return nearest;
             };
-            const framePlayerBlockingAt = (enemy, targetPlayer, candidateX, candidateY) => {
-                if (!enemy) return null;
-                const from = frameGroundPosition(enemy);
-                const toY = candidateY + enemyGroundOffset(enemy);
-                let nearest = null;
-                let earliestContact = Infinity;
-                for (const player of this._players) {
-                    if (!player || player === targetPlayer || !player.alive) continue;
-                    const position = frameGroundPosition(player);
-                    const contactTime = segmentFootContactTime(
-                        from.x, from.y, candidateX, toY,
-                        position.x, position.y,
-                        this.enemyGroundFootRadiusX(enemy) + this.playerGroundFootRadiusX(player) + 2,
-                        this.enemyGroundFootRadiusY(enemy) + this.playerGroundFootRadiusY(player) + 2
-                    );
-                    if (contactTime !== null && contactTime < earliestContact) {
-                        nearest = player;
-                        earliestContact = contactTime;
-                    }
-                }
-                return nearest;
-            };
-            const choosePlayerBypassLane = (enemy, blocker) => {
-                if (!enemy || !blocker) return null;
-                const enemyRadiusY = this.enemyGroundFootRadiusY(enemy);
-                const gapY = enemyRadiusY + this.playerGroundFootRadiusY(blocker) + 4;
-                const minGroundY = this._layout.top + enemyRadiusY + 2;
-                const maxGroundY = this._layout.bottom - enemyRadiusY - 2;
-                const blockerGround = frameGroundPosition(blocker);
-                const offsetY = enemyGroundOffset(enemy);
-                const options = [
-                    { groundY: blockerGround.y - gapY, direction: -1 },
-                    { groundY: blockerGround.y + gapY, direction: 1 }
-                ].filter(option => option.groundY >= minGroundY && option.groundY <= maxGroundY)
-                    .map(option => ({ y: option.groundY - offsetY, direction: option.direction }));
-                const index = this._enemies.indexOf(enemy);
-                const preferredDirection = index % 2 === 0 ? -1 : 1;
-                options.sort((a, b) =>
-                    Math.abs(a.y - enemy.y) - Math.abs(b.y - enemy.y) ||
-                    (a.direction === preferredDirection ? -1 : 1)
-                );
-                return options[0] || null;
-            };
             const clampY = (enemy, value) => {
                 const halfHeight = this.enemyGroundFootRadiusY(enemy);
                 const offsetY = enemyGroundOffset(enemy);
@@ -8703,11 +8664,10 @@
                 // every enemy so same-frame Actor defeats are respected.
                 const targetSelection = this.selectEnemyTargetPlayer(enemy, enemyFramePositions);
                 const targetPlayer = targetSelection.player;
-                let targetDistance = targetSelection.distance;
                 enemy.targetPlayer = targetPlayer;
                 let holdingAttackPosition = false;
 
-                if (targetPlayer && this.enemyCanAttackPlayer(enemy, targetPlayer, enemyFramePositions)) {
+                if (targetPlayer) {
                     enemy.attackTimer -= dt;
                     if (enemy.attackTimer <= 0) {
                         const pattern = enemy.isBoss ? this.chooseEnemyAttackPattern(enemy) :
@@ -8757,16 +8717,8 @@
                     const delta = Math.max(-verticalStep, Math.min(verticalStep, toY - fromY));
                     return clampY(enemy, fromY + delta);
                 };
-                const warriorGroundTarget = targetPlayer &&
-                    this.usesObstacleAwareMeleePursuit(targetPlayer) &&
-                    targetPlayer._ccActorAnimation &&
-                    targetPlayer._ccActorAnimation.profile &&
-                    targetPlayer._ccActorAnimation.profile.pivot &&
-                    targetPlayer._ccActorAnimation.profile.pivot.type === "ground";
-                const normalTargetY = warriorGroundTarget
-                    ? targetPlayer.y + this.warriorVisualGroundOffset(targetPlayer) -
-                        this.warriorEnemyVisualBottomOffset(enemy)
-                    : (targetPlayer ? targetPlayer.y : enemy.y);
+                const normalTargetY = Number.isFinite(Number(enemy.marchLaneY))
+                    ? Number(enemy.marchLaneY) : enemy.y;
                 let nextY = moveTowardY(enemy.y, normalTargetY);
                 let nextX = enemy.x + moveX;
 
@@ -8774,7 +8726,6 @@
                 // behind the enemy's full horizontal body footprint. A swept-path
                 // check catches blockers that an endpoint-only test misses.
                 let avoidanceEnemy = enemy.avoidanceEnemy;
-                let avoidancePlayer = enemy.avoidancePlayer;
                 const hasPassedEnemyBlocker = avoidanceEnemy &&
                     nextX > framePosition(avoidanceEnemy).x +
                         this.enemyGroundFootRadiusX(enemy) +
@@ -8783,35 +8734,15 @@
                     (!avoidanceEnemy.active || !avoidanceEnemy.alive || hasPassedEnemyBlocker)) {
                     enemy.avoidanceEnemy = null;
                     avoidanceEnemy = null;
-                    if (!avoidancePlayer) {
-                        enemy.avoidanceDirection = 0;
-                        enemy.avoidanceAnchorY = null;
-                        enemy.avoidanceOffsetY = 0;
-                        enemy.avoidanceTargetY = null;
-                        enemy.avoidanceTargetX = null;
-                    }
-                }
-
-                const hasPassedPlayerBlocker = avoidancePlayer &&
-                    nextX > framePosition(avoidancePlayer).x +
-                        this.enemyGroundFootRadiusX(enemy) +
-                        this.playerGroundFootRadiusX(avoidancePlayer) + 6;
-                if (avoidancePlayer &&
-                    (!avoidancePlayer.alive || avoidancePlayer === targetPlayer ||
-                        hasPassedPlayerBlocker)) {
-                    enemy.avoidancePlayer = null;
-                    avoidancePlayer = null;
-                    if (!avoidanceEnemy) {
-                        enemy.avoidanceDirection = 0;
-                        enemy.avoidanceAnchorY = null;
-                        enemy.avoidanceOffsetY = 0;
-                        enemy.avoidanceTargetY = null;
-                        enemy.avoidanceTargetX = null;
-                    }
+                    enemy.avoidanceDirection = 0;
+                    enemy.avoidanceAnchorY = null;
+                    enemy.avoidanceOffsetY = 0;
+                    enemy.avoidanceTargetY = null;
+                    enemy.avoidanceTargetX = null;
                 }
 
                 let blocker = frameBlockingAt(enemy, nextX, nextY);
-                if (!avoidanceEnemy && !avoidancePlayer && blocker) {
+                if (!avoidanceEnemy && blocker) {
                     // Form a compact spread for a crowded wave group. Use stable
                     // spawn order rather than live Y order: tiny positional changes
                     // must not swap which enemy owns the upper / lower lane.
@@ -8887,7 +8818,6 @@
                     cluster.forEach((member, index) => {
                         const neighbour = cluster[index === cluster.length - 1 ? index - 1 : index + 1];
                         member.avoidanceEnemy = neighbour;
-                        member.avoidancePlayer = null;
                         member.avoidanceAnchorY = anchorY;
                         member.avoidanceTargetX = null;
                         const targetGroundY = startY + index * gapY;
@@ -8898,32 +8828,9 @@
                         );
                     });
                     avoidanceEnemy = enemy.avoidanceEnemy;
-                    avoidancePlayer = null;
                 }
 
-                // A non-target Actor can block an enemy's approach path (for
-                // example, a frontliner occupying the lane of an enemy targeting
-                // someone behind them). Choose one side and keep it until the
-                // enemy has passed that Actor instead of alternating each frame.
-                if (!avoidanceEnemy && !avoidancePlayer) {
-                    const playerBlocker = framePlayerBlockingAt(
-                        enemy, targetPlayer, nextX, nextY
-                    );
-                    if (playerBlocker) {
-                        const chosen = choosePlayerBypassLane(enemy, playerBlocker);
-                        if (chosen) {
-                            enemy.avoidancePlayer = playerBlocker;
-                            enemy.avoidanceAnchorY = playerBlocker.y;
-                            enemy.avoidanceTargetY = chosen.y;
-                            enemy.avoidanceTargetX = null;
-                            enemy.avoidanceOffsetY = Math.abs(chosen.y - playerBlocker.y);
-                            enemy.avoidanceDirection = chosen.direction;
-                            avoidancePlayer = playerBlocker;
-                        }
-                    }
-                }
-
-                if (avoidanceEnemy || avoidancePlayer) {
+                if (avoidanceEnemy) {
                     const avoidanceY = Number.isFinite(enemy.avoidanceTargetY)
                         ? enemy.avoidanceTargetY : enemy.y;
                     if (Number.isFinite(enemy.avoidanceTargetX)) {
@@ -8939,18 +8846,12 @@
                     nextY = moveTowardY(enemy.y, avoidanceY);
                 }
 
-                // Keep melee enemies from walking through any allied battler,
-                // including the selected target. Body-gap range should stop a
-                // melee enemy before contact; the obstacle is a swept-path
-                // safeguard against tunnelling. Ranged enemies exclude their
-                // selected target so the existing firing standoff is preserved.
-                const otherBodies = [
-                    ...this._enemies.filter(other =>
-                        other && other !== enemy && other.active && other.alive),
-                    ...this._players.filter(other =>
-                        other && other.alive &&
-                        (other !== targetPlayer || !enemy.isRangedEnemy))
-                ];
+                // Enemy movement collision is enemy-only. Actors are combat
+                // targets, not physical blockers; their positions never steer
+                // or divert an enemy's normal marching route.
+                const otherBodies = this._enemies;
+                const isOtherEnemyBody = other =>
+                    !!(other && other !== enemy && other.active && other.alive);
                 const bodyPosition = other => frameGroundPosition(other);
                 const movingEnemyHalfWidth = this.enemyGroundFootRadiusX(enemy);
                 const movingEnemyHalfHeight = this.enemyGroundFootRadiusY(enemy);
@@ -8966,9 +8867,16 @@
                     const dy = (groundYAt(y) - position.y) / gapY;
                     return dx * dx + dy * dy;
                 };
-                const overlappingAt = (x, y) => otherBodies.filter(other =>
-                    normalizedFootDistanceSq(x, y, other) < 1
-                );
+                const overlappingAt = (x, y) => {
+                    const overlaps = [];
+                    for (const other of otherBodies) {
+                        if (isOtherEnemyBody(other) &&
+                            normalizedFootDistanceSq(x, y, other) < 1) {
+                            overlaps.push(other);
+                        }
+                    }
+                    return overlaps;
+                };
                 const separationScore = (x, y, other) =>
                     normalizedFootDistanceSq(x, y, other);
                 const pathCrossesBody = (toX, toY, other) => {
@@ -9016,9 +8924,13 @@
                 // This avoids the old all-or-nothing destination check that could
                 // leave two touching enemies frozen against each other.
                 const currentOverlaps = overlappingAt(enemy.x, enemy.y);
-                const currentScore = otherBodies.reduce((sum, other) =>
-                    sum + separationScore(enemy.x, enemy.y, other), 0);
-                const avoidanceRouteActive = !!(avoidanceEnemy || avoidancePlayer);
+                let currentScore = 0;
+                for (const other of otherBodies) {
+                    if (isOtherEnemyBody(other)) {
+                        currentScore += separationScore(enemy.x, enemy.y, other);
+                    }
+                }
+                const avoidanceRouteActive = !!avoidanceEnemy;
                 const passingY = avoidanceRouteActive && Number.isFinite(enemy.avoidanceTargetY)
                     ? enemy.avoidanceTargetY : normalTargetY;
                 // Once a passing lane is assigned, never consider a vertical
@@ -9053,15 +8965,25 @@
 
                 for (const candidateX of xCandidates) {
                     for (const candidateY of uniqueY) {
-                        const crossesBody = otherBodies.some(other =>
-                            pathCrossesBody(candidateX, candidateY, other));
+                        let crossesBody = false;
+                        for (const other of otherBodies) {
+                            if (isOtherEnemyBody(other) &&
+                                pathCrossesBody(candidateX, candidateY, other)) {
+                                crossesBody = true;
+                                break;
+                            }
+                        }
                         if (crossesBody) continue;
                         const overlaps = overlappingAt(candidateX, candidateY);
                         if (overlaps.length > 0) {
                             const introducesOverlap = overlaps.some(other =>
                                 !currentOverlaps.includes(other));
-                            const candidateSeparation = otherBodies.reduce((sum, other) =>
-                                sum + separationScore(candidateX, candidateY, other), 0);
+                            let candidateSeparation = 0;
+                            for (const other of otherBodies) {
+                                if (isOtherEnemyBody(other)) {
+                                    candidateSeparation += separationScore(candidateX, candidateY, other);
+                                }
+                            }
                             const advancesToPassingLane = avoidanceRouteActive &&
                                 Math.abs(candidateY - passingY) <
                                     Math.abs(enemy.y - passingY) - 0.000001;
@@ -9086,10 +9008,10 @@
                             ? Math.max(0, (candidateX - enemy.x) / moveX) : 0;
                         const verticalProgress = Math.abs(enemy.y - passingY) -
                             Math.abs(candidateY - passingY);
-                        const playerAlignment = Math.abs(enemy.y - normalTargetY) -
+                        const laneAlignment = Math.abs(enemy.y - normalTargetY) -
                             Math.abs(candidateY - normalTargetY);
                         const moveScore = forwardRatio * 100 +
-                            verticalProgress * 0.55 + playerAlignment * 0.05;
+                            verticalProgress * 0.55 + laneAlignment * 0.05;
                         if (moveScore > bestMoveScore) {
                             bestMoveScore = moveScore;
                             destination = { x: candidateX, y: candidateY };
@@ -9105,24 +9027,31 @@
                     // centreline. The following frames continue steering out.
                     const softX = nextX;
                     const softY = avoidanceRouteActive ? nextY : enemy.y;
-                    const softCanAdvance = otherBodies.every(other => {
+                    let softCanAdvance = true;
+                    for (const other of otherBodies) {
+                        if (!isOtherEnemyBody(other)) continue;
+                        const otherPosition = bodyPosition(other);
                         const startDistance = separationScore(enemy.x, enemy.y, other);
                         const endDistance = separationScore(softX, softY, other);
-                        const startDx = enemy.x - bodyPosition(other).x;
-                        const endDx = softX - bodyPosition(other).x;
-                        const startDy = groundYAt(enemy.y) - bodyPosition(other).y;
-                        const endDy = groundYAt(softY) - bodyPosition(other).y;
+                        const startDx = enemy.x - otherPosition.x;
+                        const endDx = softX - otherPosition.x;
+                        const startDy = groundYAt(enemy.y) - otherPosition.y;
+                        const endDy = groundYAt(softY) - otherPosition.y;
                         const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
                         const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
                         const crossesFootCenter = startDx * endDx < -0.0001 &&
                             Math.abs(startDy) < gapY * 0.72 &&
                             Math.abs(endDy) < gapY * 0.72;
                         const remainsCompressible = endDistance >= 0.78;
-                        return !crossesFootCenter && remainsCompressible &&
+                        const safeFromOverlap = !crossesFootCenter && remainsCompressible &&
                             (startDistance < 1
                                 ? endDistance >= startDistance - 0.015
                                 : endDistance >= 1);
-                    });
+                        if (!safeFromOverlap) {
+                            softCanAdvance = false;
+                            break;
+                        }
+                    }
                     if (softCanAdvance) {
                         destination = { x: softX, y: softY };
                         bestMoveScore = 0.001;
