@@ -19,6 +19,7 @@
 - Converted procedural texture creation into lazy, cached factories. The engine now preloads only textures referenced by the loaded presets, moving required canvas generation / PIXI upload out of the skill activation sequence and avoiding the unused 1080×720 Phoenix flame-wave canvas in the current preset set.
 - Cached the Phoenix speed-line texture by output resolution. The older path created a new full-screen Canvas / PIXI texture each time that component played.
 - Fixed VFX frame dispatch so overdue preset events are executed once in order rather than being consumed and skipped when a callback arrives after the exact configured frame.
+- Aligned the internal VERSION constant with the v0.8.1 plug-in header and made the textureReady diagnostic reflect actual preset-required texture preload success.
 
 ## Performance review
 
