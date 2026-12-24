@@ -1,3 +1,11 @@
+CURRENT SOURCE UPDATE — SLOT 3 BATTLEFIELD TINT CONSTANT-RATE FADE (2026-12-24)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.1 to v0.8.2.
+- Changed only the sceneDim fade-out to a constant-rate linear alpha decrease; the source pulse and screen flash keep their existing eased behavior.
+- Reduced the shared battlefield dim peak opacity from 0.14 to 0.08; fade-in is 18 ticks, hold is 18 ticks, and fade-out is 120 ticks (2.00 seconds), for 156 ticks total.
+- Updated the matching CC_BattleVFXPresets.json and VFX / installation / playtest documentation. Gameplay, damage, targeting, Mana, cooldown and skill animation timing are unchanged.
+- Source validation is recorded in the v0.8.2 changelog; actual RPG Maker MZ 1.8.0 visual comfort retest remains pending.
+
 CURRENT SOURCE UPDATE — SLOT 3 BATTLEFIELD TINT VISUAL-COMFORT REVISION (2026-12-24)
 
 - Preset-only adjustment to the shared ultimate_activation sceneDim: fade-out increased from 24 ticks (~0.40 sec) to 60 ticks (1.00 sec); duration increased from 48 to 84 ticks so the pre-fade hold remains 12 ticks.
