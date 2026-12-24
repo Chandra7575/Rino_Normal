@@ -143,7 +143,7 @@
         }
 
         const numericRanges = {
-            offsetX: [-500, 500], offsetY: [-500, 500],
+            offsetX: [-500, 500], offsetY: [-900, 500],
             scale: [0.05, 4], scaleY: [0.05, 4],
             durationTicks: [1, 600], dustDurationTicks: [1, 600],
             emitEveryTicks: [1, 60], particleCount: [0, 32],
