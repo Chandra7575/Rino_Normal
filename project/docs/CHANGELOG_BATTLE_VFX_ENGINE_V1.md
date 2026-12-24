@@ -298,3 +298,14 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Kept the target anchor, separate target-ground shockwave, 2.0× scale, horizontal flip, alpha boost, 60-tick duration, animation events, flash / dim, frame-29 damage and Skill 166 gameplay unchanged.
 - Synced the live editor's slider defaults and updated the engine / Saren / playtest / version documentation.
 - Source checks: JSON and editor script syntax PASS; actual MZ 1.8.0 visual / left-right facing playtest remains pending.
+
+
+## v0.8.0 — Shared restrained Slot 3 Ultimate activation cue
+
+- Added a generic `ultimatePulse` source-attached ring renderer.
+- Every successful activation in zero-based slot index 2 (Slot 3 / `skill2`) now automatically receives the shared `ultimate_activation` cue, beginning after completed callback frame 1 (visible skill frame 2).
+- The shared cue uses a soft pale source ring (0.22 opacity / 22 ticks), a low-opacity black battlefield overlay (0.14 / 48 ticks) and a brief warm-white flash (0.12 / 4 ticks). It is intentionally much less intense than the previous Saren-specific screen overlays.
+- The shared cue merges with an Actor's own Slot 3 preset. Existing custom `sceneDim` / `screenFlash` components are not duplicated; the source pulse is still added. Skills without a custom VFX preset receive the shared cue alone.
+- Removed the old strong `dim` and `flash` from Saren's custom preset; retained his charge, starburst, cleave and target-ground shockwave. Fire Slash / Slot 1 and Slot 2 are not changed.
+- Updated the browser preview and installation / engine / Saren / playtest documentation. No skill data, Actor animation profile, gameplay values or plugin positions changed.
+- Source validation: plugin syntax, all preset schemas, shared cue event frame, Slot 3 detection / merge routing and editor syntax PASS. Actual RPG Maker MZ 1.8.0 visual / multi-Actor testing remains pending.
