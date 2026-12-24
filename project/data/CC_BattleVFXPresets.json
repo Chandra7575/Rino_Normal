@@ -114,7 +114,7 @@
           "type": "spriteSheet",
           "anchor": "target",
           "asset": "fire_cleave",
-          "offsetX": -10,
+          "offsetX": -35,
           "offsetY": -35,
           "durationTicks": 60,
           "scaleX": 2,
