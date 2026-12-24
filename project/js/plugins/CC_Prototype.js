@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.98 PriConne target priority and integrated Leader Skill HUD (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.99 Enemy artwork-aware selection hitbox (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,11 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.99 - ENEMY ARTWORK-AWARE SELECTION HITBOX
+ * - Expand enemy pointer selection to include the rendered RPG Maker battler artwork.
+ * - Calculate artwork bounds from its loaded bitmap dimensions, scale and anchor; retain the tactical anchor as a fallback.
+ * - Keep body collision, spawn movement, attack geometry, targeting priority and combat behavior unchanged.
+ *
  * VERSION 0.9.9.98 - INTEGRATED LEADER SKILL HUD
  * - Keep the active Leader Skill identity / effect in the right side of the top HUD.
  * - Show its portrait, leader name, skill name and party effect below temporary status text.
@@ -4285,13 +4290,9 @@
 
                 const enemyHit = this._enemies.slice().reverse().find(enemy => {
                     if (!enemy.active || !enemy.alive || enemy.isEntering) return false;
-                    const visualX = enemy.sprite && Number.isFinite(enemy.sprite.x) ? enemy.sprite.x : enemy.x;
-                    const visualY = enemy.sprite && Number.isFinite(enemy.sprite.y) ? enemy.sprite.y : enemy.y;
-                    const visualScaleX = enemy.sprite && enemy.sprite.scale ? enemy.sprite.scale.x : this.enemyWidthPx(enemy) / 112;
-                    const visualScaleY = enemy.sprite && enemy.sprite.scale ? enemy.sprite.scale.y : this.enemyHeightPx(enemy) / 74;
-                    const halfWidth = Math.max(18, visualScaleX * 56);
-                    const halfHeight = Math.max(18, visualScaleY * 37);
-                    return Math.abs(px - visualX) <= halfWidth && Math.abs(py - visualY) <= halfHeight;
+                    const hitbox = this.enemySelectionHitbox(enemy);
+                    return !!hitbox && px >= hitbox.left && px <= hitbox.right &&
+                        py >= hitbox.top && py <= hitbox.bottom;
                 });
                 if (enemyHit) {
                     if (this._pendingSkillUnit) {
@@ -5922,6 +5923,72 @@
         areRegularEnemiesCleared() {
             return this._enemies.filter(enemy => !enemy.isBoss)
                 .every(enemy => enemy.active && !enemy.alive);
+        }
+
+        enemySelectionHitbox(enemy) {
+            if (!enemy) return null;
+            const rectangles = [];
+            const addSpriteBounds = (sprite, fallbackWidth, fallbackHeight, requireLoadedBitmap = false) => {
+                if (!sprite || sprite.visible === false) return;
+                const bitmap = sprite.bitmap;
+                const bitmapWidth = Number(bitmap && bitmap.width);
+                const bitmapHeight = Number(bitmap && bitmap.height);
+                if (requireLoadedBitmap && (!(bitmapWidth > 0) || !(bitmapHeight > 0))) return;
+
+                const scale = sprite.scale || {};
+                const scaleX = Number.isFinite(Number(scale.x)) ? Math.abs(Number(scale.x)) : 1;
+                const scaleY = Number.isFinite(Number(scale.y)) ? Math.abs(Number(scale.y)) : 1;
+                const width = (bitmapWidth > 0 ? bitmapWidth : fallbackWidth) * scaleX;
+                const height = (bitmapHeight > 0 ? bitmapHeight : fallbackHeight) * scaleY;
+                const x = Number.isFinite(Number(sprite.x)) ? Number(sprite.x) : Number(enemy.x);
+                const y = Number.isFinite(Number(sprite.y)) ? Number(sprite.y) : Number(enemy.y);
+                const anchorX = sprite.anchor && Number.isFinite(Number(sprite.anchor.x))
+                    ? Number(sprite.anchor.x) : 0.5;
+                const anchorY = sprite.anchor && Number.isFinite(Number(sprite.anchor.y))
+                    ? Number(sprite.anchor.y) : 0.5;
+                if (!(width > 0) || !(height > 0) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+
+                rectangles.push({
+                    left: x - width * anchorX,
+                    right: x + width * (1 - anchorX),
+                    top: y - height * anchorY,
+                    bottom: y + height * (1 - anchorY)
+                });
+            };
+
+            // Keep the tactical anchor selectable even when database artwork
+            // is disabled, missing, or still loading.
+            addSpriteBounds(enemy.sprite, 112, 74);
+            // DatabaseBridge renders the real battler in a separate Sprite.
+            // Use its actual loaded bitmap rectangle rather than the smaller,
+            // intentionally transparent 112x74 tactical anchor.
+            addSpriteBounds(
+                enemy._ccDatabaseBattlerSprite,
+                this.enemyWidthPx(enemy),
+                this.enemyHeightPx(enemy),
+                true
+            );
+
+            if (rectangles.length === 0) {
+                const width = this.enemyWidthPx(enemy);
+                const height = this.enemyHeightPx(enemy);
+                const x = Number(enemy.x);
+                const y = Number(enemy.y);
+                if (!(width > 0) || !(height > 0) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+                return {
+                    left: x - width * 0.5,
+                    right: x + width * 0.5,
+                    top: y - height * 0.5,
+                    bottom: y + height * 0.5
+                };
+            }
+
+            return rectangles.reduce((bounds, rectangle) => ({
+                left: Math.min(bounds.left, rectangle.left),
+                right: Math.max(bounds.right, rectangle.right),
+                top: Math.min(bounds.top, rectangle.top),
+                bottom: Math.max(bounds.bottom, rectangle.bottom)
+            }));
         }
 
         applyEnemySpriteScale(enemy) {
