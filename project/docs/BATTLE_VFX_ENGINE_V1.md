@@ -4,7 +4,7 @@
 **Branch:** feature/rpgmaker-class-role-integration  
 **Implementation:** CC_BattleVFX.js v0.7.1, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Fire Slash remains unchanged; Sword of Phoenix v0.7.1 flip / scale / opacity source checks pass; actual MZ 1.8.0 visual / device testing remains pending
+**Status:** Fire Slash remains unchanged; Sword of Phoenix v0.7.1 flip / scale / opacity and target-relative position are source-checked; actual MZ 1.8.0 visual / device testing remains pending
 
 ## Ownership
 
@@ -253,8 +253,15 @@ The plugin parses, the preset JSON parses and validates against the shared compo
 
 ## Cleave flip, size and opacity tuning — v0.7.1
 
-The Sword of Phoenix cleave sheet now sets flipX=true, reversing the atlas horizontally while retaining the existing automatic facing-direction mirror. The transform uses scaleX=2.0 and scaleY=2.0 (up from 1.8×1.8, approximately 11% larger). Its alphaBoost=1.05 raises the sprite's peak PIXI alpha from the renderer's 244/255 baseline to 1.0; the configured fade-in / fade-out envelopes remain in effect. The sheet stays target-anchored and its offset / frame timing are unchanged.
+The Sword of Phoenix cleave sheet now sets flipX=true, reversing the atlas horizontally while retaining the existing automatic facing-direction mirror. The transform uses scaleX=2.0 and scaleY=2.0 (up from 1.8×1.8, approximately 11% larger). Its alphaBoost=1.05 raises the sprite's peak PIXI alpha from the renderer's 244/255 baseline to 1.0; the configured fade-in / fade-out envelopes remain in effect. The sheet stays target-anchored; offsetX is now −35 px (25 px farther toward Saren than the prior −10 px value), while offsetY remains −35 px. Frame timing is unchanged.
 
 These are per-spritesheet settings. The new flipX flag and alphaBoost multiplier are optional generic spriteSheet properties; existing sheets default to no extra flip and alphaBoost=1. Fire Slash therefore retains its current appearance and approved tuning.
 
 Source validation covers the optional boolean validation, bounded alphaBoost range, horizontal scale-sign handling at creation / update, the 2.0× transform, peak alpha clamp, target-follow behavior and unchanged Fire Slash defaults. Actual MZ 1.8.0 visual judgment of the mirrored orientation, enlarged composition and stronger visibility remains pending.
+
+
+## Screen dim, flash and tint implementation
+
+Sword of Phoenix already uses two full-screen overlay sprites in the shared PIXI VFX layer. The `sceneDim` component tints a solid overlay black (`0x000000`) at 0.70 opacity for 90 scene ticks, with a 4-tick fade-in and 24-tick fade-out. The `screenFlash` component tints a separate overlay warm white (`0xfff4d8`) at 0.92 opacity for 6 ticks, with a 1-tick fade-in and 5-tick fade-out. Both are triggered with the frame-20 shockwave event (the dim begins on visible skill frame 14).
+
+These are custom PIXI overlay sprites, not calls to RPG Maker's native `Game_Screen.startFlash` or a battler-sprite tint command. The `fire_cleave` atlas itself is not recolored; its original sheet colors are preserved.
