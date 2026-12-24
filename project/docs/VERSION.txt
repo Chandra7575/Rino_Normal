@@ -1,3 +1,14 @@
+CURRENT SOURCE UPDATE — BATTLE VFX SMOOTHING AND PERFORMANCE HARDENING (2026-12-24)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.0 to v0.8.1.
+- Replaced linear Slot 3 overlay fades with smoothstep easing; the shared battlefield dim remains at 0.14 opacity / 48 ticks and now fades in over 12 ticks and out over 24 ticks. The source pulse uses the same eased opacity envelope. The brief 0.12 / 4-tick warm-white flash keeps its original timing.
+- Changed procedural textures to lazy cached factories and preload only the textures required by loaded presets. The current preset set no longer constructs the unused 1080×720 Phoenix flame-wave texture during the first Skill 3 activation.
+- Cached the procedural Phoenix speed-line texture by output resolution instead of recreating a full-screen Canvas / PIXI texture each time that component plays.
+- Fixed VFX event dispatch so any configured events whose frame has been passed are executed on the next completed-frame callback rather than silently skipped.
+- Preserved Saren's custom charge, starburst, target-anchored fire_cleave, ground shockwave, frame timing, damage, target area, Mana and cooldown. No Actor animation profile or gameplay values changed.
+- Source review confirms Saren's actor skill atlas is cached after first compaction; first-use atlas decode / compaction can still hitch once per session or quality generation. Repeated-cast rendering cost still requires actual MZ profiling.
+- JavaScript structural checks, preset schema / values and event / texture dependency checks pass. Actual RPG Maker MZ 1.8.0 visual and frame-pacing tests remain pending.
+
 CURRENT SOURCE UPDATE — SHARED SLOT 3 ULTIMATE ACTIVATION CUE (2026-12-24)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.7.1 to v0.8.0.
