@@ -1,3 +1,13 @@
+CURRENT SOURCE UPDATE — RELIABLE ANCHOR-SIDE RETRIES + COHERENT GROUP ENTRY (2026-12-25)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.108 to v0.9.9.109.
+- Followers already above / below a stationary combat anchor can no longer be redirected across its ground-footprint centerline when their side has no free passing slot.
+- A follower without a safe same-side slot now waits behind the anchor and retries route allocation every 0.28 seconds, allowing it to proceed after another follower clears.
+- Regular enemies now spawn near their assigned formation lane with bounded jitter rather than at a random Y coordinate across the entire battlefield.
+- Kept the randomized group-size scheduler (2–4 enemies), formation templates, and same-lane single-file entrance queue; the first three distinct lanes can now enter as a coherent group.
+- Full source syntax and focused source checks pass. Actual RPG Maker MZ 1.8.0 playtest and frame-time comparison remain pending.
+- See `CHANGELOG_ENEMY_ANCHOR_RETRY_GROUP_ENTRY_0.9.9.109.md` and `PLAYTEST_ENEMY_ANCHOR_RETRY_GROUP_ENTRY_0.9.9.109.md`.
+
 CURRENT SOURCE UPDATE — PROACTIVE BYPASS AROUND STATIONARY ENEMY ENGAGEMENTS (2026-12-25)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.107 to v0.9.9.108.
