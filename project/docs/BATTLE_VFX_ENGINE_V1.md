@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.7.1, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.0, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Fire Slash remains unchanged; Sword of Phoenix v0.7.1 flip / scale / opacity and target-relative position are source-checked; actual MZ 1.8.0 visual / device testing remains pending
+**Status:** Fire Slash remains unchanged; the shared Slot 3 Ultimate cue and Sword of Phoenix composition are source-checked; actual MZ 1.8.0 visual / device testing remains pending
 
 ## Ownership
 
@@ -50,6 +50,7 @@ Current and retained component renderers are:
 | slashArc | Legacy procedural slash renderer retained for older / future presets | play |
 | spriteSheet | Preloaded, frame-cropped image atlas animation attached to a source / target / between anchor | play |
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
+| ultimatePulse | Subtle source-attached pale ring identifying the Actor activating Slot 3 | play |
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
 
@@ -274,3 +275,26 @@ The target-anchored fire_cleave sheet has been moved another 25 px toward Saren 
 Only the spritesheet origin changes. The target-ground shockwave stays on its prior target anchor and offset; the charge, dim, flash, 60-tick atlas playback, frame-16 start, frame-20 impact effects, frame-29 damage popup, scale, flip, alpha and gameplay remain unchanged.
 
 The preview editor's visible slider defaults now match the preset. Actual MZ 1.8.0 visual confirmation is still required to judge the final relationship between Saren's stance, the descending cleave and ground contact.
+
+
+## Shared Slot 3 Ultimate activation cue — v0.8.0
+
+Every successful activation through zero-based slot index 2 (the universal Slot 3 / `skill2` Ultimate) automatically receives the `ultimate_activation` presentation. No Skill ID, Actor ID, Class, Attribute or Strategic Role is hard-coded. The shared cue starts after completed skill callback frame 1, which is the beginning of visible skill frame 2; this is early enough for short clips such as Rino's Arrow Rain and does not depend on a later damage-impact frame.
+
+The cue has three deliberately low-intensity parts:
+
+| Component | Settings | Purpose |
+|---|---|---|
+| `sceneDim` | Black overlay, opacity 0.14; 48 ticks; 4-tick fade-in / 18-tick fade-out | Briefly separates the Ultimate activation from normal actions without heavily darkening the battlefield |
+| `screenFlash` | Warm-white `0xfff4d8`, opacity 0.12; 4 ticks; 1-tick fade-in / 3-tick fade-out | A short, restrained activation flash rather than a bright impact blast |
+| `ultimatePulse` | Pale blue-white ring at the casting Actor, opacity 0.22; 22 ticks; 2-tick fade-in / 14-tick fade-out | Identifies which Actor activated the Ultimate |
+
+The source pulse follows the activating Actor's current battlefield position. The shared preset is merged at runtime with an Actor's own Slot 3 VFX preset. If that preset already contains a `sceneDim` or `screenFlash`, the shared version of that component is not added a second time; the source pulse is still added. This preserves Saren's custom charge, downward cleave and target-ground shockwave while replacing the prior strong full-screen dim / flash with the shared subtle treatment. A Slot 3 skill without its own VFX preset receives the shared cue by itself.
+
+Current configured Slot 3 examples are Rino / Actor 1 / Arrow Rain (Skill 163) and Saren / Actor 2 / Sword of Phoenix (Skill 166). Future Actors automatically receive the same shared treatment when their skill is successfully activated in Slot 3. Slots 1 and 2 are not affected. No skill definitions, Mana, cooldown, targeting, damage timing, projectile release timing, Actor animation profile or plugin position changes are required.
+
+The cue is presentation-only and remains in the existing VFX layer below damage popups. It is cleared through the same sequence lifecycle on completion, interruption, battle result and scene termination.
+
+### v0.8.0 source validation boundary
+
+JavaScript syntax, all three preset schemas, shared-cue event frame, Slot 3 detection, custom-preset merge logic, Saren duplicate-overlay removal, Arrow Rain Slot 3 mapping and editor syntax are source-checked. Actual RPG Maker MZ 1.8.0 testing must still confirm the cue is visually restrained, appears on both Rino and Saren, follows the source Actor, and does not alter any other skill or projectile behavior.
