@@ -282,3 +282,26 @@ Acceptance status: source implementation updated; actual RPG Maker MZ 1.8.0 visu
 - [ ] Regression-test Fire Slash, Elegant Air, Rino skills, damage popups and other Actor animations.
 
 **Source boundary:** plugin syntax and preset JSON parsing were checked. Do not mark these visual checks complete until they are performed in RPG Maker MZ 1.8.0.
+
+
+## v0.6.0 — Corrected Sword of Phoenix reference sequence
+
+**Status:** Source syntax / mock-scene lifecycle harness PASS; actual RPG Maker MZ 1.8.0 visual playtest pending.
+
+- [ ] Deploy `CC_BattleVFX.js` v0.6.0 at optional plugin #20 and the matching `data/CC_BattleVFXPresets.json`.
+- [ ] Confirm the existing Fire Slash / Skill 164 spritesheet and its visible-frame-17–26 timing are unchanged.
+- [ ] Confirm the gold charge is a compact orb with short sparks, not a large orbit ring; it appears on visible frame 4.
+- [ ] Confirm the white-yellow jagged starburst appears on visible frame 10 and fades quickly.
+- [ ] Confirm the battlefield darkens from visible frame 14 while UI / damage popups remain readable above the VFX layer.
+- [ ] Confirm the main effect begins on visible frame 16 beside Saren and grows into a large, filled triangular wave rising toward the upper-right. It should fill much of the right side of the screen, not read as a small slash crescent or a thin beam.
+- [ ] Confirm the flame body has a bright lemon-yellow interior and thick orange edges / tongues.
+- [ ] Confirm dark rock fragments are distributed along the wave, emerge in a staggered stream, move outward / upward and then fall; confirm they are not additively washed out.
+- [ ] Confirm black directional speed lines appear on visible frame 26.
+- [ ] Confirm a brief near-white impact flash appears on visible frame 27; it must not strobe.
+- [ ] Confirm the damage popup remains on visible frame 29 and appears above the VFX.
+- [ ] Confirm the wave grows continuously from its initial size without a full-size flash or snap, then holds and fades.
+- [ ] Confirm the left-facing wave mirrors toward the target and begins beside Saren.
+- [ ] Confirm all sprites / overlays / particles clear after completion, interruption, victory / defeat and scene termination.
+- [ ] Retest at 1280×720 on Windows; check allocation / frame pacing on Android.
+
+**Source boundary:** the mock harness verifies event dispatch, scale growth, particle staggering, opacity range and cleanup. It does not render pixels. Do not mark visual acceptance complete until inspected in RPG Maker MZ 1.8.0.
