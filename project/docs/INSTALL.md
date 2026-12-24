@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.104 | Ground-footprint ellipse collision, forward-priority crowd movement and shallow soft contact; persistent cluster / non-target Actor bypass, spawn queue and attack geometry retained; MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.105 | Ranged enemies now require a clear shot past intervening enemy bodies; blocked Scouts keep advancing around melee blockers. Ground-footprint crowd movement / spawn queue retained; MZ playtest pending |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
@@ -27,15 +27,15 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy `data/CC_BattleVFXPresets.json` into the deployed project's data folder and both `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` into the matching deployed image folder. Sword of Phoenix uses the uploaded `fire_cleave` spritesheet plus the shared ground-shockwave renderer.
 
-## Installing ground-footprint crowd movement v0.9.9.104
+## Installing ranged enemy line-of-fire blocker awareness v0.9.9.105
 
-Replace only plugin #1 `CC_Prototype.js` with v0.9.9.104 from the active branch. Keep plugin positions #2–#20, Plugin Manager parameters, database records, assets and existing save data unchanged. No new Plugin Manager parameters or plugin reordering are required.
+Replace only plugin #1 `CC_Prototype.js` with v0.9.9.105 from the active branch. Keep plugin positions #2–#20, Plugin Manager parameters, database records, assets and existing save data unchanged. No new Plugin Manager parameters or plugin reordering are required.
 
-This release separates the small ground-contact collision ellipse from the enemy's full combat body / attack geometry and the pointer-selection hitbox. Movement collision uses swept ground ellipses and forward-priority soft contact. Enemies keep advancing while steering around other enemies and non-target Actors; a selected target that is actually attackable still stops and engages normally.
+Ranged enemies now check their shot path against intervening enemy bodies. A ranged enemy screened by its melee ally cannot hold position and attack an Actor through that ally. It continues advancing / routing around the blocker, then attacks when the shot path is clear. If another Actor has a clear shot, ranged target selection may choose that Actor instead.
 
-The enemy ground point follows DatabaseBridge battler artwork where available, and ground-pivot Actors use their authored animation pivot. The collider is invisible; no debug circles are added to the battlefield.
+Melee attack eligibility and the ground-footprint crowd movement system remain unchanged. The six ally movement / planner methods are unchanged from v0.9.9.104.
 
-Source syntax and focused production movement-method harnesses pass. Actual RPG Maker MZ 1.8.0 visual / movement testing remains required. Use [the v0.9.9.104 changelog](CHANGELOG_GROUND_FOOTPRINT_CROWD_MOVEMENT_0.9.9.104.md) and [MZ playtest checklist](PLAYTEST_GROUND_FOOTPRINT_CROWD_MOVEMENT_0.9.9.104.md).
+Source syntax and focused production-method harnesses pass. Actual RPG Maker MZ 1.8.0 movement / combat testing remains required. Use [the v0.9.9.105 changelog](CHANGELOG_RANGED_ENEMY_LINE_OF_FIRE_0.9.9.105.md) and [MZ playtest checklist](PLAYTEST_RANGED_ENEMY_LINE_OF_FIRE_0.9.9.105.md).
 
 ## Installing Saren's Elegant Air cooldown support v1 (current compatible files)
 
