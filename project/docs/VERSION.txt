@@ -1,3 +1,12 @@
+CURRENT SOURCE CORRECTION — RESTORE SINGLE-FILE ENEMY ENTRY QUEUE (2026-12-24)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.101 to v0.9.9.102.
+- Corrected a regression in v0.9.9.101: applying the arena's fully-inside X boundary as a minimum entry destination forced later same-lane enemies through their queue positions.
+- Entry destinations now use only `Math.max(currentEnemyX, calculatedQueueX)`. This preserves forward-only movement without forcing a queued enemy into the arena before the preceding enemy opens space.
+- The existing fully-inside check remains responsible for ending the entry state. Queue timing, same-lane ordering and one-at-a-time advancement remain in place.
+- Focused harness using the actual `findEnemyEntryX` method confirms a later enemy waits outside while blocked and advances after the leader opens the gap. Exact-source JavaScript syntax passes. Full RPG Maker MZ 1.8.0 playtest remains pending.
+- The Saren post-kill reachability and normal enemy forward-only movement protections from v0.9.9.101 are retained.
+
 CURRENT SOURCE UPDATE — SAREN POST-KILL PURSUIT + FORWARD-ONLY ENEMY MOVEMENT (2026-12-24)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.100 to v0.9.9.101.
