@@ -53,6 +53,7 @@ Replace only plugin #1, `CC_Prototype.js`, with v0.9.9.106. Keep plugin position
 
 ## Performance checks
 
+- [ ] Confirm removal of Actor frame-position / ground-offset snapshots causes no regression in enemy sprite footing or collision.
 - [ ] Compare encounter frame rate / frame-time stability against v0.9.9.105 using the same enemy count and setup.
 - [ ] Stress-test the largest practical mixed melee / ranged wave and a multi-cell boss.
 - [ ] Watch for recurring frame-time spikes during crowd contact and route recovery.
