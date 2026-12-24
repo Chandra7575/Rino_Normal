@@ -1,3 +1,11 @@
+CURRENT DESIGN AUDIT — ENEMY ROSTER & COMBAT ROLES V1 (2026-12-25)
+
+- Audited RPG Maker Enemy records #1–#5, their native action Skill IDs, custom-battle enemy templates and DatabaseBridge visual mappings.
+- The active default runtime profiles map Regular → Goblin (#1), Scout → Gnome (#2), Brute / lane attacker → Crow (#3), and Boss → Hi_monster (#5). Treant (#4) is currently unassigned and is a candidate visual for a future support role.
+- Custom-battle HP / damage / speed / range / attack behavior comes from `CC_Prototype.js` runtime templates. DatabaseBridge maps enemy name / battler identity / hue and applies explicit `CCBattle...` note overrides; normal Enemy parameter arrays and native action lists are not automatically executed by this custom battle. All current Enemy Note fields are empty.
+- This is a source / data audit only: no JavaScript, database, asset or battle behavior changed. Enemy image binaries are not tracked under `project/img/`; deployed MZ `img/enemies/` availability remains to be checked.
+- See `ENEMY_ROSTER_COMBAT_ROLE_AUDIT_V1.md` for runtime values, current mapping, available roster roles and the proposed no-new-art progression.
+
 USER PLAYTEST CONFIRMATION — SAREN AUTO TARGET RETENTION (2026-12-25)
 
 - User tested `CC_Prototype.js` v0.9.9.113 in RPG Maker MZ 1.8.0 and confirmed: "that fixed it!"
