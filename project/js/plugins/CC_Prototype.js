@@ -8647,8 +8647,35 @@
                         ? Math.min(nominalGapY, (maxY - minY) / (cluster.length - 1))
                         : nominalGapY;
                     const totalHeight = (cluster.length - 1) * gapY;
-                    const startY = Math.max(minY,
-                        Math.min(maxY - totalHeight, anchorY - totalHeight * 0.5));
+                    const minimumStartY = minY;
+                    const maximumStartY = maxY - totalHeight;
+                    const centeredStartY = Math.max(minimumStartY,
+                        Math.min(maximumStartY, anchorY - totalHeight * 0.5));
+                    let startY = centeredStartY;
+                    // An odd-sized group otherwise leaves its middle member on
+                    // the exact lane occupied by every member at contact. Shift
+                    // the whole stack slightly, using available boundary space,
+                    // so the middle enemy also gets a clear, persistent route.
+                    if (cluster.length > 1 && cluster.length % 2 === 1) {
+                        const middleIndex = Math.floor(cluster.length / 2);
+                        const middleTargetY = centeredStartY + middleIndex * gapY;
+                        if (Math.abs(middleTargetY - anchorY) < 0.5) {
+                            const preferredDirection =
+                                this._enemies.indexOf(cluster[0]) % 2 === 0 ? 1 : -1;
+                            const preferredSpace = preferredDirection > 0
+                                ? maximumStartY - centeredStartY
+                                : centeredStartY - minimumStartY;
+                            const alternateSpace = preferredDirection > 0
+                                ? centeredStartY - minimumStartY
+                                : maximumStartY - centeredStartY;
+                            const direction = preferredSpace >= 1
+                                ? preferredDirection
+                                : -preferredDirection;
+                            const availableSpace = Math.max(preferredSpace, alternateSpace);
+                            const shift = Math.min(gapY * 0.22, availableSpace);
+                            if (shift > 0.5) startY = centeredStartY + direction * shift;
+                        }
+                    }
 
                     cluster.forEach((member, index) => {
                         const neighbour = cluster[index === cluster.length - 1 ? index - 1 : index + 1];
