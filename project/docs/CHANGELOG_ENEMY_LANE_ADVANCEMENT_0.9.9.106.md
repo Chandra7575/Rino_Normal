@@ -24,6 +24,7 @@ Enemy navigation is now objective-driven rather than Actor-driven. Ordinary enem
 ## Optimization
 
 - Replace the separate ranged clear-target pre-scan plus target-selection scan with one candidate pass that checks current attack eligibility.
+- Return the selected target directly instead of allocating a per-enemy result wrapper; remove unused Actor frame-position and ground-offset maps from the enemy movement update.
 - Reuse the existing enemy array as the movement-obstacle source rather than allocating a filtered enemy-plus-Actor array for every enemy update.
 - Replace selected per-candidate array callbacks in collision checks with direct loops and early exits.
 - Remove Actor obstacle scans and Actor bypass-lane calculations from the enemy movement update.
