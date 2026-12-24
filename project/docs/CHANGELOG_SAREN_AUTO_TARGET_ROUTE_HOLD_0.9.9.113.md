@@ -42,6 +42,8 @@ This explains why v0.9.9.112 had little visible effect: its fix applied only aft
 - Exact-source structural check: front-side validation remains required.
 - Exact-source structural check: KNIGHT route-reachability filter remains present.
 - Exact-source structural check: v0.9.9.111 committed-target enemy acquisition and v0.9.9.112 assigned-target collision exclusion remain present.
-- JavaScript syntax check: PENDING.
+- Focused exact-source harness: WARRIOR retains a forward-side target while no immediate route exists; WARRIOR rejects a target behind her; KNIGHT still rejects the same no-route candidate: PASS.
+- Focused exact-source engagement harness: exact committed Auto target can acquire Saren across the root-lane mismatch; unrelated adjacent-lane enemy and target behind Saren are rejected: PASS.
+- JavaScript syntax check: PASS (full source parsed successfully).
 - Actual RPG Maker MZ 1.8.0 playtest: PENDING.
 - Frame-time comparison: PENDING.
