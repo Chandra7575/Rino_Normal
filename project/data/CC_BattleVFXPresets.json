@@ -59,11 +59,6 @@
           "component": "chargeBurst"
         },
         {
-          "frame": 13,
-          "action": "play",
-          "component": "dim"
-        },
-        {
           "frame": 15,
           "action": "play",
           "component": "cleave"
@@ -72,11 +67,6 @@
           "frame": 19,
           "action": "play",
           "component": "shockwave"
-        },
-        {
-          "frame": 19,
-          "action": "play",
-          "component": "flash"
         }
       ],
       "components": {
@@ -101,14 +91,6 @@
           "durationTicks": 12,
           "fadeOutTicks": 5,
           "opacity": 1
-        },
-        "dim": {
-          "type": "sceneDim",
-          "anchor": "source",
-          "durationTicks": 90,
-          "fadeInTicks": 4,
-          "fadeOutTicks": 24,
-          "opacity": 0.7
         },
         "cleave": {
           "type": "spriteSheet",
@@ -137,14 +119,55 @@
           "initialScaleY": 0.12,
           "finalScaleX": 1.6,
           "finalScaleY": 0.36
+        }
+      }
+    },
+    "ultimate_activation": {
+      "events": [
+        {
+          "frame": 1,
+          "action": "play",
+          "component": "dim"
+        },
+        {
+          "frame": 1,
+          "action": "play",
+          "component": "flash"
+        },
+        {
+          "frame": 1,
+          "action": "play",
+          "component": "sourcePulse"
+        }
+      ],
+      "components": {
+        "dim": {
+          "type": "sceneDim",
+          "anchor": "source",
+          "durationTicks": 48,
+          "fadeInTicks": 4,
+          "fadeOutTicks": 18,
+          "opacity": 0.14
         },
         "flash": {
           "type": "screenFlash",
           "anchor": "source",
-          "durationTicks": 6,
+          "durationTicks": 4,
           "fadeInTicks": 1,
-          "fadeOutTicks": 5,
-          "opacity": 0.92
+          "fadeOutTicks": 3,
+          "opacity": 0.12
+        },
+        "sourcePulse": {
+          "type": "ultimatePulse",
+          "anchor": "source",
+          "offsetX": 0,
+          "offsetY": 14,
+          "durationTicks": 22,
+          "scaleX": 0.9,
+          "scaleY": 0.58,
+          "opacity": 0.22,
+          "fadeInTicks": 2,
+          "fadeOutTicks": 14
         }
       }
     }
