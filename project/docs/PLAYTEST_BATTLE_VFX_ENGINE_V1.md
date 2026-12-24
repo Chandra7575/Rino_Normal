@@ -2,7 +2,7 @@
 
 **Status:** Fire Slash transform settings approved by the user; broader regression / device checks pending  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.7.1 (#20)  
+**Plugin:** CC_BattleVFX.js v0.8.0 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 **Source validation:** Plugin syntax, preset schema, both PNG dimensions / transparency, 18-frame Fire Slash playback, 30-frame Fire Cleave metadata, source / target anchors and preset lifecycle checks PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
 **User acceptance:** The user approved the exact Fire Slash transform values above as “perfect” on 2026-12-23. Keep them as the baseline. This approval does not mark broader regression or device-concurrency checks complete.
@@ -339,3 +339,22 @@ Source boundary: source checks confirm registry metadata, atlas dimensions, fram
 - [ ] Confirm the target-anchored cleave and frame-20 shockwave remain aligned after the scale / flip change.
 
 Source boundary: flip, scale and alpha calculations pass source checks; final orientation / composition needs MZ 1.8.0 visual inspection.
+
+
+## v0.8.0 — Shared Slot 3 Ultimate activation cue
+
+- [ ] Deploy `CC_BattleVFX.js` v0.8.0 and the matching `CC_BattleVFXPresets.json`.
+- [ ] Confirm Rino / Actor 1 / Arrow Rain / Skill 163 receives the shared cue on visible `skill2` frame 2 despite its shorter animation.
+- [ ] Confirm Saren / Actor 2 / Sword of Phoenix / Skill 166 receives the same cue on visible `skill2` frame 2.
+- [ ] Confirm only a successful Slot 3 activation receives this cue; Slots 1 and 2 remain unchanged.
+- [ ] Confirm the pale source ring is centered around the casting Actor and follows that Actor rather than the enemy target.
+- [ ] Confirm the dim remains low-contrast (0.14 opacity), the warm-white flash is brief (0.12 opacity / 4 ticks), and the local ring is subtle (0.22 opacity).
+- [ ] Confirm the shared cue is visible enough to identify the activating Actor without obscuring the battlefield, HUD or damage popups.
+- [ ] Confirm Saren retains the orb, starburst, downward cleave, target-ground shockwave and frame-29 damage popup without duplicated dim / flash overlays.
+- [ ] Confirm Arrow Rain's 3 / 3 / 4 projectile release timing, trajectories, impact / popup behavior, Mana and cooldown remain unchanged.
+- [ ] Confirm a future custom Slot 3 preset can retain its own dim / flash without the shared merge adding duplicate overlay components.
+- [ ] Confirm Fire Slash / Slot 1 and all Slot 2 actions still render exactly as before.
+- [ ] Confirm cleanup on animation completion, interruption, battle result and scene termination; test simultaneous Ultimate activations from separate Actors.
+- [ ] Regress at 1280×720 and check Android frame pacing.
+
+Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset merge and browser preview syntax are checked. Actual RPG Maker MZ 1.8.0 visual / concurrency testing remains pending.
