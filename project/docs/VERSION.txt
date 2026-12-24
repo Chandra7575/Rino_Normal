@@ -1,3 +1,15 @@
+CURRENT SOURCE UPDATE — PROACTIVE BYPASS AROUND STATIONARY ENEMY ENGAGEMENTS (2026-12-25)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.107 to v0.9.9.108.
+- Detect stationary engaged / telegraphing enemies ahead of the follower before ground-footprint contact, giving lane bypass routing time to begin.
+- Re-evaluate a persistent route if a newly engaged enemy becomes the forward blocker.
+- Preserve the follower's current side using its signed ground-footprint offset; use a deterministic tie-break only when effectively centered.
+- Complete vertical ground-footprint clearance before resuming horizontal movement alongside the stationary anchor.
+- Keep the engaged enemy fixed, retain it as a physical blocker, and preserve forward-only movement.
+- Reuse existing frame-start snapshots; no new per-frame arrays or spatial index.
+- Full plugin JavaScript syntax and structural checks pass. Actual RPG Maker MZ 1.8.0 playtest and frame-time comparison remain pending.
+- See `CHANGELOG_ENEMY_ENGAGED_ANCHOR_BYPASS_0.9.9.108.md` and `PLAYTEST_ENEMY_ENGAGED_ANCHOR_BYPASS_0.9.9.108.md`.
+
 CURRENT SOURCE UPDATE — RANGED LANE DISCIPLINE + ENEMY ENGAGEMENT ANCHORS (2026-12-25)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.106 to v0.9.9.107.
