@@ -23,3 +23,8 @@ JavaScript syntax and the smoothstep alpha envelope were source-checked. Actual 
 ## Preset-only visibility follow-up
 
 The user reported that the tint was no longer noticeable. The current preset's 0.08 peak opacity was too subtle. The preset now restores the prior 0.14 opacity and returns to the shorter 12-tick smooth fade-in, 12-tick hold and 60-tick smooth fade-out (1.00 second; 84 ticks total). Both fade directions continue to use the smoothstep renderer in v0.8.3. The shared full-screen white flash remains removed. No JavaScript change is required for this preset adjustment; deploy the updated `data/CC_BattleVFXPresets.json` only.
+
+
+## Preset-only contrast adjustment
+
+The user requested a slightly darker tint. The shared `ultimate_activation.components.dim` opacity is now 0.16 instead of 0.14. The 12-tick smooth fade-in, 12-tick hold, 60-tick smooth fade-out and total 84-tick duration are unchanged. The full-screen white flash remains removed. This is a preset-only change; `CC_BattleVFX.js` remains v0.8.3.
