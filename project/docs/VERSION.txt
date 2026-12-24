@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX DOWNWARD CLEAVE + GROUND SHOCKWAVE (2026-12-24)
+
+- Integrated the uploaded project/img/skill-effects/fire_cleave.png sheet into the shared Battle VFX allow-list: 1152×960 PNG, 6 columns × 5 rows, 30 frames, 192×192 cells; palette transparency is present.
+- Updated optional plugin #20 CC_BattleVFX.js to v0.7.0. The generic spriteSheet renderer now supports source / target / between anchors; Fire Slash remains source-anchored with its approved fire_slash 6×3 / 512×512 atlas unchanged.
+- Replaced Sword of Phoenix's selected upward diagonal phoenixFlameWave and late phoenixSpeedLines with the target-anchored fire_cleave sheet, beginning on visible skill2 frame 16 and playing all 30 cells over 60 scene ticks.
+- Added a separate flattened target-ground shockwave with dust / impact particles and synchronized near-white flash on visible frame 20. The gold orb / starburst / dim events remain on frames 4 / 10 / 14.
+- Skill 166 damage / popup remains on visible frame 29. Its target AoE, missing-HP damage formula, 2-Mana cost and 22-second cooldown are unchanged. Fire Slash / Skill 164, Elegant Air / Skill 165, Actor animation sheets and plugin positions are unchanged.
+- Source syntax / JSON / preset validation, asset geometry, frame mapping, source / target anchor paths, event order and unchanged Fire Slash settings PASS. Actual RPG Maker MZ 1.8.0 visual placement / timing / facing / cleanup / popup layering and Android performance remain pending; no MZ playtest is claimed.
+
 CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX KEYFRAME-MATCHED FLAME WAVE (2026-12-24)
 
 - Replaced the earlier compact diagonal slash effect with a large, screen-scale triangular flame wave, based on the supplied contact-sheet keyframes.
