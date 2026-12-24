@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.1 Reference-timed shared actor skill VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.0 Shared actor skill VFX with automatic Slot 3 Ultimate cues (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.7.1
+ * CC_BattleVFX.js v0.8.0
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -19,8 +19,8 @@
  * event frames and component tuning. No Actor ID, class name, Skill ID or
  * individual Actor plugin is hard-coded into this engine.
  *
- * Supported reusable components in v0.7.1:
- *   flameGather, slashArc, spriteSheet, groundBurst,
+ * Supported reusable components in v0.8.0:
+ *   flameGather, slashArc, spriteSheet, groundBurst, ultimatePulse,
  *   phoenixCharge, phoenixChargeBurst, phoenixFlameWave,
  *   phoenixSpeedLines, sceneDim, screenFlash
  *
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.7.1";
+    const VERSION = "0.8.0";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -83,7 +83,7 @@
     let lastActivation = null;
     let lastAnimationFrame = null;
 
-    const COMPONENT_TYPES = ["flameGather", "slashArc", "groundBurst", "spriteSheet",
+    const COMPONENT_TYPES = ["flameGather", "slashArc", "groundBurst", "spriteSheet", "ultimatePulse",
         "phoenixCharge", "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
         "sceneDim", "screenFlash"];
     const ANCHORS = ["source", "target", "between"];
@@ -142,7 +142,7 @@
             throw new Error("spriteSheet component " + id +
                 " must use source, target, or between anchor.");
         }
-        if (["phoenixCharge", "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
+        if (["ultimatePulse", "phoenixCharge", "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
             "sceneDim", "screenFlash"].includes(component.type) && component.anchor !== "source") {
             throw new Error(component.type + " component " + id + " must use source anchor.");
         }
@@ -765,6 +765,39 @@
         });
     }
 
+    function createUltimatePulseTexture() {
+        return makeTexture(240, 120, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.54;
+            const halo = ctx.createRadialGradient(cx, cy, 8, cx, cy, 104);
+            halo.addColorStop(0, "rgba(227,242,255,0.22)");
+            halo.addColorStop(0.42, "rgba(190,221,255,0.12)");
+            halo.addColorStop(1, "rgba(144,190,245,0)");
+            ctx.fillStyle = halo;
+            ctx.fillRect(0, 0, w, h);
+
+            const ring = ctx.createLinearGradient(0, cy, w, cy);
+            ring.addColorStop(0, "rgba(173,215,255,0)");
+            ring.addColorStop(0.18, "rgba(194,225,255,0.48)");
+            ring.addColorStop(0.50, "rgba(239,248,255,0.76)");
+            ring.addColorStop(0.82, "rgba(194,225,255,0.48)");
+            ring.addColorStop(1, "rgba(173,215,255,0)");
+            ctx.strokeStyle = ring;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, w * 0.39, h * 0.24, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const inner = ctx.createRadialGradient(cx, cy, 2, cx, cy, 66);
+            inner.addColorStop(0, "rgba(234,245,255,0.14)");
+            inner.addColorStop(1, "rgba(234,245,255,0)");
+            ctx.fillStyle = inner;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 72, 27, 0, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
     function createDustTexture() {
         return makeTexture(150, 92, (ctx, w, h) => {
             const puffs = [[0.27, 0.63, 34], [0.48, 0.42, 40], [0.69, 0.59, 36], [0.85, 0.70, 23]];
@@ -793,6 +826,7 @@
             debris: createPhoenixDebrisTexture(),
             solid: createSolidTexture(),
             groundBurst: createGroundBurstTexture(),
+            ultimatePulse: createUltimatePulseTexture(),
             dust: createDustTexture()
         };
         return textureCache;
@@ -1265,6 +1299,30 @@
         entry.fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 8)));
     }
 
+    function playUltimatePulse(scene, sequence, config) {
+        const source = anchorPoint(sequence, "source");
+        const direction = sequence.direction < 0 ? -1 : 1;
+        const offsetX = finite(config.offsetX, 0);
+        const offsetY = finite(config.offsetY, 14);
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 22)));
+        const entry = addSprite(scene, sequence, textures().ultimatePulse,
+            source.x + offsetX * direction, source.y + offsetY,
+            "ultimatePulse", duration, config);
+        if (!entry) return;
+
+        entry.direction = direction;
+        entry.offsetX = offsetX;
+        entry.offsetY = offsetY;
+        entry.baseScaleX = clamp(finite(config.scaleX, 0.90), 0.1, 3);
+        entry.baseScaleY = clamp(finite(config.scaleY, 0.58), 0.05, 4);
+        entry.opacity = clamp(finite(config.opacity, 0.24), 0, 1);
+        entry.fadeInTicks = Math.max(0, Math.floor(finite(config.fadeInTicks, 2)));
+        entry.fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 14)));
+        if (window.PIXI && PIXI.BLEND_MODES) {
+            entry.sprite.blendMode = PIXI.BLEND_MODES.NORMAL;
+        }
+    }
+
     function playScreenOverlay(scene, sequence, config, kind, tint) {
         const graphics = window.Graphics || {};
         const width = Math.max(1, finite(graphics.width, finite(graphics.boxWidth, 1280)));
@@ -1305,6 +1363,7 @@
             if (config.type === "slashArc") playSlashArc(scene, sequence, config);
             else if (config.type === "spriteSheet") playSpriteSheet(scene, sequence, config);
             else if (config.type === "groundBurst") playGroundBurst(scene, sequence, config);
+            else if (config.type === "ultimatePulse") playUltimatePulse(scene, sequence, config);
             else if (config.type === "phoenixCharge") playPhoenixCharge(scene, sequence, config);
             else if (config.type === "phoenixChargeBurst") playPhoenixChargeBurst(scene, sequence, config);
             else if (config.type === "phoenixFlameWave") playPhoenixFlameWave(scene, sequence, config);
@@ -1529,6 +1588,22 @@
                     ? clamp((entry.duration - entry.age + 1) / entry.fadeOutTicks, 0, 1)
                     : 1;
                 sprite.alpha = entry.opacity * Math.min(fadeIn, fadeOut);
+            } else if (entry.kind === "ultimatePulse") {
+                const source = unitPoint(sequence.unit);
+                const direction = entry.direction < 0 ? -1 : 1;
+                if (Number.isFinite(source.x) && Number.isFinite(source.y)) {
+                    sprite.x = source.x + entry.offsetX * direction;
+                    sprite.y = source.y + entry.offsetY;
+                }
+                const fadeIn = entry.fadeInTicks > 0
+                    ? clamp(entry.age / entry.fadeInTicks, 0, 1) : 1;
+                const fadeOut = entry.fadeOutTicks > 0
+                    ? clamp((entry.duration - entry.age + 1) / entry.fadeOutTicks, 0, 1)
+                    : 1;
+                const expansion = 0.90 + 0.18 * progress;
+                sprite.alpha = entry.opacity * Math.min(fadeIn, fadeOut);
+                sprite.scale.set(entry.baseScaleX * expansion,
+                    entry.baseScaleY * expansion);
             } else if (entry.kind === "sceneDim" || entry.kind === "screenFlash") {
                 const fadeInTicks = entry.fadeInTicks;
                 const fadeOutTicks = entry.fadeOutTicks;
@@ -1723,6 +1798,49 @@
         }
     }
 
+    function composeUltimatePreset(presetId, preset, cuePreset) {
+        if (!preset || !cuePreset || !isObject(preset.components) ||
+            !isObject(cuePreset.components)) return preset;
+
+        const components = Object.assign({}, preset.components);
+        const events = preset.events.slice();
+        const existingTypes = new Set(Object.values(components).map(component =>
+            component && component.type
+        ));
+        const cueComponentIds = {
+            dim: "ccUltimateDim",
+            flash: "ccUltimateFlash",
+            sourcePulse: "ccUltimatePulse"
+        };
+
+        for (const cueEvent of cuePreset.events) {
+            const cueComponent = cuePreset.components[cueEvent.component];
+            if (!cueComponent) continue;
+            if (cueComponent.type === "sceneDim" && existingTypes.has("sceneDim")) continue;
+            if (cueComponent.type === "screenFlash" && existingTypes.has("screenFlash")) continue;
+            if (cueComponent.type === "ultimatePulse" && existingTypes.has("ultimatePulse")) continue;
+
+            const componentId = cueComponentIds[cueEvent.component];
+            if (!componentId || Object.prototype.hasOwnProperty.call(components, componentId)) continue;
+            components[componentId] = cueComponent;
+            events.push({
+                frame: cueEvent.frame,
+                action: cueEvent.action,
+                component: componentId
+            });
+        }
+
+        events.sort((a, b) => a.frame - b.frame);
+        try {
+            return validatePreset(presetId + "_ultimate", { components, events });
+        } catch (error) {
+            reportIssue("ultimate-cue-merge-failed",
+                "Could not attach the shared Ultimate cue to preset " + presetId + ": " +
+                String(error && error.message || error));
+            return preset;
+        }
+    }
+
     function warnUnknownPreset(presetId) {
         if (warnedPresets.has(presetId)) return;
         warnedPresets.add(presetId);
@@ -1752,26 +1870,59 @@
                 ? this.getSkillSlotConfig(unit, slotIndex) : null;
             const presentationResolution = resolvePresentation(config);
             const presentation = presentationResolution.presentation;
-            const presetId = String(presentation && presentation.vfxPreset || "").trim();
+            const requestedPresetId = String(presentation && presentation.vfxPreset || "").trim();
+            const isUltimateSlot = Number(slotIndex) === 2;
             const targetConfig = targetConfigForPresentation(config, presentationResolution);
-            let target = presetId ? resolveTarget(this, unit, chosenTarget, targetConfig) : null;
+            let target = requestedPresetId
+                ? resolveTarget(this, unit, chosenTarget, targetConfig) : null;
             const result = originalActivateSkill.apply(this, arguments);
             let outcome = !result ? "activation-rejected" : "no-preset";
             let sequenceId = 0;
+            let presetId = requestedPresetId;
             let presetAvailable = false;
-            if (result && presetId) {
-                // The target may be selected or locked by the activation path.
-                // Re-resolve after success if the outer wrapper could not see it
-                // before activation.
-                if (!target) target = resolveTarget(this, unit, chosenTarget, targetConfig);
-                const preset = presetState === "ready" ? presets.get(presetId) : null;
-                presetAvailable = !!preset;
-                if (!preset) {
-                    outcome = "preset-unavailable";
-                    warnUnknownPreset(presetId);
-                } else {
+            let cueApplied = false;
+
+            if (result && (requestedPresetId || isUltimateSlot)) {
+                const requestedPreset = requestedPresetId && presetState === "ready"
+                    ? presets.get(requestedPresetId) : null;
+                let activePreset = requestedPreset;
+                let sequenceTarget = target;
+                let sequenceConfig = targetConfig;
+
+                if (requestedPresetId && !requestedPreset) {
+                    warnUnknownPreset(requestedPresetId);
+                }
+
+                if (isUltimateSlot) {
+                    const ultimateCue = presetState === "ready"
+                        ? presets.get("ultimate_activation") : null;
+                    if (ultimateCue && activePreset) {
+                        activePreset = composeUltimatePreset(requestedPresetId,
+                            activePreset, ultimateCue);
+                        cueApplied = activePreset !== requestedPreset;
+                    } else if (ultimateCue && !activePreset) {
+                        activePreset = ultimateCue;
+                        presetId = "ultimate_activation";
+                        sequenceTarget = unit;
+                        sequenceConfig = Object.assign({}, targetConfig, { targetType: "self" });
+                        cueApplied = true;
+                        if (requestedPresetId) {
+                            outcome = "ultimate-cue-created-specific-preset-unavailable";
+                        }
+                    } else if (!ultimateCue) {
+                        reportIssue("ultimate-cue-unavailable",
+                            "Slot 3 activated without the required ultimate_activation preset.");
+                    }
+                }
+
+                presetAvailable = !!activePreset;
+                if (activePreset) {
+                    if (activePreset !== presets.get("ultimate_activation") &&
+                        !sequenceTarget) {
+                        sequenceTarget = resolveTarget(this, unit, chosenTarget, targetConfig);
+                    }
                     const sequence = resolvePresetSequence(
-                        this, unit, target, targetConfig, presetId, preset, slotIndex
+                        this, unit, sequenceTarget, sequenceConfig, presetId, activePreset, slotIndex
                     );
                     if (sequence) {
                         ensureVfxLayer(this);
@@ -1782,7 +1933,9 @@
                         }
                         this._ccBattleVfxSequences.push(sequence);
                         sequenceId = sequence.id;
-                        outcome = "sequence-created";
+                        if (outcome !== "ultimate-cue-created-specific-preset-unavailable") {
+                            outcome = "sequence-created";
+                        }
                     } else {
                         outcome = "sequence-rejected-target-or-position";
                         reportIssue("sequence-start-rejected",
@@ -1790,6 +1943,8 @@
                             " requested preset " + presetId +
                             " but its target or battlefield coordinates were unavailable.");
                     }
+                } else if (requestedPresetId) {
+                    outcome = "preset-unavailable";
                 }
             }
             const animation = unit && unit._ccActorAnimation;
@@ -1801,6 +1956,9 @@
                 skillId: Number(config && config.skillId) || 0,
                 slotIndex: Number.isInteger(slotIndex) ? slotIndex : -1,
                 presetId,
+                requestedPresetId,
+                automaticUltimateCue: isUltimateSlot,
+                cueApplied,
                 presentationSource: presentationResolution.source,
                 presetAvailable,
                 targetResolved: !!target,
