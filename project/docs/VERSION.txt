@@ -1,3 +1,11 @@
+CURRENT SOURCE UPDATE — RESTORE VISIBLE SMOOTH SLOT 3 TINT (2026-12-24)
+
+- Restored the shared ultimate_activation sceneDim peak opacity from 0.08 to 0.14 so the battlefield tint is visible again.
+- Returned the timing to the previously accepted lighter-weight envelope: 12-tick smooth fade-in, 12-tick hold, 60-tick smooth fade-out (1 second), 84 ticks total.
+- CC_BattleVFX.js remains v0.8.3 and continues using smoothstep for both fade-in and fade-out. The full-screen white flash remains removed.
+- This is a preset-only adjustment. Saren's custom effects, skill frames, damage, target, AoE, Mana and cooldown are unchanged.
+- Source data checks pass; actual MZ 1.8.0 visual retest remains pending.
+
 CURRENT SOURCE UPDATE — SYMMETRIC SMOOTH SLOT 3 TINT TRANSITION (2026-12-24)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.2 to v0.8.3.
