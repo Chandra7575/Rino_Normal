@@ -4,7 +4,7 @@
 **Branch:** feature/rpgmaker-class-role-integration  
 **Plugin:** CC_BattleVFX.js v0.8.0 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
-**Source validation:** Plugin syntax, preset schema, both PNG dimensions / transparency, 18-frame Fire Slash playback, 30-frame Fire Cleave metadata, source / target anchors and preset lifecycle checks PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+**Source validation:** Plugin v0.8.0 syntax, all preset schemas, 18-frame Fire Slash playback, 30-frame Fire Cleave metadata, shared Slot 3 cue routing / merge, source pulse and preset lifecycle checks PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
 **User acceptance:** The user approved the exact Fire Slash transform values above as “perfect” on 2026-12-23. Keep them as the baseline. This approval does not mark broader regression or device-concurrency checks complete.
 
 ## Install / loader checks
