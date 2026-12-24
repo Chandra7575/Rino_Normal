@@ -24,7 +24,14 @@
 - Manual target focus remains locked to the selected enemy.
 - KNIGHT / other obstacle-aware melee classes retain the route-reachability candidate check.
 
-## 4. Performance and install
+## 4. Source validation
+
+- Full JavaScript syntax parse: PASS.
+- Exact-source target-retention harness: PASS.
+- Exact-source committed-target engagement / unrelated-lane regression harness: PASS.
+- These checks do not replace the in-engine playtest below.
+
+## 5. Performance and install
 
 - Compare FPS / frame time against v0.9.9.112 in the same encounter and enemy count.
 - Replace only plugin #1 `CC_Prototype.js`; no Plugin Manager reorder or new parameters are required.
