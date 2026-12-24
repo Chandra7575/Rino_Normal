@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.112 Saren pursuit movement ignores only its assigned target collider (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.113 Keep Saren's Auto pursuit target while a route is temporarily blocked (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,13 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.113 - RETAIN SAREN'S AUTO TARGET THROUGH TEMPORARY ROUTE BLOCKS
+ * - Do not reject a valid forward-side WARRIOR target solely because no bypass corridor is clear on the current frame.
+ * - Keep the exact Auto pursuit identity committed while the waypoint solver retries around moving / engaged enemies.
+ * - Preserve the exact-target enemy engagement exception so the assigned enemy can acquire Saren across her ground-pivot root offset instead of marching past her.
+ * - Retain the route-reachability guard for KNIGHT pursuit and preserve post-kill front-side target validation.
+ * - Keep v0.9.9.112 assigned-target collision exclusion and every unrelated enemy blocker check unchanged.
+
  * VERSION 0.9.9.112 - EXCLUDE ASSIGNED TARGET FROM PURSUIT MOVEMENT BLOCKER CHECK
  * - Keep the assigned pursuit target excluded from both waypoint obstacle selection and the final segment movement guard.
  * - Preserve collision checks against every other active enemy, including moving blockers and large enemies.
@@ -4882,7 +4889,17 @@
             // Boss approaches have their own collision-safe assignment planner.
             if (enemy.isBoss) return true;
 
-            // A target already in basic-attack range needs no movement route.
+            // Saren's target identity must not depend on whether a bypass lane is
+            // clear on this exact update. A temporary enemy wall can make the
+            // waypoint solver return her current position; rejecting the target
+            // here also removes the exact-target engagement exception in
+            // enemyCanAcquirePlayer(), allowing the assigned enemy to march past.
+            // Keep the order committed and let the waypoint solver retry while
+            // moving enemies / engagement anchors change the available corridor.
+            if (unit.className === "WARRIOR") return true;
+
+            // Other obstacle-aware melee classes retain the route check. A target
+            // already in basic-attack range needs no movement route.
             if (this.playerAttackDistanceToEnemy(enemy, unit) <= this.playerStrikeRangePx(unit)) {
                 return true;
             }
@@ -4892,9 +4909,10 @@
             const targetY = this.meleePursuitTargetYForUnit(enemy, unit, offsets.y);
             const waypoint = this.warriorPursuitWaypoint(unit, enemy, targetX, targetY);
 
-            // warriorPursuitWaypoint deliberately returns the current position
-            // when neither legal bypass corridor is clear. Treat that as an
-            // unreachable candidate so a post-kill chain can try another enemy.
+            // For KNIGHT / other obstacle-aware melee classes, a target with no
+            // current legal corridor remains an invalid continuation candidate.
+            // WARRIOR / Saren returned above: her committed target must survive a
+            // temporary route hold so the target can engage her and stop marching.
             return Math.hypot(waypoint.x - unit.x, waypoint.y - unit.y) > 0.5;
         }
 
