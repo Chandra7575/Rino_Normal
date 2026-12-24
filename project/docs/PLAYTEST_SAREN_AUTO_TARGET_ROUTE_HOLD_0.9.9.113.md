@@ -1,5 +1,15 @@
 # Playtest — CC_Prototype v0.9.9.113
 
+## User playtest result — 2026-12-25
+
+<badge>PASS — reported issue fixed</badge>
+
+The user tested v0.9.9.113 in RPG Maker MZ 1.8.0 and confirmed: "that fixed it!"
+
+This confirms the previously persistent Saren solo-melee Auto Battle pursuit failure is fixed in the user's game. The fix is accepted for the reported symptom.
+
+The confirmation does not automatically mark every checklist item above as tested. Broader lane / mixed-party regression scenarios and frame-time comparison remain pending.
+
 ## 1. Saren as the only living melee ally
 
 1. Enable Auto Battle with Saren as the only living melee ally. Repeat with Saren as the only living Actor.
