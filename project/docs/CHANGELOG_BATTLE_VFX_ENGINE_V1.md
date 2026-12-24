@@ -261,3 +261,12 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Corrected event callbacks to 3 / 9 / 13 / 15 / 25 / 26, which align to visible frames 4 / 10 / 14 / 16 / 26 / 27. Skill 166 damage / popup stays on visible frame 29 (callback 28).
 - Preserved Fire Slash / `fiery_slash` and all Skill 166 gameplay values.
 - Source validation: JavaScript syntax and JSON parsing PASS. The mock-scene harness created all six visual components, 24 delayed debris fragments plus eight embers, verified continuous wave growth, normalized alpha and sequence cleanup. Actual RPG Maker MZ 1.8.0 visual / Android performance testing remains required.
+
+## v0.7.0 — Uploaded downward cleave and ground shockwave
+
+- Added the uploaded fire_cleave spritesheet to the shared allow-list at img/skill-effects/fire_cleave.png: 1152×960 pixels, 6×5 cells, 30 frames, 192×192 per cell.
+- Generalized the shared spriteSheet component to support source, target and between anchors. Existing Fire Slash remains source-anchored and retains its approved asset, 6×3 atlas, offsets, scale, rotation and 30-tick duration.
+- Replaced Sword of Phoenix's selected rising phoenixFlameWave / late phoenixSpeedLines events with a target-anchored fire_cleave animation beginning on visible skill frame 16.
+- Added the reusable groundBurst component as a flattened horizontal shockwave, with dust and bounded impact particles, on visible frame 20. The near-white impact flash moved to the same event.
+- Preserved the gold orb / starburst / battlefield dim sequence and Skill 166's frame-29 damage / popup, target AoE, formula, Mana and cooldown.
+- Source validation: JavaScript syntax, preset JSON parsing / schema, asset path / dimensions, source and target anchor code paths, event ordering and unchanged Fire Slash preset values PASS. Actual MZ 1.8.0 visual placement / timing / facing / performance test remains pending.
