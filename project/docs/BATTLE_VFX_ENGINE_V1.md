@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.5.1, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.6.0, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Fire Slash transform settings approved by the user; source harness and preset checks passed; broader MZ 1.8.0 regression / device stress testing remains pending
 
@@ -189,33 +189,39 @@ A PIXI mask reveals the stationary crescent from screen-left to screen-right. Th
 The preset and browser preview expose horizontal / vertical offset, slash width / height, angle, upper / lower tip bend, tip closure, opacity, reveal duration, glow intensity, ember size, ember frequency and ember opacity. Downloading the tuned JSON exports these runtime parameters. The canvas preview remains an approximation; confirm final position, mask rendering, facing and layering in RPG Maker MZ 1.8.0.
 
 
-## Reference-matched Sword of Phoenix renderer — v0.5.1
+## Keyframe-matched Sword of Phoenix renderer — v0.6.0
 
-The shared engine now includes five reusable, data-selected components for cinematic skill sequences. They contain no Actor ID, Skill ID or class-specific branches:
+The supplied contact sheet shows a sequence unlike a conventional sword crescent: a small gold orb forms beside Saren; it bursts into a white-yellow star; the battlefield darkens; then a screen-scale, triangular flame wave rises from beside Saren toward the upper-right. Dark rock fragments move along that diagonal. Black speed lines precede a near-white impact flash.
+
+The shared engine exposes the following reusable, data-selected components. None contains an Actor ID, Skill ID or class-specific branch:
 
 | Component | Rendered role | Event |
 |---|---|---|
-| `phoenixCharge` | Gold orb / circular energy gather beside the source Actor | play |
-| `phoenixChargeBurst` | Expanding gold-white star flash at the charge position | play |
-| `sceneDim` | One non-interactive, full-viewport dark overlay with a timed fade | play |
-| `phoenixSlash` | Broad diagonal orange-gold flame wedge, white-hot cutting edge and debris | play |
-| `screenFlash` | One brief warm-white full-viewport impact flash | play |
+| `phoenixCharge` | Compact white-gold orb with a small orange glow and short sparks | play |
+| `phoenixChargeBurst` | Jagged white-yellow starburst | play |
+| `sceneDim` | Full-battlefield dark overlay with timed fade | play |
+| `phoenixFlameWave` | Large, filled yellow-orange triangular wave, expanding from lower-left toward upper-right | play |
+| `phoenixSpeedLines` | Short-lived black directional streaks over the wave | play |
+| `screenFlash` | Brief near-white full-viewport impact flash | play |
 
-These are procedural Canvas textures rendered through the existing PIXI VFX layer. No external spritesheet or image file is required. The slash emits a bounded number of dark rock fragments and a small ember trail; debris uses its own downward gravity while embers retain their existing upward drift. All effects remain below the damage-popup layer. The screen overlays do not intercept input.
+All components use procedural Canvas textures in the existing PIXI VFX layer. The flame wave grows during its first 18 scene ticks, then holds before fading. Its dark debris uses normal alpha blending, staggered emission, outward/upward velocity and downward gravity; ember particles remain additive and smaller. The full-screen dim / flash / speed-line overlays do not intercept input. All effects remain below damage popups. No external image asset or new plugin position is required.
 
 ### Saren preset event alignment
 
-The `saren_sword_of_phoenix` preset is timed against Saren's existing `skill2` clip (30 frames, 20 FPS); it does not replace or alter the Actor animation sheet.
+Saren's existing `skill2` clip remains unchanged (30 frames at 20 FPS). The preset timeline is derived from the timestamps visible in the supplied contact sheet:
 
-| Completed-frame callback | Next visible frame | Reference action |
-|---:|---:|---|
-| 3 | 4 | Golden orb charge appears |
-| 9 | 10 | Expanding star-shaped charge burst |
-| 14 | 15 | Scene darkening begins |
-| 16 | 17 | Diagonal flame wedge and flying debris |
-| 27 | 28 | Brief bright impact flash |
-| 28 | 29 | Skill 166 damage and popup resolve |
+| Completed-frame callback | Next visible frame | Reference timestamp | Action |
+|---:|---:|---:|---|
+| 3 | 4 | 0.16s | Small gold orb appears beside Saren |
+| 9 | 10 | 0.48s | Orb becomes a bright starburst |
+| 13 | 14 | 0.72s | Battlefield darkening begins; Saren starts the lunge |
+| 15 | 16 | 0.80s | Large diagonal flame wave begins expanding |
+| 25 | 26 | 1.28s | Black speed lines appear across the wave |
+| 26 | 27 | 1.36s | Near-white impact flash |
+| 28 | 29 | 1.44s | Skill 166 damage and popup resolve |
 
-The visible-frame-29 damage event is owned by Actor Skill Execution, not by the visual preset. It aligns the damage number with the reference clip's late impact while leaving the 125 px target-centered AoE, current-HP damage coefficient, 2-Mana cost and 22-second cooldown unchanged.
+The visible-frame-29 damage event remains owned by Actor Skill Execution. Its timing, Skill 166's 125 px target-centered AoE, current-HP coefficient, 2-Mana cost and 22-second cooldown are preserved. The cinematic sequence is presentation-only.
 
-The overlay and visual components fade over bounded scene-update ticks and are cleared through the normal sequence lifecycle on completion, interruption, battle result or scene termination. The preset and source harness checks are not a substitute for final RPG Maker MZ 1.8.0 visual / device testing.
+### Source validation
+
+The focused mock-scene harness loaded both presets, dispatched all six VFX components on their configured callbacks, created 24 staggered dark debris fragments plus eight ember particles, verified that the flame wave expands rather than appearing full-size and snapping smaller, checked normalized PIXI alpha values, and cleaned the sequence after completion. This does not verify pixel appearance or final actor-relative positioning in RPG Maker MZ 1.8.0; those visual checks remain pending.
