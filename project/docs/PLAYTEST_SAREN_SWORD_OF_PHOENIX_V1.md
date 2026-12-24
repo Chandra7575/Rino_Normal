@@ -2,11 +2,11 @@
 
 **Status:** Source candidate; actual RPG Maker MZ 1.8.0 playtest pending  
 **Branch:** `feature/rpgmaker-class-role-integration`
-**Source checks:** Actor Skill Execution v0.5.6 syntax PASS; definition validator v0.2.9 syntax PASS; Fire Slash ellipse geometry checks PASS; impact helper harness PASS; both Saren AoE marker lifecycle / style checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS; CC_BattleVFX v0.7.0 JavaScript / preset / 30-frame atlas / target-anchor / shockwave configuration checks PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
+**Source checks:** Actor Skill Execution v0.5.6 syntax PASS; definition validator v0.2.9 syntax PASS; Fire Slash ellipse geometry checks PASS; impact helper harness PASS; both Saren AoE marker lifecycle / style checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS; CC_BattleVFX v0.7.1 JavaScript / preset / 30-frame atlas / target-anchor / flip / scale / alpha / shockwave configuration checks PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
 
 ## Install
 
-Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including CC_BattleSkillDefinitions #17 v0.2.9, Actor Skill Execution #18 v0.5.6, and CC_BattleVFX #20 v0.7.0. Also copy the updated `CC_BattleVFXPresets.json` and `img/skill-effects/fire_cleave.png` into the project. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
+Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including CC_BattleSkillDefinitions #17 v0.2.9, Actor Skill Execution #18 v0.5.6, and CC_BattleVFX #20 v0.7.1. Also copy the updated `CC_BattleVFXPresets.json` and `img/skill-effects/fire_cleave.png` into the project. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
 
 ## Loader and assignment
 
@@ -138,3 +138,12 @@ Record the deployed versions and the observed damage / HP / cooldown values. Do 
 - [ ] Retest at 1280×720 in MZ 1.8.0; check Android frame pacing.
 
 Source boundary: the uploaded file's PNG metadata, sheet dimensions, 6×5 atlas definition, all 30 frame indices, event order and target-anchor configuration were checked. Final pixel placement and animation feel require the actual MZ playtest.
+
+## Cleave visibility adjustment — v0.7.1
+
+- [ ] Confirm the fire_cleave atlas is horizontally flipped relative to v0.7.0.
+- [ ] Confirm scale is 2.0×2.0 (about 11% larger) and does not clip the intended impact area.
+- [ ] Confirm alphaBoost=1.05 makes the peak sprite fully opaque without removing its fade-in / fade-out.
+- [ ] Test Saren facing right and left; confirm explicit horizontal flip and automatic facing-direction mirror combine correctly.
+- [ ] Confirm target-following, frame-16 cleave start, frame-20 ground shockwave and frame-29 damage popup are still aligned.
+- [ ] Confirm Fire Slash / Skill 164 is visually unchanged.
