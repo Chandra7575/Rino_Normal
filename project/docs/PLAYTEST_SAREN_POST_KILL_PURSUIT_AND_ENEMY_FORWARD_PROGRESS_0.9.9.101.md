@@ -1,13 +1,13 @@
 # Playtest — Saren post-kill pursuit and forward-only enemy movement
 
-**Plugin:** `CC_Prototype.js` v0.9.9.101  
+**Plugin:** `CC_Prototype.js` v0.9.9.102 (includes the single-file entry-queue correction)  
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
 **Actual MZ status:** Pending.
 
 ## Installation
 
-Replace only plugin #1 `CC_Prototype.js` with v0.9.9.101. Keep plugin positions #2–#20 and all other plugins, parameters, database records and assets unchanged.
+Replace only plugin #1 `CC_Prototype.js` with v0.9.9.102. Keep plugin positions #2–#20 and all other plugins, parameters, database records and assets unchanged.
 
 ## Saren — manual focus and post-kill continuation
 
@@ -31,8 +31,8 @@ Replace only plugin #1 `CC_Prototype.js` with v0.9.9.101. Keep plugin positions 
 
 ## Enemy forward movement and spawn queue
 
-- [ ] Observe several enemies entering the same lane in one wave; confirm each enemy continues forward and never visibly retreats toward the spawn edge.
-- [ ] Observe enemies from different spawn groups whose continuous Y positions begin to overlap during entry; confirm queue re-evaluation never moves an enemy left.
+- [ ] Observe several enemies entering the same lane in one wave; confirm they enter single-file with visible spacing rather than all crossing the arena boundary together.
+- [ ] Observe enemies from different spawn groups whose continuous Y positions begin to overlap during entry; confirm queue re-evaluation never moves an enemy left or forces it past the preceding enemy.
 - [ ] Test normal enemies moving through a crowded enemy group; confirm collision avoidance does not create backward X motion.
 - [ ] Test SCOUT, BRUTE and large-footprint boss entry.
 - [ ] Confirm same-lane spacing, wave timing, boss scheduling and base breach remain correct.
@@ -52,4 +52,4 @@ Replace only plugin #1 `CC_Prototype.js` with v0.9.9.101. Keep plugin positions 
 - Result:
 - Notes:
 
-Do not mark this checklist complete from source inspection alone. The source-level harness passes, but in-editor movement and collision behavior must be confirmed in RPG Maker MZ 1.8.0.
+Do not mark this checklist complete from source inspection alone. The source-level harness and queue-release simulation pass, but in-editor movement and collision behavior must be confirmed in RPG Maker MZ 1.8.0.
