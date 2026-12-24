@@ -1693,13 +1693,12 @@
                     sprite.y = source.y + entry.offsetY;
                 }
                 const fadeIn = entry.fadeInTicks > 0
-                    ? clamp(entry.age / entry.fadeInTicks, 0, 1) : 1;
+                    ? smoothStep01(entry.age / entry.fadeInTicks) : 1;
                 const fadeOut = entry.fadeOutTicks > 0
-                    ? clamp((entry.duration - entry.age + 1) / entry.fadeOutTicks, 0, 1)
+                    ? smoothStep01((entry.duration - entry.age) / entry.fadeOutTicks)
                     : 1;
                 const expansion = 0.90 + 0.18 * progress;
-                sprite.alpha = entry.opacity *
-                    smoothStep01(fadeIn) * smoothStep01(fadeOut);
+                sprite.alpha = entry.opacity * fadeIn * fadeOut;
                 sprite.scale.set(entry.baseScaleX * expansion,
                     entry.baseScaleY * expansion);
             } else if (entry.kind === "sceneDim" || entry.kind === "screenFlash") {
