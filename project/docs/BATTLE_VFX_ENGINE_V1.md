@@ -333,4 +333,9 @@ The shared `ultimate_activation` preset no longer includes a full-screen `screen
 
 ## Symmetric smooth battlefield dim transition — v0.8.3
 
-The shared `sceneDim` again uses `smoothStep01` for both halves of its opacity envelope. Fade-in of the black overlay gently darkens the battlefield; after the hold, its smooth fade-out gently restores normal brightness. The preset remains unchanged: peak opacity 0.08, fade-in 18 ticks, hold 18 ticks, fade-out 120 ticks, total duration 156 ticks. The shared full-screen white flash remains removed; the caster-attached pulse remains. No skill-specific effects, animation frames or gameplay values changed.
+The shared `sceneDim` again uses `smoothStep01` for both halves of its opacity envelope. Fade-in of the black overlay gently darkens the battlefield; after the hold, its smooth fade-out gently restores normal brightness. The current preset uses peak opacity 0.14, fade-in 12 ticks, hold 12 ticks, fade-out 60 ticks, total duration 84 ticks. The shared full-screen white flash remains removed; the caster-attached pulse remains. No skill-specific effects, animation frames or gameplay values changed.
+
+
+## Visible tint preset adjustment — v0.8.3
+
+The current shared `ultimate_activation.components.dim` preset restores peak opacity to 0.14 so the battlefield tint is visible again. Timing returns to a 12-tick smooth fade-in, 12-tick hold and 60-tick smooth fade-out (1 second; 84 ticks total). The plugin renderer still uses the same smoothstep curve for both directions. The full-screen white flash remains absent. This changes preset data only; the plugin remains v0.8.3.
