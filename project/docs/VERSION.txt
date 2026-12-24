@@ -1,3 +1,13 @@
+CURRENT SOURCE UPDATE — GROUND-FOOTPRINT CROWD MOVEMENT (2026-12-25)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.103 to v0.9.9.104.
+- Added small flattened enemy / Actor ground-contact ellipses for movement collision. Enemy radii are 20% footprint width (18–56 px) and 7.5% footprint height (8–18 px); Actor radii are derived from the current visual collision footprint and clamped to 16–40 px by 8–17 px.
+- Enemy footing follows the rendered DatabaseBridge battler bitmap bottom / anchor where available. Actor ground-pivot animation uses its authored pivot. Sprite-derived offsets are cached by bitmap / scale / anchor to prevent one-frame visual update lag from moving the collider.
+- Enemy movement now uses swept ellipse checks and shallow forward soft contact rather than the large body rectangle. Forward movement continues while steering through crowds; only a selected target that is actually attackable holds the enemy. Attack / melee body-gap and pointer selection geometry remain separate and unchanged.
+- Retained deterministic persistent cluster routes, non-target Actor bypass, forward-only movement, Saren reachability recovery and the v0.9.9.102 same-lane spawn queue.
+- Exact-source syntax and production movement-method harness pass for two-, three- and four-enemy groups, non-target Actor bypass, cached footing offsets, ground-pivot Actor footing and valid attack-engagement stopping. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+- See `CHANGELOG_GROUND_FOOTPRINT_CROWD_MOVEMENT_0.9.9.104.md` and `PLAYTEST_GROUND_FOOTPRINT_CROWD_MOVEMENT_0.9.9.104.md`.
+
 CURRENT SOURCE UPDATE — ENEMY COLLISION BYPASS ROUTING (2026-12-24)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.102 to v0.9.9.103.
