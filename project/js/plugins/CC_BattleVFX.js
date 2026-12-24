@@ -860,7 +860,10 @@
         sprite.scale.set(scale, scale);
         const baseAlpha = clamp(finite(alpha, 218 / 255), 0, 1);
         sprite.alpha = baseAlpha;
-        if (window.PIXI && PIXI.BLEND_MODES) sprite.blendMode = PIXI.BLEND_MODES.ADD;
+        if (window.PIXI && PIXI.BLEND_MODES) {
+            sprite.blendMode = kind === "debris"
+                ? PIXI.BLEND_MODES.NORMAL : PIXI.BLEND_MODES.ADD;
+        }
         layer.addChild(sprite);
         sequence.particles.push({
             sprite, vx, vy, life, age: 0, baseScale: scale, baseAlpha,
