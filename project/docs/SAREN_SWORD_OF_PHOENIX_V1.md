@@ -130,7 +130,7 @@ No new image asset or plugin position is required; Skill 166 now references a de
 - `CC_SkillProgression.js` v0.3.5: exposes Sword of Phoenix in the WARRIOR skill-level progression list.
 - `CC_BattleSkillDefinitions.js` v0.2.9: validates circular radii or paired horizontal / vertical ellipse radii, plus the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
 - `CC_ActorSkillExecution.js` v0.5.6: resolves Skill 164's 80 × 36 px footprint ellipse and Skill 166's 125 px circle at impact, defers damage to visible frames 18 / 29, and creates the matching skill-specific AoE preview.
-- `CC_BattleVFX.js` v0.6.0 / `CC_BattleVFXPresets.json`: assigns the shared procedural `saren_sword_of_phoenix` sequence to Skill 166; no new external image sheet is added.
+- `CC_BattleVFX.js` v0.7.0 / `CC_BattleVFXPresets.json`: assigns the shared `saren_sword_of_phoenix` sequence to Skill 166; it uses the uploaded fire_cleave atlas plus the shared target-ground shockwave renderer.
 - `CC_BuffDebuff.js` v0.9.3.3: resolves the additive coefficient from the source Actor's live HP ratio.
 
 ## Compatibility boundaries
@@ -144,7 +144,7 @@ No new image asset or plugin position is required; Skill 166 now references a de
 
 ## Validation boundary
 
-Source syntax / JSON checks pass. The loader harness resolves eight definitions and eight legacy mappings with zero errors / warnings. The focused geometry harness confirms Fire Slash includes its primary target and enemies within its footprint-based 80 × 36 px ellipse while excluding targets outside the ellipse; the circular 125 px Sword of Phoenix path remains unchanged. The existing Skill 166 execution harness applied three 270-damage packets at 50% HP / 100 ATK, committing 2 Mana once and a 22-second Slot 3 cooldown. The standalone formula test also matches the expected 2.10×–3.30× coefficient curve. Source syntax, the impact-scheduler harness and the AoE marker lifecycle / style harness pass. Actual RPG Maker MZ 1.8.0 testing must confirm Slot 1's 80 × 36 px ellipse / frame-18 multi-target popup / 1-Mana and 7-second cooldown / no ATK buff applied; Slot 3's UI, current-HP damage curve, 125 px area target set, frame-29 popup, circular marker visibility / fade and 2-Mana / 22-second cooldown; plus regression of Elegant Air. Android concurrency / performance is also separate validation; the new cinematic sequence uses procedural Canvas textures and a bounded runtime debris / ember particle effect; no external image sheet is added.
+Source syntax / JSON checks pass. The loader harness resolves eight definitions and eight legacy mappings with zero errors / warnings. The focused geometry harness confirms Fire Slash includes its primary target and enemies within its footprint-based 80 × 36 px ellipse while excluding targets outside the ellipse; the circular 125 px Sword of Phoenix path remains unchanged. The existing Skill 166 execution harness applied three 270-damage packets at 50% HP / 100 ATK, committing 2 Mana once and a 22-second Slot 3 cooldown. The standalone formula test also matches the expected 2.10×–3.30× coefficient curve. Source syntax, the impact-scheduler harness and the AoE marker lifecycle / style harness pass. Actual RPG Maker MZ 1.8.0 testing must confirm Slot 1's 80 × 36 px ellipse / frame-18 multi-target popup / 1-Mana and 7-second cooldown / no ATK buff applied; Slot 3's UI, current-HP damage curve, 125 px area target set, frame-29 popup, circular marker visibility / fade and 2-Mana / 22-second cooldown; plus regression of Elegant Air. Android concurrency / performance is also separate validation; the current cinematic sequence uses the uploaded 30-frame fire_cleave spritesheet plus a bounded target-ground shockwave / dust / impact-particle effect. The prior v0.6.0 procedural flame wave is no longer selected.
 
 
 ## Reference-matched Sword of Phoenix cinematic sequence
@@ -168,3 +168,24 @@ The event callbacks occur after the preceding visible frame completes. The prese
 Skill 166 keeps its existing 125 px target-centered AoE, 2-Mana cost, 22-second Slot 3 cooldown, formula base coefficient of 2.10× ATK and up to +1.20× missing-HP bonus. The late hit does not defer Mana / cooldown commitment; only the existing damage packet and popup are scheduled to the reference impact frame. The preset adds no new external image asset or plugin position.
 
 The v0.6.0 source harness verifies the six-component event sequence, 24 staggered debris fragments plus eight embers, continuous wave expansion, normalized opacity and cleanup. It does not render pixels. Final scale, source positioning, facing, screen composition and visual matching remain pending confirmation in RPG Maker MZ 1.8.0.
+
+## Uploaded downward cleave and ground shockwave — v0.7.0
+
+The v0.7.0 preset supersedes the earlier diagonal flame-wave interpretation. Sword of Phoenix now reads as a descending fiery sword cleave that lands at the selected enemy, followed by a low horizontal ground shockwave.
+
+The shared renderer uses the uploaded fire_cleave asset at img/skill-effects/fire_cleave.png: 1152×960 PNG, 6 columns × 5 rows, 30 frames, 192×192 per cell. The atlas contains the descending slash, ground contact, fiery eruption, debris and follow-through. It plays row-major over 60 scene ticks, starting after completed callback 15 (visible skill2 frame 16). The sprite sheet uses the target anchor, follows the selected target during playback and mirrors for Saren's facing direction.
+
+A separate existing groundBurst renderer is configured as a flat expanding shockwave at the target's ground position. It starts after completed callback 19 (visible frame 20), expands primarily horizontally, and adds a brief dust puff and eight bounded rising impact particles. The near-white flash is synchronized to the same frame. The charge orb / burst and battlefield dim retain their visible frames 4 / 10 / 14.
+
+| Visible skill frame | Effect |
+|---:|---|
+| 4 | Compact gold orb |
+| 10 | Jagged white-yellow starburst |
+| 14 | Battlefield darkening |
+| 16 | 30-frame downward fire_cleave animation begins at the selected target |
+| 20 | Horizontal ground shockwave, dust / sparks and impact flash |
+| 29 | Existing Skill 166 damage packet and popup |
+
+The old phoenixFlameWave and phoenixSpeedLines components remain available in the shared engine but are not part of the current Sword of Phoenix preset. The actor skill2 sheet remains unchanged. Skill 166 gameplay remains unchanged: 125 px target-centered AoE, missing-HP damage scaling, 2 Mana and 22-second cooldown; damage / popup remains on visible frame 29.
+
+Source checks cover JavaScript syntax, JSON / preset validation, exact asset dimensions and allow-list entry, all 30 atlas frame indices, target-anchor following, event ordering and the unchanged Skill 166 gameplay source. This does not verify final PIXI pixel placement. Actual RPG Maker MZ 1.8.0 visual / timing / facing / popup-layering and Android performance tests remain pending.
