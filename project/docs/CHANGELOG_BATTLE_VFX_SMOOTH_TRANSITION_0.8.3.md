@@ -9,16 +9,11 @@
 
 The shared `sceneDim` now uses smoothstep easing for both fade-in and fade-out. In visual terms, the battlefield gently darkens, holds briefly, then smoothly returns to normal brightness. This replaces the constant-rate linear fade-out introduced in v0.8.2.
 
-## Preserved settings
+## Initial v0.8.3 renderer settings
 
-- Peak opacity: 0.08.
-- Fade-in: 18 scene ticks (about 0.30 seconds).
-- Hold: 18 scene ticks (about 0.30 seconds).
-- Fade-out: 120 scene ticks (about 2.00 seconds).
-- Total duration: 156 scene ticks (about 2.60 seconds at 60 updates per second).
-- The full-screen white flash remains removed from the shared Ultimate cue; the caster-attached source pulse remains.
+The original v0.8.3 preset at renderer release used peak opacity 0.08, 18-tick fade-in, 18-tick hold and 120-tick fade-out. The full-screen white flash was removed from the shared Ultimate cue; the caster-attached source pulse remained.
 
-The preset JSON is unchanged. No Actor animation frames, skill-specific effects, damage, targeting, AoE, Mana, cooldown or projectile behavior changed.
+No Actor animation frames, skill-specific effects, damage, targeting, AoE, Mana, cooldown or projectile behavior changed.
 
 ## Validation boundary
 
