@@ -343,4 +343,9 @@ The current shared `ultimate_activation.components.dim` preset restores peak opa
 
 ## Slightly darker shared tint — preset-only adjustment
 
-The current `ultimate_activation.components.dim` peak opacity is 0.16 (up from 0.14) for a modest increase in visible darkening. The symmetric smoothstep fade-in / fade-out is unchanged: 12-tick fade-in, 12-tick hold and 60-tick fade-out. Total dim lifetime remains 84 ticks. The shared white flash remains removed and the plugin stays at v0.8.3.
+The current `ultimate_activation.components.dim` peak opacity is 0.20 (up from 0.16) for a stronger, more visible darkening. The symmetric smoothstep fade-in / fade-out is unchanged: 12-tick fade-in, 12-tick hold and 60-tick fade-out. Total dim lifetime remains 84 ticks. The shared white flash remains removed and the plugin stays at v0.8.3.
+
+
+## Tint opacity 0.20 — preset-only adjustment
+
+The current shared `ultimate_activation.components.dim` opacity is 0.20. The smooth fade-in / fade-out curve and timing are unchanged: 12-tick fade-in, 12-tick hold and 60-tick fade-out (84 ticks total). The shared white flash remains removed. The plugin stays at v0.8.3.
