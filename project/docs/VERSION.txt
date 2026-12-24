@@ -1,3 +1,11 @@
+CURRENT SOURCE UPDATE — SYMMETRIC SMOOTH SLOT 3 TINT TRANSITION (2026-12-24)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.2 to v0.8.3.
+- Restored smoothstep easing for both the shared sceneDim fade-in and fade-out. This makes the battlefield gently darken, hold, then smoothly return to normal brightness.
+- Kept the current tint intensity (0.08 opacity), 18-tick fade-in, 18-tick hold and 120-tick fade-out (2 seconds; 156 ticks total). The full-screen white flash remains removed.
+- Preset data is unchanged; install, engine, README and playtest documentation now describe the smooth transition.
+- JavaScript source validation passes; actual RPG Maker MZ 1.8.0 visual retest remains pending.
+
 CURRENT SOURCE UPDATE — REMOVE SHARED SLOT 3 WHITE FLASH (2026-12-24)
 
 - Removed the four-tick, 0.12-opacity full-screen warm-white flash from the shared ultimate_activation preset. This was the most likely cause of the quick visible flicker after the tint was reduced.
