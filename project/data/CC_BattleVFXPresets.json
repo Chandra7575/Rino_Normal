@@ -59,17 +59,22 @@
           "component": "chargeBurst"
         },
         {
-          "frame": 14,
+          "frame": 13,
           "action": "play",
           "component": "dim"
         },
         {
-          "frame": 16,
+          "frame": 15,
           "action": "play",
-          "component": "slash"
+          "component": "wave"
         },
         {
-          "frame": 27,
+          "frame": 25,
+          "action": "play",
+          "component": "speedLines"
+        },
+        {
+          "frame": 26,
           "action": "play",
           "component": "flash"
         }
@@ -78,56 +83,66 @@
         "charge": {
           "type": "phoenixCharge",
           "anchor": "source",
-          "offsetX": -34,
-          "offsetY": -82,
-          "scaleX": 0.72,
-          "scaleY": 0.72,
+          "offsetX": -36,
+          "offsetY": -80,
+          "scaleX": 0.36,
+          "scaleY": 0.38,
           "durationTicks": 23,
           "fadeOutTicks": 8,
-          "opacity": 0.96
+          "opacity": 1
         },
         "chargeBurst": {
           "type": "phoenixChargeBurst",
           "anchor": "source",
-          "offsetX": -34,
-          "offsetY": -82,
-          "scaleX": 0.74,
-          "scaleY": 0.74,
-          "durationTicks": 16,
-          "fadeOutTicks": 9,
-          "opacity": 0.96
+          "offsetX": -36,
+          "offsetY": -80,
+          "scaleX": 0.78,
+          "scaleY": 0.78,
+          "durationTicks": 12,
+          "fadeOutTicks": 5,
+          "opacity": 1
         },
         "dim": {
           "type": "sceneDim",
           "anchor": "source",
           "durationTicks": 90,
-          "fadeInTicks": 5,
-          "fadeOutTicks": 28,
-          "opacity": 0.62
-        },
-        "slash": {
-          "type": "phoenixSlash",
-          "anchor": "source",
-          "offsetX": 220,
-          "offsetY": -145,
-          "scaleX": 1.16,
-          "scaleY": 1.26,
-          "durationTicks": 36,
           "fadeInTicks": 4,
-          "fadeOutTicks": 12,
-          "opacity": 0.98,
-          "debrisCount": 16,
+          "fadeOutTicks": 24,
+          "opacity": 0.7
+        },
+        "wave": {
+          "type": "phoenixFlameWave",
+          "anchor": "source",
+          "offsetX": 42,
+          "offsetY": -620,
+          "scaleX": 1.05,
+          "scaleY": 0.87,
+          "durationTicks": 60,
+          "fadeInTicks": 2,
+          "fadeOutTicks": 16,
+          "growTicks": 18,
+          "opacity": 1,
+          "debrisCount": 24,
           "debrisLifeTicks": 30,
-          "debrisScale": 0.32,
-          "debrisSpeed": 2.3
+          "debrisScale": 0.68,
+          "debrisSpeed": 5,
+          "debrisDelayTicks": 10
+        },
+        "speedLines": {
+          "type": "phoenixSpeedLines",
+          "anchor": "source",
+          "durationTicks": 10,
+          "fadeInTicks": 1,
+          "fadeOutTicks": 8,
+          "opacity": 0.84
         },
         "flash": {
           "type": "screenFlash",
           "anchor": "source",
-          "durationTicks": 8,
+          "durationTicks": 6,
           "fadeInTicks": 1,
-          "fadeOutTicks": 7,
-          "opacity": 0.54
+          "fadeOutTicks": 5,
+          "opacity": 0.92
         }
       }
     }
