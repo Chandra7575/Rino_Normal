@@ -1,3 +1,11 @@
+CURRENT SOURCE UPDATE — ENEMY ARTWORK-AWARE SELECTION HITBOX (2026-12-24)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.98 to v0.9.9.99.
+- Enemy pointer selection now uses the union of the tactical anchor bounds and the loaded DatabaseBridge battler-art bounds. The art bounds account for the Sprite bitmap dimensions, scale and anchor.
+- The tactical anchor remains the fallback if database artwork is disabled, missing or not yet loaded.
+- This is a pointer/touch-selection fix only. Enemy body collision, spawn entry movement, melee pathfinding, attack geometry, target priority, damage and plugin order are unchanged.
+- Source structure guards pass; JavaScript syntax validation and actual RPG Maker MZ 1.8.0 visual / touch playtest remain pending.
+
 CURRENT SOURCE UPDATE — SLOT 3 TINT OPACITY 0.40 (2026-12-24)
 
 - Increased the shared ultimate_activation sceneDim opacity from 0.30 to 0.40 as requested.
