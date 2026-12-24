@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.108 Proactive bypass around stationary enemy engagements (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.109 Reliable anchor-side retries + lane-coherent enemy group entry (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,14 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.109 - RELIABLE ANCHOR-SIDE RETRIES + COHERENT GROUP ENTRY
+ * - Never send a follower across an engaged anchor's ground-footprint centerline when its current side has no passing slot.
+ * - Keep that follower queued on its current side and retry route allocation at a throttled interval as passing capacity opens.
+ * - Preserve side preference for followers already above / below the anchor; centered followers retain deterministic side selection.
+ * - Spawn regular enemies around their assigned formation-lane center with bounded jitter instead of randomizing across the entire field.
+ * - Keep the existing randomized 2-4 member group schedule; distinct first-three lanes can now enter together without incidental cross-lane queueing.
+ * - Preserve forward-only progress, persistent routes, attack anchors, lane discipline and the single-file same-lane entry queue.
+
  * VERSION 0.9.9.108 - PROACTIVE BYPASS AROUND STATIONARY ENGAGEMENTS
  * - Detect stationary combat anchors ahead of the follower before ground-footprint contact, giving bypass routing time to start.
  * - Re-evaluate an existing crowd route when a new engaged anchor becomes the actual forward blocker.
@@ -2243,11 +2251,17 @@
                 const spawnMaxY = this._layout.bottom - spawnHeight * 0.42 - 4;
                 const laneCenterY = this._layout.laneYs[row] +
                     ((footprint.rows - 1) * this._layout.laneHeight / 2);
-                // Regular enemies enter at any valid vertical coordinate across
-                // the continuous field, not in one of three row-shaped bands.
-                // Bosses retain their footprint-safe configured starting row.
-                const spawnY = isBoss ? Math.max(spawnMinY, Math.min(spawnMaxY, laneCenterY))
-                    : spawnMinY + Math.random() * Math.max(0, spawnMaxY - spawnMinY);
+                // Preserve the randomized formation-lane order while keeping
+                // each regular enemy inside its assigned entrance lane. A small
+                // bounded jitter avoids rigid row starts without making the
+                // first three distinct lanes collide in the single-file queue.
+                // A fourth group member intentionally reuses a lane and queues.
+                const spawnJitter = Math.min(this._layout.laneHeight * 0.12,
+                    Math.max(0, (this._layout.laneHeight - 64) * 0.5));
+                const spawnY = isBoss
+                    ? Math.max(spawnMinY, Math.min(spawnMaxY, laneCenterY))
+                    : Math.max(spawnMinY, Math.min(spawnMaxY,
+                        laneCenterY + (Math.random() * 2 - 1) * spawnJitter));
                 const group = isBoss ? {
                     waveIndex: -1, groupId: "BOSS", groupIndex: 0, groupSize: 1, groupOffset: 0
                 } : groupSchedule[i];
@@ -2298,6 +2312,8 @@
                     avoidanceOffsetY: 0,
                     avoidanceTargetY: null,
                     avoidanceTargetX: null,
+                    avoidanceAnchorWait: false,
+                    avoidanceRetryTimer: 0,
                     spawnDelay,
                     waveIndex: group.waveIndex,
                     groupId: group.groupId,
@@ -8771,6 +8787,8 @@
                     enemy.avoidanceOffsetY = 0;
                     enemy.avoidanceTargetY = null;
                     enemy.avoidanceTargetX = null;
+                    enemy.avoidanceAnchorWait = false;
+                    enemy.avoidanceRetryTimer = 0;
                     this.positionUnitSprite(enemy);
                     continue;
                 }
@@ -8807,7 +8825,19 @@
                     enemy.avoidanceOffsetY = 0;
                     enemy.avoidanceTargetY = null;
                     enemy.avoidanceTargetX = null;
+                    enemy.avoidanceAnchorWait = false;
+                    enemy.avoidanceRetryTimer = 0;
                 }
+
+                // A follower with no safe slot on its current side waits behind
+                // the anchor and retries periodically. Avoid rebuilding the
+                // cluster route every frame while the same side remains full.
+                if (enemy.avoidanceAnchorWait) {
+                    enemy.avoidanceRetryTimer = Math.max(0,
+                        (Number(enemy.avoidanceRetryTimer) || 0) - dt);
+                }
+                const shouldRetryAnchorWait = !!enemy.avoidanceAnchorWait &&
+                    (Number(enemy.avoidanceRetryTimer) || 0) <= 0;
 
                 // Prefer a nearby stationary combat anchor even when the
                 // existing route is assigned to a different moving enemy.
@@ -8816,7 +8846,7 @@
                 const isNewCombatAnchorBlocker = !!(blocker &&
                     (blocker._ccFrameCombatAnchor || blocker.pendingAttack) &&
                     blocker !== avoidanceEnemy);
-                if (blocker && (!avoidanceEnemy || isNewCombatAnchorBlocker)) {
+                if (blocker && (!avoidanceEnemy || isNewCombatAnchorBlocker || shouldRetryAnchorWait)) {
                     // Form a compact spread for a crowded wave group. Use stable
                     // spawn order rather than live Y order: tiny positional changes
                     // must not swap which enemy owns the upper / lower lane.
@@ -8931,27 +8961,36 @@
                             const anchorGroundY = frameGroundPosition(nearestAnchor).y;
                             const upperCapacity = Math.max(0, Math.floor((anchorGroundY - minY) / gapY));
                             const lowerCapacity = Math.max(0, Math.floor((maxY - anchorGroundY) / gapY));
-                            let direction = 0;
                             const signedOffset = memberPosition.y - anchorGroundY;
-                            if (signedOffset < -0.000001 && usage.upper < upperCapacity) {
+                            const neutralOffset = Math.abs(signedOffset) <= 0.000001;
+                            // A follower already on one side must never be sent
+                            // across the anchor to use capacity on the other side.
+                            // That path crosses the anchor's ground footprint and
+                            // the collision solver correctly rejects it.
+                            let preferredDirection = signedOffset < -0.000001 ? -1 :
+                                (signedOffset > 0.000001 ? 1 :
+                                    (this._enemies.indexOf(member) % 2 === 0 ? -1 : 1));
+                            let direction = 0;
+                            if (preferredDirection < 0 && usage.upper < upperCapacity) {
                                 direction = -1;
-                            } else if (signedOffset > 0.000001 && usage.lower < lowerCapacity) {
+                            } else if (preferredDirection > 0 && usage.lower < lowerCapacity) {
                                 direction = 1;
-                            } else if (usage.upper < upperCapacity && usage.lower < lowerCapacity) {
-                                const preferredDirection = this._enemies.indexOf(member) % 2 === 0 ? -1 : 1;
-                                direction = preferredDirection < 0 ? -1 : 1;
-                            } else if (usage.upper < upperCapacity) {
-                                direction = -1;
-                            } else if (usage.lower < lowerCapacity) {
-                                direction = 1;
+                            } else if (neutralOffset) {
+                                if (usage.upper < upperCapacity) direction = -1;
+                                else if (usage.lower < lowerCapacity) direction = 1;
                             }
                             if (direction === 0) {
-                                // No vertical bypass slot is available. Keep the
-                                // enemy behind the anchor; never overlap its body.
+                                // No safe slot remains on this follower's side.
+                                // Hold behind the anchor and retry after another
+                                // follower clears, rather than crossing its body.
                                 member.avoidanceEnemy = nearestAnchor;
                                 member.avoidanceAnchorY = anchorGroundY;
                                 member.avoidanceTargetY = member.y;
                                 member.avoidanceTargetX = null;
+                                member.avoidanceOffsetY = 0;
+                                member.avoidanceDirection = 0;
+                                member.avoidanceAnchorWait = true;
+                                member.avoidanceRetryTimer = 0.28;
                                 continue;
                             }
                             if (direction < 0) usage.upper++;
@@ -8964,6 +9003,8 @@
                             member.avoidanceTargetY = targetGroundY - enemyGroundOffset(member);
                             member.avoidanceOffsetY = Math.abs(targetGroundY - anchorGroundY);
                             member.avoidanceDirection = Math.sign(targetGroundY - memberPosition.y);
+                            member.avoidanceAnchorWait = false;
+                            member.avoidanceRetryTimer = 0;
                         }
                     } else {
                         cluster.forEach((member, index) => {
@@ -8977,6 +9018,8 @@
                             member.avoidanceDirection = Math.sign(
                                 targetGroundY - frameGroundPosition(member).y
                             );
+                            member.avoidanceAnchorWait = false;
+                            member.avoidanceRetryTimer = 0;
                         });
                     }
                     avoidanceEnemy = enemy.avoidanceEnemy;
