@@ -2,9 +2,9 @@
 
 **Status:** Fire Slash transform settings approved by the user; broader regression / device checks pending  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.8.0 (#20)  
+**Plugin:** CC_BattleVFX.js v0.8.1 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
-**Source validation:** Plugin v0.8.0 syntax, all preset schemas, 18-frame Fire Slash playback, 30-frame Fire Cleave metadata, shared Slot 3 cue routing / merge, source pulse and preset lifecycle checks PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+**Source validation:** v0.8.1 JavaScript structural checks, preset schema / fade values, texture dependency preloading, speed-line cache path and overdue event dispatch checks PASS. Actual RPG Maker MZ 1.8.0 visual / frame-pacing playtest remains pending.
 **User acceptance:** The user approved the exact Fire Slash transform values above as “perfect” on 2026-12-23. Keep them as the baseline. This approval does not mark broader regression or device-concurrency checks complete.
 
 ## Install / loader checks
@@ -358,3 +358,23 @@ Source boundary: flip, scale and alpha calculations pass source checks; final or
 - [ ] Regress at 1280×720 and check Android frame pacing.
 
 Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset merge and browser preview syntax are checked. Actual RPG Maker MZ 1.8.0 visual / concurrency testing remains pending.
+
+
+## v0.8.1 — eased tint and activation performance checks
+
+- [ ] Deploy CC_BattleVFX.js v0.8.1 and the matching CC_BattleVFXPresets.json.
+- [ ] Confirm the shared battlefield dim remains subtle at 0.14 opacity and fades in smoothly over 12 ticks (about 0.20 seconds), holds, then fades out smoothly over 24 ticks (about 0.40 seconds).
+- [ ] Confirm the dim reaches zero before it is removed; no final-frame pop or sudden tint change.
+- [ ] Confirm the source pulse uses eased fade-in / fade-out, and the 0.12-opacity warm-white flash remains brief and does not strobe.
+- [ ] Confirm the existing preset textures are prepared after preset loading and no large unused Phoenix flame-wave texture is created for the current preset set.
+- [ ] Confirm repeated Saren Skill 166 casts do not redraw procedural charge / burst / shockwave textures or rebuild the speed-line texture.
+- [ ] Test the first Skill 166 cast after boot separately from the second and third casts. Record whether any hitch occurs during animation-sheet load / compaction, shared activation cue, cleave playback, or frame-29 damage / popup.
+- [ ] Confirm the Actor 2 skill2 compact atlas is reused after its first successful load; changing animation quality / restarting the game may legitimately create a new cache generation.
+- [ ] Confirm the 30-frame fire_cleave atlas still starts on visible frame 16, follows the live target, remains mirrored / 2× size and finishes after its 60-tick playback.
+- [ ] Confirm the frame-20 shockwave and frame-29 Skill 166 damage / popup remain aligned; damage, target area, Mana and cooldown are unchanged.
+- [ ] Simulate or observe a delayed completed-frame callback and confirm every overdue VFX event is dispatched once, in order, rather than skipped.
+- [ ] Confirm no VFX sprites / particles remain after completion, interruption, victory / defeat or scene termination.
+- [ ] Repeat the test with several enemies inside the 125 px AoE; confirm one damage popup per affected target and no duplicate hit.
+- [ ] Measure frame pacing at 1280×720 on Windows and on the intended Android device, both on first use and repeated casts.
+
+**Acceptance boundary:** source checks are not an actual RPG Maker MZ 1.8.0 visual or performance test. Keep these MZ checks pending until run in the deployed project.
