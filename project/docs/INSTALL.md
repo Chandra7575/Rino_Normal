@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.110 | Regular melee enemies and Scouts only acquire targets in their current lane; bosses retain cross-lane target acquisition. v0.9.9.109 anchor wait/retry and formation entry retained. MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.111 | Saren's exact manual/Auto pursuit target can acquire her across the ground-pivot root offset, on her front side only; unrelated regular enemies remain same-lane. Boss cross-lane targeting retained. MZ playtest pending |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
