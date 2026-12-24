@@ -1,3 +1,9 @@
+USER PLAYTEST CONFIRMATION — ENEMY ARTWORK-AWARE SELECTION HITBOX (2026-12-24)
+
+- User confirmed that normal enemy and boss artwork can be selected in the running game with `CC_Prototype.js` v0.9.9.99.
+- The selection-hitbox playtest is a partial PASS. Asset-edge coverage, overlap priority, ally-selection priority, skill-target flow, Android touch and full-encounter regression remain pending.
+- See `PLAYTEST_ENEMY_ARTWORK_SELECTION_HITBOX_0.9.9.99.md`.
+
 CURRENT SOURCE UPDATE — ENEMY ARTWORK-AWARE SELECTION HITBOX (2026-12-24)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.98 to v0.9.9.99.
