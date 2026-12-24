@@ -1,3 +1,14 @@
+CURRENT SOURCE UPDATE — RANGED LANE DISCIPLINE + ENEMY ENGAGEMENT ANCHORS (2026-12-25)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.106 to v0.9.9.107.
+- Archer / Mage automatic firing-cell evaluation and ranged basic-attack acquisition now require the enemy's physical footprint to occupy the firing / Actor lane. Explicit ranged skill targeting and AoE rules remain unchanged.
+- Generalized enemy attack-path obstruction to melee and ranged enemies. An intervening living enemy body prevents a follower from acquiring an Actor through the enemy already engaging them.
+- Resolve frame-start attack targets once per movement update. Engaged / telegraphing enemies become stationary crowd anchors; moving enemies can route around them, but cannot assign bypass movement to the anchor.
+- Preserve same-frame target-death recovery, enemy marching lanes, enemy-only collision, persistent bypass, forward progress and spawn queue.
+- Optimized ranged candidate-cell distance checks with direct loops and cached frame-target decisions; no new spatial subsystem was added without profiling evidence.
+- Full plugin source syntax and structural source checks pass. Actual RPG Maker MZ 1.8.0 playtest and frame-time comparison remain pending.
+- See `CHANGELOG_ENEMY_LANE_AND_ENGAGEMENT_ANCHORS_0.9.9.107.md` and `PLAYTEST_ENEMY_LANE_AND_ENGAGEMENT_ANCHORS_0.9.9.107.md`.
+
 CURRENT SOURCE UPDATE — CHAIN CHRONICLE-STYLE ENEMY LANE ADVANCEMENT (2026-12-25)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.105 to v0.9.9.106.
