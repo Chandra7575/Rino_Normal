@@ -108,3 +108,13 @@
 - CC_BattleVFX v0.6.0 mock harness passes: six components dispatched, 32 particles created (24 debris + 8 embers), 21 fragments staggered, wave grows from 18% to approximately 59% over nine updates, alpha stays normalized and completion cleanup succeeds.
 - Skill 166 gameplay remains unchanged: 125 px circular AoE, current-HP formula, 2 Mana and 22-second cooldown. Damage / popup remains on visible frame 29. Fire Slash and Elegant Air remain unchanged.
 - Actual RPG Maker MZ 1.8.0 visual test, facing / positioning, popup layering and Android performance remain pending.
+
+## Uploaded downward cleave and ground shockwave — 2026-12-24
+
+- Integrated img/skill-effects/fire_cleave.png, the user's uploaded transparent 30-frame atlas (1152×960, 6×5, 192×192 cells).
+- Updated shared CC_BattleVFX.js to v0.7.0. The generic spritesheet renderer now supports source / target / between anchors; Fire Slash remains unchanged and source-anchored.
+- Replaced Sword of Phoenix's selected large diagonal flame wave and late speed lines with a target-anchored downward cleave spritesheet starting on visible skill2 frame 16.
+- Added a separate flattened horizontal ground shockwave, dust and impact particles on visible frame 20, synchronized with the near-white impact flash.
+- Retained the charge orb / starburst / dim events on visible frames 4 / 10 / 14 and the existing damage / popup on visible frame 29.
+- Skill 166's gameplay is unchanged: 125 px AoE, missing-HP formula, 2 Mana and 22-second cooldown. Actor animation sheets and plugin positions are unchanged.
+- Source validation: JavaScript syntax, preset JSON / component validation, sprite-sheet allow-list and dimensions, frame mapping, source / target anchor paths, event ordering and unchanged Fire Slash settings PASS. Actual MZ 1.8.0 visual / timing / facing / performance test remains pending.
