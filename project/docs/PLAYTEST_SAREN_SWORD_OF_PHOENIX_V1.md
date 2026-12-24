@@ -159,3 +159,14 @@ Source boundary: the uploaded file's PNG metadata, sheet dimensions, 6×5 atlas 
 - [ ] Recheck Fire Slash / Skill 164, Elegant Air / Skill 165, Skill 166 damage timing and cleanup.
 
 Source status: the preset values, facing-relative offset math, editor fallback default and source overlay tint / fade configuration are checked. These visual checks are still pending in RPG Maker MZ 1.8.0.
+
+
+## Cleave placement refinement — 2026-12-24
+
+- [ ] Confirm the sheet is another 25 px toward Saren and 20 px higher than the previous −35 / −35 px position (current offsetX / offsetY: −60 / −55 px).
+- [ ] Test both left-facing and right-facing Saren; confirm the horizontal shift always moves toward Saren.
+- [ ] Confirm the raised sheet no longer appears below Saren's stance, while the descending cleave still reaches the enemy / ground naturally.
+- [ ] Confirm the separate target-ground shockwave remains at its existing position and still meets the atlas on impact.
+- [ ] Recheck visible frame 16 cleave start, frame 20 shockwave / flash, frame 29 damage popup, cleanup and Fire Slash regression.
+
+Source boundary: preset values, facing-relative offset math and preview defaults can be source-checked. Final pixel alignment remains pending actual RPG Maker MZ 1.8.0 Playtest.
