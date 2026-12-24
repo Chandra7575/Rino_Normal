@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.101 Saren pursuit recovery and forward-only enemy movement (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.102 Preserve single-file enemy spawn queue (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,11 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.102 - PRESERVE SINGLE-FILE SPAWN QUEUE
+ * - Keep forward-only entry progress without forcing queued enemies to the fully-inside boundary.
+ * - Later same-lane enemies remain outside until the preceding enemy advances enough to open the queue gap.
+ * - Preserve Saren post-kill target reachability and forward-only normal enemy movement from v0.9.9.101.
+ *
  * VERSION 0.9.9.101 - PURSUIT RECOVERY + FORWARD-ONLY ENEMY MOVEMENT
  * - After a target defeat, Saren only chains to a forward-side enemy with a reachable regular-enemy bypass route.
  * - Skip unreachable continuation candidates instead of assigning a target that leaves Saren holding at her current position.
@@ -8381,11 +8386,11 @@
 
                 if (enemy.isEntering) {
                     const calculatedEntryX = this.findEnemyEntryX(enemy);
-                    const minimumInsideX = this._layout.left + this.enemyWidthPx(enemy) * 0.5 + 1;
                     // A newly overlapping earlier enemy can pull the recalculated
-                    // queue point left. Entry motion is one-way: keep the current
-                    // progress and ensure the enemy can still clear the arena edge.
-                    const desiredX = Math.max(enemy.x, minimumInsideX, calculatedEntryX);
+                    // queue point left. Entry motion is one-way, but do not force
+                    // a queued enemy across the arena boundary: it must still wait
+                    // behind the preceding same-lane enemy until the queue opens.
+                    const desiredX = Math.max(enemy.x, calculatedEntryX);
                     enemy.entryTargetX = desiredX;
                     const entryStep = Math.max(1, enemy.entrySpeed || 180) * dt;
                     enemy.x = Math.min(desiredX, enemy.x + entryStep);
