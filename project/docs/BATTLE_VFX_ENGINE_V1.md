@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.2, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.3, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Fire Slash remains unchanged; v0.8.2 constant-rate sceneDim fade-out and lower tint intensity, preset-driven texture preloading and VFX event dispatch are source-checked; actual MZ 1.8.0 visual / device testing remains pending
+**Status:** Fire Slash remains unchanged; v0.8.3 symmetric smooth sceneDim fade-in / fade-out, low tint intensity, preset-driven texture preloading and VFX event dispatch are source-checked; actual MZ 1.8.0 visual / device testing remains pending
 
 ## Ownership
 
@@ -329,3 +329,8 @@ Source validation covers the new alpha envelope, endpoint, preset schema and ver
 ## Shared cue flicker removal — v0.8.2 preset follow-up
 
 The shared `ultimate_activation` preset no longer includes a full-screen `screenFlash` component. The four-tick, 0.12-opacity warm-white overlay was the likely source of the quick white flicker reported after the tint intensity was reduced. The shared cue now consists only of the low-contrast black scene dim and the caster-attached source pulse. This is a preset-only adjustment; `CC_BattleVFX.js` remains v0.8.2 and its reusable `screenFlash` renderer remains available for future skill-specific use. The current preset does not use that renderer.
+
+
+## Symmetric smooth battlefield dim transition — v0.8.3
+
+The shared `sceneDim` again uses `smoothStep01` for both halves of its opacity envelope. Fade-in of the black overlay gently darkens the battlefield; after the hold, its smooth fade-out gently restores normal brightness. The preset remains unchanged: peak opacity 0.08, fade-in 18 ticks, hold 18 ticks, fade-out 120 ticks, total duration 156 ticks. The shared full-screen white flash remains removed; the caster-attached pulse remains. No skill-specific effects, animation frames or gameplay values changed.
