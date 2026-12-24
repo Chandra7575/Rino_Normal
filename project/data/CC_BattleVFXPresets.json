@@ -144,10 +144,10 @@
         "dim": {
           "type": "sceneDim",
           "anchor": "source",
-          "durationTicks": 84,
-          "fadeInTicks": 12,
-          "fadeOutTicks": 60,
-          "opacity": 0.14
+          "durationTicks": 156,
+          "fadeInTicks": 18,
+          "fadeOutTicks": 120,
+          "opacity": 0.08
         },
         "flash": {
           "type": "screenFlash",
