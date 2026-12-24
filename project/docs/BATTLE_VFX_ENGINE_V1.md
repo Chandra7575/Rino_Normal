@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.6.0, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.7.0, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Fire Slash transform settings approved by the user; source harness and preset checks passed; broader MZ 1.8.0 regression / device stress testing remains pending
+**Status:** Fire Slash transform settings remain approved; Sword of Phoenix v0.7.0 cleave / shockwave source checks pass; actual MZ 1.8.0 visual / device testing remains pending
 
 ## Ownership
 
@@ -20,7 +20,7 @@ A skill without presentation.vfxPreset has no VFX. Several skills or Actors may 
 
 ## Data contract
 
-The `spriteSheet` component type references a built-in allow-listed asset ID rather than an arbitrary file path. The current `fire_slash` asset maps to `img/skill-effects/fire_slash.png` (3072×1536 PNG), with 6 columns × 3 rows and 512×512 cells. Asset paths and cell geometry are defined once in the shared plugin; preset JSON controls position, scale, rotation, opacity and duration.
+The `spriteSheet` component type references a built-in allow-listed asset ID rather than an arbitrary file path. `fire_slash` maps to `img/skill-effects/fire_slash.png` (3072×1536 PNG; 6×3 cells at 512×512), while `fire_cleave` maps to `img/skill-effects/fire_cleave.png` (1152×960 PNG; 6×5 cells at 192×192). Asset paths and cell geometry are defined once in the shared plugin; preset JSON controls anchor, position, scale, rotation, opacity and duration.
 
 A skill definition may contain:
 
@@ -48,7 +48,7 @@ Current and retained component renderers are:
 |---|---|---|
 | flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
 | slashArc | Legacy procedural slash renderer retained for older / future presets | play |
-| spriteSheet | Preloaded, frame-cropped image atlas animation attached to the source Actor | play |
+| spriteSheet | Preloaded, frame-cropped image atlas animation attached to a source / target / between anchor | play |
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
@@ -89,7 +89,7 @@ Sequences are started only after successful skill activation and only when a tar
 
 ## Installation
 
-Enable CC_BattleVFX.js as optional plugin #20 after CC_LeaderSkill.js (#19), and copy data/CC_BattleVFXPresets.json into the deployed project's data folder and img/skill-effects/fire_slash.png into the matching image folder. Use CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.9.
+Enable CC_BattleVFX.js as optional plugin #20 after CC_LeaderSkill.js (#19), and copy data/CC_BattleVFXPresets.json into the deployed project's data folder plus both img/skill-effects/fire_slash.png and img/skill-effects/fire_cleave.png into the matching image folder. Use CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.9.
 
 If the earlier CC_SarenFireSlashVFX.js prototype is present, disable and remove it. Do not load both plugins.
 
@@ -225,3 +225,28 @@ The visible-frame-29 damage event remains owned by Actor Skill Execution. Its ti
 ### Source validation
 
 The focused mock-scene harness loaded both presets, dispatched all six VFX components on their configured callbacks, created 24 staggered dark debris fragments plus eight ember particles, verified that the flame wave expands rather than appearing full-size and snapping smaller, checked normalized PIXI alpha values, and cleaned the sequence after completion. This does not verify pixel appearance or final actor-relative positioning in RPG Maker MZ 1.8.0; those visual checks remain pending.
+
+## Uploaded downward cleave and ground shockwave — v0.7.0
+
+This is the current Sword of Phoenix presentation and supersedes the v0.6.0 rising diagonal flame-wave composition. The updated sequence uses the uploaded, transparent fire_cleave.png atlas for the downward strike and its authored ground eruption, then adds a separate low horizontal shockwave at ground contact.
+
+The allow-listed asset is fire_cleave → img/skill-effects/fire_cleave.png, 1152×960 pixels, 6 columns × 5 rows, 30 frames, 192×192 pixels per cell. The shared spriteSheet renderer now supports source, target or between anchors. Fire Slash retains its existing source anchor and 6×3 / 512×512 layout. Sword of Phoenix uses the cleave sheet at the live target anchor so the visual impact follows the selected enemy; the sheet mirrors with Saren's facing direction.
+
+### Current Sword of Phoenix event alignment
+
+| Completed-frame callback | Next visible skill2 frame | Action |
+|---:|---:|---|
+| 3 | 4 | Compact white-gold charge orb |
+| 9 | 10 | Jagged white-yellow charge burst |
+| 13 | 14 | Battlefield dim begins |
+| 15 | 16 | Target-anchored 30-frame fire_cleave sheet starts |
+| 19 | 20 | Flattened ground shockwave and brief near-white impact flash |
+| 28 (Actor Skill Execution) | 29 | Skill 166 damage and popup |
+
+The cleave atlas plays all 30 cells in row-major order over 60 scene ticks (one second at 60 scene updates per second). It contains the descending fiery cut, contact and follow-through flame/debris animation. The separate groundBurst component is deliberately flattened: it expands primarily on the horizontal axis, with a short dust puff and a small number of rising impact particles. The previous phoenixFlameWave and phoenixSpeedLines components are no longer selected by this preset; their generic renderers remain available for other future presets.
+
+Skill 166 gameplay is unchanged: its 125 px target-centered AoE, missing-HP damage formula, 2-Mana cost, 22-second cooldown and visible-frame-29 damage / popup remain owned by the existing skill executor. Charge, dim, cleave, shockwave and flash are presentation-only.
+
+### v0.7.0 source validation
+
+The plugin parses, the preset JSON parses and validates against the shared component / event schema, the new asset metadata matches the uploaded PNG dimensions, and Fire Slash still references the unchanged fire_slash asset and transform values. The sprite-sheet anchor path is now tested for both source and target anchors. These checks do not render final PIXI pixels. Actual RPG Maker MZ 1.8.0 visual alignment, left/right facing, frame-20 impact sync, popup layering, interruption cleanup and Android performance remain pending.
