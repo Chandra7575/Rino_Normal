@@ -126,3 +126,12 @@
 - Added alphaBoost=1.05, moving peak sprite alpha from 244/255 to 1.0 while preserving the existing fades.
 - These settings are isolated to the cleave component. Fire Slash, the target anchor / offset, frame timeline, shockwave and Skill 166 gameplay remain unchanged.
 - Source syntax / config validation and horizontal flip / alpha calculations PASS; actual MZ 1.8.0 visual check remains pending.
+
+
+## Shared Ultimate activation cue — 2026-12-24 (CC_BattleVFX v0.8.0)
+
+- Replaced the previous strong Saren-only screen dim / flash with the shared, low-intensity Slot 3 cue.
+- Saren's source pulse, subtle battlefield dim and short warm-white flash now begin on visible `skill2` frame 2.
+- Retained the unique orb / starburst / fire_cleave / target-ground shockwave sequence and the existing visible-frame-29 damage / popup.
+- The shared engine merges the cue into Saren's custom preset without duplicating overlay components. No damage, AoE, formula, Mana, cooldown or Actor animation data changed.
+- Source syntax, preset validation and cue-merge routing are checked; actual MZ 1.8.0 visual validation remains pending.
