@@ -248,3 +248,16 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Corrected the charge, slash, dim and flash fade envelopes so their configured fade-out runs during the final configured ticks rather than remaining opaque until sprite removal.
 - Procedural textures are generated at runtime; no new image asset is required. The VFX layer remains non-interactive and below damage popups.
 - Validation: JavaScript syntax and preset JSON parsing PASS. The mock-scene lifecycle harness created all five Phoenix renderers on their configured callbacks, emitted 23 bounded debris / ember particles, confirmed normalized PIXI alpha values and cleaned the sequence after completion. Actual RPG Maker MZ 1.8.0 visual / Android performance testing remains required.
+
+
+## v0.6.0 — Corrected Sword of Phoenix composition from supplied keyframes
+
+- Replaced the compact, sword-shaped slash graphic with a screen-scale triangular flame wave: bright lemon-yellow interior, thick orange flame boundary, irregular tongues and a lower-left to upper-right rise.
+- Reworked the charge into a compact white-gold orb with short sparks; retained the jagged white-yellow starburst stage.
+- Added late black speed lines before the near-white impact flash.
+- Repositioned the wave with a top-left source anchor; it now expands continuously from 18% to full scale over its first 18 scene ticks, then holds and fades.
+- Expanded the validated vertical offset range to support the tall source-relative wave.
+- Increased debris coverage across the diagonal attack; fragments are staggered, larger, use normal blending and fall under gravity. Ember particles remain additive.
+- Corrected event callbacks to 3 / 9 / 13 / 15 / 25 / 26, which align to visible frames 4 / 10 / 14 / 16 / 26 / 27. Skill 166 damage / popup stays on visible frame 29 (callback 28).
+- Preserved Fire Slash / `fiery_slash` and all Skill 166 gameplay values.
+- Source validation: JavaScript syntax and JSON parsing PASS. The mock-scene harness created all six visual components, 24 delayed debris fragments plus eight embers, verified continuous wave growth, normalized alpha and sequence cleanup. Actual RPG Maker MZ 1.8.0 visual / Android performance testing remains required.
