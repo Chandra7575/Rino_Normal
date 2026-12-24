@@ -19,9 +19,10 @@
  * event frames and component tuning. No Actor ID, class name, Skill ID or
  * individual Actor plugin is hard-coded into this engine.
  *
- * Supported reusable components in v0.5:
+ * Supported reusable components in v0.6:
  *   flameGather, slashArc, spriteSheet, groundBurst,
- *   phoenixCharge, phoenixChargeBurst, phoenixSlash, sceneDim, screenFlash
+ *   phoenixCharge, phoenixChargeBurst, phoenixFlameWave,
+ *   phoenixSpeedLines, sceneDim, screenFlash
  *
  * Preset events:
  *   start  - starts a persistent component (flameGather)
