@@ -66,7 +66,7 @@ textarea{width:100%;resize:vertical;background:#0d141d;border:1px solid #354559;
     <button id="stepForward">+1 frame</button>
     <span class="status" id="status">Loading preset…</span>
   </div>
-  <label style="margin-top:13px">Visible skill frame <span class="value" id="frameValue">1 / 40</span><input id="frame" type="range" min="1" max="40" value="1" step="1"></label>
+  <label style="margin-top:13px">Preview timeline frame <span class="value" id="frameValue">1 / 45</span><input id="frame" type="range" min="1" max="45" value="1" step="1"></label>
   <div class="timeline" id="timeline">
     <div class="marker"><b>04</b>Orb</div>
     <div class="marker"><b>10</b>Starburst</div>
@@ -75,7 +75,7 @@ textarea{width:100%;resize:vertical;background:#0d141d;border:1px solid #354559;
     <div class="marker"><b>20</b>Shockwave</div>
     <div class="marker"><b>29</b>Damage</div>
   </div>
-  <p class="muted" style="font-size:12px;margin:10px 0 0">Drag the SAREN or TARGET marker to test different spacing and facing. The editor approximates the MZ/PIXI scene; confirm final placement in RPG Maker.</p>
+  <p class="muted" style="font-size:12px;margin:10px 0 0">Drag the SAREN or TARGET marker to test different spacing and facing. The timeline runs past the 30-frame actor clip so the editor can show lingering VFX fades. The editor approximates the MZ/PIXI scene; confirm final placement in RPG Maker.</p>
 </section>
 
 <aside class="panel controls">
@@ -217,7 +217,7 @@ function loadControlsFromPreset(){
  setControl("particleCount",num(sh.particleCount,8));setControl("particleScale",num(sh.particleScale,0.24));
  const isPhoenix=presetId==="saren_sword_of_phoenix";
  ["shockSection","shockOffsetField","shockDurationField","shockInitXField","shockInitYField","shockFinalXField","shockFinalYField","particleCountField","particleScaleField"].forEach(id=>$(id).style.display=isPhoenix?"":"none");
- $("flipRow").style.display=isPhoenix?"":"none";$("alphaBoostField").style.display=isPhoenix?"":"";
+ $("flipRow").style.display=isPhoenix?"":"none";$("shockSection").style.display=isPhoenix?"":"none";$("alphaBoostField").style.display=isPhoenix?"":"none";
  $("sheetHeading").textContent=isPhoenix?"Fire cleave sheet":"Fire slash sheet";
  $("timeline").innerHTML=isPhoenix?
   '<div class="marker"><b>04</b>Orb</div><div class="marker"><b>10</b>Starburst</div><div class="marker"><b>14</b>Dim</div><div class="marker"><b>16</b>Cleave</div><div class="marker"><b>20</b>Shockwave</div><div class="marker"><b>29</b>Damage</div>':
@@ -399,7 +399,7 @@ function renderCanvasOnly(){
 }
 function render(){
  renderCanvasOnly();
- $("frame").value=skillFrame;$("frameValue").textContent=skillFrame+" / 40";
+ $("frame").value=skillFrame;$("frameValue").textContent=skillFrame+" / 45";
  $("phase").textContent=phaseLabel();
  $("facingInfo").textContent="Facing: "+(sceneDir()>0?"Right →":"← Left");
  $("scaleXValue").textContent=Number($("scaleX").value).toFixed(2)+"×";
@@ -412,7 +412,7 @@ function setPlaying(value){
 }
 function tick(ts){
  if(!playing)return;
- if(ts-last>50){skillFrame=skillFrame>=40?1:skillFrame+1;last=ts;render()}
+ if(ts-last>50){skillFrame=skillFrame>=45?1:skillFrame+1;last=ts;render()}
  raf=requestAnimationFrame(tick);
 }
 function pointerPoint(event){
