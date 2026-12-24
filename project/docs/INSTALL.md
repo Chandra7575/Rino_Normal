@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.107 | Ranged basic attacks use occupied-row discipline; melee / ranged attacks require a clear enemy-body path; engaged / telegraphing enemies anchor crowd routing. MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.108 | Proactive bypass around stationary combat anchors; clears vertical ground-footprint overlap before advancing past them. Ranged lane discipline and enemy attack-path obstruction retained. MZ playtest pending |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
@@ -27,15 +27,15 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy `data/CC_BattleVFXPresets.json` into the deployed project's data folder and both `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` into the matching deployed image folder. Sword of Phoenix uses the uploaded `fire_cleave` spritesheet plus the shared ground-shockwave renderer.
 
-## Installing ranged lane discipline and enemy engagement anchors v0.9.9.107
+## Installing proactive enemy engagement bypass v0.9.9.108
 
-Replace only plugin #1 `CC_Prototype.js` with v0.9.9.107 from the active branch. Keep plugin positions #2–#20, Plugin Manager parameters, database records, assets and existing save data unchanged. No new Plugin Manager parameters or plugin reordering are required.
+Replace only plugin #1 `CC_Prototype.js` with v0.9.9.108 from the active branch. Keep plugin positions #2–#20, Plugin Manager parameters, database records, assets and existing save data unchanged. No new Plugin Manager parameters or plugin reordering are required.
 
-Archer / Mage automatic firing-cell selection and basic attacks now respect the enemy's occupied lane. Explicit skill targeting and configured AoE rules are unchanged. Melee and ranged enemies also require a clear path to their selected Actor; an intervening living enemy body blocks the attack.
+This update starts bypass routing before a moving enemy physically reaches a stationary enemy that is already engaging an Actor or resolving a telegraph. A newly engaged enemy can supersede an existing bypass route if it becomes the follower's forward blocker. The follower moves vertically until its ground-contact footprint clears the anchor, then resumes forward movement and returns toward its marching lane. The engaged enemy remains stationary.
 
-An enemy that is actively attacking or resolving a telegraph is a stationary crowd anchor. Other enemies keep it as a physical obstacle and route around it; they cannot assign a crowd bypass route to the engaged enemy. If the target dies or leaves attack range, the enemy resumes its normal marching behavior.
+v0.9.9.107 ranged lane discipline, melee / ranged attack-path obstruction and stationary engagement anchors are retained, as are the v0.9.9.106 marching lanes, enemy-only collision, persistent crowd routing, forward-only movement and spawn queue.
 
-The update retains v0.9.9.106 marching lanes, enemy-only collision, persistent bypass routes, forward-only movement and spawn queue. Source syntax and structural checks pass. Actual RPG Maker MZ 1.8.0 testing and frame-time comparison remain required. See [the v0.9.9.107 changelog](CHANGELOG_ENEMY_LANE_AND_ENGAGEMENT_ANCHORS_0.9.9.107.md) and [MZ playtest checklist](PLAYTEST_ENEMY_LANE_AND_ENGAGEMENT_ANCHORS_0.9.9.107.md).
+Full source JavaScript syntax and structural checks pass. Actual RPG Maker MZ 1.8.0 crowd playtest and frame-time comparison remain required. See [the v0.9.9.108 changelog](CHANGELOG_ENEMY_ENGAGED_ANCHOR_BYPASS_0.9.9.108.md) and [MZ playtest checklist](PLAYTEST_ENEMY_ENGAGED_ANCHOR_BYPASS_0.9.9.108.md).
 
 ## Installing Saren's Elegant Air cooldown support v1 (current compatible files)
 
