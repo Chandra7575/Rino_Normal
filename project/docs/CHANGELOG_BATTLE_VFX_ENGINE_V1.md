@@ -289,3 +289,12 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - No renderer code change was required; `CC_BattleVFX.js` remains v0.7.1. Updated the live editor's fallback slider default to −35 px; it also reads the value from the preset JSON.
 - Existing overlays confirmed: black scene dim (`0x000000`, 0.70 opacity) and warm-white screen flash (`0xfff4d8`, 0.92 opacity). These are full-screen PIXI sprites, not native MZ screen-flash / battler-tint calls. The spritesheet itself is not tinted.
 - Validation: JSON parse / values, HTML script syntax and editor default / preset-loading paths checked. Final positioning and perceived brightness still require the actual RPG Maker MZ 1.8.0 playtest.
+
+
+## 2026-12-24 — Sword of Phoenix cleave moved closer and upward
+
+- Updated only `saren_sword_of_phoenix.components.cleave` position from offsetX / offsetY −35 / −35 px to −60 / −55 px.
+- The sheet is now a further 25 px toward Saren and 20 px higher than the prior setting. Horizontal movement follows Saren's facing-relative direction.
+- Kept the target anchor, separate target-ground shockwave, 2.0× scale, horizontal flip, alpha boost, 60-tick duration, animation events, flash / dim, frame-29 damage and Skill 166 gameplay unchanged.
+- Synced the live editor's slider defaults and updated the engine / Saren / playtest / version documentation.
+- Source checks: JSON and editor script syntax PASS; actual MZ 1.8.0 visual / left-right facing playtest remains pending.
