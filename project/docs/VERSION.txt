@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — SAREN POST-KILL PURSUIT + FORWARD-ONLY ENEMY MOVEMENT (2026-12-24)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.100 to v0.9.9.101.
+- Saren's manual post-kill continuation now rejects enemies that have crossed behind her and candidates whose obstacle-aware route has no legal waypoint. It tries the next reachable candidate; if none exists, it clears stale route state and allows formation return / Auto Battle replanning.
+- Auto Battle's Warrior target acquisition applies the same forward-side and route-reachability checks so it does not assign a regular enemy that leaves Saren holding at her current position.
+- Enemy entry destinations are clamped to at least the current X and the arena's fully-inside boundary. Dynamic queue re-evaluation can no longer move an entering enemy backward.
+- Normal enemy movement speed is clamped to zero or greater, with an additional non-decreasing X guard when committing movement.
+- Exact-source JavaScript syntax and focused pursuit / movement harness checks pass. Actual RPG Maker MZ 1.8.0 movement playtest remains pending.
+
 CURRENT SOURCE UPDATE — SHARED ENEMY BODY COLLIDER (2026-12-24)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.99 to v0.9.9.100.
