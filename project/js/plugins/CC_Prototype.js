@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.110 Regular enemy target acquisition respects marching lanes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.111 Saren pursuit targets can engage across ground-pivot lane offsets (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,12 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.111 - SAREN PURSUIT TARGET ENGAGEMENT OVERRIDE
+ * - Allow a regular enemy to acquire Saren when she has an explicit manual / Auto pursuit order against that exact enemy and remains on its front side.
+ * - Preserve same-lane-only acquisition for every unrelated regular enemy, preventing adjacent lanes from anchoring on Saren.
+ * - Account for Saren's ground-pivot root offset: her logical sprite root can be in a different nearest row while her authored ground contact is aligned with the pursued enemy.
+ * - Keep boss cross-lane targeting, Scout lane changes, attack ranges, target identity and existing movement behavior unchanged.
+
  * VERSION 0.9.9.110 - REGULAR ENEMY TARGET ACQUISITION RESPECTS MARCHING LANES
  * - Ordinary melee enemies and Scouts can acquire Actors only in their current nearest lane.
  * - Prevent a melee engagement in one lane from making enemies in adjacent lanes stop and attack the same Actor.
@@ -8494,16 +8500,26 @@
             if (!(enemy && enemy.active && enemy.alive && player && player.alive)) {
                 return false;
             }
-            // Regular enemies advance in a formation lane and only stop to
-            // attack an Actor in that same lane. Previously the body-gap range
-            // let an adjacent-lane melee enemy acquire the Actor and become a
-            // stationary combat anchor too, which stopped both neighboring
-            // marching lanes around a single engagement.
-            // Scouts use their existing lane-change AI to reach another lane
-            // before acquiring a target there. Bosses keep cross-lane targeting:
-            // their large footprint and AoE patterns intentionally threaten
-            // multiple allied rows.
+            // Bosses keep cross-lane targeting: their large footprint and AoE
+            // patterns intentionally threaten multiple allied rows.
             if (enemy.isBoss) return true;
+
+            // Saren's ground-pivot pursuit deliberately offsets her logical
+            // sprite root from the enemy's rendered ground contact. A nearest-
+            // row check on those two roots can therefore reject the exact enemy
+            // she is ordered to intercept, leaving her advancing after it.
+            // Permit only her committed target to acquire her across that root
+            // offset, and only while she remains on its base-facing side.
+            const isCommittedWarriorTarget =
+                this.usesObstacleAwareMeleePursuit(player) &&
+                (player.manualTargetEnemy === enemy ||
+                    (this._autoBattle && player.autoPursuitEnemy === enemy)) &&
+                this.isWarriorOnFrontSideOfEnemy(player, enemy);
+            if (isCommittedWarriorTarget) return true;
+
+            // All other regular enemies, including Scouts, remain lane-bound.
+            // Scouts must use their existing lane-change behavior before they
+            // can acquire an Actor in another lane.
             return this.nearestPlayerLane(enemy.y) === this.nearestPlayerLane(player.y);
         }
 
