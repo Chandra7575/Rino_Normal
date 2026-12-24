@@ -96,6 +96,8 @@ textarea{width:100%;resize:vertical;background:#0d141d;border:1px solid #354559;
   <small class="wide">Choose the actual data/CC_BattleVFXPresets.json file. If automatic loading fails, serve the project root with <b>py -m http.server 8000</b> and open /tools/vfx-preview/, or select the JSON file here.</small>
 
   <div class="section"><h2 id="sheetHeading">Sprite sheet controls</h2></div>
+   <small class="wide">Slot 3 Ultimate skills automatically receive a restrained activation cue: a brief pale source pulse, low-opacity battlefield tint and short warm-white flash. Unique skill VFX remain separate.</small>
+
   <label>Scale X <span class="value" id="scaleXValue">2.00×</span><input id="scaleX" type="range" min="0.1" max="3" step="0.05" value="2"></label>
   <label>Scale Y <span class="value" id="scaleYValue">2.00×</span><input id="scaleY" type="range" min="0.1" max="3" step="0.05" value="2"></label>
   <label>Horizontal offset <span class="value" id="offsetXValue">−60 px</span><input id="offsetX" type="range" min="-400" max="400" step="1" value="-60"></label>
@@ -298,12 +300,12 @@ function drawCharge(age,burst){
  ctx.restore();
 }
 function drawDim(){
- const c=preset.components.dim;if(!c||skillFrame<14)return;
- const age=(skillFrame-14)*3+1,duration=num(c.durationTicks,90);
+ const c=presetData?.presets?.ultimate_activation?.components?.dim;if(!c||skillFrame<2)return;
+ const age=(skillFrame-2)*3+1,duration=num(c.durationTicks,48);
  if(age>duration)return;
  const fadeIn=clamp(age/Math.max(1,num(c.fadeInTicks,4)),0,1);
- const fadeOut=clamp((duration-age+1)/Math.max(1,num(c.fadeOutTicks,24)),0,1);
- ctx.save();ctx.globalAlpha=num(c.opacity,.7)*Math.min(fadeIn,fadeOut);ctx.fillStyle="#000";ctx.fillRect(0,0,1280,720);ctx.restore();
+ const fadeOut=clamp((duration-age+1)/Math.max(1,num(c.fadeOutTicks,18)),0,1);
+ ctx.save();ctx.globalAlpha=num(c.opacity,.14)*Math.min(fadeIn,fadeOut);ctx.fillStyle="#000";ctx.fillRect(0,0,1280,720);ctx.restore();
 }
 function drawSheet(){
  const conf=component(),asset=ASSETS[PRESETS[presetId].asset],im=assetImage(PRESETS[presetId].asset);
@@ -352,10 +354,26 @@ function drawShockwave(){
  }
 }
 function drawFlash(){
- const c=preset.components.flash;if(!c||skillFrame<20)return;
- const age=(skillFrame-20)*3+1,duration=num(c.durationTicks,6);if(age>duration)return;
- const fi=clamp(age/Math.max(1,num(c.fadeInTicks,1)),0,1),fo=clamp((duration-age+1)/Math.max(1,num(c.fadeOutTicks,5)),0,1);
- ctx.save();ctx.globalAlpha=num(c.opacity,.92)*Math.min(fi,fo);ctx.fillStyle="#fff4d8";ctx.fillRect(0,0,1280,720);ctx.restore();
+ const c=presetData?.presets?.ultimate_activation?.components?.flash;if(!c||skillFrame<2)return;
+ const age=(skillFrame-2)*3+1,duration=num(c.durationTicks,4);if(age>duration)return;
+ const fi=clamp(age/Math.max(1,num(c.fadeInTicks,1)),0,1),fo=clamp((duration-age+1)/Math.max(1,num(c.fadeOutTicks,3)),0,1);
+ ctx.save();ctx.globalAlpha=num(c.opacity,.12)*Math.min(fi,fo);ctx.fillStyle="#fff4d8";ctx.fillRect(0,0,1280,720);ctx.restore();
+}
+function drawUltimatePulse(){
+ const c=presetData?.presets?.ultimate_activation?.components?.sourcePulse;
+ if(!c||skillFrame<2)return;
+ const age=(skillFrame-2)*3+1,duration=num(c.durationTicks,22);if(age>duration)return;
+ const progress=clamp(age/duration,0,1);
+ const fi=clamp(age/Math.max(1,num(c.fadeInTicks,2)),0,1);
+ const fo=clamp((duration-age+1)/Math.max(1,num(c.fadeOutTicks,14)),0,1);
+ const x=actor.x+num(c.offsetX,0)*sceneDir(),y=actor.y+num(c.offsetY,14);
+ const expansion=.90+.18*progress;
+ ctx.save();ctx.translate(x,y);ctx.scale(num(c.scaleX,.9)*expansion,num(c.scaleY,.58)*expansion);
+ ctx.globalAlpha=num(c.opacity,.22)*Math.min(fi,fo);
+ radial(0,0,102,"rgba(221,239,255,.20)","rgba(152,202,255,0)");
+ ctx.strokeStyle="rgba(205,230,255,.66)";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(0,0,94,29,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="rgba(241,249,255,.60)";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-1,70,19,0,0,Math.PI*2);ctx.stroke();
+ ctx.restore();
 }
 function drawChargeGather(){
  if(presetId!=="fiery_slash"||skillFrame<9||skillFrame>=17)return;
@@ -373,10 +391,10 @@ function drawGrid(){
 }
 function phaseLabel(){
  if(presetId==="fiery_slash")return skillFrame<9?"Ready":skillFrame<17?"Charge":skillFrame<27?"Fire Slash":"Afterimage";
- if(skillFrame<4)return "Preparation";
+ if(skillFrame<4)return "Ultimate activation cue";
  if(skillFrame<10)return "Energy charge";
  if(skillFrame<14)return "Starburst";
- if(skillFrame<16)return "Battlefield dim";
+ if(skillFrame<16)return "Activation tint";
  if(skillFrame<20)return "Downward cleave";
  if(skillFrame<29)return "Ground shockwave";
  return "Damage impact";
@@ -391,7 +409,7 @@ function renderCanvasOnly(){
  if($("showActor").checked)drawActor(actor.x,actor.y,"#b97742","SAREN");
  if($("showTarget").checked)drawActor(target.x,target.y,"#647f9f","TARGET");
  if(presetId==="saren_sword_of_phoenix"){
-  drawCharge(0,false);drawCharge(0,true);drawDim();drawSheet();drawShockwave();drawFlash();
+  drawCharge(0,false);drawCharge(0,true);drawDim();drawUltimatePulse();drawSheet();drawShockwave();drawFlash();
  }else{
   drawChargeGather();drawSheet();
  }
