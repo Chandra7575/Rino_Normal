@@ -349,3 +349,8 @@ The current `ultimate_activation.components.dim` peak opacity is 0.20 (up from 0
 ## Tint opacity 0.20 — preset-only adjustment
 
 The current shared `ultimate_activation.components.dim` opacity is 0.20. The smooth fade-in / fade-out curve and timing are unchanged: 12-tick fade-in, 12-tick hold and 60-tick fade-out (84 ticks total). The shared white flash remains removed. The plugin stays at v0.8.3.
+
+
+## Tint opacity 0.30 — preset-only adjustment
+
+The current shared `ultimate_activation.components.dim` opacity is now 0.30, increased from 0.20 at the user's request. The symmetric smoothstep fade-in / fade-out remains unchanged: 12-tick fade-in, 12-tick hold and 60-tick fade-out (84 ticks total). The shared full-screen white flash remains removed. `CC_BattleVFX.js` remains v0.8.3; only `data/CC_BattleVFXPresets.json` changes. Actual MZ 1.8.0 visual comfort testing remains pending.
