@@ -279,3 +279,13 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Set alphaBoost to 1.05, lifting peak renderer alpha from 244/255 to 1.0 while retaining the existing entrance / exit fade envelopes.
 - Fire Slash and other existing spritesheets remain unchanged by default.
 - Source validation: plugin syntax, JSON / schema, flipX type and scale / alpha bounds, initial and per-update horizontal flip, target follow, and peak alpha clamp PASS. Actual MZ 1.8.0 visual check remains pending.
+
+
+## 2026-12-24 — Sword of Phoenix cleave position follow-up
+
+- Changed only `saren_sword_of_phoenix.components.cleave.offsetX` from −10 px to −35 px. Because the renderer multiplies the offset by Saren's facing direction, this shifts the target-anchored sheet approximately 25 px back toward Saren for either facing direction.
+- Kept `offsetY=-35`, target anchoring, 2.0× scale, `flipX=true`, `alphaBoost=1.05`, 60-tick playback, frame-16 start, frame-20 shockwave / warm-white flash and frame-29 damage popup unchanged.
+- The ground shockwave remains target-ground anchored; only the cleave atlas moves. Fire Slash and all Skill 166 gameplay values are unchanged.
+- No renderer code change was required; `CC_BattleVFX.js` remains v0.7.1. Updated the live editor's fallback slider default to −35 px; it also reads the value from the preset JSON.
+- Existing overlays confirmed: black scene dim (`0x000000`, 0.70 opacity) and warm-white screen flash (`0xfff4d8`, 0.92 opacity). These are full-screen PIXI sprites, not native MZ screen-flash / battler-tint calls. The spritesheet itself is not tinted.
+- Validation: JSON parse / values, HTML script syntax and editor default / preset-loading paths checked. Final positioning and perceived brightness still require the actual RPG Maker MZ 1.8.0 playtest.
