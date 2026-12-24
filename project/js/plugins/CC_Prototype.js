@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.111 Saren pursuit targets can engage across ground-pivot lane offsets (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.112 Saren pursuit movement ignores only its assigned target collider (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,12 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.112 - EXCLUDE ASSIGNED TARGET FROM PURSUIT MOVEMENT BLOCKER CHECK
+ * - Keep the assigned pursuit target excluded from both waypoint obstacle selection and the final segment movement guard.
+ * - Preserve collision checks against every other active enemy, including moving blockers and large enemies.
+ * - Prevent the target collider itself from rejecting Saren's final approach / vertical alignment step and leaving her stationary.
+ * - Keep front-side attack spacing, exact-target engagement exception, lane restrictions, and Auto / manual pursuit identity unchanged.
+
  * VERSION 0.9.9.111 - SAREN PURSUIT TARGET ENGAGEMENT OVERRIDE
  * - Allow a regular enemy to acquire Saren when she has an explicit manual / Auto pursuit order against that exact enemy and remains on its front side.
  * - Preserve same-lane-only acquisition for every unrelated regular enemy, preventing adjacent lanes from anchoring on Saren.
@@ -5106,10 +5112,16 @@
             return tMax > 0 && tMin < 1 ? Math.max(0, tMin) : Infinity;
         }
 
-        warriorCanMoveAlongSegment(unit, fromX, fromY, toX, toY) {
+        warriorCanMoveAlongSegment(unit, fromX, fromY, toX, toY, ignoredEnemy = null) {
             if (!this.usesObstacleAwareMeleePursuit(unit)) return true;
             for (const enemy of this._enemies || []) {
-                if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) continue;
+                // The assigned pursuit target is the destination, not a route
+                // obstacle. warriorPursuitWaypoint already excludes it when
+                // planning; apply the same exclusion to the final swept check.
+                // The pursuit's front-side and body-gap bounds still keep Saren
+                // from crossing through or standing inside the target.
+                if (!enemy || enemy === ignoredEnemy ||
+                    !enemy.active || !enemy.alive || enemy.isEntering) continue;
                 if (Number.isFinite(this.warriorSegmentEnemyEntry(
                     unit, enemy, fromX, fromY, toX, toY
                 ))) return false;
@@ -5648,7 +5660,9 @@
                     nextY = unit.y + dy / distance * step;
                 }
             }
-            if (!enemy.isBoss && !this.warriorCanMoveAlongSegment(unit, unit.x, unit.y, nextX, nextY)) {
+            if (!enemy.isBoss && !this.warriorCanMoveAlongSegment(
+                unit, unit.x, unit.y, nextX, nextY, enemy
+            )) {
                 nextX = unit.x;
                 nextY = unit.y;
             }
