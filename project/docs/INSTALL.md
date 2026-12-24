@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.99 | Retains target priority and integrated Leader Skill HUD; adds artwork-aware enemy pointer / touch selection hitbox; MZ hitbox playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.99 | Retains target priority and integrated Leader Skill HUD; adds artwork-aware enemy pointer / touch selection hitbox; normal-enemy and boss selection user-confirmed, edge / regression checks pending |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
