@@ -1,4 +1,13 @@
-CURRENT SOURCE UPDATE — ASSIGNED TARGET EXCLUDED FROM SAREN PURSUIT MOVEMENT BLOCKER CHECK (2026-12-25)
+CURRENT SOURCE UPDATE — RETAIN SAREN'S AUTO TARGET THROUGH TEMPORARY ROUTE BLOCKS (2026-12-25)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.112 to v0.9.9.113.
+- Auto target commitment for WARRIOR / Saren no longer depends on whether a clear bypass corridor exists on the current frame.
+- A temporary route hold no longer rejects the target and disables the exact-target enemy engagement exception; the waypoint solver keeps retrying as enemy positions change.
+- Preserve front-side validation, exact target identity, the v0.9.9.112 assigned-target collision exclusion, and route-reachability checks for KNIGHT / other obstacle-aware melee classes.
+- Exact-source structural checks are recorded; JavaScript syntax check, actual RPG Maker MZ 1.8.0 playtest and frame-time comparison remain pending.
+- See `CHANGELOG_SAREN_AUTO_TARGET_ROUTE_HOLD_0.9.9.113.md` and `PLAYTEST_SAREN_AUTO_TARGET_ROUTE_HOLD_0.9.9.113.md`.
+
+PREVIOUS SOURCE UPDATE — ASSIGNED TARGET EXCLUDED FROM SAREN PURSUIT MOVEMENT BLOCKER CHECK (2026-12-25)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.111 to v0.9.9.112.
 - The final swept-segment movement guard now ignores only the exact enemy Saren is pursuing, matching the existing waypoint planner's target exclusion.
