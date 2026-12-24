@@ -130,7 +130,7 @@ No new image asset or plugin position is required; Skill 166 now references a de
 - `CC_SkillProgression.js` v0.3.5: exposes Sword of Phoenix in the WARRIOR skill-level progression list.
 - `CC_BattleSkillDefinitions.js` v0.2.9: validates circular radii or paired horizontal / vertical ellipse radii, plus the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
 - `CC_ActorSkillExecution.js` v0.5.6: resolves Skill 164's 80 × 36 px footprint ellipse and Skill 166's 125 px circle at impact, defers damage to visible frames 18 / 29, and creates the matching skill-specific AoE preview.
-- `CC_BattleVFX.js` v0.7.1 / `CC_BattleVFXPresets.json`: assigns the shared `saren_sword_of_phoenix` sequence to Skill 166; it uses the horizontally flipped, enlarged fire_cleave atlas plus the shared target-ground shockwave renderer.
+- `CC_BattleVFX.js` v0.8.0 / `CC_BattleVFXPresets.json`: assigns the `saren_sword_of_phoenix` sequence to Skill 166 and automatically merges the shared low-intensity Slot 3 Ultimate cue; the unique horizontally flipped fire_cleave atlas and target-ground shockwave are retained.
 - `CC_BuffDebuff.js` v0.9.3.3: resolves the additive coefficient from the source Actor's live HP ratio.
 
 ## Compatibility boundaries
@@ -175,15 +175,15 @@ The v0.7.0 preset supersedes the earlier diagonal flame-wave interpretation. Swo
 
 The shared renderer uses the uploaded fire_cleave asset at img/skill-effects/fire_cleave.png: 1152×960 PNG, 6 columns × 5 rows, 30 frames, 192×192 per cell. The atlas contains the descending slash, ground contact, fiery eruption, debris and follow-through. It plays row-major over 60 scene ticks, starting after completed callback 15 (visible skill2 frame 16). The sprite sheet uses the target anchor, follows the selected target during playback and mirrors for Saren's facing direction.
 
-A separate existing groundBurst renderer is configured as a flat expanding shockwave at the target's ground position. It starts after completed callback 19 (visible frame 20), expands primarily horizontally, and adds a brief dust puff and eight bounded rising impact particles. The near-white flash is synchronized to the same frame. The charge orb / burst and battlefield dim retain their visible frames 4 / 10 / 14.
+A separate existing groundBurst renderer is configured as a flat expanding shockwave at the target's ground position. It starts after completed callback 19 (visible frame 20), expands primarily horizontally, and adds a brief dust puff and eight bounded rising impact particles. The shared low-intensity Ultimate cue begins earlier on visible frame 2; the old bright frame-20 flash is no longer part of the custom Saren preset. The charge orb / burst retain their visible frames 4 / 10.
 
 | Visible skill frame | Effect |
 |---:|---|
+| 2 | Shared pale source pulse, low-opacity battlefield dim and brief warm-white flash identify Saren as the Ultimate user |
 | 4 | Compact gold orb |
 | 10 | Jagged white-yellow starburst |
-| 14 | Battlefield darkening |
 | 16 | 30-frame downward fire_cleave animation begins at the selected target |
-| 20 | Horizontal ground shockwave, dust / sparks and impact flash |
+| 20 | Horizontal ground shockwave, dust and sparks |
 | 29 | Existing Skill 166 damage packet and popup |
 
 The old phoenixFlameWave and phoenixSpeedLines components remain available in the shared engine but are not part of the current Sword of Phoenix preset. The actor skill2 sheet remains unchanged. Skill 166 gameplay remains unchanged: 125 px target-centered AoE, missing-HP damage scaling, 2 Mana and 22-second cooldown; damage / popup remains on visible frame 29.
@@ -201,9 +201,9 @@ The sheet remains target-anchored with the current −60 / −55 px horizontal /
 
 The Sword of Phoenix `fire_cleave` sheet now uses `offsetX=-35` and `offsetY=-35` with its target anchor. The horizontal change shifts the sheet approximately 25 px back toward Saren in the facing-relative direction. The separate ground shockwave remains centered on the selected target's ground position. The live editor fallback offset is synchronized to −35 px.
 
-The preset already includes a black scene-dim overlay and a warm-white impact flash. Both are full-screen tinted PIXI overlay sprites: `sceneDim` uses tint `0x000000`, opacity 0.70, duration 90 ticks and 4 / 24 tick fades; `screenFlash` uses tint `0xfff4d8`, opacity 0.92, duration 6 ticks and 1 / 5 tick fades. These are not native RPG Maker screen-flash or battler-tint commands, and the cleave atlas retains its authored colors.
+The previous strong Saren-specific dim / flash has been replaced by the shared `ultimate_activation` cue in v0.8.0. It uses a black overlay at 0.14 opacity (48 ticks), a warm-white `0xfff4d8` flash at 0.12 opacity (4 ticks), and a pale blue-white ring around the source Actor at 0.22 opacity (22 ticks). All three begin on visible `skill2` frame 2. These are PIXI overlays / sprites, not native RPG Maker screen-flash or battler-tint commands; the cleave atlas retains its authored colors.
 
-This is a data / editor-default adjustment only. `CC_BattleVFX.js` remains v0.7.1, and Skill 166's frame-29 damage, AoE, formula, Mana and cooldown are unchanged. Actual MZ visual confirmation remains pending.
+Saren's unique orb, starburst, cleave and target-ground shockwave remain in the custom preset. The shared cue is merged without adding a second dim / flash. Skill 166's frame-29 damage, AoE, formula, Mana and cooldown are unchanged. Actual MZ visual confirmation remains pending.
 
 
 ## Cleave placement refinement — 2026-12-24
@@ -211,3 +211,10 @@ This is a data / editor-default adjustment only. `CC_BattleVFX.js` remains v0.7.
 The `fire_cleave` sheet now uses `offsetX=-60` and `offsetY=-55` at the existing target anchor. This shifts the sheet 25 px farther toward Saren and 20 px upward from the previous −35 / −35 px position. The horizontal shift is facing-relative. The separate ground shockwave remains at its existing target-ground position.
 
 The change is presentation-only. The actor animation atlas, Skill 166's impact frame, AoE, formula, Mana, cooldown and all other VFX timings remain unchanged. Actual placement and ground-contact alignment must still be checked in RPG Maker MZ 1.8.0.
+
+
+## Shared Ultimate activation cue — v0.8.0
+
+Saren / Slot 3 now uses the same restrained activation treatment as every other configured or future Ultimate. It begins on visible `skill2` frame 2: a subtle source-attached pale ring identifies Saren, while a low-opacity black battlefield tint and a very brief warm-white flash mark the activation. The shared cue replaces the former strong Saren-specific dim / flash; it does not add duplicate full-screen overlays.
+
+The custom Sword of Phoenix sequence is otherwise retained: charge orb on visible frame 4, starburst on frame 10, downward cleave on frame 16, target-ground shockwave on frame 20, and damage / popup on frame 29. The accepted cleave placement remains `offsetX=-60`, `offsetY=-55`. Skill 166's 125 px AoE, missing-HP damage formula, Mana, cooldown and targeting remain unchanged.
