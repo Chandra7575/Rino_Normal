@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — SWORD OF PHOENIX CLEAVE PLACEMENT REFINEMENT (2026-12-24)
+
+- Moved the Sword of Phoenix fire_cleave sheet another 25 px toward Saren and 20 px upward: offsetX changed from −35 to −60; offsetY changed from −35 to −55.
+- Horizontal movement remains facing-relative. The target anchor and separate target-ground shockwave position are unchanged.
+- Updated the live editor's slider defaults to −60 px horizontal / −55 px vertical.
+- Preserved scale, flip, alpha, atlas duration, event frames, dim / flash, frame-29 damage popup and all Skill 166 gameplay.
+- Synchronized engine, Saren, changelog and playtest documentation. CC_BattleVFX.js remains v0.7.1; no renderer code changed.
+- Preset / editor syntax and source setting checks only; actual RPG Maker MZ 1.8.0 visual testing remains pending.
+
 CURRENT SOURCE UPDATE — SWORD OF PHOENIX CLEAVE POSITION AND OVERLAY DOCUMENTATION (2026-12-24)
 
 - Moved only the Sword of Phoenix fire_cleave sheet 25 px toward Saren by changing its target-relative offsetX from −10 to −35; offsetY remains −35.
