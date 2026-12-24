@@ -145,8 +145,8 @@
           "type": "sceneDim",
           "anchor": "source",
           "durationTicks": 48,
-          "fadeInTicks": 4,
-          "fadeOutTicks": 18,
+          "fadeInTicks": 12,
+          "fadeOutTicks": 24,
           "opacity": 0.14
         },
         "flash": {
