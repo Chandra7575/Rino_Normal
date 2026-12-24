@@ -132,11 +132,6 @@
         {
           "frame": 1,
           "action": "play",
-          "component": "flash"
-        },
-        {
-          "frame": 1,
-          "action": "play",
           "component": "sourcePulse"
         }
       ],
@@ -148,14 +143,6 @@
           "fadeInTicks": 18,
           "fadeOutTicks": 120,
           "opacity": 0.08
-        },
-        "flash": {
-          "type": "screenFlash",
-          "anchor": "source",
-          "durationTicks": 4,
-          "fadeInTicks": 1,
-          "fadeOutTicks": 3,
-          "opacity": 0.12
         },
         "sourcePulse": {
           "type": "ultimatePulse",
