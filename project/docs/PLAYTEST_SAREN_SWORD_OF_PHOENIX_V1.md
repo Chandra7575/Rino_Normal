@@ -2,11 +2,11 @@
 
 **Status:** Source candidate; actual RPG Maker MZ 1.8.0 playtest pending  
 **Branch:** `feature/rpgmaker-class-role-integration`
-**Source checks:** Actor Skill Execution v0.5.6 syntax PASS; definition validator v0.2.9 syntax PASS; Fire Slash ellipse geometry checks PASS; impact helper harness PASS; both Saren AoE marker lifecycle / style checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS; CC_BattleVFX v0.7.1 JavaScript / preset / 30-frame atlas / target-anchor / flip / scale / alpha / shockwave configuration checks PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
+**Source checks:** Actor Skill Execution v0.5.6 syntax PASS; definition validator v0.2.9 syntax PASS; Fire Slash ellipse geometry checks PASS; impact helper harness PASS; both Saren AoE marker lifecycle / style checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS; CC_BattleVFX v0.8.0 JavaScript / preset / 30-frame atlas / target-anchor / flip / scale / alpha / shockwave configuration checks PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
 
 ## Install
 
-Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including CC_BattleSkillDefinitions #17 v0.2.9, Actor Skill Execution #18 v0.5.6, and CC_BattleVFX #20 v0.7.1. Also copy the updated `CC_BattleVFXPresets.json` and `img/skill-effects/fire_cleave.png` into the project. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
+Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including CC_BattleSkillDefinitions #17 v0.2.9, Actor Skill Execution #18 v0.5.6, and CC_BattleVFX #20 v0.8.0. Also copy the updated `CC_BattleVFXPresets.json` and `img/skill-effects/fire_cleave.png` into the project. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
 
 ## Loader and assignment
 
@@ -130,7 +130,7 @@ Record the deployed versions and the observed damage / HP / cooldown values. Do 
 - [ ] Confirm the downward cleave sheet starts on visible frame 16, is target-anchored and plays all 30 frames in order.
 - [ ] Confirm the early slash frames reach the target and the later ground-flame frames align with the target's feet, rather than floating above or below the battlefield.
 - [ ] Confirm the sheet flips correctly for left-facing Saren.
-- [ ] Confirm the horizontal shockwave and impact flash start together on visible frame 20; the ring should be wide and shallow, not circular / vertical.
+- [ ] Confirm the horizontal shockwave starts on visible frame 20; the ring should be wide and shallow, not circular / vertical. The shared activation flash must not repeat at frame 20.
 - [ ] Confirm dust / sparks do not obscure enemies or damage numbers.
 - [ ] Confirm Skill 166 damage and popup remain on visible frame 29, with the same 125 px area, formula, Mana cost and cooldown.
 - [ ] Confirm the VFX sequence cleans up on skill completion / interruption / victory / defeat / scene exit.
@@ -170,3 +170,18 @@ Source status: the preset values, facing-relative offset math, editor fallback d
 - [ ] Recheck visible frame 16 cleave start, frame 20 shockwave / flash, frame 29 damage popup, cleanup and Fire Slash regression.
 
 Source boundary: preset values, facing-relative offset math and preview defaults can be source-checked. Final pixel alignment remains pending actual RPG Maker MZ 1.8.0 Playtest.
+
+
+## Shared Ultimate activation cue — v0.8.0
+
+- [ ] Deploy `CC_BattleVFX.js` v0.8.0 and the matching preset JSON.
+- [ ] Confirm Saren's Slot 3 receives the shared cue on visible `skill2` frame 2, before the custom orb / starburst / cleave.
+- [ ] Confirm the source-attached pale ring visibly identifies Saren as the caster and remains aligned with her while the cue is active.
+- [ ] Confirm the battlefield dim is subtle (0.14 opacity), the warm-white flash is brief and restrained (0.12 opacity / 4 ticks), and there is no strobe or repeated impact flash.
+- [ ] Confirm the custom orb (frame 4), starburst (frame 10), fire_cleave (frame 16), target-ground shockwave (frame 20) and damage / popup (frame 29) remain correctly timed.
+- [ ] Confirm no duplicate full-screen dim or flash is created when the shared cue is merged with Sword of Phoenix's custom preset.
+- [ ] Confirm Fire Slash / Slot 1 and Elegant Air / Slot 2 do not receive the Ultimate cue.
+- [ ] Recheck left / right facing, accepted fire_cleave position (−60 / −55 px), cleanup, HUD and damage-popup layering.
+- [ ] Recheck Skill 166's 125 px AoE, current-HP formula, Mana and Slot 3 cooldown are unchanged.
+
+Source boundary: the shared cue merge, frame-2 event timing, component settings, Slot 3 identity and preset schema are source-checked. These visual checks remain pending in RPG Maker MZ 1.8.0.
