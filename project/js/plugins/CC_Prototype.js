@@ -8617,55 +8617,49 @@
                 const exit = (-qb + root) / (2 * qa);
                 return exit > 0 && enter < 1 ? Math.max(0, enter) : null;
             };
+            // One enemy pass finds both immediate swept-footprint contacts
+            // and nearby stationary combat anchors. This starts an anchor bypass
+            // early without adding a second O(enemy-count) scan per mover.
             const frameBlockingAt = (enemy, candidateX, candidateY) => {
                 if (!enemy) return null;
                 const from = frameGroundPosition(enemy);
                 const toY = candidateY + enemyGroundOffset(enemy);
-                let nearest = null;
-                let earliestContact = Infinity;
-                for (const other of this._enemies) {
-                    if (!other || other === enemy || !other.active || !other.alive) continue;
-                    const position = frameGroundPosition(other);
-                    const contactTime = segmentFootContactTime(
-                        from.x, from.y, candidateX, toY,
-                        position.x, position.y,
-                        this.enemyGroundFootRadiusX(enemy) + this.enemyGroundFootRadiusX(other) + 2,
-                        this.enemyGroundFootRadiusY(enemy) + this.enemyGroundFootRadiusY(other) + 2
-                    );
-                    if (contactTime !== null && contactTime < earliestContact) {
-                        nearest = other;
-                        earliestContact = contactTime;
-                    }
-                }
-                return nearest;
-            };
-            // Start routing before physical contact with an enemy that is
-            // already engaged / telegraphing. Waiting for the swept-footprint
-            // collision frame can be too late to establish a clean side route,
-            // especially near the top / bottom arena boundaries.
-            const combatAnchorAhead = (enemy, candidateX, candidateY) => {
-                if (!enemy) return null;
-                const from = frameGroundPosition(enemy);
                 const movingRadiusX = this.enemyGroundFootRadiusX(enemy);
                 const movingRadiusY = this.enemyGroundFootRadiusY(enemy);
                 const lookAhead = Math.max(56, this._layout.cellWidth * 0.75);
-                let nearest = null;
-                let nearestGap = Infinity;
+                let nearestContact = null;
+                let earliestContact = Infinity;
+                let nearestAnchor = null;
+                let nearestAnchorGap = Infinity;
                 for (const other of this._enemies) {
-                    if (!other || other === enemy || !other.active || !other.alive ||
-                        !(other._ccFrameCombatAnchor || other.pendingAttack)) continue;
+                    if (!other || other === enemy || !other.active || !other.alive) continue;
                     const position = frameGroundPosition(other);
-                    const dx = position.x - from.x;
-                    const gapX = movingRadiusX + this.enemyGroundFootRadiusX(other) + lookAhead;
-                    const gapY = movingRadiusY + this.enemyGroundFootRadiusY(other) +
-                        Math.max(8, this._layout.laneHeight * 0.18);
-                    if (dx < -2 || dx > gapX || Math.abs(position.y - from.y) > gapY) continue;
-                    if (dx < nearestGap) {
-                        nearest = other;
-                        nearestGap = dx;
+                    if (other._ccFrameCombatAnchor || other.pendingAttack) {
+                        const dx = position.x - from.x;
+                        const gapX = movingRadiusX + this.enemyGroundFootRadiusX(other) + lookAhead;
+                        const gapY = movingRadiusY + this.enemyGroundFootRadiusY(other) +
+                            Math.max(8, this._layout.laneHeight * 0.18);
+                        if (dx >= -2 && dx <= gapX &&
+                            Math.abs(position.y - from.y) <= gapY && dx < nearestAnchorGap) {
+                            nearestAnchor = other;
+                            nearestAnchorGap = dx;
+                        }
+                    }
+                    const contactTime = segmentFootContactTime(
+                        from.x, from.y, candidateX, toY,
+                        position.x, position.y,
+                        movingRadiusX + this.enemyGroundFootRadiusX(other) + 2,
+                        movingRadiusY + this.enemyGroundFootRadiusY(other) + 2
+                    );
+                    if (contactTime !== null && contactTime < earliestContact) {
+                        nearestContact = other;
+                        earliestContact = contactTime;
                     }
                 }
-                return nearest;
+                // Resolve an actual swept blocker first. When no body currently
+                // intersects the path, return the nearest anchor in the lookahead
+                // corridor so the follower can begin its vertical clearance early.
+                return nearestContact || nearestAnchor;
             };
             const clampY = (enemy, value) => {
                 const halfHeight = this.enemyGroundFootRadiusY(enemy);
@@ -8818,8 +8812,7 @@
                 // Prefer a nearby stationary combat anchor even when the
                 // existing route is assigned to a different moving enemy.
                 // The route must be reconsidered before the new anchor blocks it.
-                let blocker = combatAnchorAhead(enemy, nextX, nextY) ||
-                    frameBlockingAt(enemy, nextX, nextY);
+                let blocker = frameBlockingAt(enemy, nextX, nextY);
                 const isNewCombatAnchorBlocker = !!(blocker &&
                     (blocker._ccFrameCombatAnchor || blocker.pendingAttack) &&
                     blocker !== avoidanceEnemy);
