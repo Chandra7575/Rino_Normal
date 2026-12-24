@@ -1,3 +1,14 @@
+CURRENT SOURCE UPDATE — SHARED SLOT 3 ULTIMATE ACTIVATION CUE (2026-12-24)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.7.1 to v0.8.0.
+- Every successful Slot 3 / skill2 activation automatically receives the shared cue from the ultimate_activation preset, beginning on visible skill frame 2.
+- The restrained cue combines a pale source-attached pulse (0.22 opacity / 22 ticks), a low-opacity black battlefield tint (0.14 / 48 ticks), and a short warm-white flash (0.12 / 4 ticks).
+- The shared cue merges with Actor-specific Slot 3 presets. Existing sceneDim / screenFlash components are not duplicated; Saren's unique orb, starburst, fire_cleave and target-ground shockwave remain.
+- Removed the previous stronger Saren-specific dim / flash from saren_sword_of_phoenix. Rino / Actor 1 / Arrow Rain / Skill 163 and Saren / Actor 2 / Sword of Phoenix / Skill 166 now receive the same automatic activation cue. Future Slot 3 skills are covered by slot identity, not Actor / Skill ID.
+- Updated the live preview, installation guide, README, engine specification, Saren implementation note, changelogs and MZ playtest checklists.
+- No Skill definitions, Actor animation sheets / profiles, Mana, cooldown, damage, targeting, projectile release timing or plugin positions changed.
+- Source checks: plugin syntax, preset schemas, event frame, Slot 3 routing, custom-preset merge and editor syntax PASS. Actual RPG Maker MZ 1.8.0 visual / multi-Actor testing remains pending.
+
 CURRENT SOURCE UPDATE — SWORD OF PHOENIX CLEAVE PLACEMENT REFINEMENT (2026-12-24)
 
 - Moved the Sword of Phoenix fire_cleave sheet another 25 px toward Saren and 20 px upward: offsetX changed from −35 to −60; offsetY changed from −35 to −55.
