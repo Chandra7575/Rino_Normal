@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.0";
+    const VERSION = "0.8.1";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -891,6 +891,22 @@
             for (const component of Object.values(preset.components)) {
                 const names = COMPONENT_TEXTURE_REQUIREMENTS[component.type] || [];
                 for (const name of names) required.add(name);
+                try {
+                    if (component.type === "slashArc") {
+                        slashTextureFor(component);
+                    } else if (component.type === "phoenixSpeedLines") {
+                        const graphics = window.Graphics || {};
+                        const width = Math.max(1, finite(graphics.width,
+                            finite(graphics.boxWidth, 1280)));
+                        const height = Math.max(1, finite(graphics.height,
+                            finite(graphics.boxHeight, 720)));
+                        phoenixSpeedLinesTextureFor(width, height);
+                    }
+                } catch (error) {
+                    reportIssue("component-texture-preload-failed",
+                        "Could not preload " + component.type + " texture: " +
+                        String(error && error.message || error));
+                }
             }
         }
 
