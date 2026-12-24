@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.7.0, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.7.1, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Fire Slash transform settings remain approved; Sword of Phoenix v0.7.0 cleave / shockwave source checks pass; actual MZ 1.8.0 visual / device testing remains pending
+**Status:** Fire Slash remains unchanged; Sword of Phoenix v0.7.1 flip / scale / opacity source checks pass; actual MZ 1.8.0 visual / device testing remains pending
 
 ## Ownership
 
@@ -250,3 +250,11 @@ Skill 166 gameplay is unchanged: its 125 px target-centered AoE, missing-HP dama
 ### v0.7.0 source validation
 
 The plugin parses, the preset JSON parses and validates against the shared component / event schema, the new asset metadata matches the uploaded PNG dimensions, and Fire Slash still references the unchanged fire_slash asset and transform values. The sprite-sheet anchor path is now tested for both source and target anchors. These checks do not render final PIXI pixels. Actual RPG Maker MZ 1.8.0 visual alignment, left/right facing, frame-20 impact sync, popup layering, interruption cleanup and Android performance remain pending.
+
+## Cleave flip, size and opacity tuning — v0.7.1
+
+The Sword of Phoenix cleave sheet now sets flipX=true, reversing the atlas horizontally while retaining the existing automatic facing-direction mirror. The transform uses scaleX=2.0 and scaleY=2.0 (up from 1.8×1.8, approximately 11% larger). Its alphaBoost=1.05 raises the sprite's peak PIXI alpha from the renderer's 244/255 baseline to 1.0; the configured fade-in / fade-out envelopes remain in effect. The sheet stays target-anchored and its offset / frame timing are unchanged.
+
+These are per-spritesheet settings. The new flipX flag and alphaBoost multiplier are optional generic spriteSheet properties; existing sheets default to no extra flip and alphaBoost=1. Fire Slash therefore retains its current appearance and approved tuning.
+
+Source validation covers the optional boolean validation, bounded alphaBoost range, horizontal scale-sign handling at creation / update, the 2.0× transform, peak alpha clamp, target-follow behavior and unchanged Fire Slash defaults. Actual MZ 1.8.0 visual judgment of the mirrored orientation, enlarged composition and stronger visibility remains pending.
