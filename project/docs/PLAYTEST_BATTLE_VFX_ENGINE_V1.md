@@ -363,7 +363,7 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 ## v0.8.1 — eased tint and activation performance checks
 
 - [ ] Deploy CC_BattleVFX.js v0.8.1 and the matching CC_BattleVFXPresets.json.
-- [ ] Confirm the shared battlefield dim remains subtle at 0.14 opacity and fades in smoothly over 12 ticks (about 0.20 seconds), holds, then fades out smoothly over 24 ticks (about 0.40 seconds).
+- [ ] Confirm the shared battlefield dim remains subtle at 0.14 opacity and fades in smoothly over 12 ticks (about 0.20 seconds), holds for 12 ticks, then fades out smoothly over 60 ticks (about 1.00 second); total sceneDim duration is 84 ticks.
 - [ ] Confirm the dim reaches zero before it is removed; no final-frame pop or sudden tint change.
 - [ ] Confirm the source pulse uses eased fade-in / fade-out, and the 0.12-opacity warm-white flash remains brief and does not strobe.
 - [ ] Confirm the existing preset textures are prepared after preset loading and no large unused Phoenix flame-wave texture is created for the current preset set.
@@ -379,3 +379,12 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Measure frame pacing at 1280×720 on Windows and on the intended Android device, both on first use and repeated casts.
 
 **Acceptance boundary:** source checks are not an actual RPG Maker MZ 1.8.0 visual or performance test. Keep these MZ checks pending until run in the deployed project.
+
+
+## Shared Slot 3 tint fade-out visual-comfort follow-up — preset-only
+
+- [ ] Replace only `data/CC_BattleVFXPresets.json`; keep `CC_BattleVFX.js` v0.8.1 unchanged.
+- [ ] Confirm `ultimate_activation.components.dim` uses opacity 0.14, fadeInTicks 12, durationTicks 84 and fadeOutTicks 60.
+- [ ] Confirm the tint reaches full subtle opacity, holds for approximately 0.20 seconds, then clears to normal brightness gradually over approximately 1.00 second.
+- [ ] Repeat Slot 3 activations and confirm the fade-out does not feel like a sudden brightness increase or produce discomfort.
+- [ ] Confirm source pulse, 4-tick warm-white flash, Saren's cleave / shockwave frames, damage frame 29, target area, Mana and cooldown are unchanged.
