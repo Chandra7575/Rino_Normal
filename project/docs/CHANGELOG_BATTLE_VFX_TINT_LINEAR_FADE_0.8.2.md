@@ -24,3 +24,12 @@ No changes to Slot 3 routing, Saren's custom orb / starburst / cleave / shockwav
 ## Validation boundary
 
 Source checks cover JavaScript syntax / structure, preset JSON parsing, timing and opacity bounds, the linear fade's monotonicity and exact zero endpoint, and plugin / documentation version alignment. Actual RPG Maker MZ 1.8.0 visual comfort retesting remains pending; source-level validation cannot confirm how the tint feels on the user's display.
+
+
+## Preset follow-up — remove quick white flicker
+
+After testing the reduced tint, the shared Slot 3 activation still appeared to flash quickly. Source inspection confirmed that `ultimate_activation` continued to trigger a separate full-screen warm-white `screenFlash` for four ticks at 0.12 opacity. This short overlay was not part of the dim fade and could be perceived as a flicker.
+
+The shared preset now removes both the `flash` event and its component. The caster-attached source pulse and low-contrast scene dim remain. The plugin stays at v0.8.2; only preset data and documentation changed. The reusable `screenFlash` component remains available to future custom skill presets, but the current shared Ultimate cue no longer invokes it.
+
+No actor-specific skill animation, damage, target, AoE, Mana, cooldown, cleave, shockwave or projectile behavior changed. Verify in RPG Maker MZ 1.8.0 that Saren and Rino no longer show a full-screen white flicker.
