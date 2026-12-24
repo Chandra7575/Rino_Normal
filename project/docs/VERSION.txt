@@ -1,6 +1,7 @@
 CURRENT SOURCE UPDATE — BATTLE VFX SMOOTHING AND PERFORMANCE HARDENING (2026-12-24)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.0 to v0.8.1.
+- Aligned the internal VERSION diagnostic with v0.8.1; textureReady now reflects successful preloading of all procedural textures required by the loaded presets rather than mere lazy-cache initialization.
 - Replaced linear Slot 3 overlay fades with smoothstep easing; the shared battlefield dim remains at 0.14 opacity / 48 ticks and now fades in over 12 ticks and out over 24 ticks. The source pulse uses the same eased opacity envelope. The brief 0.12 / 4-tick warm-white flash keeps its original timing.
 - Changed procedural textures to lazy cached factories and preload only the textures required by loaded presets. The current preset set no longer constructs the unused 1080×720 Phoenix flame-wave texture during the first Skill 3 activation.
 - Cached the procedural Phoenix speed-line texture by output resolution instead of recreating a full-screen Canvas / PIXI texture each time that component plays.
