@@ -1,3 +1,11 @@
+CURRENT SOURCE UPDATE — SLIGHTLY DARKER SLOT 3 TINT (2026-12-24)
+
+- Increased the shared ultimate_activation sceneDim opacity from 0.14 to 0.16 for a slightly darker, more visible battlefield tint.
+- Preserved the 12-tick smooth fade-in, 12-tick hold and 60-tick smooth fade-out (1 second; 84 ticks total).
+- The shared full-screen white flash remains removed. CC_BattleVFX.js remains v0.8.3; this is a preset-only change.
+- No skill animation, damage, targeting, AoE, Mana, cooldown or projectile behavior changed.
+- Preset JSON and documentation checks pass; actual MZ 1.8.0 visual retest remains pending.
+
 CURRENT SOURCE UPDATE — RESTORE VISIBLE SMOOTH SLOT 3 TINT (2026-12-24)
 
 - Restored the shared ultimate_activation sceneDim peak opacity from 0.08 to 0.14 so the battlefield tint is visible again.
