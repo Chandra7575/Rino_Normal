@@ -367,6 +367,7 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Confirm the dim reaches zero before it is removed; no final-frame pop or sudden tint change.
 - [ ] Confirm the source pulse uses eased fade-in / fade-out, and the 0.12-opacity warm-white flash remains brief and does not strobe.
 - [ ] Confirm the existing preset textures are prepared after preset loading and no large unused Phoenix flame-wave texture is created for the current preset set.
+- [ ] After preset loading, confirm CC_BattleVFX.diagnostics().textureReady is true and issueCount is zero; a false value must be accompanied by a texture-preload issue.
 - [ ] Confirm repeated Saren Skill 166 casts do not redraw procedural charge / burst / shockwave textures or rebuild the speed-line texture.
 - [ ] Test the first Skill 166 cast after boot separately from the second and third casts. Record whether any hitch occurs during animation-sheet load / compaction, shared activation cue, cleave playback, or frame-29 damage / popup.
 - [ ] Confirm the Actor 2 skill2 compact atlas is reused after its first successful load; changing animation quality / restarting the game may legitimately create a new cache generation.
