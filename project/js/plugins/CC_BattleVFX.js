@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.0 Reference-timed shared actor skill VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.1 Reference-timed shared actor skill VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.7.0
+ * CC_BattleVFX.js v0.7.1
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -19,7 +19,7 @@
  * event frames and component tuning. No Actor ID, class name, Skill ID or
  * individual Actor plugin is hard-coded into this engine.
  *
- * Supported reusable components in v0.7:
+ * Supported reusable components in v0.7.1:
  *   flameGather, slashArc, spriteSheet, groundBurst,
  *   phoenixCharge, phoenixChargeBurst, phoenixFlameWave,
  *   phoenixSpeedLines, sceneDim, screenFlash
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.6.0";
+    const VERSION = "0.7.1";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -152,6 +152,11 @@
             throw new Error("spriteSheet component " + id + " references an unsupported asset.");
         }
 
+        if (component.flipX !== undefined && typeof component.flipX !== "boolean") {
+            throw new Error("Preset " + presetId + " component " + id +
+                " has an invalid flipX flag.");
+        }
+
         const numericRanges = {
             offsetX: [-500, 500], offsetY: [-900, 500],
             scale: [0.05, 4], scaleY: [0.05, 4],
@@ -164,6 +169,7 @@
             trailOpacity: [0, 1],
             upperTipBend: [0, 1], lowerTipBend: [0, 1], tipClosure: [0, 0.8],
             sweepAngleDeg: [-35, 35], sweepDistanceScale: [0.1, 1.5],
+            alphaBoost: [0.8, 1.1],
             trailEmitEveryTicks: [1, 60], trailParticleScale: [0.05, 1],
             trailParticleLifeTicks: [1, 180],
             initialScaleX: [0.05, 4], initialScaleY: [0.05, 4],
@@ -1077,9 +1083,11 @@
             scaleY,
             angle,
             opacity: clamp(finite(config.opacity, 1), 0.05, 1),
+            alphaBoost: clamp(finite(config.alphaBoost, 1), 0.8, 1.1),
+            flipX: config.flipX === true,
             currentFrame: -1
         };
-        entry.sprite.scale.set(scaleX * direction, scaleY);
+        entry.sprite.scale.set(scaleX * direction * (entry.sheet.flipX ? -1 : 1), scaleY);
         entry.sprite.rotation = angle;
     }
 
@@ -1399,8 +1407,10 @@
                     const fadeOut = clamp(
                         (entry.duration - entry.age + 1) / 4, 0, 1
                     );
-                    sprite.alpha = (244 / 255) * sheet.opacity * fadeIn * fadeOut;
-                    sprite.scale.set(sheet.scaleX * sheet.direction, sheet.scaleY);
+                    sprite.alpha = Math.min(1,
+                        (244 / 255) * sheet.opacity * sheet.alphaBoost * fadeIn * fadeOut);
+                    sprite.scale.set(sheet.scaleX * sheet.direction *
+                        (sheet.flipX ? -1 : 1), sheet.scaleY);
                     sprite.rotation = sheet.angle;
                 }
             } else if (entry.kind === "slashArc") {
