@@ -1,3 +1,10 @@
+USER PLAYTEST CONFIRMATION — SAREN AUTO TARGET RETENTION (2026-12-25)
+
+- User tested `CC_Prototype.js` v0.9.9.113 in RPG Maker MZ 1.8.0 and confirmed: "that fixed it!"
+- The previously persistent Saren solo-melee Auto Battle pursuit failure is confirmed fixed in the user's game.
+- This confirms the target-retention change prevents the assigned enemy from marching past Saren when a route is temporarily blocked.
+- Broader lane / mixed-party regressions and frame-time comparison remain separate validation items.
+
 CURRENT SOURCE UPDATE — RETAIN SAREN'S AUTO TARGET THROUGH TEMPORARY ROUTE BLOCKS (2026-12-25)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.112 to v0.9.9.113.
