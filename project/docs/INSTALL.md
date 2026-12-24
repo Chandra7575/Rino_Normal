@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.108 | Proactive bypass around stationary combat anchors; clears vertical ground-footprint overlap before advancing past them. Ranged lane discipline and enemy attack-path obstruction retained. MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.109 | Prevents opposite-side anchor crossings; queued same-side followers retry when a clearance slot opens. Formation-lane entry with bounded jitter; randomized 2–4 groups retained. MZ playtest pending |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
