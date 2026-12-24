@@ -33,6 +33,7 @@
 - Enemies already engaging an Actor, or resolving a pending telegraph, are treated as stationary crowd anchors.
 - An engaged enemy clears any stale bypass route and skips the crowd movement solver, so collision routing cannot move its attack position.
 - Engaged / telegraphing enemies remain part of cluster geometry as physical obstacles. Cluster formation skips assigning them new bypass routes; moving followers retain persistent routes around them.
+- When a cluster contains a stationary anchor, assign each moving follower a full combined-footprint clearance offset above / below its nearest anchor; distribute multiple followers across the available sides / slots rather than centering a stack that assumes the anchor can move.
 - If an earlier enemy defeats a cached target during the same update, the later enemy re-resolves its target against live Actor state before deciding whether to engage.
 
 ## Optimization
