@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — SAREN PURSUIT TARGET ENGAGEMENT OVERRIDE (2026-12-25)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.110 to v0.9.9.111.
+- Allow only the exact regular enemy Saren is manually or automatically pursuing to acquire her across the ground-pivot root offset, provided she remains on that enemy's front side.
+- Keep every unrelated regular enemy lane-bound, preserving v0.9.9.110 protection against adjacent lanes becoming stationary combat anchors.
+- Keep bosses' cross-lane targeting and Scout lane-change behavior unchanged.
+- Full plugin JavaScript syntax and seven focused target-acquisition cases pass. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+- See `CHANGELOG_SAREN_PURSUIT_TARGET_ENGAGEMENT_0.9.9.111.md` and `PLAYTEST_SAREN_PURSUIT_TARGET_ENGAGEMENT_0.9.9.111.md`.
+
 CURRENT SOURCE UPDATE — REGULAR ENEMY TARGET ACQUISITION RESPECTS MARCHING LANES (2026-12-25)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.109 to v0.9.9.110.
