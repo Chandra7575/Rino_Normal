@@ -2,11 +2,11 @@
 
 **Status:** Source candidate; actual RPG Maker MZ 1.8.0 playtest pending  
 **Branch:** `feature/rpgmaker-class-role-integration`
-**Source checks:** Actor Skill Execution v0.5.6 syntax PASS; definition validator v0.2.9 syntax PASS; Fire Slash ellipse geometry checks PASS; impact helper harness PASS; both Saren AoE marker lifecycle / style checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS; CC_BattleVFX v0.5.1 mock-scene component / particle / alpha / cleanup harness PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
+**Source checks:** Actor Skill Execution v0.5.6 syntax PASS; definition validator v0.2.9 syntax PASS; Fire Slash ellipse geometry checks PASS; impact helper harness PASS; both Saren AoE marker lifecycle / style checks PASS; data JSON parsing PASS; adapter / Skill Kit / tactical-definition loader harness PASS with eight definitions, eight legacy mappings, six assigned slots, zero errors / warnings; deterministic HP-scaling formula curve PASS; CC_BattleVFX v0.6.0 mock-scene component / 32-particle / wave-growth / alpha / cleanup harness PASS. Actual MZ 1.8.0 playtest pending. A focused Actor Skill Execution mock-scene also resolved Skill 166 as Slot 3, hit three valid enemies, spent 2 Mana once, applied a 22-second Slot 3 cooldown and returned 270 damage per target at 50% HP / 100 ATK before mitigation and rolls.
 
 ## Install
 
-Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including CC_BattleSkillDefinitions #17 v0.2.9, Actor Skill Execution #18 v0.5.6, and CC_BattleVFX #20 v0.5.1. Also copy the updated `CC_BattleVFXPresets.json`. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
+Replace the files listed under “Installing Saren's Sword of Phoenix Ultimate” in [INSTALL.md](INSTALL.md), including CC_BattleSkillDefinitions #17 v0.2.9, Actor Skill Execution #18 v0.5.6, and CC_BattleVFX #20 v0.6.0. Also copy the updated `CC_BattleVFXPresets.json`. Keep plugin positions #1–#20 unchanged. Copy the updated `Actors.json`, `Skills.json` and `CC_BattleSkillDefinitions.json` into the project's `data/` folder.
 
 ## Loader and assignment
 
@@ -100,19 +100,23 @@ For a deterministic check, temporarily set Saren to each HP ratio while holding 
 Record the deployed versions and the observed damage / HP / cooldown values. Do not mark this checklist complete from source harness results alone.
 
 
-## Reference-matched cinematic sequence
+## Corrected keyframe-matched cinematic sequence — v0.6.0
 
-- [ ] Deploy `CC_BattleVFX.js` v0.5.1 and the preset JSON containing `saren_sword_of_phoenix`.
-- [ ] Deploy `CC_ActorSkillExecution.js` v0.5.6; keep Skill 166's damage coefficient, HP scaling, 125 px AoE, 2 Mana and 22-second cooldown unchanged.
-- [ ] Confirm the golden orb first appears on visible skill frame 4 and expands into the star flash on frame 10.
-- [ ] Confirm scene darkening begins on frame 15 without obscuring HUD / damage-popups outside the VFX layer.
-- [ ] Confirm the broad orange-gold diagonal wedge begins on frame 17 and reads as a large fiery sword cut, not a thin crescent or horizontal beam.
-- [ ] Confirm dark rock fragments are visible during the slash and fall away; ember particles remain subtle.
-- [ ] Confirm the brief warm-white impact flash occurs on frame 28 without repeated flashing.
-- [ ] Confirm Skill 166's damage packet and popup appear on visible frame 29 (callback after completed frame 28).
-- [ ] Confirm the charge, dim overlay, slash, debris and flash fade and clean up after completion, interruption, battle result and scene termination.
-- [ ] Confirm left-facing use mirrors the slash direction and source-attached charge correctly.
-- [ ] Confirm Fire Slash / Skill 164 still uses its existing `fiery_slash` preset and frame-18 damage; no Saren Skill 164 behavior changes.
+- [ ] Deploy `CC_BattleVFX.js` v0.6.0 and the matching preset JSON; keep `CC_ActorSkillExecution.js` v0.5.6.
+- [ ] Keep Skill 166's 125 px AoE, current-HP formula, 2 Mana and 22-second cooldown unchanged.
+- [ ] Confirm the compact gold orb appears beside Saren on visible frame 4; it must not be a large orbit ring.
+- [ ] Confirm the jagged white-yellow starburst appears on visible frame 10.
+- [ ] Confirm background darkening begins on visible frame 14, without obscuring HUD / damage popups above the VFX layer.
+- [ ] Confirm the main effect begins beside Saren on visible frame 16 and grows into a large triangular flame wave that fills much of the right side of the screen and rises toward the upper-right.
+- [ ] Confirm the flame wave has a bright lemon-yellow interior, thick orange edges and irregular flame tongues. It must read as a broad wall / wave of fire, not a compact slash, crescent or thin beam.
+- [ ] Confirm many dark rock fragments are distributed along the diagonal wave, appear in a staggered stream, move outward / upward and then fall naturally.
+- [ ] Confirm black directional speed lines appear on visible frame 26.
+- [ ] Confirm a brief near-white impact flash appears on visible frame 27 without repeated flashing.
+- [ ] Confirm Skill 166's damage packet and popup remain on visible frame 29 (callback after completed frame 28).
+- [ ] Confirm the wave expands continuously from its initial small state, holds briefly, and fades; it must not pop at full size or snap smaller.
+- [ ] Confirm the wave mirrors toward the target when Saren faces left and remains source-anchored beside Saren.
+- [ ] Confirm charge, dim overlay, flame wave, speed lines, impact flash, debris and embers clean up after completion, interruption, battle result and scene termination.
+- [ ] Confirm Fire Slash / Skill 164 retains its existing `fiery_slash` preset and frame-18 damage. Elegant Air / Skill 165 is unchanged.
 - [ ] Confirm no Skill 166 damage, target, AoE, Mana or cooldown regression.
 
-**Acceptance status:** The source files, preset JSON, JavaScript syntax and JSON parsing are checked. Actual RPG Maker MZ 1.8.0 visual / regression playtest remains pending.
+**Source acceptance:** plugin syntax, preset JSON, six visual components, 32 particles, staggered debris, wave growth, normalized opacity and normal completion cleanup have passed a mock-scene harness. Actual RPG Maker MZ 1.8.0 visual / regression playtest remains pending.
