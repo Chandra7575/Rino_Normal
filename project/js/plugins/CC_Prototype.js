@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.99 Enemy artwork-aware selection hitbox (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.100 Shared enemy body collider geometry (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,13 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.100 - SHARED ENEMY BODY COLLIDER
+ * - Define one footprint-relative physical body collider: 44% enemy width and 40% enemy height per side.
+ * - Reuse the shared dimensions for enemy-to-enemy separation, enemy-to-ally movement collision, melee approach and body-gap checks.
+ * - Use the same body dimensions for ranged and melee enemy physical collision; keep ranged firing standoff / target geometry separate.
+ * - Preserve the artwork-aware pointer selection hitbox as a separate interaction rectangle.
+ * - Keep the entering-enemy spawn movement branch unchanged; spawn corridor protection remains a separate follow-up.
+ *
  * VERSION 0.9.9.99 - ENEMY ARTWORK-AWARE SELECTION HITBOX
  * - Expand enemy pointer selection to include the rendered RPG Maker battler artwork.
  * - Calculate artwork bounds from its loaded bitmap dimensions, scale and anchor; retain the tactical anchor as a fallback.
@@ -2276,6 +2283,16 @@
             return this._layout.laneHeight * Math.max(1, enemy.footprintRows || 1);
         }
 
+        // Canonical physical body collider for every enemy footprint.
+        // Selection bounds and attack-range geometry intentionally remain separate.
+        enemyBodyHalfWidth(enemy) {
+            return enemy ? this.enemyWidthPx(enemy) * 0.44 : 0;
+        }
+
+        enemyBodyHalfHeight(enemy) {
+            return enemy ? this.enemyHeightPx(enemy) * 0.40 : 0;
+        }
+
         enemyFrontEdge(enemy) {
             return enemy.x + this.enemyWidthPx(enemy) / 2;
         }
@@ -2318,7 +2335,8 @@
         enemyRowsOverlap(a, b) {
             if (!a || !b) return false;
             const verticalSeparation = Math.abs(a.y - b.y);
-            const combinedHalfHeight = (this.enemyHeightPx(a) + this.enemyHeightPx(b)) * 0.38;
+            const combinedHalfHeight =
+                this.enemyBodyHalfHeight(a) + this.enemyBodyHalfHeight(b);
             return verticalSeparation < combinedHalfHeight + 8;
         }
 
@@ -2347,7 +2365,7 @@
         enemyVerticalGapToPlayer(enemy, player) {
             if (!enemy || !player) return Infinity;
             return Math.max(0,
-                Math.abs(enemy.y - player.y) - this.enemyHeightPx(enemy) * 0.40);
+                Math.abs(enemy.y - player.y) - this.enemyBodyHalfHeight(enemy));
         }
 
         enemyDistanceToPosition(enemy, x, y) {
@@ -2355,7 +2373,7 @@
             const dx = this.enemyDistanceToX(enemy, x);
             // Treat the enemy's visible body as part of the target footprint;
             // the remaining vertical gap combines with horizontal gap as 2D range.
-            const dy = Math.max(0, Math.abs(enemy.y - y) - this.enemyHeightPx(enemy) * 0.40);
+            const dy = Math.max(0, Math.abs(enemy.y - y) - this.enemyBodyHalfHeight(enemy));
             return Math.hypot(dx, dy);
         }
 
@@ -2376,13 +2394,11 @@
 
         meleeEnemyBodyGap(enemy, player) {
             if (!enemy || !player) return Infinity;
-            // All melee enemies use the visible enemy footprint and the ally's
-            // actual collision footprint. This keeps target ranking, approach
-            // stopping and attack eligibility on one shared body-to-body metric.
-            // Enemy artwork occupies 88% of its logical cell width and 80% of
-            // its logical cell height for combat contact purposes.
-            const enemyHalfWidth = this.enemyWidthPx(enemy) * 0.44;
-            const enemyHalfHeight = this.enemyHeightPx(enemy) * 0.40;
+            // All melee enemies use the canonical enemy body collider and the
+            // ally's actual collision footprint. Target ranking, approach
+            // stopping and attack eligibility share this body-to-body metric.
+            const enemyHalfWidth = this.enemyBodyHalfWidth(enemy);
+            const enemyHalfHeight = this.enemyBodyHalfHeight(enemy);
             const playerHalfWidth = this.playerCollisionHalfWidth(player);
             const playerHalfHeight = this.playerCollisionHalfHeight(player);
             const horizontalGap = Math.max(0,
@@ -2443,7 +2459,7 @@
             }
             const horizontalGap = this.enemyDistanceToX(enemy, x);
             const verticalGap = Math.max(0,
-                Math.abs(enemy.y - y) - this.enemyHeightPx(enemy) * 0.40);
+                Math.abs(enemy.y - y) - this.enemyBodyHalfHeight(enemy));
             const allowedHorizontal = this.rangedAttackHorizontalReachPx(
                 player.range, verticalGap
             );
@@ -2485,8 +2501,8 @@
             if (!enemy || !unit) return { minimumX: 0, maximumX: -1 };
 
             const enemyWidth = this.enemyWidthPx(enemy);
-            const enemyHalfWidth = enemyWidth * 0.44;
-            const enemyHalfHeight = this.enemyHeightPx(enemy) * 0.40;
+            const enemyHalfWidth = this.enemyBodyHalfWidth(enemy);
+            const enemyHalfHeight = this.enemyBodyHalfHeight(enemy);
             const playerHalfWidth = this.playerCollisionHalfWidth(unit);
             const playerHalfHeight = this.playerCollisionHalfHeight(unit);
             const targetY = enemy.isBoss
@@ -2608,8 +2624,8 @@
             // Lane changes use the actual normal display footprint (88% of the
             // logical cell width), while cell occupancy separately prevents two
             // enemy centers from entering the same logical destination cell.
-            const halfA = this.enemyWidthPx(a) * 0.44;
-            const halfB = this.enemyWidthPx(b) * 0.44;
+            const halfA = this.enemyBodyHalfWidth(a);
+            const halfB = this.enemyBodyHalfWidth(b);
             return Math.max(0, Math.abs(a.x - b.x) - halfA - halfB);
         }
 
@@ -4771,9 +4787,9 @@
             if (!unit || !enemy || !Number.isFinite(fromX) || !Number.isFinite(fromY) ||
                 !Number.isFinite(toX) || !Number.isFinite(toY)) return Infinity;
             const halfX = this.playerCollisionHalfWidth(unit) +
-                this.enemyWidthPx(enemy) * 0.44 + 10;
+                this.enemyBodyHalfWidth(enemy) + 10;
             const halfY = this.playerCollisionHalfHeight(unit) +
-                this.enemyHeightPx(enemy) * 0.40 + 10;
+                this.enemyBodyHalfHeight(enemy) + 10;
             const startDx = fromX - enemy.x;
             const startDy = fromY - enemy.y;
             const endDx = toX - enemy.x;
@@ -4881,9 +4897,9 @@
             if (!blocker) return direct;
 
             const gapX = this.playerCollisionHalfWidth(unit) +
-                this.enemyWidthPx(blocker) * 0.44 + 10;
+                this.enemyBodyHalfWidth(blocker) + 10;
             const gapY = this.playerCollisionHalfHeight(unit) +
-                this.enemyHeightPx(blocker) * 0.40 + 10;
+                this.enemyBodyHalfHeight(blocker) + 10;
             let side = Number(unit._ccWarriorPathSide) >= 0 ? 1 : -1;
             const desiredSide = Math.sign(targetX - blocker.x) ||
                 (unit.x >= blocker.x ? 1 : -1);
@@ -5036,7 +5052,7 @@
                 : this.bossPursuitTargetRow(unit, boss);
             const baseY = this._layout.laneYs[targetRow];
             const offset = Number(unit._ccBossCollisionOffsetY) || 0;
-            const reach = this.enemyHeightPx(boss) * 0.40 +
+            const reach = this.enemyBodyHalfHeight(boss) +
                 this.meleeVerticalReachPx() - 2;
             const halfHeight = this.playerCollisionHalfHeight(unit);
             const minY = Math.max(
@@ -5119,7 +5135,7 @@
 
                     const separation = minY + 4;
                     const halfSeparation = separation * 0.5;
-                    const baseReach = this.enemyHeightPx(boss) * 0.40 +
+                    const baseReach = this.enemyBodyHalfHeight(boss) +
                         this.meleeVerticalReachPx() - 2;
                     const tryPairs = [
                         [boss.y - halfSeparation, boss.y + halfSeparation],
@@ -5852,7 +5868,7 @@
             const footprintTop = enemyVisualY - footprintHeight * 0.5;
             const range = Math.max(0, enemy.attackRange || 0);
             const bodyHalfWidth = this.enemyHasLargeFootprint(enemy) ? footprintWidth * 0.5 : 0;
-            const bodyHalfHeight = footprintHeight * 0.40;
+            const bodyHalfHeight = this.enemyBodyHalfHeight(enemy);
             const verticalReach = enemy.isRangedEnemy
                 ? this.rangedAttackVerticalReachPx() : range;
             const threatTop = Math.max(layout.top, enemyVisualY - bodyHalfHeight - verticalReach);
@@ -6965,7 +6981,7 @@
                 for (let row = 0; row < PLAYER_ROWS; row++) {
                     const y = layout.laneYs[row];
                     const verticalGap = Math.max(0,
-                        Math.abs(boss.y - y) - this.enemyHeightPx(boss) * 0.40);
+                        Math.abs(boss.y - y) - this.enemyBodyHalfHeight(boss));
                     if (verticalGap <= this.meleeVerticalReachPx()) {
                         rows.push({
                             row,
@@ -8284,15 +8300,15 @@
             const framePosition = other => enemyFramePositions.get(other) || other;
             const frameBlockingAt = (enemy, candidateX, candidateY) => {
                 if (!enemy) return null;
-                const halfWidth = this.enemyWidthPx(enemy) * 0.38;
-                const halfHeight = this.enemyHeightPx(enemy) * 0.36;
+                const halfWidth = this.enemyBodyHalfWidth(enemy);
+                const halfHeight = this.enemyBodyHalfHeight(enemy);
                 let nearest = null;
                 let nearestScore = Infinity;
                 for (const other of this._enemies) {
                     if (!other || other === enemy || !other.active || !other.alive) continue;
                     const position = framePosition(other);
-                    const otherHalfWidth = this.enemyWidthPx(other) * 0.38;
-                    const otherHalfHeight = this.enemyHeightPx(other) * 0.36;
+                    const otherHalfWidth = this.enemyBodyHalfWidth(other);
+                    const otherHalfHeight = this.enemyBodyHalfHeight(other);
                     const gapX = halfWidth + otherHalfWidth + 2;
                     const gapY = halfHeight + otherHalfHeight + 2;
                     const dx = Math.abs(candidateX - position.x);
@@ -8308,7 +8324,7 @@
                 return nearest;
             };
             const clampY = (enemy, value) => {
-                const halfHeight = this.enemyHeightPx(enemy) * 0.40;
+                const halfHeight = this.enemyBodyHalfHeight(enemy);
                 return Math.max(this._layout.top + halfHeight + 2,
                     Math.min(this._layout.bottom - halfHeight - 2, value));
             };
@@ -8430,8 +8446,8 @@
                 let avoidanceEnemy = enemy.avoidanceEnemy;
                 const hasPassedBlocker = avoidanceEnemy &&
                     nextX > framePosition(avoidanceEnemy).x +
-                        this.enemyWidthPx(enemy) * 0.38 +
-                        this.enemyWidthPx(avoidanceEnemy) * 0.38 + 14;
+                        this.enemyBodyHalfWidth(enemy) +
+                        this.enemyBodyHalfWidth(avoidanceEnemy) + 14;
                 if (avoidanceEnemy &&
                     (!avoidanceEnemy.active || !avoidanceEnemy.alive || hasPassedBlocker)) {
                     enemy.avoidanceEnemy = null;
@@ -8456,10 +8472,10 @@
                             if (!candidate || candidate === enemy ||
                                 !candidate.active || !candidate.alive || cluster.includes(candidate)) continue;
                             const touchesCluster = cluster.some(member => {
-                                const gapX = this.enemyWidthPx(candidate) * 0.38 +
-                                    this.enemyWidthPx(member) * 0.38 + 2;
-                                const gapY = this.enemyHeightPx(candidate) * 0.36 +
-                                    this.enemyHeightPx(member) * 0.36 + 2;
+                                const gapX = this.enemyBodyHalfWidth(candidate) +
+                                    this.enemyBodyHalfWidth(member) + 2;
+                                const gapY = this.enemyBodyHalfHeight(candidate) +
+                                    this.enemyBodyHalfHeight(member) + 2;
                                 const candidatePosition = framePosition(candidate);
                                 const memberPosition = framePosition(member);
                                 return Math.abs(candidatePosition.x - memberPosition.x) < gapX &&
@@ -8479,10 +8495,12 @@
                         this._enemies.indexOf(a) - this._enemies.indexOf(b));
 
                     const anchorY = cluster.reduce((sum, member) => sum + framePosition(member).y, 0) / cluster.length;
-                    const maxHeight = Math.max(...cluster.map(member => this.enemyHeightPx(member)));
-                    const minY = this._layout.top + maxHeight * 0.40 + 2;
-                    const maxY = this._layout.bottom - maxHeight * 0.40 - 2;
-                    const nominalGapY = maxHeight * 0.72 + 12;
+                    const maxBodyHalfHeight = Math.max(
+                        ...cluster.map(member => this.enemyBodyHalfHeight(member))
+                    );
+                    const minY = this._layout.top + maxBodyHalfHeight + 2;
+                    const maxY = this._layout.bottom - maxBodyHalfHeight - 2;
+                    const nominalGapY = maxBodyHalfHeight * 2 + 12;
                     const gapY = cluster.length > 1
                         ? Math.min(nominalGapY, (maxY - minY) / (cluster.length - 1))
                         : nominalGapY;
@@ -8531,15 +8549,13 @@
                         (other !== targetPlayer || !enemy.isRangedEnemy))
                 ];
                 const bodyPosition = other => framePosition(other);
-                const movingEnemyHalfWidth = this.enemyWidthPx(enemy) *
-                    (enemy.isRangedEnemy ? 0.38 : 0.44);
-                const movingEnemyHalfHeight = this.enemyHeightPx(enemy) *
-                    (enemy.isRangedEnemy ? 0.36 : 0.40);
+                const movingEnemyHalfWidth = this.enemyBodyHalfWidth(enemy);
+                const movingEnemyHalfHeight = this.enemyBodyHalfHeight(enemy);
                 const bodyHalfWidth = other => other.isEnemyUnit
-                    ? this.enemyWidthPx(other) * 0.38
+                    ? this.enemyBodyHalfWidth(other)
                     : this.playerCollisionHalfWidth(other);
                 const bodyHalfHeight = other => other.isEnemyUnit
-                    ? this.enemyHeightPx(other) * 0.36
+                    ? this.enemyBodyHalfHeight(other)
                     : this.playerCollisionHalfHeight(other);
                 const overlappingAt = (x, y) => otherBodies.filter(other => {
                     const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
@@ -8720,14 +8736,14 @@
 
         enemyBlockingAt(enemy, candidateX = enemy && enemy.x, candidateY = enemy && enemy.y) {
             if (!enemy) return null;
-            const halfWidth = this.enemyWidthPx(enemy) * 0.38;
-            const halfHeight = this.enemyHeightPx(enemy) * 0.36;
+            const halfWidth = this.enemyBodyHalfWidth(enemy);
+            const halfHeight = this.enemyBodyHalfHeight(enemy);
             let nearest = null;
             let nearestScore = Infinity;
             for (const other of this._enemies) {
                 if (!other || other === enemy || !other.active || !other.alive) continue;
-                const otherHalfWidth = this.enemyWidthPx(other) * 0.38;
-                const otherHalfHeight = this.enemyHeightPx(other) * 0.36;
+                const otherHalfWidth = this.enemyBodyHalfWidth(other);
+                const otherHalfHeight = this.enemyBodyHalfHeight(other);
                 // A small two-pixel margin above the actual footprint keeps
                 // sprites from touching without requiring excessive spacing.
                 const gapX = halfWidth + otherHalfWidth + 2;
