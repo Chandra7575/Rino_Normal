@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.107 Ranged lane discipline and enemy engagement anchors (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.108 Proactive bypass around stationary enemy engagements (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,13 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.108 - PROACTIVE BYPASS AROUND STATIONARY ENGAGEMENTS
+ * - Detect stationary combat anchors ahead of the follower before ground-footprint contact, giving bypass routing time to start.
+ * - Re-evaluate an existing crowd route when a new engaged anchor becomes the actual forward blocker.
+ * - Select a bypass side using the follower's signed vertical offset with a small neutral tolerance and deterministic tie-break.
+ * - Complete vertical ground-footprint clearance before advancing horizontally alongside an engaged anchor.
+ * - Preserve forward-only progress, persistent routes, attack anchors, lane discipline and spawn queue.
+ *
  * VERSION 0.9.9.107 - RANGED LANE DISCIPLINE + ENEMY ENGAGEMENT ANCHORS
  * - Require Archer / Mage basic attacks and automatic firing-cell selection to match an enemy's occupied lane.
  * - Keep explicit ranged skill targeting independent from the basic-attack lane restriction.
@@ -8632,6 +8639,34 @@
                 }
                 return nearest;
             };
+            // Start routing before physical contact with an enemy that is
+            // already engaged / telegraphing. Waiting for the swept-footprint
+            // collision frame can be too late to establish a clean side route,
+            // especially near the top / bottom arena boundaries.
+            const combatAnchorAhead = (enemy, candidateX, candidateY) => {
+                if (!enemy) return null;
+                const from = frameGroundPosition(enemy);
+                const movingRadiusX = this.enemyGroundFootRadiusX(enemy);
+                const movingRadiusY = this.enemyGroundFootRadiusY(enemy);
+                const lookAhead = Math.max(56, this._layout.cellWidth * 0.75);
+                let nearest = null;
+                let nearestGap = Infinity;
+                for (const other of this._enemies) {
+                    if (!other || other === enemy || !other.active || !other.alive ||
+                        !(other._ccFrameCombatAnchor || other.pendingAttack)) continue;
+                    const position = frameGroundPosition(other);
+                    const dx = position.x - from.x;
+                    const gapX = movingRadiusX + this.enemyGroundFootRadiusX(other) + lookAhead;
+                    const gapY = movingRadiusY + this.enemyGroundFootRadiusY(other) +
+                        Math.max(8, this._layout.laneHeight * 0.18);
+                    if (dx < -2 || dx > gapX || Math.abs(position.y - from.y) > gapY) continue;
+                    if (dx < nearestGap) {
+                        nearest = other;
+                        nearestGap = dx;
+                    }
+                }
+                return nearest;
+            };
             const clampY = (enemy, value) => {
                 const halfHeight = this.enemyGroundFootRadiusY(enemy);
                 const offsetY = enemyGroundOffset(enemy);
@@ -8780,8 +8815,15 @@
                     enemy.avoidanceTargetX = null;
                 }
 
-                let blocker = frameBlockingAt(enemy, nextX, nextY);
-                if (!avoidanceEnemy && blocker) {
+                // Prefer a nearby stationary combat anchor even when the
+                // existing route is assigned to a different moving enemy.
+                // The route must be reconsidered before the new anchor blocks it.
+                let blocker = combatAnchorAhead(enemy, nextX, nextY) ||
+                    frameBlockingAt(enemy, nextX, nextY);
+                const isNewCombatAnchorBlocker = !!(blocker &&
+                    (blocker._ccFrameCombatAnchor || blocker.pendingAttack) &&
+                    blocker !== avoidanceEnemy);
+                if (blocker && (!avoidanceEnemy || isNewCombatAnchorBlocker)) {
                     // Form a compact spread for a crowded wave group. Use stable
                     // spawn order rather than live Y order: tiny positional changes
                     // must not swap which enemy owns the upper / lower lane.
@@ -8897,12 +8939,14 @@
                             const upperCapacity = Math.max(0, Math.floor((anchorGroundY - minY) / gapY));
                             const lowerCapacity = Math.max(0, Math.floor((maxY - anchorGroundY) / gapY));
                             let direction = 0;
-                            if (memberPosition.y < anchorGroundY - 3 && usage.upper < upperCapacity) {
+                            const signedOffset = memberPosition.y - anchorGroundY;
+                            if (signedOffset < -0.5 && usage.upper < upperCapacity) {
                                 direction = -1;
-                            } else if (memberPosition.y > anchorGroundY + 3 && usage.lower < lowerCapacity) {
+                            } else if (signedOffset > 0.5 && usage.lower < lowerCapacity) {
                                 direction = 1;
                             } else if (usage.upper < upperCapacity && usage.lower < lowerCapacity) {
-                                direction = (upperCapacity - usage.upper) >= (lowerCapacity - usage.lower) ? -1 : 1;
+                                const preferredDirection = this._enemies.indexOf(member) % 2 === 0 ? -1 : 1;
+                                direction = preferredDirection < 0 ? -1 : 1;
                             } else if (usage.upper < upperCapacity) {
                                 direction = -1;
                             } else if (usage.lower < lowerCapacity) {
@@ -8959,6 +9003,24 @@
                         }
                     }
                     nextY = moveTowardY(enemy.y, avoidanceY);
+                }
+                // If the assigned blocker is a stationary combat anchor, move
+                // vertically first while the two ground footprints overlap in X.
+                // This makes a clear passage instead of asking the collision
+                // scorer to trade tiny forward steps against an immovable body.
+                let anchorEscapeActive = false;
+                if (avoidanceEnemy &&
+                    (avoidanceEnemy._ccFrameCombatAnchor || avoidanceEnemy.pendingAttack)) {
+                    const anchorPosition = frameGroundPosition(avoidanceEnemy);
+                    const horizontalClearance = movingEnemyHalfWidth +
+                        this.enemyGroundFootRadiusX(avoidanceEnemy) + 2;
+                    const verticalClearance = movingEnemyHalfHeight +
+                        this.enemyGroundFootRadiusY(avoidanceEnemy) + 2;
+                    const horizontalGap = Math.abs(enemy.x - anchorPosition.x);
+                    const verticalGap = Math.abs(enemy.y + enemyGroundOffset(enemy) - anchorPosition.y);
+                    anchorEscapeActive = horizontalGap < horizontalClearance &&
+                        verticalGap < verticalClearance;
+                    if (anchorEscapeActive) nextX = enemy.x;
                 }
 
                 // Enemy movement collision is enemy-only. Actors are combat
@@ -9068,7 +9130,7 @@
                     enemy.y
                 ];
                 const uniqueY = [...new Set(yCandidates.map(value => Math.round(value * 100) / 100))];
-                const xCandidates = [
+                const xCandidates = anchorEscapeActive ? [enemy.x] : [
                     nextX,
                     enemy.x + moveX * 0.75,
                     enemy.x + moveX * 0.5,
