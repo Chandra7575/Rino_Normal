@@ -8668,7 +8668,7 @@
                             const alternateSpace = preferredDirection > 0
                                 ? centeredStartY - minimumStartY
                                 : maximumStartY - centeredStartY;
-                            const direction = preferredSpace >= 1
+                            const direction = preferredSpace >= alternateSpace
                                 ? preferredDirection
                                 : -preferredDirection;
                             const availableSpace = Math.max(preferredSpace, alternateSpace);
