@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.1 Shared procedural / spritesheet actor skill VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.6.0 Reference-timed shared actor skill VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.5.1
+ * CC_BattleVFX.js v0.6.0
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -43,7 +43,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.5.1";
+    const VERSION = "0.6.0";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -75,7 +75,8 @@
     let lastAnimationFrame = null;
 
     const COMPONENT_TYPES = ["flameGather", "slashArc", "groundBurst", "spriteSheet",
-        "phoenixCharge", "phoenixChargeBurst", "phoenixSlash", "sceneDim", "screenFlash"];
+        "phoenixCharge", "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
+        "sceneDim", "screenFlash"];
     const ANCHORS = ["source", "target", "between"];
     const EVENT_ACTIONS = ["start", "stop", "play"];
 
@@ -130,8 +131,8 @@
         if (component.type === "spriteSheet" && component.anchor !== "source") {
             throw new Error("spriteSheet component " + id + " must use source anchor.");
         }
-        if (["phoenixCharge", "phoenixChargeBurst", "phoenixSlash", "sceneDim", "screenFlash"]
-            .includes(component.type) && component.anchor !== "source") {
+        if (["phoenixCharge", "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
+            "sceneDim", "screenFlash"].includes(component.type) && component.anchor !== "source") {
             throw new Error(component.type + " component " + id + " must use source anchor.");
         }
         if (component.type === "spriteSheet" &&
@@ -159,7 +160,8 @@
             fadeTicks: [1, 120],
             fadeInTicks: [0, 120], fadeOutTicks: [0, 120],
             debrisCount: [0, 24], debrisLifeTicks: [1, 180],
-            debrisScale: [0.05, 1.5], debrisSpeed: [0.1, 8]
+            debrisScale: [0.05, 1.5], debrisSpeed: [0.1, 8],
+            debrisDelayTicks: [0, 40], growTicks: [1, 120]
         };
         for (const key of Object.keys(numericRanges)) {
             if (component[key] === undefined) continue;
@@ -361,58 +363,55 @@
 
 
     function createPhoenixChargeTexture() {
-        return makeTexture(220, 180, (ctx, w, h) => {
-            const cx = w * 0.5;
-            const cy = h * 0.5;
-            const halo = ctx.createRadialGradient(cx, cy, 8, cx, cy, 86);
-            halo.addColorStop(0, "rgba(255,238,138,0.82)");
-            halo.addColorStop(0.38, "rgba(255,174,32,0.54)");
-            halo.addColorStop(1, "rgba(255,91,8,0)");
+        return makeTexture(180, 150, (ctx, w, h) => {
+            const cx = w * 0.50;
+            const cy = h * 0.50;
+            const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, 72);
+            halo.addColorStop(0, "rgba(255,255,222,0.92)");
+            halo.addColorStop(0.24, "rgba(255,233,105,0.88)");
+            halo.addColorStop(0.58, "rgba(255,155,24,0.46)");
+            halo.addColorStop(1, "rgba(255,95,8,0)");
             ctx.fillStyle = halo;
             ctx.fillRect(0, 0, w, h);
 
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(-0.18);
-            ctx.lineCap = "round";
-            for (let i = 0; i < 10; i++) {
-                const angle = i * Math.PI * 2 / 10;
-                const inner = 52 + (i % 2) * 5;
-                const outer = 72 + (i % 3) * 9;
-                ctx.strokeStyle = i % 2 === 0
-                    ? "rgba(255,225,113,0.84)" : "rgba(255,139,24,0.62)";
-                ctx.lineWidth = i % 2 === 0 ? 3.2 : 2;
-                ctx.beginPath();
-                ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
-                ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
-                ctx.stroke();
-            }
-            ctx.restore();
-
-            const orb = ctx.createRadialGradient(cx - 15, cy - 17, 3, cx, cy, 48);
-            orb.addColorStop(0, "rgba(255,255,232,1)");
-            orb.addColorStop(0.18, "rgba(255,247,174,1)");
-            orb.addColorStop(0.48, "rgba(255,205,64,0.98)");
-            orb.addColorStop(0.78, "rgba(255,126,18,0.90)");
-            orb.addColorStop(1, "rgba(231,75,12,0.04)");
-            ctx.shadowColor = "rgba(255,179,42,0.95)";
-            ctx.shadowBlur = 22;
+            const orb = ctx.createRadialGradient(cx - 10, cy - 10, 2, cx, cy, 31);
+            orb.addColorStop(0, "rgba(255,255,246,1)");
+            orb.addColorStop(0.24, "rgba(255,255,197,1)");
+            orb.addColorStop(0.60, "rgba(255,215,70,1)");
+            orb.addColorStop(0.88, "rgba(255,145,17,0.96)");
+            orb.addColorStop(1, "rgba(255,105,5,0)");
+            ctx.shadowColor = "rgba(255,194,45,0.95)";
+            ctx.shadowBlur = 18;
             ctx.fillStyle = orb;
             ctx.beginPath();
-            ctx.arc(cx, cy, 49, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 34, 0, Math.PI * 2);
             ctx.fill();
             ctx.shadowBlur = 0;
 
-            ctx.strokeStyle = "rgba(255,250,210,0.92)";
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy, 57, 22, -0.42, Math.PI * 1.05, Math.PI * 1.92);
-            ctx.stroke();
-            ctx.strokeStyle = "rgba(255,164,35,0.86)";
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy, 65, 28, 0.52, Math.PI * 1.06, Math.PI * 1.82);
-            ctx.stroke();
+            ctx.lineCap = "round";
+            const sparks = [
+                [cx - 46, cy - 31, cx - 62, cy - 49, 2.8],
+                [cx - 49, cy + 13, cx - 68, cy + 20, 2.2],
+                [cx + 34, cy - 39, cx + 45, cy - 55, 2.4],
+                [cx + 48, cy + 24, cx + 66, cy + 31, 2.0],
+                [cx - 10, cy - 55, cx - 14, cy - 70, 2.0]
+            ];
+            for (const spark of sparks) {
+                ctx.strokeStyle = "rgba(255,210,83,0.88)";
+                ctx.lineWidth = spark[4];
+                ctx.beginPath();
+                ctx.moveTo(spark[0], spark[1]);
+                ctx.lineTo(spark[2], spark[3]);
+                ctx.stroke();
+            }
+            const motes = [[cx - 70, cy - 23, 4], [cx + 73, cy - 17, 3],
+                [cx - 60, cy + 49, 3], [cx + 57, cy + 48, 4]];
+            ctx.fillStyle = "rgba(255,197,66,0.88)";
+            for (const mote of motes) {
+                ctx.beginPath();
+                ctx.arc(mote[0], mote[1], mote[2], 0, Math.PI * 2);
+                ctx.fill();
+            }
         });
     }
 
@@ -465,94 +464,143 @@
         });
     }
 
-    function createPhoenixSlashTexture() {
-        return makeTexture(640, 420, (ctx, w, h) => {
-            const haze = ctx.createRadialGradient(w * 0.72, h * 0.38, 12,
-                w * 0.72, h * 0.38, 320);
-            haze.addColorStop(0, "rgba(255,223,83,0.54)");
-            haze.addColorStop(0.55, "rgba(255,127,15,0.30)");
-            haze.addColorStop(1, "rgba(255,68,6,0)");
+    function createPhoenixFlameWaveTexture() {
+        return makeTexture(1080, 720, (ctx, w, h) => {
+            const haze = ctx.createRadialGradient(w * 0.72, h * 0.45, 40,
+                w * 0.72, h * 0.45, 620);
+            haze.addColorStop(0, "rgba(255,224,35,0.36)");
+            haze.addColorStop(0.52, "rgba(255,126,11,0.28)");
+            haze.addColorStop(1, "rgba(255,69,0,0)");
             ctx.fillStyle = haze;
             ctx.fillRect(0, 0, w, h);
 
-            const outer = ctx.createLinearGradient(40, 370, 600, 12);
-            outer.addColorStop(0, "rgba(255,97,12,0.94)");
-            outer.addColorStop(0.30, "rgba(255,133,15,0.98)");
-            outer.addColorStop(0.66, "rgba(255,177,28,1)");
-            outer.addColorStop(1, "rgba(255,226,80,0.94)");
+            const outer = ctx.createLinearGradient(110, 680, 900, 35);
+            outer.addColorStop(0, "rgba(255,104,8,0.98)");
+            outer.addColorStop(0.24, "rgba(255,132,8,1)");
+            outer.addColorStop(0.58, "rgba(255,158,10,1)");
+            outer.addColorStop(1, "rgba(255,192,32,0.98)");
             ctx.beginPath();
-            ctx.moveTo(8, 382);
-            ctx.bezierCurveTo(92, 328, 158, 238, 246, 151);
-            ctx.bezierCurveTo(348, 50, 468, -22, 628, 8);
-            ctx.lineTo(636, 232);
-            ctx.bezierCurveTo(510, 189, 411, 213, 302, 276);
-            ctx.bezierCurveTo(190, 343, 84, 411, 8, 382);
+            ctx.moveTo(0, 690);
+            ctx.bezierCurveTo(128, 594, 214, 390, 365, 216);
+            ctx.bezierCurveTo(503, 58, 659, -24, 817, 26);
+            ctx.bezierCurveTo(944, 62, 1032, 171, 1080, 292);
+            ctx.lineTo(1080, 715);
+            ctx.bezierCurveTo(806, 724, 383, 722, 0, 690);
             ctx.closePath();
-            ctx.shadowColor = "rgba(255,121,13,0.92)";
-            ctx.shadowBlur = 28;
+            ctx.shadowColor = "rgba(255,106,5,0.96)";
+            ctx.shadowBlur = 36;
             ctx.fillStyle = outer;
             ctx.fill();
             ctx.shadowBlur = 0;
 
-            const core = ctx.createLinearGradient(70, 345, 600, 24);
-            core.addColorStop(0, "rgba(255,178,26,0.78)");
-            core.addColorStop(0.38, "rgba(255,224,67,0.98)");
-            core.addColorStop(0.74, "rgba(255,249,156,1)");
-            core.addColorStop(1, "rgba(255,226,89,0.88)");
+            const core = ctx.createLinearGradient(260, 636, 860, 82);
+            core.addColorStop(0, "rgba(255,193,18,0.98)");
+            core.addColorStop(0.32, "rgba(255,225,28,1)");
+            core.addColorStop(0.68, "rgba(255,242,48,1)");
+            core.addColorStop(1, "rgba(255,250,112,0.98)");
             ctx.beginPath();
-            ctx.moveTo(40, 365);
-            ctx.bezierCurveTo(168, 288, 255, 161, 358, 91);
-            ctx.bezierCurveTo(445, 30, 535, 16, 620, 35);
-            ctx.lineTo(617, 166);
-            ctx.bezierCurveTo(499, 144, 411, 186, 318, 246);
-            ctx.bezierCurveTo(204, 317, 113, 378, 40, 365);
+            ctx.moveTo(55, 680);
+            ctx.bezierCurveTo(190, 578, 289, 402, 427, 246);
+            ctx.bezierCurveTo(565, 91, 690, 31, 820, 75);
+            ctx.bezierCurveTo(933, 113, 1010, 211, 1047, 318);
+            ctx.lineTo(1048, 690);
+            ctx.bezierCurveTo(740, 697, 376, 701, 55, 680);
             ctx.closePath();
-            ctx.shadowColor = "rgba(255,227,87,0.95)";
-            ctx.shadowBlur = 18;
+            ctx.shadowColor = "rgba(255,230,42,0.95)";
+            ctx.shadowBlur = 22;
             ctx.fillStyle = core;
             ctx.fill();
             ctx.shadowBlur = 0;
 
-            const hotEdge = ctx.createLinearGradient(85, 330, 610, 24);
-            hotEdge.addColorStop(0, "rgba(255,248,180,0.68)");
-            hotEdge.addColorStop(0.55, "rgba(255,255,220,1)");
-            hotEdge.addColorStop(1, "rgba(255,255,238,0.82)");
-            ctx.strokeStyle = hotEdge;
-            ctx.lineWidth = 5;
-            ctx.lineCap = "round";
-            ctx.beginPath();
-            ctx.moveTo(67, 344);
-            ctx.bezierCurveTo(207, 255, 310, 107, 432, 43);
-            ctx.bezierCurveTo(493, 13, 557, 11, 612, 31);
-            ctx.stroke();
-
-            // Broken flame tongues along the rising edge keep the silhouette
-            // irregular rather than turning the attack into a smooth beam.
-            ctx.fillStyle = "rgba(255,139,17,0.92)";
             const tongues = [
-                [188, 225, 34], [260, 157, 40], [336, 97, 35],
-                [412, 49, 32], [488, 21, 28]
+                [222, 530, 70, 1.0], [310, 420, 74, 0.9],
+                [404, 304, 80, 1.1], [502, 207, 66, 0.9],
+                [604, 127, 58, 1.0], [705, 72, 46, 0.8]
             ];
-            for (const tongue of tongues) {
-                const x = tongue[0], y = tongue[1], len = tongue[2];
+            for (const t of tongues) {
+                const x = t[0], y = t[1], len = t[2], k = t[3];
+                ctx.fillStyle = "rgba(255,123,5,0.96)";
                 ctx.beginPath();
-                ctx.moveTo(x - 15, y + 28);
-                ctx.quadraticCurveTo(x + 1, y - len * 0.55, x + len, y - len);
-                ctx.quadraticCurveTo(x + len * 0.58, y + 3, x + 15, y + 37);
+                ctx.moveTo(x - 28, y + 38);
+                ctx.quadraticCurveTo(x - 12, y - len * 0.18,
+                    x + len * 0.38, y - len * k);
+                ctx.quadraticCurveTo(x + len * 0.76, y - len * 0.24,
+                    x + 29, y + 45);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = "rgba(255,220,25,0.96)";
+                ctx.beginPath();
+                ctx.moveTo(x - 10, y + 30);
+                ctx.quadraticCurveTo(x + 1, y - len * 0.10,
+                    x + len * 0.42, y - len * 0.62);
+                ctx.quadraticCurveTo(x + len * 0.55, y + 2,
+                    x + 11, y + 34);
                 ctx.closePath();
                 ctx.fill();
             }
 
-            // Narrow white-gold streaks inside the fire give it a sharp,
-            // forward-driving cutting direction.
-            ctx.strokeStyle = "rgba(255,255,224,0.78)";
-            ctx.lineWidth = 2.2;
-            for (let i = 0; i < 5; i++) {
-                const x = 130 + i * 84;
-                const y = 300 - i * 53;
+            ctx.lineCap = "round";
+            for (let i = 0; i < 7; i++) {
+                const x = 210 + i * 95;
+                const y = 630 - i * 77;
+                const streak = ctx.createLinearGradient(x, y, x + 270, y - 205);
+                streak.addColorStop(0, "rgba(255,241,100,0)");
+                streak.addColorStop(0.48, "rgba(255,248,122,0.48)");
+                streak.addColorStop(1, "rgba(255,255,194,0)");
+                ctx.strokeStyle = streak;
+                ctx.lineWidth = 10 + (i % 3) * 3;
                 ctx.beginPath();
                 ctx.moveTo(x, y);
-                ctx.quadraticCurveTo(x + 76, y - 55, x + 154, y - 104);
+                ctx.quadraticCurveTo(x + 120, y - 100, x + 270, y - 205);
+                ctx.stroke();
+            }
+
+            const base = ctx.createLinearGradient(0, 0, w, 0);
+            base.addColorStop(0, "rgba(255,101,6,0.0)");
+            base.addColorStop(0.18, "rgba(255,136,8,0.88)");
+            base.addColorStop(0.62, "rgba(255,181,15,0.94)");
+            base.addColorStop(1, "rgba(255,127,6,0.76)");
+            ctx.strokeStyle = base;
+            ctx.lineWidth = 15;
+            ctx.beginPath();
+            ctx.moveTo(26, 687);
+            ctx.quadraticCurveTo(520, 718, 1068, 694);
+            ctx.stroke();
+        });
+    }
+
+    function createPhoenixSpeedLinesTexture(width, height) {
+        const w = Math.max(1, Math.floor(width));
+        const h = Math.max(1, Math.floor(height));
+        return makeTexture(w, h, (ctx) => {
+            const lines = 34;
+            for (let i = 0; i < lines; i++) {
+                const p = i / (lines - 1);
+                const x = w * (0.30 + p * 0.78);
+                const y = h * (0.78 - p * 0.76) + ((i % 5) - 2) * h * 0.025;
+                const len = w * (0.10 + (i % 6) * 0.025);
+                ctx.strokeStyle = i % 3 === 0
+                    ? "rgba(12,8,5,0.82)" : "rgba(27,17,9,0.56)";
+                ctx.lineWidth = 1.5 + (i % 4) * 1.25;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + len, y - len * 0.63);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = "rgba(8,6,5,0.68)";
+            ctx.lineWidth = 4.5;
+            const rays = [
+                [w * 0.47, h * 0.58, w * 0.76, h * 0.02],
+                [w * 0.56, h * 0.74, w * 0.98, h * 0.17],
+                [w * 0.68, h * 0.87, w * 1.05, h * 0.45],
+                [w * 0.32, h * 0.60, w * 0.60, h * 0.04]
+            ];
+            for (const r of rays) {
+                ctx.beginPath();
+                ctx.moveTo(r[0], r[1]);
+                ctx.lineTo(r[2], r[3]);
                 ctx.stroke();
             }
         });
@@ -724,7 +772,7 @@
             charge: createChargeTexture(),
             phoenixCharge: createPhoenixChargeTexture(),
             phoenixChargeBurst: createPhoenixChargeBurstTexture(),
-            phoenixSlash: createPhoenixSlashTexture(),
+            phoenixFlameWave: createPhoenixFlameWaveTexture(),
             debris: createPhoenixDebrisTexture(),
             solid: createSolidTexture(),
             groundBurst: createGroundBurstTexture(),
@@ -799,7 +847,7 @@
     }
 
     function addParticle(scene, sequence, x, y, vx, vy, life, scale, rotation, alpha,
-        texture, kind, gravity) {
+        texture, kind, gravity, delayTicks) {
         if (sequence.particles.length >= MAX_PARTICLES_PER_SEQUENCE) return;
         const layer = ensureVfxLayer(scene);
         if (!layer) return;
@@ -817,6 +865,7 @@
             sprite, vx, vy, life, age: 0, baseScale: scale, baseAlpha,
             kind: kind || "flame",
             gravity: Number.isFinite(Number(gravity)) ? Number(gravity) : -0.012,
+            delayTicks: Math.max(0, Math.floor(finite(delayTicks, 0))),
             rotationSpeed: (sequence.particles.length % 2 === 0 ? 1 : -1) *
                 (kind === "debris" ? 0.075 : 0.025)
         });
@@ -1124,50 +1173,72 @@
         entry.baseScaleY = clamp(finite(config.scaleY, 0.74), 0.1, 3);
     }
 
-    function playPhoenixSlash(scene, sequence, config) {
+    function playPhoenixFlameWave(scene, sequence, config) {
         const source = anchorPoint(sequence, "source");
         const direction = sequence.direction < 0 ? -1 : 1;
-        const offsetX = finite(config.offsetX, 220);
-        const offsetY = finite(config.offsetY, -145);
-        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 48)));
-        const entry = addSprite(scene, sequence, textures().phoenixSlash,
+        const offsetX = finite(config.offsetX, 42);
+        const offsetY = finite(config.offsetY, -620);
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 60)));
+        const entry = addSprite(scene, sequence, textures().phoenixFlameWave,
             source.x + offsetX * direction, source.y + offsetY,
-            "phoenixSlash", duration, config);
+            "phoenixFlameWave", duration, config);
         if (!entry) return;
+
         entry.direction = direction;
         entry.offsetX = offsetX;
         entry.offsetY = offsetY;
-        entry.baseScaleX = clamp(finite(config.scaleX, 1.16), 0.1, 3);
-        entry.baseScaleY = clamp(finite(config.scaleY, 1.26), 0.1, 3);
+        entry.baseScaleX = clamp(finite(config.scaleX, 1.05), 0.1, 3);
+        entry.baseScaleY = clamp(finite(config.scaleY, 0.87), 0.1, 3);
+        if (entry.sprite.anchor && typeof entry.sprite.anchor.set === "function") {
+            entry.sprite.anchor.set(0, 0);
+        }
         entry.sprite.scale.set(entry.baseScaleX * direction, entry.baseScaleY);
 
-        const count = Math.floor(finite(config.debrisCount, 16));
-        const speed = finite(config.debrisSpeed, 2.3);
+        const count = Math.floor(finite(config.debrisCount, 24));
+        const speed = finite(config.debrisSpeed, 5.0);
+        const delayStep = finite(config.debrisDelayTicks, 10) / Math.max(1, count - 1);
         for (let i = 0; i < count; i++) {
-            const progress = (i + 0.5) / Math.max(1, count);
-            const spread = (i % 4) * 9;
-            const x = source.x + (18 + progress * 290) * direction;
-            const y = source.y - (22 + progress * 178) + spread;
-            const vx = direction * speed * (0.60 + (i % 4) * 0.13);
-            const vy = -speed * (0.38 + (i % 5) * 0.12);
+            const p = (i + 0.5) / Math.max(1, count);
+            const lane = ((i % 5) - 2) * 25;
+            const x = source.x + (45 + p * 900) * direction;
+            const y = source.y - (18 + p * 520) + lane;
+            const vx = direction * speed * (0.72 + (i % 5) * 0.10);
+            const vy = -speed * (0.46 + (i % 4) * 0.11);
             const life = Math.floor(finite(config.debrisLifeTicks, 30) +
-                (i % 4) * 3);
-            const scale = finite(config.debrisScale, 0.32) *
-                (0.72 + (i % 4) * 0.13);
+                (i % 4) * 2);
+            const scale = finite(config.debrisScale, 0.68) *
+                (0.72 + (i % 5) * 0.12);
             addParticle(scene, sequence, x, y, vx, vy, life, scale,
-                (i % 2 === 0 ? 1 : -1) * (0.1 + (i % 3) * 0.08),
-                0.98, textures().debris, "debris", 0.045);
+                (i % 2 === 0 ? 1 : -1) * (0.08 + (i % 3) * 0.045),
+                0.98, textures().debris, "debris", 0.16,
+                Math.floor(i * delayStep));
         }
-        for (let i = 0; i < 7; i++) {
-            const progress = (i + 1) / 8;
+        for (let i = 0; i < 8; i++) {
+            const p = (i + 1) / 9;
             addParticle(scene, sequence,
-                source.x + (40 + progress * 220) * direction,
-                source.y - (35 + progress * 140),
-                -direction * (0.28 + (i % 3) * 0.08),
-                -0.42 - (i % 2) * 0.12,
-                20 + (i % 3) * 4, 0.13 + (i % 2) * 0.03,
-                -direction * 0.2, 0.84);
+                source.x + (80 + p * 660) * direction,
+                source.y - (65 + p * 390),
+                -direction * (0.34 + (i % 3) * 0.10),
+                -0.62 - (i % 2) * 0.15,
+                22 + (i % 3) * 3, 0.16 + (i % 2) * 0.04,
+                -direction * 0.18, 0.88);
         }
+    }
+
+    function playPhoenixSpeedLines(scene, sequence, config) {
+        const graphics = window.Graphics || {};
+        const width = Math.max(1, finite(graphics.width, finite(graphics.boxWidth, 1280)));
+        const height = Math.max(1, finite(graphics.height, finite(graphics.boxHeight, 720)));
+        const texture = createPhoenixSpeedLinesTexture(width, height);
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 10)));
+        const entry = addSprite(scene, sequence, texture,
+            width * 0.5, height * 0.5, "phoenixSpeedLines", duration, config);
+        if (!entry) return;
+        entry.sprite.blendMode = window.PIXI && PIXI.BLEND_MODES
+            ? PIXI.BLEND_MODES.NORMAL : entry.sprite.blendMode;
+        entry.opacity = clamp(finite(config.opacity, 0.84), 0, 1);
+        entry.fadeInTicks = Math.max(0, Math.floor(finite(config.fadeInTicks, 1)));
+        entry.fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 8)));
     }
 
     function playScreenOverlay(scene, sequence, config, kind, tint) {
@@ -1175,7 +1246,7 @@
         const width = Math.max(1, finite(graphics.width, finite(graphics.boxWidth, 1280)));
         const height = Math.max(1, finite(graphics.height, finite(graphics.boxHeight, 720)));
         const duration = Math.max(1, Math.floor(finite(config.durationTicks,
-            kind === "screenFlash" ? 8 : 90)));
+            kind === "screenFlash" ? 6 : 90)));
         const entry = addSprite(scene, sequence, textures().solid,
             width * 0.5, height * 0.5, kind, duration, config);
         if (!entry) return;
@@ -1184,11 +1255,11 @@
             entry.sprite.blendMode = PIXI.BLEND_MODES.NORMAL;
         }
         entry.sprite.scale.set(width * 0.5, height * 0.5);
-        entry.opacity = clamp(finite(config.opacity, kind === "screenFlash" ? 0.54 : 0.62), 0, 1);
+        entry.opacity = clamp(finite(config.opacity, kind === "screenFlash" ? 0.92 : 0.70), 0, 1);
         entry.fadeInTicks = Math.max(0, Math.floor(finite(config.fadeInTicks,
             kind === "screenFlash" ? 1 : 5)));
         entry.fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks,
-            kind === "screenFlash" ? 7 : 28)));
+            kind === "screenFlash" ? 5 : 24)));
     }
 
     function playSceneDim(scene, sequence, config) {
@@ -1212,7 +1283,8 @@
             else if (config.type === "groundBurst") playGroundBurst(scene, sequence, config);
             else if (config.type === "phoenixCharge") playPhoenixCharge(scene, sequence, config);
             else if (config.type === "phoenixChargeBurst") playPhoenixChargeBurst(scene, sequence, config);
-            else if (config.type === "phoenixSlash") playPhoenixSlash(scene, sequence, config);
+            else if (config.type === "phoenixFlameWave") playPhoenixFlameWave(scene, sequence, config);
+            else if (config.type === "phoenixSpeedLines") playPhoenixSpeedLines(scene, sequence, config);
             else if (config.type === "sceneDim") playSceneDim(scene, sequence, config);
             else if (config.type === "screenFlash") playScreenFlash(scene, sequence, config);
         }
@@ -1404,7 +1476,7 @@
                     entry.baseScaleY * growth * pulse);
                 sprite.rotation = direction * (entry.kind === "phoenixCharge"
                     ? -0.12 + entry.age * 0.006 : -0.10);
-            } else if (entry.kind === "phoenixSlash") {
+            } else if (entry.kind === "phoenixFlameWave") {
                 const source = unitPoint(sequence.unit);
                 const direction = entry.direction < 0 ? -1 : 1;
                 if (Number.isFinite(source.x) && Number.isFinite(source.y)) {
@@ -1412,17 +1484,25 @@
                     sprite.y = source.y + entry.offsetY;
                 }
                 const config = entry.config || {};
-                const fadeInTicks = Math.max(1, Math.floor(finite(config.fadeInTicks, 4)));
-                const fadeOutTicks = Math.max(1, Math.floor(finite(config.fadeOutTicks, 14)));
+                const fadeInTicks = Math.max(1, Math.floor(finite(config.fadeInTicks, 2)));
+                const fadeOutTicks = Math.max(1, Math.floor(finite(config.fadeOutTicks, 16)));
+                const growTicks = Math.max(1, Math.floor(finite(config.growTicks, 18)));
                 const fadeIn = clamp(entry.age / fadeInTicks, 0, 1);
-                const fadeOut = clamp((entry.duration - entry.age + 1) / fadeOutTicks, 0, 1);
-                const expansion = 0.88 + 0.12 * (1 - Math.pow(1 - progress, 2));
+                const fadeOut = entry.age <= entry.duration - fadeOutTicks
+                    ? 1 : clamp((entry.duration - entry.age + 1) / fadeOutTicks, 0, 1);
+                const expansion = 0.18 + 0.82 * clamp(entry.age / growTicks, 0, 1);
                 sprite.alpha = (244 / 255) *
-                    clamp(finite(config.opacity, 0.98), 0.05, 1) *
-                    fadeIn * fadeOut;
+                    clamp(finite(config.opacity, 1), 0.05, 1) * fadeIn * fadeOut;
                 sprite.scale.set(entry.baseScaleX * expansion * direction,
-                    entry.baseScaleY * (0.92 + 0.08 * progress));
-                sprite.rotation = direction * -0.035;
+                    entry.baseScaleY * expansion);
+                sprite.rotation = 0;
+            } else if (entry.kind === "phoenixSpeedLines") {
+                const fadeIn = entry.fadeInTicks > 0
+                    ? clamp(entry.age / entry.fadeInTicks, 0, 1) : 1;
+                const fadeOut = entry.fadeOutTicks > 0
+                    ? clamp((entry.duration - entry.age + 1) / entry.fadeOutTicks, 0, 1)
+                    : 1;
+                sprite.alpha = entry.opacity * Math.min(fadeIn, fadeOut);
             } else if (entry.kind === "sceneDim" || entry.kind === "screenFlash") {
                 const fadeInTicks = entry.fadeInTicks;
                 const fadeOutTicks = entry.fadeOutTicks;
@@ -1461,8 +1541,13 @@
         for (let i = sequence.particles.length - 1; i >= 0; i--) {
             const particle = sequence.particles[i];
             particle.age++;
-            const progress = clamp(particle.age / particle.life, 0, 1);
             const sprite = particle.sprite;
+            if (particle.age <= particle.delayTicks) {
+                sprite.alpha = 0;
+                continue;
+            }
+            const activeAge = particle.age - particle.delayTicks;
+            const progress = clamp(activeAge / particle.life, 0, 1);
             sprite.x += particle.vx;
             sprite.y += particle.vy;
             if (particle.kind === "debris") {
