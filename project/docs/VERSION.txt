@@ -1,3 +1,13 @@
+CURRENT SOURCE UPDATE — ASSIGNED TARGET EXCLUDED FROM SAREN PURSUIT MOVEMENT BLOCKER CHECK (2026-12-25)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.111 to v0.9.9.112.
+- The final swept-segment movement guard now ignores only the exact enemy Saren is pursuing, matching the existing waypoint planner's target exclusion.
+- All unrelated active enemies remain movement blockers; their collision checks and bypass routing are unchanged.
+- Preserved Saren's front-side-only approach and attack-gap bounds, exact-target engagement exception, same-lane restrictions for unrelated enemies, Scout lane changes and boss targeting.
+- Full plugin syntax and focused movement-guard tests pass: assigned target ignored; unrelated blocker still blocks; target still blocks when not explicitly assigned.
+- Actual RPG Maker MZ 1.8.0 playtest and frame-time comparison remain pending.
+- See `CHANGELOG_SAREN_PURSUIT_ASSIGNED_TARGET_COLLISION_0.9.9.112.md` and `PLAYTEST_SAREN_PURSUIT_ASSIGNED_TARGET_COLLISION_0.9.9.112.md`.
+
 CURRENT SOURCE UPDATE — SAREN PURSUIT TARGET ENGAGEMENT OVERRIDE (2026-12-25)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.110 to v0.9.9.111.
