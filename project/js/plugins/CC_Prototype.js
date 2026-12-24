@@ -8940,9 +8940,9 @@
                             const lowerCapacity = Math.max(0, Math.floor((maxY - anchorGroundY) / gapY));
                             let direction = 0;
                             const signedOffset = memberPosition.y - anchorGroundY;
-                            if (signedOffset < -0.5 && usage.upper < upperCapacity) {
+                            if (signedOffset < -0.0001 && usage.upper < upperCapacity) {
                                 direction = -1;
-                            } else if (signedOffset > 0.5 && usage.lower < lowerCapacity) {
+                            } else if (signedOffset > 0.0001 && usage.lower < lowerCapacity) {
                                 direction = 1;
                             } else if (usage.upper < upperCapacity && usage.lower < lowerCapacity) {
                                 const preferredDirection = this._enemies.indexOf(member) % 2 === 0 ? -1 : 1;
