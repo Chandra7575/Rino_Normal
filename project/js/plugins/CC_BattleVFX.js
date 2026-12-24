@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.1 Shared actor skill VFX with automatic Slot 3 Ultimate cues (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.2 Shared actor skill VFX with automatic Slot 3 Ultimate cues (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.1
+ * CC_BattleVFX.js v0.8.2
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -19,7 +19,7 @@
  * event frames and component tuning. No Actor ID, class name, Skill ID or
  * individual Actor plugin is hard-coded into this engine.
  *
- * Supported reusable components in v0.8.1:
+ * Supported reusable components in v0.8.2:
  *   flameGather, slashArc, spriteSheet, groundBurst, ultimatePulse,
  *   phoenixCharge, phoenixChargeBurst, phoenixFlameWave,
  *   phoenixSpeedLines, sceneDim, screenFlash
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.1";
+    const VERSION = "0.8.2";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -1706,8 +1706,13 @@
                 const fadeOutTicks = entry.fadeOutTicks;
                 const fadeIn = fadeInTicks > 0
                     ? smoothStep01(entry.age / fadeInTicks) : 1;
+                // Keep the low-contrast battlefield dim on a constant-rate fade-out.
+                // Smoothstep's mid-curve acceleration made the return to full brightness
+                // feel too abrupt even when the total duration was increased.
                 const fadeOut = fadeOutTicks > 0
-                    ? smoothStep01((entry.duration - entry.age) / fadeOutTicks)
+                    ? (entry.kind === "sceneDim"
+                        ? clamp((entry.duration - entry.age) / fadeOutTicks, 0, 1)
+                        : smoothStep01((entry.duration - entry.age) / fadeOutTicks))
                     : 1;
                 sprite.alpha = entry.opacity * fadeIn * fadeOut;
             } else if (entry.kind === "groundBurst") {
