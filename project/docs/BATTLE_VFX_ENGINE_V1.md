@@ -324,3 +324,8 @@ The shared Slot 3 `sceneDim` now uses a constant-rate linear fade-out rather tha
 The current `ultimate_activation.components.dim` preset is: `opacity=0.08`, `fadeInTicks=18`, `durationTicks=156`, `fadeOutTicks=120`. Slot 3 cue routing, Saren's custom cleave / shockwave, damage, target area, Mana and cooldown are unchanged.
 
 Source validation covers the new alpha envelope, endpoint, preset schema and version match. Actual MZ 1.8.0 visual comfort testing remains pending; the renderer's source calculations do not substitute for inspecting the effect on the user's display.
+
+
+## Shared cue flicker removal — v0.8.2 preset follow-up
+
+The shared `ultimate_activation` preset no longer includes a full-screen `screenFlash` component. The four-tick, 0.12-opacity warm-white overlay was the likely source of the quick white flicker reported after the tint intensity was reduced. The shared cue now consists only of the low-contrast black scene dim and the caster-attached source pulse. This is a preset-only adjustment; `CC_BattleVFX.js` remains v0.8.2 and its reusable `screenFlash` renderer remains available for future skill-specific use. The current preset does not use that renderer.
