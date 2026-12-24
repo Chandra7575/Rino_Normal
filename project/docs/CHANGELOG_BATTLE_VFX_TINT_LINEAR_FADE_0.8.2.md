@@ -33,3 +33,10 @@ After testing the reduced tint, the shared Slot 3 activation still appeared to f
 The shared preset now removes both the `flash` event and its component. The caster-attached source pulse and low-contrast scene dim remain. The plugin stays at v0.8.2; only preset data and documentation changed. The reusable `screenFlash` component remains available to future custom skill presets, but the current shared Ultimate cue no longer invokes it.
 
 No actor-specific skill animation, damage, target, AoE, Mana, cooldown, cleave, shockwave or projectile behavior changed. Verify in RPG Maker MZ 1.8.0 that Saren and Rino no longer show a full-screen white flicker.
+
+
+## v0.8.3 follow-up — symmetric smooth dim / restore
+
+The user preferred a smoother, less abrupt transition rather than a constant-rate return. The shared sceneDim renderer now uses smoothstep easing for both the fade-in and fade-out halves. In scene terms, the battlefield gently fades darker, holds briefly, then gently fades back to its normal brightness.
+
+This follow-up keeps the 0.08 peak opacity and the existing 18-tick fade-in, 18-tick hold and 120-tick fade-out. The full-screen white flash remains removed. The preset JSON and all gameplay / skill timing are unchanged; only the JS renderer and version / test documentation changed.
