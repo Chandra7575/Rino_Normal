@@ -1,3 +1,13 @@
+CURRENT SOURCE UPDATE — SAREN SWORD OF PHOENIX KEYFRAME-MATCHED FLAME WAVE (2026-12-24)
+
+- Replaced the earlier compact diagonal slash effect with a large, screen-scale triangular flame wave, based on the supplied contact-sheet keyframes.
+- Updated shared plugin #20 CC_BattleVFX.js to v0.6.0. Fire Slash / fiery_slash remains unchanged; Sword of Phoenix uses the new phoenixFlameWave and phoenixSpeedLines components plus the orb / starburst / dim / flash sequence.
+- Corrected visible-frame alignment: orb 4; starburst 10; scene dim 14; flame wave 16; speed lines 26; impact flash 27; damage / popup 29.
+- The flame wave grows from 18% to full scale, then holds and fades. It carries 24 staggered dark rock fragments plus eight smaller ember particles. Dark fragments use normal blending and downward gravity; embers remain additive.
+- Updated Skill 166's presentation preset and retained the existing 125 px AoE, missing-HP damage formula, 2 Mana and 22-second cooldown. CC_ActorSkillExecution.js remains v0.5.6; Skill 166's damage / popup remains on visible frame 29.
+- Source syntax / JSON parsing PASS. Mock-scene harness: six visual components dispatched, 32 particles created, 21 debris fragments staggered, wave growth confirmed, normalized opacity confirmed, and completion cleanup PASS.
+- Actual RPG Maker MZ 1.8.0 visual placement / scale / facing / impact timing and Android performance remain pending. The mock harness does not render final pixels.
+
 CURRENT SOURCE UPDATE — SAREN FIRE SLASH REMOVE ATK BUFF (2026-12-24)
 
 - Removed the Skill 164 / Fire Slash atk_up secondary effect from CC_BattleSkillDefinitions.json. Fire Slash now has exactly one tactical effect: its formula damage to the 80 × 36 px footprint-based ellipse.
