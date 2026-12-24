@@ -77,6 +77,7 @@
     let presets = new Map();
     let loadIssues = [];
     let textureCache = null;
+    let textureCacheReady = false;
     let activationSequence = 0;
     let installed = false;
     const warnedPresets = new Set();
@@ -887,6 +888,7 @@
 
     function preloadPresetTextures() {
         const required = new Set();
+        let preloadSucceeded = true;
         for (const preset of presets.values()) {
             for (const component of Object.values(preset.components)) {
                 const names = COMPONENT_TEXTURE_REQUIREMENTS[component.type] || [];
@@ -903,6 +905,7 @@
                         phoenixSpeedLinesTextureFor(width, height);
                     }
                 } catch (error) {
+                    preloadSucceeded = false;
                     reportIssue("component-texture-preload-failed",
                         "Could not preload " + component.type + " texture: " +
                         String(error && error.message || error));
@@ -917,11 +920,13 @@
                 // Canvas drawing / PIXI texture upload out of skill activation.
                 void cache[name];
             } catch (error) {
+                preloadSucceeded = false;
                 reportIssue("texture-preload-failed",
                     "Could not preload VFX texture " + name + ": " +
                     String(error && error.message || error));
             }
         }
+        textureCacheReady = preloadSucceeded;
     }
 
     const slashTextureCache = new Map();
@@ -2150,7 +2155,7 @@
                 presetIds: Object.freeze(Array.from(presets.keys())),
                 activeSequenceCount: scene && Array.isArray(scene._ccBattleVfxSequences)
                     ? scene._ccBattleVfxSequences.length : 0,
-                textureReady: !!textureCache,
+                textureReady: textureCacheReady,
                 spriteSheets: Object.freeze(Array.from(spriteSheetBitmaps.entries()).map(([assetId, bitmap]) =>
                     Object.freeze({
                         assetId,
