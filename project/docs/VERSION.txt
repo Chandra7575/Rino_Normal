@@ -1,3 +1,10 @@
+CURRENT SOURCE UPDATE — REMOVE SHARED SLOT 3 WHITE FLASH (2026-12-24)
+
+- Removed the four-tick, 0.12-opacity full-screen warm-white flash from the shared ultimate_activation preset. This was the most likely cause of the quick visible flicker after the tint was reduced.
+- Kept the v0.8.2 plugin unchanged; only the preset JSON and related docs changed. The low-contrast 0.08 sceneDim and 120-tick constant-rate fade-out remain, as does the caster-attached source pulse.
+- Saren's custom orb / starburst / cleave / shockwave, Rino's projectiles, damage, targeting, Mana, cooldown and skill frame timings are unchanged.
+- MZ 1.8.0 visual retest remains pending.
+
 CURRENT SOURCE UPDATE — SLOT 3 BATTLEFIELD TINT CONSTANT-RATE FADE (2026-12-24)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.1 to v0.8.2.
