@@ -2,7 +2,7 @@
 
 **Status:** Fire Slash transform settings approved by the user; broader regression / device checks pending  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.7.0 (#20)  
+**Plugin:** CC_BattleVFX.js v0.7.1 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
 **Source validation:** Plugin syntax, preset schema, both PNG dimensions / transparency, 18-frame Fire Slash playback, 30-frame Fire Cleave metadata, source / target anchors and preset lifecycle checks PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
 **User acceptance:** The user approved the exact Fire Slash transform values above as “perfect” on 2026-12-23. Keep them as the baseline. This approval does not mark broader regression or device-concurrency checks complete.
@@ -328,3 +328,14 @@ Acceptance status: source implementation updated; actual RPG Maker MZ 1.8.0 visu
 - [ ] Retest at 1280×720 on Windows; check Android frame pacing / memory behavior.
 
 Source boundary: source checks confirm registry metadata, atlas dimensions, frame progression mapping, target-anchor follow logic and configured event order. They do not render pixels. Do not mark visual acceptance complete until tested in RPG Maker MZ 1.8.0.
+
+## v0.7.1 — Cleave orientation / size / opacity
+
+- [ ] Confirm the cleave is horizontally flipped relative to the v0.7.0 version.
+- [ ] Confirm the 2.0×2.0 cleave appears approximately 11% larger without clipping the target, actor or battlefield edge.
+- [ ] Confirm the cleave is more opaque at its peak, while still fading in and out smoothly.
+- [ ] Confirm left-facing and right-facing Saren both show the intended downward strike orientation; the explicit flip must not cancel the automatic facing behavior unexpectedly.
+- [ ] Confirm Fire Slash / Skill 164 remains visually unchanged.
+- [ ] Confirm the target-anchored cleave and frame-20 shockwave remain aligned after the scale / flip change.
+
+Source boundary: flip, scale and alpha calculations pass source checks; final orientation / composition needs MZ 1.8.0 visual inspection.
