@@ -1193,7 +1193,7 @@
         if (entry.sprite.anchor && typeof entry.sprite.anchor.set === "function") {
             entry.sprite.anchor.set(0, 0);
         }
-        entry.sprite.scale.set(entry.baseScaleX * direction, entry.baseScaleY);
+        entry.sprite.scale.set(entry.baseScaleX * 0.18 * direction, entry.baseScaleY * 0.18);
 
         const count = Math.floor(finite(config.debrisCount, 24));
         const speed = finite(config.debrisSpeed, 5.0);
