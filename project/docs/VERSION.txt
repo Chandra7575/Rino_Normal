@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — SHARED ENEMY BODY COLLIDER (2026-12-24)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.99 to v0.9.9.100.
+- Added canonical enemy body half-extents of 44% of logical footprint width and 40% of logical footprint height.
+- Reused those dimensions across melee body-gap / approach geometry, enemy-to-enemy blockers and cluster separation, swept enemy-to-ally / enemy-to-enemy movement collision, vertical movement bounds, boss melee alignment and spawn-lane overlap classification.
+- Ranged and melee enemies now use the same physical body collider. Ranged firing standoff / target-distance rules remain separate.
+- Artwork selection hitboxes remain separate. Enemy entry movement itself is unchanged; preventing entering enemies from passing through allied bodies remains the next separate fix.
+- Exact-source JavaScript syntax and structural checks pass; actual RPG Maker MZ 1.8.0 collision / movement playtest remains pending.
+
 USER PLAYTEST CONFIRMATION — ENEMY ARTWORK-AWARE SELECTION HITBOX (2026-12-24)
 
 - User confirmed that normal enemy and boss artwork can be selected in the running game with `CC_Prototype.js` v0.9.9.99.
