@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — SWORD OF PHOENIX CLEAVE POSITION AND OVERLAY DOCUMENTATION (2026-12-24)
+
+- Moved only the Sword of Phoenix fire_cleave sheet 25 px toward Saren by changing its target-relative offsetX from −10 to −35; offsetY remains −35.
+- Kept the target anchor, flipX=true, 2.0× scale, alphaBoost=1.05, 60-tick playback, visible-frame-16 start, frame-20 shockwave / flash and frame-29 damage popup unchanged. The shockwave remains target-ground anchored.
+- Updated project/tools/vfx-preview/index.html fallback slider label / value to −35 px; the live editor also reads the current preset JSON.
+- Confirmed the existing full-screen PIXI overlays: black scene dim (0x000000, 0.70 opacity) and warm-white flash (0xfff4d8, 0.92 opacity). These are not native MZ startFlash or battler tint commands; the spritesheet itself is not tinted.
+- Updated Battle VFX, Saren, changelog and playtest documentation. CC_BattleVFX.js remains v0.7.1; no renderer or gameplay code changed.
+- Source checks only; actual RPG Maker MZ 1.8.0 visual testing is pending.
+
 CURRENT SOURCE UPDATE — SWORD OF PHOENIX CUSTOM LIVE VFX EDITOR (2026-12-24)
 
 - Rebuilt project/tools/vfx-preview/index.html as a dual-preset live editor for Fire Slash and Sword of Phoenix.
