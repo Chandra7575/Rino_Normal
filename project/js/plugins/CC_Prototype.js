@@ -9012,9 +9012,9 @@
                 if (avoidanceEnemy &&
                     (avoidanceEnemy._ccFrameCombatAnchor || avoidanceEnemy.pendingAttack)) {
                     const anchorPosition = frameGroundPosition(avoidanceEnemy);
-                    const horizontalClearance = movingEnemyHalfWidth +
+                    const horizontalClearance = this.enemyGroundFootRadiusX(enemy) +
                         this.enemyGroundFootRadiusX(avoidanceEnemy) + 2;
-                    const verticalClearance = movingEnemyHalfHeight +
+                    const verticalClearance = this.enemyGroundFootRadiusY(enemy) +
                         this.enemyGroundFootRadiusY(avoidanceEnemy) + 2;
                     const horizontalGap = Math.abs(enemy.x - anchorPosition.x);
                     const verticalGap = Math.abs(enemy.y + enemyGroundOffset(enemy) - anchorPosition.y);
