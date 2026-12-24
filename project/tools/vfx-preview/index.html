@@ -1,188 +1,473 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rino VFX Sprite Sheet Previewer</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rino Battle VFX Live Editor</title>
 <style>
-:root{color-scheme:dark;font:14px/1.45 system-ui,sans-serif;background:#101319;color:#e9edf4}
-*{box-sizing:border-box}body{margin:0;padding:22px;max-width:1400px;margin-inline:auto}
-h1{font-size:22px;margin:0 0 4px}.sub{color:#9da8b8;margin:0 0 18px}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(390px,500px);gap:16px}
-.panel{background:#191f29;border:1px solid #303a49;border-radius:12px;padding:14px}
-canvas{display:block;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 50% 80%,#29313b,#111720 70%);border-radius:8px}
-.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:13px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.controls>.wide,.controls>.line,.controls>small,.controls>textarea,.controls>p{grid-column:1/-1}
-button,select,input{accent-color:#f39a32}button,select{background:#283242;color:#fff;border:1px solid #455269;border-radius:7px;padding:8px 11px;cursor:pointer}
-label{display:grid;gap:5px;color:#b9c4d3}input[type=range]{width:100%}a{color:#f3b25f}
-small,.status{color:#94a2b5}.status{min-height:20px}
+:root{color-scheme:dark;--bg:#0d1219;--panel:#171f2b;--panel2:#202b39;--line:#344255;--muted:#93a4b8;--text:#ecf1f8;--gold:#f3ae50;--gold2:#ffdc8a;--blue:#6f9bd0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
+*{box-sizing:border-box}body{margin:0;padding:22px;max-width:1680px;margin-inline:auto}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:0 0 18px;flex-wrap:wrap}
+h1{font-size:23px;line-height:1.2;margin:0 0 5px;letter-spacing:.2px}.sub{color:var(--muted);margin:0;max-width:860px}
+.tag{border:1px solid #6d512e;color:#ffd18a;background:#3b2b19;padding:5px 9px;border-radius:999px;font-size:12px;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(390px,.9fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px;box-shadow:0 10px 26px #0002}
+.stage canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:9px;background:#111923;touch-action:none;cursor:crosshair}
+.stage-top,.stage-actions,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stage-top{justify-content:space-between;margin:0 0 10px}.stage-actions{margin-top:12px}
+.stage-actions button,.row button,button,select{background:#293648;color:var(--text);border:1px solid #465a72;border-radius:8px;padding:8px 11px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#839bb8}button.primary{background:#54391e;border-color:#93612c;color:#ffda9d}
+button:disabled{opacity:.45;cursor:not-allowed}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;align-content:start}
+.controls>.wide,.controls>.row,.controls>small,.controls>textarea,.controls>.section,.controls>.status{grid-column:1/-1}
+label{display:grid;gap:5px;color:#c1cedd;min-width:0}
+input[type=range]{width:100%;accent-color:var(--gold);margin:3px 0}
+input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px;vertical-align:middle}
+select{width:100%;padding:9px}
 .value{float:right;color:#fff;font-variant-numeric:tabular-nums}
-@media(max-width:1000px){main{grid-template-columns:1fr}}
-@media(max-width:560px){.controls{grid-template-columns:1fr}}
-</style></head>
+small,.muted,.status{color:var(--muted)}small{line-height:1.45}
+.status{min-height:20px;font-size:12px}
+.section{border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+.section h2{font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:#e6b96f;margin:0 0 10px}
+.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+a{color:#ffc578;text-decoration:none}a:hover{text-decoration:underline}
+textarea{width:100%;resize:vertical;background:#0d141d;border:1px solid #354559;border-radius:8px;color:#dce8f6;padding:10px;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
+.pill{font-size:11px;color:#b6c7dc;border:1px solid #3a4a5e;border-radius:99px;padding:3px 7px}
+.timeline{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:11px}
+.marker{border-radius:6px;border:1px solid #38495f;background:#202c3a;padding:6px 5px;text-align:center;font-size:11px;color:#c6d4e4}
+.marker b{display:block;font-size:13px;color:#f3c47e}
+.checks{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.checks label{display:flex;gap:6px;align-items:center;display:flex}
+.inline-val{font-variant-numeric:tabular-nums;color:#fff}
+@media(max-width:1050px){main{grid-template-columns:1fr}}
+@media(max-width:560px){body{padding:12px}.controls{grid-template-columns:1fr}.timeline{grid-template-columns:repeat(3,1fr)}header{align-items:flex-start}}
+</style>
+</head>
 <body>
-<h1>Rino VFX Previewer</h1><p class="sub">Fire Slash sprite sheet · 18 frames played across visible skill frames 17–26, immediately after Saren's existing sword cut</p>
-<main><section class="panel">
-<canvas id="view" width="1280" height="720"></canvas>
-<div class="line" style="margin-top:12px"><button id="play">Pause</button><button id="restart">Replay</button><button id="stepBack">−1 frame</button><button id="stepForward">+1 frame</button><span class="status" id="status">Loading preset…</span></div>
-<label style="margin-top:12px">Animation frame <span class="value" id="frameValue">1</span><input id="frame" type="range" min="1" max="60" value="1"></label>
+<header>
+  <div>
+    <h1>Rino Battle VFX Live Editor</h1>
+    <p class="sub">Preview the real project sprite sheets in a 1280×720 battle scene. Tune the effect, scrub the skill timeline, drag the actor / target markers, then export the updated preset JSON.</p>
+  </div>
+  <span class="tag">RPG Maker MZ 1.8.0 · branch editor</span>
+</header>
+
+<main>
+<section class="panel stage">
+  <div class="stage-top">
+    <div class="line"><span class="pill" id="sheetInfo">Loading asset…</span><span class="pill" id="facingInfo">Facing: →</span></div>
+    <span class="muted" id="phase">Loading preset…</span>
+  </div>
+  <canvas id="view" width="1280" height="720" aria-label="Live battle effect preview"></canvas>
+  <div class="stage-actions">
+    <button id="play" class="primary">Pause</button>
+    <button id="restart">Replay</button>
+    <button id="stepBack">−1 frame</button>
+    <button id="stepForward">+1 frame</button>
+    <span class="status" id="status">Loading preset…</span>
+  </div>
+  <label style="margin-top:13px">Visible skill frame <span class="value" id="frameValue">1 / 40</span><input id="frame" type="range" min="1" max="40" value="1" step="1"></label>
+  <div class="timeline" id="timeline">
+    <div class="marker"><b>04</b>Orb</div>
+    <div class="marker"><b>10</b>Starburst</div>
+    <div class="marker"><b>14</b>Dim</div>
+    <div class="marker"><b>16</b>Cleave</div>
+    <div class="marker"><b>20</b>Shockwave</div>
+    <div class="marker"><b>29</b>Damage</div>
+  </div>
+  <p class="muted" style="font-size:12px;margin:10px 0 0">Drag the SAREN or TARGET marker to test different spacing and facing. The editor approximates the MZ/PIXI scene; confirm final placement in RPG Maker.</p>
 </section>
+
 <aside class="panel controls">
-<label class="wide">Preset<select id="preset"><option value="fiery_slash">Saren · Fire Slash</option></select></label>
-<div class="line"><button id="loadGitHub">Load latest preset from GitHub</button><a href="https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/rpgmaker-class-role-integration/project/data/CC_BattleVFXPresets.json" target="_blank" rel="noopener">Open raw preset JSON</a></div>
-<label class="wide">Load your game's preset JSON <input id="presetFile" type="file" accept=".json,application/json"></label>
-<small>Choose the actual CC_BattleVFXPresets.json file from your project's data folder. Do not save the normal GitHub file page (github.com/.../blob/...) as a .json file; that page is HTML. The raw link above returns the JSON itself.</small>
-<label>Effect width <span class="value" id="widthValue">62%</span><input id="width" type="range" min="30" max="120" value="62"></label>
-<label>Effect height <span class="value" id="heightValue">62%</span><input id="height" type="range" min="30" max="120" value="62"></label>
-<label>Horizontal stance offset <span class="value" id="xOffsetValue">92 px</span><input id="xOffset" type="range" min="-100" max="200" value="92"></label>
-<label>Vertical stance offset <span class="value" id="yValue">−15 px</span><input id="y" type="range" min="-200" max="100" value="-15"></label>
-<label>Effect rotation <span class="value" id="angleValue">0°</span><input id="angle" type="range" min="-45" max="45" value="0"></label>
-<label>Effect opacity <span class="value" id="opacityValue">100%</span><input id="opacity" type="range" min="0" max="100" value="100"></label>
-<label class="wide">Animation duration <span class="value" id="durationValue">30 ticks / 0.5 sec</span><input id="duration" type="range" min="18" max="60" step="3" value="30"></label>
-<div class="line"><label><input id="showActor" type="checkbox" checked> Show actor marker</label><label><input id="showTarget" type="checkbox" checked> Show target marker</label></div>
-<div class="line"><button id="copyBend">Copy current settings</button><button id="downloadPreset">Download tuned preset JSON</button></div>
-<textarea id="tuningOutput" rows="4" readonly aria-label="Current VFX settings"></textarea>
-<p class="status" id="copyStatus">The sheet's authored frames include the slash and its breakup. Tune only size, stance position, rotation, opacity and playback duration.</p>
-<p class="status" id="loadStatus"></p>
-<small>The sprite sheet is 3072×1536: 6 columns × 3 rows, 512×512 per frame. The editor plays all 18 cells over the same 30 scene ticks as visible skill frames 17–26. Export the tuned preset JSON to use the same size, position and timing in MZ. Automatic loading needs the page served from the project folder; otherwise select your JSON file above.</small>
-</aside></main>
+  <label class="wide">Effect preset
+    <select id="preset">
+      <option value="saren_sword_of_phoenix">Saren · Sword of Phoenix</option>
+      <option value="fiery_slash">Saren · Fire Slash</option>
+    </select>
+  </label>
+
+  <div class="row">
+    <button id="loadGitHub">Load latest preset</button>
+    <a id="rawPreset" href="https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/rpgmaker-class-role-integration/project/data/CC_BattleVFXPresets.json" target="_blank" rel="noopener">Open raw JSON</a>
+  </div>
+  <label class="wide">Load a preset file from your project
+    <input id="presetFile" type="file" accept=".json,application/json">
+  </label>
+  <small class="wide">Choose the actual data/CC_BattleVFXPresets.json file. If automatic loading fails, serve the project root with <b>py -m http.server 8000</b> and open /tools/vfx-preview/, or select the JSON file here.</small>
+
+  <div class="section"><h2 id="sheetHeading">Sprite sheet controls</h2></div>
+  <label>Scale X <span class="value" id="scaleXValue">2.00×</span><input id="scaleX" type="range" min="0.1" max="3" step="0.05" value="2"></label>
+  <label>Scale Y <span class="value" id="scaleYValue">2.00×</span><input id="scaleY" type="range" min="0.1" max="3" step="0.05" value="2"></label>
+  <label>Horizontal offset <span class="value" id="offsetXValue">−10 px</span><input id="offsetX" type="range" min="-400" max="400" step="1" value="-10"></label>
+  <label>Vertical offset <span class="value" id="offsetYValue">−35 px</span><input id="offsetY" type="range" min="-300" max="300" step="1" value="-35"></label>
+  <label>Rotation <span class="value" id="angleValue">0°</span><input id="angle" type="range" min="-35" max="35" step="1" value="0"></label>
+  <label>Opacity <span class="value" id="opacityValue">100%</span><input id="opacity" type="range" min="0" max="100" step="1" value="100"></label>
+  <label id="alphaBoostField">Alpha boost <span class="value" id="alphaBoostValue">1.05×</span><input id="alphaBoost" type="range" min="0.8" max="1.1" step="0.01" value="1.05"></label>
+  <label>Playback duration <span class="value" id="durationValue">60 ticks / 1.00 sec</span><input id="duration" type="range" min="6" max="180" step="1" value="60"></label>
+  <div class="row wide" id="flipRow"><label class="checks"><input id="flipX" type="checkbox" checked> Flip sheet horizontally</label><span class="muted" id="flipHint">Combines with automatic left/right facing.</span></div>
+
+  <div class="section" id="shockSection"><h2>Ground shockwave</h2></div>
+  <label id="shockOffsetField">Ground offset Y <span class="value" id="shockOffsetValue">32 px</span><input id="shockOffsetY" type="range" min="-80" max="180" step="1" value="32"></label>
+  <label id="shockDurationField">Duration <span class="value" id="shockDurationValue">36 ticks</span><input id="shockDuration" type="range" min="6" max="120" step="1" value="36"></label>
+  <label id="shockInitXField">Initial width <span class="value" id="shockInitXValue">0.18×</span><input id="shockInitX" type="range" min="0.05" max="4" step="0.01" value="0.18"></label>
+  <label id="shockInitYField">Initial height <span class="value" id="shockInitYValue">0.12×</span><input id="shockInitY" type="range" min="0.05" max="4" step="0.01" value="0.12"></label>
+  <label id="shockFinalXField">Final width <span class="value" id="shockFinalXValue">1.60×</span><input id="shockFinalX" type="range" min="0.05" max="5" step="0.01" value="1.6"></label>
+  <label id="shockFinalYField">Final height <span class="value" id="shockFinalYValue">0.36×</span><input id="shockFinalY" type="range" min="0.05" max="5" step="0.01" value="0.36"></label>
+  <label id="particleCountField">Impact particles <span class="value" id="particleCountValue">8</span><input id="particleCount" type="range" min="0" max="32" step="1" value="8"></label>
+  <label id="particleScaleField">Particle size <span class="value" id="particleScaleValue">0.24×</span><input id="particleScale" type="range" min="0.05" max="1" step="0.01" value="0.24"></label>
+
+  <div class="section"><h2>Preview stage</h2></div>
+  <div class="checks wide">
+    <label><input id="showActor" type="checkbox" checked> Show actor marker</label>
+    <label><input id="showTarget" type="checkbox" checked> Show target marker</label>
+    <label><input id="showGrid" type="checkbox"> Show guide grid</label>
+  </div>
+  <div class="row wide">
+    <button id="copySettings">Copy current settings</button>
+    <button id="downloadPreset" class="primary">Download tuned preset JSON</button>
+  </div>
+  <textarea id="tuningOutput" rows="10" readonly aria-label="Current preset component settings"></textarea>
+  <p class="status wide" id="copyStatus">Changes update the preview immediately. Download exports the full preset JSON while preserving the other preset and gameplay-independent fields.</p>
+  <p class="status wide" id="loadStatus"></p>
+</aside>
+</main>
+
 <script>
 (()=>{
-const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
-const $=id=>document.getElementById(id);let preset=null,presetData=null,frame=1,playing=true,last=0,raf=0;
-const RAW_PRESET_URL='https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/rpgmaker-class-role-integration/project/data/CC_BattleVFXPresets.json';
-const RAW_SHEET_URL='https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/rpgmaker-class-role-integration/project/img/skill-effects/fire_slash.png';
-const sheetImage=new Image();sheetImage.crossOrigin='anonymous';
-sheetImage.onload=()=>{ $('loadStatus').textContent='Fire Slash spritesheet loaded: 18 frames (6×3).';render(); };
-sheetImage.onerror=()=>{ if(!sheetImage.dataset.rawFallback){sheetImage.dataset.rawFallback='1';sheetImage.src=RAW_SHEET_URL;}else{$('loadStatus').textContent='Could not load fire_slash.png. Check project/img/skill-effects/.';} };
-sheetImage.src='../../img/skill-effects/fire_slash.png';
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$("view"),ctx=canvas.getContext("2d");
+const RAW_BASE="https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/rpgmaker-class-role-integration/project/";
+const RAW_PRESET_URL=RAW_BASE+"data/CC_BattleVFXPresets.json";
+const ASSETS={
+ fire_slash:{url:"img/skill-effects/fire_slash.png",raw:RAW_BASE+"img/skill-effects/fire_slash.png",columns:6,rows:3,frames:18,cellW:512,cellH:512},
+ fire_cleave:{url:"img/skill-effects/fire_cleave.png",raw:RAW_BASE+"img/skill-effects/fire_cleave.png",columns:6,rows:5,frames:30,cellW:192,cellH:192}
+};
+const PRESETS={
+ fiery_slash:{component:"slash",asset:"fire_slash",startFrame:17},
+ saren_sword_of_phoenix:{component:"cleave",asset:"fire_cleave",startFrame:16}
+};
+const images={};
+let presetData=null,preset=null,presetId="saren_sword_of_phoenix";
+let skillFrame=1,playing=true,last=0,raf=0,dragTarget=null;
 const actor={x:390,y:520},target={x:900,y:520};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;
+const sceneDir=()=>target.x>=actor.x?1:-1;
+const component=()=>preset&&preset.components[PRESETS[presetId].component];
+const shock=()=>preset&&preset.components.shockwave;
+function assetImage(id){
+ if(images[id])return images[id];
+ const im=new Image();im.crossOrigin="anonymous";images[id]=im;
+ im.onload=()=>{const a=ASSETS[id];$("sheetInfo").textContent=id+" · "+a.frames+" frames · "+a.columns+"×"+a.rows;render()};
+ im.onerror=()=>{
+  if(!im.dataset.rawFallback){im.dataset.rawFallback="1";im.src=ASSETS[id].raw}
+  else{$("loadStatus").textContent="Could not load "+id+".png. Check project/img/skill-effects/ or load the editor from the project folder."}
+ };
+ im.src="../../"+ASSETS[id].url;
+ return im;
+}
+function setControl(id,value){const el=$(id);if(!el)return;el.value=String(value)}
+function setLabel(id,text){$(id).textContent=text}
 function activatePresetData(data,sourceLabel){
- if(!data||data.schemaVersion!==1||data.presetSet!=='cc-battle-vfx-presets'||!data.presets)throw Error('This is not a valid CC Battle VFX preset JSON (schema v1).');
- const selected=data.presets[$('preset').value];
- if(!selected||selected.components?.slash?.type!=='spriteSheet')throw Error('The selected preset does not use the Fire Slash sprite sheet.');
- presetData=data;preset=selected;
- const slash=preset.components.slash;
- $('width').value=Math.round(Number(slash.scaleX??0.62)*100);
- $('height').value=Math.round(Number(slash.scaleY??0.62)*100);
- $('xOffset').value=Math.round(Number(slash.offsetX??92));
- $('y').value=Math.round(Number(slash.offsetY??-15));
- $('angle').value=Math.round(Number(slash.sweepAngleDeg??0));
- $('opacity').value=Math.round(Number(slash.opacity??1)*100);
- $('duration').value=Math.round(Number(slash.durationTicks??30));
- $('loadStatus').textContent='Loaded '+sourceLabel+'.';
- $('status').textContent='Ready';$('copyStatus').textContent='Preset loaded. Adjust size, stance and timing, then download your tuned JSON.';
+ if(!data||data.schemaVersion!==1||data.presetSet!=="cc-battle-vfx-presets"||!data.presets)throw Error("This is not CC_BattleVFXPresets.json schema v1.");
+ if(!data.presets[presetId]){
+  const available=Object.keys(data.presets).find(k=>PRESETS[k]);
+  if(!available)throw Error("The file has no supported Fire Slash or Sword of Phoenix preset.");
+  presetId=available;$("preset").value=available;
+ }
+ presetData=data;preset=data.presets[presetId];
+ loadControlsFromPreset();
+ const a=ASSETS[PRESETS[presetId].asset];assetImage(PRESETS[presetId].asset);
+ $("sheetInfo").textContent=PRESETS[presetId].asset+" · "+a.frames+" frames · "+a.columns+"×"+a.rows;
+ $("loadStatus").textContent="Loaded "+sourceLabel+".";
+ $("status").textContent="Ready";$("copyStatus").textContent="Preset loaded. Tune the controls and download the updated preset JSON.";
+ $("preset").value=presetId;
  render();
 }
 function parsePresetText(rawText,sourceLabel){
- const rawValue=String(rawText??'');
- const textValue=(rawValue.charCodeAt(0)===0xFEFF?rawValue.slice(1):rawValue).trim();
- if(!textValue||textValue[0]==='<')throw Error(sourceLabel+' returned an HTML page, not JSON. Use the “Open raw preset JSON” link or load the actual data/CC_BattleVFXPresets.json file.');
- try{return JSON.parse(textValue)}
- catch(error){throw Error(sourceLabel+' is not valid JSON: '+error.message)}
+ const raw=String(rawText??"");const text=raw.charCodeAt(0)===0xFEFF?raw.slice(1).trim():raw.trim();
+ if(!text||text[0]==="<")throw Error(sourceLabel+" returned HTML, not JSON. Use the raw JSON link or select the actual data file.");
+ try{return JSON.parse(text)}catch(e){throw Error(sourceLabel+" is not valid JSON: "+e.message)}
 }
-async function loadFromUrl(url,sourceLabel){
- const response=await fetch(url,{cache:'no-store'});
- if(!response.ok)throw Error(sourceLabel+' returned HTTP '+response.status);
- const data=parsePresetText(await response.text(),sourceLabel);
- activatePresetData(data,sourceLabel);
+async function loadURL(url,label){
+ const response=await fetch(url,{cache:"no-store"});
+ if(!response.ok)throw Error(label+" returned HTTP "+response.status);
+ activatePresetData(parsePresetText(await response.text(),label),label);
 }
-async function load(){
- const sources=[
-  {url:'../../data/CC_BattleVFXPresets.json',label:'project preset JSON'},
-  {url:RAW_PRESET_URL,label:'latest GitHub branch preset'}
- ];
+async function loadInitial(){
  const errors=[];
- for(const source of sources){
-  try{await loadFromUrl(source.url,source.label);return}
-  catch(error){errors.push(error.message)}
+ for(const source of [{url:"../../data/CC_BattleVFXPresets.json",label:"project preset JSON"},{url:RAW_PRESET_URL,label:"latest GitHub branch preset"}]){
+  try{await loadURL(source.url,source.label);return}catch(e){errors.push(e.message)}
  }
- $('loadStatus').textContent='Automatic loading failed. '+errors.join(' / ')+' Use “Load latest preset from GitHub” or select your local data/CC_BattleVFXPresets.json file.';
- $('status').textContent='Choose preset JSON';render();
+ $("loadStatus").textContent="Automatic load failed. "+errors.join(" / ")+" Load the local JSON file above or use Load latest preset.";
+ $("status").textContent="Preset not loaded";render();
 }
-function eventFrame(action,id){return preset?.events.find(e=>e.action===action&&e.component===id)?.frame??0}
-function visibleFrame(action,id){return eventFrame(action,id)+1}
-function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
-function drawActor(x,y,color,label){ctx.save();ctx.translate(x,y);ctx.fillStyle=color;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(0,-78,28,0,Math.PI*2);ctx.fill();ctx.fillStyle='#cbd5e1';roundedRect(-24,-48,48,92,12);ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillText(label,0,75);ctx.restore()}
-function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace('ALPHA',alpha));g.addColorStop(1,color.replace('ALPHA','0'));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
-function drawCharge(t){if(t<=0)return;const c=preset.components.charge,alpha=clamp(t/4,0,1);ctx.save();ctx.globalAlpha=(148/255)*alpha;glow(actor.x-30,actor.y-92,115,'rgba(255,125,20,ALPHA)',.35);for(let i=0;i<12;i++){const a=i*2.399+t*.18,rad=20+(i%4)*17;const x=actor.x-30+Math.cos(a)*rad,y=actor.y-92+Math.sin(a)*rad*.55;glow(x,y,14,'rgba(255,173,43,ALPHA)',.7);ctx.fillStyle='#ffcc62';ctx.beginPath();ctx.ellipse(x,y,4,10,a,0,Math.PI*2);ctx.fill()}ctx.restore()}
-function drawSlash(t){
-if(t<=0||t>1||!sheetImage.complete||!sheetImage.naturalWidth)return;
-const life=clamp(t,0,1),frameIndex=Math.min(17,Math.floor(life*18));
-const column=frameIndex%6,row=Math.floor(frameIndex/6);
-const sourceX=column*512,sourceY=row*512;
-const centerX=actor.x+Number($('xOffset').value),centerY=actor.y+Number($('y').value);
-const scaleX=Number($('width').value)/100,scaleY=Number($('height').value)/100;
-const angle=Number($('angle').value)*Math.PI/180;
-const fadeIn=clamp(life*5,0,1),fadeOut=clamp((1-life)*5+0.15,0,1);
-ctx.save();ctx.globalAlpha=Number($('opacity').value)/100*fadeIn*fadeOut;
-ctx.translate(centerX,centerY);ctx.rotate(angle);ctx.scale(scaleX,scaleY);
-ctx.drawImage(sheetImage,sourceX,sourceY,512,512,-256,-256,512,512);
-ctx.restore();
+function loadControlsFromPreset(){
+ const c=component();if(!c)throw Error("The selected preset has no "+PRESETS[presetId].component+" component.");
+ const sh=shock()||{};
+ setControl("scaleX",num(c.scaleX,0.62));setControl("scaleY",num(c.scaleY,0.62));
+ setControl("offsetX",num(c.offsetX,92));setControl("offsetY",num(c.offsetY,-15));
+ setControl("angle",num(c.sweepAngleDeg,0));setControl("opacity",num(c.opacity,1)*100);
+ setControl("alphaBoost",num(c.alphaBoost,1));setControl("duration",num(c.durationTicks,30));
+ $("flipX").checked=c.flipX===true;
+ setControl("shockOffsetY",num(sh.offsetY,5));setControl("shockDuration",num(sh.durationTicks,40));
+ setControl("shockInitX",num(sh.initialScaleX,0.34));setControl("shockInitY",num(sh.initialScaleY,0.44));
+ setControl("shockFinalX",num(sh.finalScaleX,1.4));setControl("shockFinalY",num(sh.finalScaleY,0.78));
+ setControl("particleCount",num(sh.particleCount,8));setControl("particleScale",num(sh.particleScale,0.24));
+ const isPhoenix=presetId==="saren_sword_of_phoenix";
+ ["shockSection","shockOffsetField","shockDurationField","shockInitXField","shockInitYField","shockFinalXField","shockFinalYField","particleCountField","particleScaleField"].forEach(id=>$(id).style.display=isPhoenix?"":"none");
+ $("flipRow").style.display=isPhoenix?"":"none";$("alphaBoostField").style.display=isPhoenix?"":"";
+ $("sheetHeading").textContent=isPhoenix?"Fire cleave sheet":"Fire slash sheet";
+ $("timeline").innerHTML=isPhoenix?
+  '<div class="marker"><b>04</b>Orb</div><div class="marker"><b>10</b>Starburst</div><div class="marker"><b>14</b>Dim</div><div class="marker"><b>16</b>Cleave</div><div class="marker"><b>20</b>Shockwave</div><div class="marker"><b>29</b>Damage</div>':
+  '<div class="marker"><b>09</b>Charge</div><div class="marker"><b>17</b>Slash</div><div class="marker"><b>17–26</b>Sheet</div><div class="marker"><b>30</b>End</div>';
+ assetImage(PRESETS[presetId].asset);
 }
-function render(){ctx.clearRect(0,0,1280,720);const grd=ctx.createLinearGradient(0,0,0,720);grd.addColorStop(0,'#111925');grd.addColorStop(1,'#242d37');ctx.fillStyle=grd;ctx.fillRect(0,0,1280,720);ctx.strokeStyle='rgba(180,195,210,.12)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,560);ctx.lineTo(1240,560);ctx.stroke();
-if($('showActor').checked)drawActor(actor.x,actor.y,'#bd7b45','SAREN');if($('showTarget').checked)drawActor(target.x,target.y,'#657b96','TARGET');
-if(preset){const start=visibleFrame('start','charge'),stop=visibleFrame('stop','charge'),slash=visibleFrame('play','slash');
-const slashFrames=Math.max(1,Math.round(Number($('duration').value)/3));
-if(frame>=start&&frame<stop)drawCharge((frame-start+0.5)/(stop-start));
-if(frame>=slash&&frame<slash+slashFrames)drawSlash((frame-slash+0.5)/slashFrames)}
-ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='16px system-ui';ctx.fillText('SAREN · FIRE SLASH  /  FRAME '+frame,40,42);
-$('frame').value=frame;$('frameValue').textContent=frame;
-$('widthValue').textContent=$('width').value+'%';$('heightValue').textContent=$('height').value+'%';
-$('xOffsetValue').textContent=$('xOffset').value+' px';$('yValue').textContent=$('y').value+' px';
-$('angleValue').textContent=$('angle').value+'°';$('opacityValue').textContent=$('opacity').value+'%';
-$('durationValue').textContent=$('duration').value+' ticks / '+(Number($('duration').value)/60).toFixed(2)+' sec';syncTuning()}
-function syncTuning(){
- const values={
-  asset:'fire_slash',
-  scaleX:Number($('width').value)/100,scaleY:Number($('height').value)/100,
-  offsetX:Number($('xOffset').value),offsetY:Number($('y').value),
-  sweepAngleDeg:Number($('angle').value),opacity:Number($('opacity').value)/100,
-  durationTicks:Number($('duration').value)
- };
- $('tuningOutput').value=JSON.stringify(values,null,2);
+function syncPreset(){
+ if(!presetData||!preset)return;
+ const c=component(),sh=shock();
+ c.type="spriteSheet";c.asset=PRESETS[presetId].asset;
+ c.anchor=presetId==="saren_sword_of_phoenix"?"target":"source";
+ c.scaleX=Number($("scaleX").value);c.scaleY=Number($("scaleY").value);
+ c.offsetX=Number($("offsetX").value);c.offsetY=Number($("offsetY").value);
+ c.sweepAngleDeg=Number($("angle").value);c.opacity=Number($("opacity").value)/100;
+ c.durationTicks=Number($("duration").value);
+ if(presetId==="saren_sword_of_phoenix"){
+  c.flipX=$("flipX").checked;c.alphaBoost=Number($("alphaBoost").value);
+  sh.offsetY=Number($("shockOffsetY").value);sh.durationTicks=Number($("shockDuration").value);
+  sh.initialScaleX=Number($("shockInitX").value);sh.initialScaleY=Number($("shockInitY").value);
+  sh.finalScaleX=Number($("shockFinalX").value);sh.finalScaleY=Number($("shockFinalY").value);
+  sh.particleCount=Number($("particleCount").value);sh.particleScale=Number($("particleScale").value);
+ }
+ updateLabels();syncOutput();renderCanvasOnly();
 }
-function updatePresetSettings(){
- const slash=presetData?.presets?.[$('preset').value]?.components?.slash;
- if(!slash)return;
- slash.type='spriteSheet';slash.asset='fire_slash';slash.anchor='source';
- slash.scaleX=Number($('width').value)/100;slash.scaleY=Number($('height').value)/100;
- slash.offsetX=Number($('xOffset').value);slash.offsetY=Number($('y').value);
- slash.sweepAngleDeg=Number($('angle').value);
- slash.opacity=Number($('opacity').value)/100;
- slash.durationTicks=Number($('duration').value);
- delete slash.upperTipBend;delete slash.lowerTipBend;delete slash.tipClosure;
- delete slash.glowIntensity;delete slash.trailParticleScale;
- delete slash.trailEmitEveryTicks;delete slash.trailOpacity;delete slash.trailParticleLifeTicks;
+function updateLabels(){
+ setLabel("scaleXValue",Number($("scaleX").value).toFixed(2)+"×");
+ setLabel("scaleYValue",Number($("scaleY").value).toFixed(2)+"×");
+ setLabel("offsetXValue",Number($("offsetX").value)+" px");
+ setLabel("offsetYValue",Number($("offsetY").value)+" px");
+ setLabel("angleValue",Number($("angle").value)+"°");
+ setLabel("opacityValue",Math.round(Number($("opacity").value))+"%");
+ setLabel("alphaBoostValue",Number($("alphaBoost").value).toFixed(2)+"×");
+ setLabel("durationValue",Number($("duration").value)+" ticks / "+(Number($("duration").value)/60).toFixed(2)+" sec");
+ setLabel("shockOffsetValue",Number($("shockOffsetY").value)+" px");
+ setLabel("shockDurationValue",Number($("shockDuration").value)+" ticks");
+ setLabel("shockInitXValue",Number($("shockInitX").value).toFixed(2)+"×");
+ setLabel("shockInitYValue",Number($("shockInitY").value).toFixed(2)+"×");
+ setLabel("shockFinalXValue",Number($("shockFinalX").value).toFixed(2)+"×");
+ setLabel("shockFinalYValue",Number($("shockFinalY").value).toFixed(2)+"×");
+ setLabel("particleCountValue",String($("particleCount").value));
+ setLabel("particleScaleValue",Number($("particleScale").value).toFixed(2)+"×");
 }
-function tick(ts){if(!playing)return;if(ts-last>1000/12){frame=frame>=60?1:frame+1;last=ts;render()}raf=requestAnimationFrame(tick)}
-function setPlaying(v){playing=v;$('play').textContent=playing?'Pause':'Play';if(playing){last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)}
-$('play').onclick=()=>setPlaying(!playing);$('restart').onclick=()=>{frame=1;render();setPlaying(true)};$('stepBack').onclick=()=>{setPlaying(false);frame=clamp(frame-1,1,60);render()};$('stepForward').onclick=()=>{setPlaying(false);frame=clamp(frame+1,1,60);render()};
-$('frame').oninput=e=>{setPlaying(false);frame=+e.target.value;render()};
-['width','height','xOffset','y','angle','opacity','duration','showActor','showTarget'].forEach(id=>$(id).addEventListener('input',render));
-$('preset').onchange=()=>{
- if(presetData){try{activatePresetData(presetData,'selected preset')}catch(e){$('loadStatus').textContent=e.message}}
- else load();
+function settingsPayload(){
+ const result={spriteSheet:{...component()}};
+ if(presetId==="saren_sword_of_phoenix")result.shockwave={...shock()};
+ return result;
+}
+function syncOutput(){$("tuningOutput").value=JSON.stringify(settingsPayload(),null,2)}
+function drawActor(x,y,color,label){
+ ctx.save();ctx.translate(x,y);ctx.globalAlpha=.95;
+ ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,-78,27,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#d5dfeb";ctx.beginPath();ctx.roundRect(-23,-49,46,88,10);ctx.fill();
+ ctx.strokeStyle="#f4d08f";ctx.lineWidth=8;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(14,-21);ctx.lineTo(50,-72);ctx.stroke();
+ ctx.fillStyle="#fff";ctx.font="bold 16px system-ui";ctx.textAlign="center";ctx.fillText(label,0,66);
+ ctx.restore();
+}
+function radial(x,y,r,inner,outer){
+ const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,inner);g.addColorStop(1,outer);
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
+function drawCharge(age,burst){
+ const c=preset.components[burst?"chargeBurst":"charge"];if(!c)return;
+ const start=burst?10:4,life=burst?12:23,ticks=(skillFrame-start)*3+1;
+ if(ticks<1||ticks>life)return;
+ const fade=clamp((life-ticks+1)/(burst?5:8),0,1);
+ const growth=burst?0.48+0.82*ticks/life:0.42+0.76*(1-Math.pow(1-ticks/life,2));
+ const x=actor.x+num(c.offsetX,-36)*sceneDir(),y=actor.y+num(c.offsetY,-80);
+ const sx=num(c.scaleX,burst?0.78:0.36)*growth*1.55,sy=num(c.scaleY,burst?0.78:0.38)*growth*1.55;
+ ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.globalAlpha=(244/255)*num(c.opacity,1)*fade;
+ if(!burst){
+  radial(0,0,58,"rgba(255,248,202,.98)","rgba(255,137,15,0)");
+  radial(0,0,23,"rgba(255,255,239,1)","rgba(255,211,76,0)");
+  for(let i=0;i<12;i++){const a=i*2.399+ticks*.16,r=26+(i%3)*8,px=Math.cos(a)*r,py=Math.sin(a)*r*.62;ctx.strokeStyle="rgba(255,213,108,.85)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(a)*14,py+Math.sin(a)*13);ctx.stroke()}
+ }else{
+  for(let i=0;i<16;i++){const a=i*Math.PI/8+(ticks*.025),r1=i%2?13:8,r2=i%2?57:42;ctx.strokeStyle=i%3?"rgba(255,245,183,.95)":"rgba(255,168,44,.95)";ctx.lineWidth=i%3?4:7;ctx.beginPath();ctx.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.lineTo(Math.cos(a)*r2,Math.sin(a)*r2);ctx.stroke()}
+  radial(0,0,25,"rgba(255,255,238,.95)","rgba(255,200,58,0)");
+ }
+ ctx.restore();
+}
+function drawDim(){
+ const c=preset.components.dim;if(!c||skillFrame<14)return;
+ const age=(skillFrame-14)*3+1,duration=num(c.durationTicks,90);
+ if(age>duration)return;
+ const fadeIn=clamp(age/Math.max(1,num(c.fadeInTicks,4)),0,1);
+ const fadeOut=clamp((duration-age+1)/Math.max(1,num(c.fadeOutTicks,24)),0,1);
+ ctx.save();ctx.globalAlpha=num(c.opacity,.7)*Math.min(fadeIn,fadeOut);ctx.fillStyle="#000";ctx.fillRect(0,0,1280,720);ctx.restore();
+}
+function drawSheet(){
+ const conf=component(),asset=ASSETS[PRESETS[presetId].asset],im=assetImage(PRESETS[presetId].asset);
+ const start=PRESETS[presetId].startFrame;
+ if(skillFrame<start||!im.complete||!im.naturalWidth)return;
+ const age=(skillFrame-start)*3+1,duration=num(conf.durationTicks,30);
+ if(age>duration)return;
+ const frameIndex=Math.min(asset.frames-1,Math.floor(Math.max(0,age-1)*asset.frames/Math.max(1,duration)));
+ const sx=(frameIndex%asset.columns)*asset.cellW,sy=Math.floor(frameIndex/asset.columns)*asset.cellH;
+ const dir=sceneDir(),anchor=conf.anchor==="target"?target:actor;
+ const cx=anchor.x+num(conf.offsetX,0)*dir,cy=anchor.y+num(conf.offsetY,0);
+ const fadeIn=clamp(age/2,0,1),fadeOut=clamp((duration-age+1)/4,0,1);
+ const alpha=Math.min(1,(244/255)*num(conf.opacity,1)*num(conf.alphaBoost,1)*fadeIn*fadeOut);
+ const sign=dir*(conf.flipX===true?-1:1),scaleX=num(conf.scaleX,.62),scaleY=num(conf.scaleY,.62),angle=num(conf.sweepAngleDeg,0)*Math.PI/180*dir;
+ ctx.save();ctx.globalAlpha=alpha;ctx.translate(cx,cy);ctx.rotate(angle);ctx.scale(sign,1);
+ ctx.drawImage(im,sx,sy,asset.cellW,asset.cellH,-asset.cellW*scaleX/2,-asset.cellH*scaleY/2,asset.cellW*scaleX,asset.cellH*scaleY);
+ ctx.restore();
+ $("sheetInfo").textContent=PRESETS[presetId].asset+" · frame "+(frameIndex+1)+"/"+asset.frames;
+}
+function drawShockwave(){
+ if(presetId!=="saren_sword_of_phoenix")return;
+ const c=shock();if(!c||skillFrame<20)return;
+ const age=(skillFrame-20)*3+1,duration=num(c.durationTicks,36);if(age>duration)return;
+ const progress=clamp(age/duration,0,1);
+ const sx=num(c.initialScaleX,.34)+(num(c.finalScaleX,1.4)-num(c.initialScaleX,.34))*progress;
+ const sy=num(c.initialScaleY,.44)+(num(c.finalScaleY,.78)-num(c.initialScaleY,.44))*progress;
+ const alpha=(220/255)*Math.pow(1-progress,1.28);
+ const x=target.x,y=target.y+num(c.offsetY,5);
+ ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.globalAlpha=alpha;
+ radial(0,0,146,"rgba(255,229,132,.75)","rgba(255,113,16,0)");
+ ctx.strokeStyle="rgba(255,231,137,.98)";ctx.lineWidth=8;ctx.beginPath();ctx.ellipse(0,0,128,39,0,Math.PI,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="rgba(255,132,29,.92)";ctx.lineWidth=13;ctx.beginPath();ctx.ellipse(0,3,143,51,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="rgba(255,245,199,.8)";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-2,98,25,0,Math.PI,Math.PI*2);ctx.stroke();
+ ctx.restore();
+ const dustAge=(skillFrame-20)*3+1,dustDuration=num(c.dustDurationTicks,30);
+ if(dustAge<=dustDuration){const p=clamp(dustAge/dustDuration,0,1);ctx.save();ctx.translate(x,y-6);ctx.globalAlpha=(118/255)*Math.pow(1-p,1.45);ctx.scale(.62+.85*p,.58+.52*p);for(let i=0;i<4;i++){const px=(-.3+i*.23)*120,py=(i%2?-.12:.08)*60;radial(px,py,42,"rgba(204,137,85,.5)","rgba(94,61,44,0)")}ctx.restore()}
+ const count=Math.floor(num(c.particleCount,8));
+ const angles=[-2.82,-2.46,-2.10,-1.78,-1.40,-1.04,-.70,-.34];
+ for(let i=0;i<count;i++){
+  const speed=1+(i%3)*.38,life=num(c.particleLifeTicks,28),active=dustAge;
+  if(active>life)continue;
+  const vx=Math.cos(angles[i%8])*speed,vy=Math.sin(angles[i%8])*(1.35+(i%2)*.42);
+  const px=x+vx*active*3,py=y-5+vy*active*3+.018*active*active;
+  const fade=Math.pow(1-active/life,1.25),r=5*num(c.particleScale,.24)/.24;
+  ctx.save();ctx.globalAlpha=fade;ctx.fillStyle=i%2?"#ffc45a":"#fff0b1";ctx.beginPath();ctx.ellipse(px,py,r*1.6,r,angles[i%8],0,Math.PI*2);ctx.fill();ctx.restore();
+ }
+}
+function drawFlash(){
+ const c=preset.components.flash;if(!c||skillFrame<20)return;
+ const age=(skillFrame-20)*3+1,duration=num(c.durationTicks,6);if(age>duration)return;
+ const fi=clamp(age/Math.max(1,num(c.fadeInTicks,1)),0,1),fo=clamp((duration-age+1)/Math.max(1,num(c.fadeOutTicks,5)),0,1);
+ ctx.save();ctx.globalAlpha=num(c.opacity,.92)*Math.min(fi,fo);ctx.fillStyle="#fff4d8";ctx.fillRect(0,0,1280,720);ctx.restore();
+}
+function drawChargeGather(){
+ if(presetId!=="fiery_slash"||skillFrame<9||skillFrame>=17)return;
+ const c=preset.components.charge||{},life=24,age=(skillFrame-9)*3+1,x=actor.x+num(c.offsetX,-34)*sceneDir(),y=actor.y+num(c.offsetY,-43);
+ const fade=clamp((life-age+1)/12,0,1);ctx.save();ctx.globalAlpha=.55*fade;
+ radial(x,y,64,"rgba(255,174,51,.6)","rgba(255,102,16,0)");
+ for(let i=0;i<9;i++){const a=i*2.399+age*.08,r=18+(i%4)*8,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.6;ctx.fillStyle="#ffc56c";ctx.beginPath();ctx.ellipse(px,py,3,7,a,0,Math.PI*2);ctx.fill()}
+ ctx.restore();
+}
+function drawGrid(){
+ ctx.save();ctx.strokeStyle="rgba(155,177,204,.09)";ctx.lineWidth=1;
+ for(let x=80;x<1280;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,720);ctx.stroke()}
+ for(let y=80;y<720;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1280,y);ctx.stroke()}
+ ctx.restore();
+}
+function phaseLabel(){
+ if(presetId==="fiery_slash")return skillFrame<9?"Ready":skillFrame<17?"Charge":skillFrame<27?"Fire Slash":"Afterimage";
+ if(skillFrame<4)return "Preparation";
+ if(skillFrame<10)return "Energy charge";
+ if(skillFrame<14)return "Starburst";
+ if(skillFrame<16)return "Battlefield dim";
+ if(skillFrame<20)return "Downward cleave";
+ if(skillFrame<29)return "Ground shockwave";
+ return "Damage impact";
+}
+function renderCanvasOnly(){
+ ctx.clearRect(0,0,1280,720);
+ const bg=ctx.createLinearGradient(0,0,0,720);bg.addColorStop(0,"#101824");bg.addColorStop(.65,"#202c39");bg.addColorStop(1,"#131b25");ctx.fillStyle=bg;ctx.fillRect(0,0,1280,720);
+ if($("showGrid").checked)drawGrid();
+ ctx.strokeStyle="rgba(202,216,234,.22)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(30,585);ctx.lineTo(1250,585);ctx.stroke();
+ for(let i=0;i<7;i++){ctx.fillStyle="rgba(175,195,218,.045)";ctx.fillRect(55+i*180,588,132,5)}
+ if($("showActor").checked)drawActor(actor.x,actor.y,"#b97742","SAREN");
+ if($("showTarget").checked)drawActor(target.x,target.y,"#647f9f","TARGET");
+ if(presetId==="saren_sword_of_phoenix"){
+  drawCharge(0,false);drawCharge(0,true);drawDim();drawSheet();drawShockwave();drawFlash();
+ }else{
+  drawChargeGather();drawSheet();
+ }
+ ctx.save();ctx.fillStyle="rgba(226,237,248,.72)";ctx.font="bold 16px system-ui";ctx.fillText((presetId==="saren_sword_of_phoenix"?"SWORD OF PHOENIX":"FIRE SLASH")+"  ·  SKILL FRAME "+skillFrame,30,36);
+ ctx.restore();
+}
+function render(){
+ renderCanvasOnly();
+ $("frame").value=skillFrame;$("frameValue").textContent=skillFrame+" / 40";
+ $("phase").textContent=phaseLabel();
+ $("facingInfo").textContent="Facing: "+(sceneDir()>0?"Right →":"← Left");
+ $("scaleXValue").textContent=Number($("scaleX").value).toFixed(2)+"×";
+ $("scaleYValue").textContent=Number($("scaleY").value).toFixed(2)+"×";
+ updateLabels();
+}
+function setPlaying(value){
+ playing=value;$("play").textContent=playing?"Pause":"Play";
+ if(playing){last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf);
+}
+function tick(ts){
+ if(!playing)return;
+ if(ts-last>50){skillFrame=skillFrame>=40?1:skillFrame+1;last=ts;render()}
+ raf=requestAnimationFrame(tick);
+}
+function pointerPoint(event){
+ const r=canvas.getBoundingClientRect();
+ return {x:(event.clientX-r.left)*1280/r.width,y:(event.clientY-r.top)*720/r.height};
+}
+canvas.addEventListener("pointerdown",event=>{
+ const p=pointerPoint(event),da=Math.hypot(p.x-actor.x,p.y-(actor.y-24)),dt=Math.hypot(p.x-target.x,p.y-(target.y-24));
+ dragTarget=da<65?"actor":dt<65?"target":null;
+ if(dragTarget)canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener("pointermove",event=>{
+ if(!dragTarget)return;const p=pointerPoint(event),obj=dragTarget==="actor"?actor:target;
+ obj.x=clamp(p.x,40,1240);obj.y=clamp(p.y,180,650);render();
+});
+canvas.addEventListener("pointerup",()=>{dragTarget=null});
+canvas.addEventListener("pointercancel",()=>{dragTarget=null});
+
+$("play").onclick=()=>setPlaying(!playing);
+$("restart").onclick=()=>{skillFrame=1;render();setPlaying(true)};
+$("stepBack").onclick=()=>{setPlaying(false);skillFrame=clamp(skillFrame-1,1,40);render()};
+$("stepForward").onclick=()=>{setPlaying(false);skillFrame=clamp(skillFrame+1,1,40);render()};
+$("frame").oninput=e=>{setPlaying(false);skillFrame=Number(e.target.value);render()};
+$("preset").onchange=()=>{
+ presetId=$("preset").value;
+ if(presetData&&presetData.presets[presetId]){preset=presetData.presets[presetId];loadControlsFromPreset();syncPreset();skillFrame=1;render()}
+ else $("loadStatus").textContent="Selected preset is not in the loaded JSON file.";
 };
-$('presetFile').onchange=async e=>{
+$("presetFile").onchange=async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
- try{activatePresetData(parsePresetText(await file.text(),file.name),file.name)}
- catch(error){$('loadStatus').textContent='Could not load selected file: '+error.message;$('status').textContent='Preset load failed'}
+ try{const data=parsePresetText(await file.text(),file.name);activatePresetData(data,file.name)}
+ catch(err){$("loadStatus").textContent="Could not load selected file: "+err.message;$("status").textContent="Preset load failed"}
 };
-$('copyBend').onclick=async()=>{
- syncTuning();
- try{await navigator.clipboard.writeText($('tuningOutput').value);$('copyStatus').textContent='All VFX settings copied.'}
- catch(e){$('tuningOutput').focus();$('tuningOutput').select();$('copyStatus').textContent='Clipboard unavailable here. The values are selected; copy them manually.'}
+$("loadGitHub").onclick=()=>loadURL(RAW_PRESET_URL,"latest GitHub preset").catch(err=>{$("loadStatus").textContent="GitHub load failed: "+err.message});
+["scaleX","scaleY","offsetX","offsetY","angle","opacity","alphaBoost","duration","flipX","shockOffsetY","shockDuration","shockInitX","shockInitY","shockFinalX","shockFinalY","particleCount","particleScale"].forEach(id=>$(id).addEventListener("input",syncPreset));
+["showActor","showTarget","showGrid"].forEach(id=>$(id).addEventListener("change",render));
+$("copySettings").onclick=async()=>{
+ syncPreset();
+ const text=JSON.stringify(settingsPayload(),null,2);$("tuningOutput").value=text;
+ try{await navigator.clipboard.writeText(text);$("copyStatus").textContent="Current component settings copied."}
+ catch(e){$("tuningOutput").focus();$("tuningOutput").select();$("copyStatus").textContent="Clipboard unavailable. Settings are selected for manual copy."}
 };
-$('downloadPreset').onclick=()=>{
- if(!presetData)return;
- updatePresetSettings();
- const blob=new Blob([JSON.stringify(presetData,null,2)+'\n'],{type:'application/json'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download='CC_BattleVFXPresets-tuned.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
- $('copyStatus').textContent='Tuned preset JSON downloaded.';
+$("downloadPreset").onclick=()=>{
+ if(!presetData)return;syncPreset();
+ const blob=new Blob([JSON.stringify(presetData,null,2)+"\n"],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="CC_BattleVFXPresets-tuned.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $("copyStatus").textContent="Tuned full preset JSON downloaded. Replace data/CC_BattleVFXPresets.json after review.";
 };
-$('loadGitHub').onclick=()=>loadFromUrl(RAW_PRESET_URL,'latest GitHub branch preset').catch(error=>{$('loadStatus').textContent='GitHub preset load failed: '+error.message;$('status').textContent='Preset load failed'});
-load();setPlaying(true);
+$("rawPreset").href=RAW_PRESET_URL;
+async function start(){
+ await loadInitial();
+}
+start();
 })();
-</script></body></html>
+</script>
+</body>
+</html>
