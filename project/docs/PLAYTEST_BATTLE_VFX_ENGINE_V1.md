@@ -439,3 +439,12 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Confirm the caster-attached pulse remains and Saren / Rino skill effects and combat results are unchanged.
 
 **Acceptance boundary:** JSON values and source easing are checked; confirm final visibility and visual comfort in RPG Maker MZ 1.8.0 at 1280×720.
+
+
+## v0.8.3 preset follow-up — slightly darker tint
+
+- [ ] Copy the latest `data/CC_BattleVFXPresets.json`; no JS plugin replacement is required.
+- [ ] Confirm `CC_BattleVFX.getPreset('ultimate_activation').components.dim` reports opacity 0.16, fadeInTicks 12, durationTicks 84 and fadeOutTicks 60.
+- [ ] Confirm the tint is slightly darker than the 0.14 version but remains comfortable; both smooth fade directions and the 12-tick hold remain unchanged.
+- [ ] Confirm the shared cue still has no full-screen white flash.
+- [ ] Confirm Saren and Rino skill effects and combat behavior are unchanged.
