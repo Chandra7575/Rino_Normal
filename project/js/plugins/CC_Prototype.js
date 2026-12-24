@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.106 Chain Chronicle-style enemy lane advancement (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.107 Ranged lane discipline and enemy engagement anchors (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,14 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.107 - RANGED LANE DISCIPLINE + ENEMY ENGAGEMENT ANCHORS
+ * - Require Archer / Mage basic attacks and automatic firing-cell selection to match an enemy's occupied lane.
+ * - Keep explicit ranged skill targeting independent from the basic-attack lane restriction.
+ * - Require a clear enemy-body attack path for melee and ranged enemies so followers do not attack through an engaged enemy.
+ * - Resolve each enemy's frame-start attack target once; engaged / telegraphing enemies become stationary crowd anchors.
+ * - Let moving enemies route around combat anchors without assigning bypass movement to the engaged enemy.
+ * - Preserve marching lanes, enemy-only collision, spawn queues, attack cadence, damage and plugin order.
+ *
  * VERSION 0.9.9.106 - CHAIN CHRONICLE-STYLE ENEMY LANE ADVANCEMENT
  * - Give each enemy a stable marching lane; normal movement no longer follows Actor positions.
  * - Acquire combat targets only while a living Actor is inside valid attack range and ranged line of fire is clear.
@@ -2578,8 +2586,8 @@
                 Math.sqrt(Math.max(0, cornerRadius * cornerRadius - cornerOffset * cornerOffset)));
         }
 
-        enemyRangedShotBlockedByEnemy(enemy, player, framePositions = null) {
-            if (!enemy || !player || !enemy.isRangedEnemy) return false;
+        enemyAttackPathBlockedByEnemy(enemy, player, framePositions = null) {
+            if (!enemy || !player) return false;
             const source = framePositions instanceof Map
                 ? (framePositions.get(enemy) || enemy) : enemy;
             const fromX = Number(source.x);
@@ -2589,9 +2597,9 @@
             if (![fromX, fromY, toX, toY].every(Number.isFinite) ||
                 Math.hypot(toX - fromX, toY - fromY) < 1) return false;
 
-            // A ranged attack travels through the visible battlefield lane.
-            // Test against the intervening enemy's BODY rectangle, not the
-            // smaller ground-footing ellipse used only for physical movement.
+            // Enemy attacks travel through the visible battlefield lane.
+            // Test against intervening enemy BODY rectangles, not the smaller
+            // ground-footing ellipses reserved for physical movement collision.
             // The target Actor is deliberately not part of this obstacle set.
             for (const other of this._enemies || []) {
                 if (!other || other === enemy || !other.isEnemyUnit ||
@@ -2669,12 +2677,13 @@
                 );
                 return horizontalGap <= allowedHorizontal &&
                     verticalGap <= this.rangedAttackVerticalReachPx() &&
-                    !this.enemyRangedShotBlockedByEnemy(enemy, player, framePositions);
+                    !this.enemyAttackPathBlockedByEnemy(enemy, player, framePositions);
             }
             // Share the same body-gap value used by enemy target ranking and
             // movement stopping. A melee enemy must never use a different
             // center-distance test when it decides whether to attack.
-            return this.enemyCombatDistanceToPlayer(enemy, player) <= enemy.attackRange;
+            return this.enemyCombatDistanceToPlayer(enemy, player) <= enemy.attackRange &&
+                !this.enemyAttackPathBlockedByEnemy(enemy, player, framePositions);
         }
 
         meleeVerticalReachPx() {
@@ -6895,18 +6904,25 @@
                     !Number.isInteger(col) || col < 0 || col >= this._playerCols) return false;
                 const candidateX = this._layout.playerGridXs[col];
                 const candidateY = this._layout.laneYs[row];
-                return unitTargets.some(enemy =>
-                    this.playerAttackDistanceToPosition(enemy, unit, candidateX, candidateY) <= unit.range
-                );
+                for (const enemy of unitTargets) {
+                    if (!this.enemyOccupiesRow(enemy, row)) continue;
+                    if (this.playerAttackDistanceToPosition(enemy, unit, candidateX, candidateY) <= unit.range) {
+                        return true;
+                    }
+                }
+                return false;
             };
 
             const nearestReachableGap = (unit, row, col, unitTargets = targets) => {
                 const candidateX = this._layout.playerGridXs[col];
                 const candidateY = this._layout.laneYs[row];
-                const gaps = unitTargets.map(enemy =>
-                    this.playerAttackDistanceToPosition(enemy, unit, candidateX, candidateY)
-                ).filter(Number.isFinite);
-                return gaps.length > 0 ? Math.min(...gaps) : Infinity;
+                let nearestGap = Infinity;
+                for (const enemy of unitTargets) {
+                    if (!this.enemyOccupiesRow(enemy, row)) continue;
+                    const gap = this.playerAttackDistanceToPosition(enemy, unit, candidateX, candidateY);
+                    if (Number.isFinite(gap) && gap < nearestGap) nearestGap = gap;
+                }
+                return nearestGap;
             };
 
             for (const unit of rangedUnits) {
@@ -7756,7 +7772,8 @@
                     // enemy stored in the shared order. Neither may silently
                     // switch to a nearer enemy while Saren is approaching.
                     if (focused && focused.active && focused.alive && !focused.isEntering &&
-                        this.canPlayerTargetEnemyFromLane(player, focused, player.lane)) {
+                        this.canPlayerTargetEnemyFromLane(player, focused, player.lane) &&
+                        (player.role !== "ranged" || this.enemyOccupiesRow(focused, player.lane))) {
                         const distance = this.playerAttackDistanceToEnemy(focused, player);
                         if (distance <= this.playerStrikeRangePx(player)) target = { enemy: focused, distance };
                     }
@@ -7766,7 +7783,8 @@
                     const rangedFocus = player.role === "ranged"
                         ? player.autoRangedTargetEnemy : null;
                     if (rangedFocus && rangedFocus.active && rangedFocus.alive && !rangedFocus.isEntering &&
-                        this.canPlayerTargetEnemyFromLane(player, rangedFocus, player.lane)) {
+                        this.canPlayerTargetEnemyFromLane(player, rangedFocus, player.lane) &&
+                        this.enemyOccupiesRow(rangedFocus, player.lane)) {
                         const distance = this.playerAttackDistanceToEnemy(rangedFocus, player);
                         if (distance <= this.playerStrikeRangePx(player)) {
                             target = { enemy: rangedFocus, distance };
@@ -7775,7 +7793,8 @@
                     if (!target) {
                         target = this._enemies
                             .filter(enemy => enemy.active && enemy.alive && !enemy.isEntering &&
-                                this.canPlayerTargetEnemyFromLane(player, enemy, player.lane))
+                                this.canPlayerTargetEnemyFromLane(player, enemy, player.lane) &&
+                                (player.role !== "ranged" || this.enemyOccupiesRow(enemy, player.lane)))
                             .map(enemy => ({ enemy, distance: this.playerAttackDistanceToEnemy(enemy, player) }))
                             .filter(entry => entry.distance <= this.playerStrikeRangePx(player))
                             .sort((a, b) => a.distance - b.distance)[0];
@@ -8491,7 +8510,8 @@
                 // line-of-fire checks.
                 if (enemy.isRangedEnemy) {
                     if (!this.enemyCanAttackPlayer(enemy, player, framePositions)) continue;
-                } else if (distance > enemy.attackRange) {
+                } else if (distance > enemy.attackRange ||
+                    this.enemyAttackPathBlockedByEnemy(enemy, player, framePositions)) {
                     continue;
                 }
                 const invading = !!(enemy.isBoss && this.isPlayerInsideEnemyDeployment(player));
@@ -8551,6 +8571,21 @@
             };
             const enemyGroundOffset = enemy =>
                 Number(enemyGroundOffsets.get(enemy)) || 0;
+            // Resolve combat engagement once from the shared frame-start snapshot.
+            // Engaged / telegraphing enemies are stationary crowd anchors. Followers
+            // can route around them without assigning a bypass to the anchor itself.
+            for (const candidate of this._enemies) {
+                candidate._ccFrameAttackTarget = null;
+                candidate._ccFrameCombatAnchor = false;
+                if (!candidate.active || !candidate.alive || candidate.isEntering) continue;
+                if (candidate.pendingAttack) {
+                    candidate._ccFrameCombatAnchor = true;
+                    continue;
+                }
+                const frameTarget = this.selectEnemyTargetPlayer(candidate, enemyFramePositions);
+                candidate._ccFrameAttackTarget = frameTarget;
+                candidate._ccFrameCombatAnchor = !!frameTarget;
+            }
             const groundHalfWidth = other => this.enemyGroundFootRadiusX(other);
             const groundHalfHeight = other => this.enemyGroundFootRadiusY(other);
             // Exact segment-vs-ellipse contact in normalized footprint space.
@@ -8649,9 +8684,15 @@
                     continue;
                 }
 
-                // Resolve formation priority centrally; read live state for
-                // every enemy so same-frame Actor defeats are respected.
-                const targetPlayer = this.selectEnemyTargetPlayer(enemy, enemyFramePositions);
+                // Use the frame-start attack decision. If an earlier enemy
+                // defeated that Actor during this update, resolve a replacement
+                // against live Actor state before deciding whether to hold.
+                let targetPlayer = enemy._ccFrameAttackTarget || null;
+                if (targetPlayer && !targetPlayer.alive) {
+                    targetPlayer = this.selectEnemyTargetPlayer(enemy, enemyFramePositions);
+                }
+                enemy._ccFrameAttackTarget = targetPlayer;
+                enemy._ccFrameCombatAnchor = !!targetPlayer;
                 enemy.targetPlayer = targetPlayer;
                 let holdingAttackPosition = false;
 
@@ -8689,10 +8730,20 @@
                             }
                         }
                     }
-                    // Attacking enemies still pass through the body-collision
-                    // solver. Otherwise two enemies that meet inside attack
-                    // range can remain locked together indefinitely.
                     holdingAttackPosition = true;
+                }
+                if (holdingAttackPosition) {
+                    // Keep this enemy's combat position stable. It remains in
+                    // the shared enemy collision snapshot as an obstacle, but
+                    // crowd routing must never move the active attacker.
+                    enemy.avoidanceEnemy = null;
+                    enemy.avoidanceDirection = 0;
+                    enemy.avoidanceAnchorY = null;
+                    enemy.avoidanceOffsetY = 0;
+                    enemy.avoidanceTargetY = null;
+                    enemy.avoidanceTargetX = null;
+                    this.positionUnitSprite(enemy);
+                    continue;
                 }
 
                 // Forward travel continues through crowd steering. Only a valid
@@ -8804,6 +8855,9 @@
                     }
 
                     cluster.forEach((member, index) => {
+                        // Engaged / telegraphing enemies remain physical blockers,
+                        // but are never assigned a crowd bypass destination.
+                        if (member._ccFrameCombatAnchor || member.pendingAttack) return;
                         const neighbour = cluster[index === cluster.length - 1 ? index - 1 : index + 1];
                         member.avoidanceEnemy = neighbour;
                         member.avoidanceAnchorY = anchorY;
