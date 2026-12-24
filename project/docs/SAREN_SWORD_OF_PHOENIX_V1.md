@@ -159,7 +159,8 @@ The shared VFX preset `saren_sword_of_phoenix` now reproduces the observed phase
 | 10 | 0.45s | Orb expands into a gold-white star-like flash |
 | 14 | 0.72s | Battlefield darkening begins; Saren starts the lunge |
 | 16 | 0.80s | A screen-scale, filled triangular yellow-orange flame wave grows from beside Saren toward the upper-right, carrying dark rock fragments |
-| 26 | 1.28s | Black directional speed lines cut across the flame wave |\n| 27 | 1.36s | Brief near-white impact flash |
+| 26 | 1.28s | Black directional speed lines cut across the flame wave |
+| 27 | 1.36s | Brief near-white impact flash |
 | 29 | 1.40s | Damage packet and popup resolve |
 
 The event callbacks occur after the preceding visible frame completes. The preset uses callbacks 3 / 9 / 13 / 15 / 25 / 26 for the orb / starburst / dim / flame wave / speed lines / flash; the gameplay impact scheduler uses callback 28 for the visible-frame-29 popup. The main effect is a filled, screen-scale triangular wave, not a narrow sword slash or crescent.
