@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.113 | Saren's Auto target remains committed during temporary route holds, allowing exact-target enemy engagement while the waypoint solver retries. v0.9.9.112 assigned-target collision exclusion and v0.9.9.111 ground-pivot engagement retained. MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.113 | Saren's Auto target remains committed during temporary route holds. The user confirmed the reported solo-melee pursuit bug fixed in MZ 1.8.0; broader regression / frame-time checks remain pending. |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
@@ -30,6 +30,8 @@ The remaining plugins are listed in the README manifest. Preserve existing plugi
 ## Installing Saren Auto target retention v0.9.9.113
 
 Replace only plugin #1 `CC_Prototype.js` with v0.9.9.113 from the active branch. Keep plugin positions #2–#20, Plugin Manager parameters, database records, assets and existing save data unchanged. No plugin reorder or new parameters are required.
+
+The user confirmed in RPG Maker MZ 1.8.0 on 2026-12-25 that this update fixes the previously persistent Saren solo-melee Auto Battle pursuit bug. Broader regression coverage and frame-time comparison remain pending.
 
 This update prevents a temporary lack of a clear bypass corridor from erasing Saren's Auto pursuit target. Her exact target remains committed, so the v0.9.9.111 ground-pivot engagement exception can still make that enemy acquire her instead of marching past. The waypoint solver continues retrying its route as the enemy arrangement changes. KNIGHT / other obstacle-aware melee classes retain their previous route-reachability checks.
 
