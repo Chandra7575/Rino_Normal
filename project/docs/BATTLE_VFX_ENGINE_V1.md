@@ -253,7 +253,7 @@ The plugin parses, the preset JSON parses and validates against the shared compo
 
 ## Cleave flip, size and opacity tuning — v0.7.1
 
-The Sword of Phoenix cleave sheet now sets flipX=true, reversing the atlas horizontally while retaining the existing automatic facing-direction mirror. The transform uses scaleX=2.0 and scaleY=2.0 (up from 1.8×1.8, approximately 11% larger). Its alphaBoost=1.05 raises the sprite's peak PIXI alpha from the renderer's 244/255 baseline to 1.0; the configured fade-in / fade-out envelopes remain in effect. The sheet stays target-anchored; offsetX is now −35 px (25 px farther toward Saren than the prior −10 px value), while offsetY remains −35 px. Frame timing is unchanged.
+The Sword of Phoenix cleave sheet now sets flipX=true, reversing the atlas horizontally while retaining the existing automatic facing-direction mirror. The transform uses scaleX=2.0 and scaleY=2.0 (up from 1.8×1.8, approximately 11% larger). Its alphaBoost=1.05 raises the sprite's peak PIXI alpha from the renderer's 244/255 baseline to 1.0; the configured fade-in / fade-out envelopes remain in effect. The sheet stays target-anchored; its current offset is offsetX=−60 px and offsetY=−55 px. This is another 25 px toward Saren and 20 px upward from the previous −35 / −35 px placement. Frame timing is unchanged.
 
 These are per-spritesheet settings. The new flipX flag and alphaBoost multiplier are optional generic spriteSheet properties; existing sheets default to no extra flip and alphaBoost=1. Fire Slash therefore retains its current appearance and approved tuning.
 
@@ -265,3 +265,12 @@ Source validation covers the optional boolean validation, bounded alphaBoost ran
 Sword of Phoenix already uses two full-screen overlay sprites in the shared PIXI VFX layer. The `sceneDim` component tints a solid overlay black (`0x000000`) at 0.70 opacity for 90 scene ticks, with a 4-tick fade-in and 24-tick fade-out. The `screenFlash` component tints a separate overlay warm white (`0xfff4d8`) at 0.92 opacity for 6 ticks, with a 1-tick fade-in and 5-tick fade-out. Both are triggered with the frame-20 shockwave event (the dim begins on visible skill frame 14).
 
 These are custom PIXI overlay sprites, not calls to RPG Maker's native `Game_Screen.startFlash` or a battler-sprite tint command. The `fire_cleave` atlas itself is not recolored; its original sheet colors are preserved.
+
+
+## Sword of Phoenix cleave placement refinement — 2026-12-24
+
+The target-anchored fire_cleave sheet has been moved another 25 px toward Saren and 20 px upward: `offsetX=-60`, `offsetY=-55`. The horizontal offset remains facing-relative through the renderer's target-to-source direction sign. This should pull the descending sheet closer to Saren and lift its artwork away from her foot / stance area.
+
+Only the spritesheet origin changes. The target-ground shockwave stays on its prior target anchor and offset; the charge, dim, flash, 60-tick atlas playback, frame-16 start, frame-20 impact effects, frame-29 damage popup, scale, flip, alpha and gameplay remain unchanged.
+
+The preview editor's visible slider defaults now match the preset. Actual MZ 1.8.0 visual confirmation is still required to judge the final relationship between Saren's stance, the descending cleave and ground contact.
