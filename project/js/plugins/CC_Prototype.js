@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.109 Reliable anchor-side retries + lane-coherent enemy group entry (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.110 Regular enemy target acquisition respects marching lanes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,13 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.110 - REGULAR ENEMY TARGET ACQUISITION RESPECTS MARCHING LANES
+ * - Ordinary melee enemies and Scouts can acquire Actors only in their current nearest lane.
+ * - Prevent a melee engagement in one lane from making enemies in adjacent lanes stop and attack the same Actor.
+ * - Scouts must use their existing lane-change behavior to enter a target's lane before acquiring that target.
+ * - Preserve boss cross-lane target acquisition for large-footprint / area-attack encounters.
+ * - Keep attack-range, line-of-fire, target-priority, marching, anchor-bypass and spawn behavior otherwise unchanged.
+
  * VERSION 0.9.9.109 - RELIABLE ANCHOR-SIDE RETRIES + COHERENT GROUP ENTRY
  * - Never send a follower across an engaged anchor's ground-footprint centerline when its current side has no passing slot.
  * - Keep that follower queued on its current side and retry route allocation at a throttled interval as passing capacity opens.
@@ -8484,10 +8491,20 @@
         }
 
         enemyCanAcquirePlayer(enemy, player) {
-            // Enemy combat is fully continuous: no regular enemy or boss is
-            // restricted to a logical ally lane when selecting a target.
-            return !!(enemy && enemy.active && enemy.alive &&
-                player && player.alive);
+            if (!(enemy && enemy.active && enemy.alive && player && player.alive)) {
+                return false;
+            }
+            // Regular enemies advance in a formation lane and only stop to
+            // attack an Actor in that same lane. Previously the body-gap range
+            // let an adjacent-lane melee enemy acquire the Actor and become a
+            // stationary combat anchor too, which stopped both neighboring
+            // marching lanes around a single engagement.
+            // Scouts use their existing lane-change AI to reach another lane
+            // before acquiring a target there. Bosses keep cross-lane targeting:
+            // their large footprint and AoE patterns intentionally threaten
+            // multiple allied rows.
+            if (enemy.isBoss) return true;
+            return this.nearestPlayerLane(enemy.y) === this.nearestPlayerLane(player.y);
         }
 
         playerFormationColumnPriority(player) {
