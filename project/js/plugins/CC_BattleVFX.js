@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.6.0 Reference-timed shared actor skill VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.0 Reference-timed shared actor skill VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.6.0
+ * CC_BattleVFX.js v0.7.0
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -19,7 +19,7 @@
  * event frames and component tuning. No Actor ID, class name, Skill ID or
  * individual Actor plugin is hard-coded into this engine.
  *
- * Supported reusable components in v0.6:
+ * Supported reusable components in v0.7:
  *   flameGather, slashArc, spriteSheet, groundBurst,
  *   phoenixCharge, phoenixChargeBurst, phoenixFlameWave,
  *   phoenixSpeedLines, sceneDim, screenFlash
@@ -50,7 +50,7 @@
     const MAX_PARTICLES_PER_SEQUENCE = 80;
 
     // Explicit asset allow-list: preset data selects a known sheet ID, never an
-    // arbitrary filesystem path. This sheet is 6 x 3 cells at 512px per cell.
+    // arbitrary filesystem path. Cell geometry is defined once per asset.
     const SPRITE_SHEET_ASSETS = Object.freeze({
         fire_slash: Object.freeze({
             url: "img/skill-effects/fire_slash.png",
@@ -59,6 +59,14 @@
             frameCount: 18,
             cellWidth: 512,
             cellHeight: 512
+        }),
+        fire_cleave: Object.freeze({
+            url: "img/skill-effects/fire_cleave.png",
+            columns: 6,
+            rows: 5,
+            frameCount: 30,
+            cellWidth: 192,
+            cellHeight: 192
         })
     });
     const spriteSheetBitmaps = new Map();
@@ -129,8 +137,10 @@
         if (component.type === "groundBurst" && component.anchor !== "target") {
             throw new Error("groundBurst component " + id + " must use target anchor.");
         }
-        if (component.type === "spriteSheet" && component.anchor !== "source") {
-            throw new Error("spriteSheet component " + id + " must use source anchor.");
+        if (component.type === "spriteSheet" &&
+            !["source", "target", "between"].includes(component.anchor)) {
+            throw new Error("spriteSheet component " + id +
+                " must use source, target, or between anchor.");
         }
         if (["phoenixCharge", "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
             "sceneDim", "screenFlash"].includes(component.type) && component.anchor !== "source") {
@@ -1022,12 +1032,12 @@
         const bitmap = loadSpriteSheetBitmap(config.asset);
         if (!bitmap) {
             reportIssue("spritesheet-unavailable",
-                "Fire Slash sprite sheet is unavailable; this VFX instance was skipped.");
+                "Sprite sheet " + config.asset + " is unavailable; this VFX instance was skipped.");
             return;
         }
         if (typeof bitmap.isError === "function" && bitmap.isError()) {
             reportIssue("spritesheet-failed",
-                "Sprite sheet failed to load: " + asset.url);
+                "Sprite sheet " + config.asset + " failed to load: " + asset.url);
             return;
         }
         if (typeof bitmap.isReady === "function" && bitmap.isReady() &&
@@ -1039,15 +1049,16 @@
                 (asset.rows * asset.cellHeight) + " pixels.");
             return;
         }
-        const source = anchorPoint(sequence, "source");
+        const anchor = config.anchor || "source";
+        const point = anchorPoint(sequence, anchor);
         const direction = sequence.direction < 0 ? -1 : 1;
         const offsetX = finite(config.offsetX, 92);
         const offsetY = finite(config.offsetY, -15);
         const duration = Math.max(1, Math.floor(finite(config.durationTicks, 30)));
         const entry = addBitmapSprite(
             scene, sequence, bitmap,
-            source.x + offsetX * direction,
-            source.y + offsetY,
+            point.x + offsetX * direction,
+            point.y + offsetY,
             "spriteSheet", duration, config, asset.cellWidth, asset.cellHeight
         );
         if (!entry) return;
@@ -1058,6 +1069,7 @@
             Math.PI / 180 * direction;
         entry.sheet = {
             asset,
+            anchor,
             direction,
             offsetX,
             offsetY,
@@ -1358,9 +1370,9 @@
             if (entry.kind === "spriteSheet") {
                 const sheet = entry.sheet;
                 if (sheet && typeof sprite.setFrame === "function") {
-                    // The animation event fires after completed skill frame 16.
-                    // 30 scene ticks span visible skill frames 17–26 at 20 FPS.
-                    // Play all 18 atlas cells in order over that 0.5-second window.
+                    // Map every atlas cell to the configured duration in scene ticks.
+                    // The same renderer supports different frame counts / frame rates
+                    // without hard-coded skill or Actor timing.
                     const elapsedTicks = Math.max(0, entry.age - 1);
                     const frameIndex = Math.min(
                         sheet.asset.frameCount - 1,
@@ -1378,10 +1390,10 @@
                         );
                         sheet.currentFrame = frameIndex;
                     }
-                    const source = unitPoint(sequence.unit);
-                    if (Number.isFinite(source.x) && Number.isFinite(source.y)) {
-                        sprite.x = source.x + sheet.offsetX * sheet.direction;
-                        sprite.y = source.y + sheet.offsetY;
+                    const point = anchorPoint(sequence, sheet.anchor);
+                    if (Number.isFinite(point.x) && Number.isFinite(point.y)) {
+                        sprite.x = point.x + sheet.offsetX * sheet.direction;
+                        sprite.y = point.y + sheet.offsetY;
                     }
                     const fadeIn = clamp(entry.age / 2, 0, 1);
                     const fadeOut = clamp(
