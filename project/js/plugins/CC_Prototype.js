@@ -8484,10 +8484,16 @@
             // also need a clear shot through the enemy body footprints.
             for (const player of this._players || []) {
                 if (!this.enemyCanAcquirePlayer(enemy, player)) continue;
-                if (!this.enemyCanAttackPlayer(enemy, player, framePositions)) continue;
-
                 const distance = this.enemyCombatDistanceToPlayer(enemy, player);
                 if (!Number.isFinite(distance)) continue;
+                // Melee range is the same body-gap distance already calculated
+                // above. Ranged enemies need the additional tapered reach and
+                // line-of-fire checks.
+                if (enemy.isRangedEnemy) {
+                    if (!this.enemyCanAttackPlayer(enemy, player, framePositions)) continue;
+                } else if (distance > enemy.attackRange) {
+                    continue;
+                }
                 const invading = !!(enemy.isBoss && this.isPlayerInsideEnemyDeployment(player));
                 const formationColumn = this.playerFormationColumnPriority(player);
                 if (player === previousTarget) {
