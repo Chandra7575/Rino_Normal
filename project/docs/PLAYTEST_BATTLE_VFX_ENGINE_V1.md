@@ -456,3 +456,13 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Confirm `CC_BattleVFX.getPreset('ultimate_activation').components.dim` reports opacity 0.20, fadeInTicks 12, durationTicks 84 and fadeOutTicks 60.
 - [ ] Confirm the tint has the requested stronger intensity while retaining smooth fade-in / fade-out; confirm no full-screen white flash.
 - [ ] Confirm Saren and Rino skill effects and combat behavior are unchanged.
+
+
+## v0.8.3 preset follow-up — tint opacity 0.30
+
+- [ ] Copy the latest `data/CC_BattleVFXPresets.json` into the deployed project's `data` folder; no JavaScript plugin replacement is required.
+- [ ] Confirm `CC_BattleVFX.getPreset('ultimate_activation').components.dim` reports opacity 0.30, fadeInTicks 12, durationTicks 84 and fadeOutTicks 60.
+- [ ] Confirm the stronger tint remains comfortable and readable, with symmetric smooth fade-in / fade-out and no full-screen white flash.
+- [ ] Confirm the caster-attached source pulse remains and Saren / Rino skill effects, damage, targeting, AoE, Mana and cooldown are unchanged.
+
+**Acceptance boundary:** preset values are source-checked; assess actual visibility, comfort and frame pacing in RPG Maker MZ 1.8.0 at 1280×720.
