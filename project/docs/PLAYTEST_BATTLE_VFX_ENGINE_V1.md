@@ -2,21 +2,22 @@
 
 **Status:** Fire Slash transform settings approved by the user; broader regression / device checks pending  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.4.1 (#20)  
+**Plugin:** CC_BattleVFX.js v0.7.0 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
-**Source validation:** Plugin / preview syntax, preset schema, PNG dimensions / transparency, 18-frame timing and focused eight-instance Bitmap-sharing / cleanup harness PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+**Source validation:** Plugin syntax, preset schema, both PNG dimensions / transparency, 18-frame Fire Slash playback, 30-frame Fire Cleave metadata, source / target anchors and preset lifecycle checks PASS. Actual RPG Maker MZ 1.8.0 playtest remains pending.
 **User acceptance:** The user approved the exact Fire Slash transform values above as “perfect” on 2026-12-23. Keep them as the baseline. This approval does not mark broader regression or device-concurrency checks complete.
 
 ## Install / loader checks
 
 - [ ] Enable CC_BattleVFX.js at #20 immediately after CC_LeaderSkill.js (#19).
 - [ ] Copy data/CC_BattleVFXPresets.json into the deployed project's data folder.
-- [ ] Copy img/skill-effects/fire_slash.png into the deployed project's matching img/skill-effects/ folder.
+- [ ] Copy img/skill-effects/fire_slash.png and img/skill-effects/fire_cleave.png into the deployed project's matching img/skill-effects/ folder.
 - [ ] Disable / remove the old CC_SarenFireSlashVFX.js prototype; do not load both.
 - [ ] Use CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.7.
 - [ ] Battle starts without preset-load, skill-definition, VFX or PIXI errors.
 - [ ] CC_BattleVFX.diagnostics() reports installed: true, presetState: ready, and includes fiery_slash.
 - [ ] Diagnostics show spriteSheets[fire_slash] ready=true, error=false, width=3072 and height=1536.
+- [ ] Diagnostics show spriteSheets[fire_cleave] ready=true, error=false, width=1152 and height=960.
 
 ## Current Fire Slash visual checks — v0.4.1
 
@@ -305,3 +306,25 @@ Acceptance status: source implementation updated; actual RPG Maker MZ 1.8.0 visu
 - [ ] Retest at 1280×720 on Windows; check allocation / frame pacing on Android.
 
 **Source boundary:** the mock harness verifies event dispatch, scale growth, particle staggering, opacity range and cleanup. It does not render pixels. Do not mark visual acceptance complete until inspected in RPG Maker MZ 1.8.0.
+
+## v0.7.0 — Uploaded cleave and target-ground shockwave
+
+**Status:** Source validation PASS; actual RPG Maker MZ 1.8.0 visual playtest pending.
+
+- [ ] Deploy CC_BattleVFX.js v0.7.0 at optional plugin #20 and the matching data/CC_BattleVFXPresets.json.
+- [ ] Copy img/skill-effects/fire_cleave.png into the deployed project's img/skill-effects/ folder.
+- [ ] Confirm diagnostics report fire_cleave ready, 1152×960, with 30 frames and no load / dimension error.
+- [ ] Confirm Fire Slash / Skill 164 still uses fire_slash, source anchor and the approved 18-frame transform / timing unchanged.
+- [ ] Confirm Sword of Phoenix still shows the compact orb on visible frame 4, starburst on 10 and battlefield dim from 14.
+- [ ] Confirm the fire_cleave animation starts on visible skill2 frame 16, plays all 30 cells in row-major order and follows the selected target.
+- [ ] Confirm the cleave's early cells read as a descending fiery sword cut, not an upward-travelling wave; later cells show the ground contact / fiery follow-through.
+- [ ] Confirm the sheet mirrors correctly when Saren faces left and stays positioned at the target ground contact.
+- [ ] Confirm the flattened horizontal shockwave begins on visible frame 20, expands mainly left/right, and does not look like a tall circular explosion.
+- [ ] Confirm dust and impact particles remain subordinate to the shockwave and clean up with the effect.
+- [ ] Confirm the near-white flash coincides with the shockwave on frame 20 and does not strobe.
+- [ ] Confirm the Skill 166 damage / popup remains on visible frame 29 above the VFX layer; its 125 px AoE, damage formula, 2 Mana and 22-second cooldown are unchanged.
+- [ ] Confirm old phoenixFlameWave and phoenixSpeedLines are not spawned by saren_sword_of_phoenix.
+- [ ] Test normal completion, interruption, victory / defeat and scene termination cleanup.
+- [ ] Retest at 1280×720 on Windows; check Android frame pacing / memory behavior.
+
+Source boundary: source checks confirm registry metadata, atlas dimensions, frame progression mapping, target-anchor follow logic and configured event order. They do not render pixels. Do not mark visual acceptance complete until tested in RPG Maker MZ 1.8.0.
