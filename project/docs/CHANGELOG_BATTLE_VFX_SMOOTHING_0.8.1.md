@@ -32,3 +32,10 @@
 
 - Source checks cover JavaScript structural balance, preset JSON schema and new dim settings, texture dependency selection, speed-line cache use and overdue event dispatch.
 - Actual RPG Maker MZ 1.8.0 visual / frame-pacing tests on Windows and Android remain pending.
+
+
+## Visual-comfort follow-up — shared Slot 3 tint fade-out (preset-only)
+
+The user reported that the battlefield returning from the dark tint was still too abrupt and uncomfortable. The shared `ultimate_activation` sceneDim now fades out over 60 ticks (about 1.00 second) instead of 24 ticks (about 0.40 seconds). Its total duration is 84 ticks, preserving the existing 12-tick fade-in and 12-tick hold before the fade-out begins. Peak overlay opacity remains 0.14. Smoothstep easing remains enabled in the existing v0.8.1 renderer.
+
+This is a preset-data-only update. Keep `CC_BattleVFX.js` v0.8.1 unchanged; replace only `data/CC_BattleVFXPresets.json`. The source pulse, warm-white flash, Saren cleave / shockwave timing, damage, targeting, Mana and cooldown are unchanged. Confirm the return to normal battlefield brightness is comfortable during repeated Ultimate activations in MZ 1.8.0.
