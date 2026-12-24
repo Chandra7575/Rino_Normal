@@ -2,9 +2,9 @@
 
 **Status:** Fire Slash transform settings approved by the user; broader regression / device checks pending  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.8.2 (#20)  
+**Plugin:** CC_BattleVFX.js v0.8.3 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
-**Source validation:** v0.8.2 JavaScript structural checks, constant-rate dim alpha envelope, preset schema / timing values, texture dependency preloading, speed-line cache path and overdue event dispatch checks PASS. Actual RPG Maker MZ 1.8.0 visual / frame-pacing playtest remains pending.
+**Source validation:** v0.8.3 JavaScript syntax / structural checks, symmetric smooth dim alpha envelope, preset schema / timing values, texture dependency preloading, speed-line cache path and overdue event dispatch checks PASS. Actual RPG Maker MZ 1.8.0 visual / frame-pacing playtest remains pending.
 **User acceptance:** The user approved the exact Fire Slash transform values above as “perfect” on 2026-12-23. Keep them as the baseline. This approval does not mark broader regression or device-concurrency checks complete.
 
 ## Install / loader checks
@@ -415,3 +415,15 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Confirm no other skill's authored local impact effects or skill animation frames have changed.
 
 **Acceptance boundary:** source data confirms the shared screen flash is removed. Verify the absence of flicker in RPG Maker MZ 1.8.0 before marking the visual issue complete.
+
+
+## v0.8.3 — symmetric smooth dim / restore checks
+
+- [ ] Deploy `CC_BattleVFX.js` v0.8.3 at plugin #20. Keep the current `CC_BattleVFXPresets.json` (no preset change is required).
+- [ ] Confirm the battlefield smoothly darkens over 18 ticks, holds for 18 ticks, then smoothly returns to normal brightness over 120 ticks.
+- [ ] Confirm both dimming and restoration use a smoothstep curve, with no linear fade segment and no abrupt midpoint change.
+- [ ] Confirm peak tint opacity remains 0.08 and the shared cue still has no full-screen white flash.
+- [ ] Confirm the caster-attached source pulse remains and is the only other shared activation cue.
+- [ ] Confirm Saren's custom orb / starburst / cleave / shockwave, frame-29 damage popup, targeting, AoE, Mana and cooldown are unchanged.
+
+**Acceptance boundary:** source-level easing checks do not establish visual comfort. Confirm the transition in RPG Maker MZ 1.8.0 at 1280×720.
