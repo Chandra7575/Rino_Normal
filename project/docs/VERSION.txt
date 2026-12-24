@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — ENEMY COLLISION BYPASS ROUTING (2026-12-24)
+
+- Upgraded `CC_Prototype.js` from v0.9.9.102 to v0.9.9.103.
+- Enemy-to-enemy collision trigger now detects swept-path contact instead of relying only on endpoint overlap. Enemy clusters receive stable spawn-order passing lanes, including a small deterministic offset for odd-sized groups so their middle member is not left on the original collision lane.
+- Added a persistent upper/lower bypass route around non-target allied bodies. The route remains assigned until the enemy has passed the blocking Actor; the selected combat target remains the normal destination.
+- Existing enemy body collider, target priority / attack range, forward-only movement and the corrected v0.9.9.102 same-lane spawn queue remain unchanged.
+- Exact-source JavaScript syntax and extracted production movement-method harness pass for two-, three- and four-enemy clusters. The harness confirms non-decreasing X movement, stable detour directions and completed bypass around a non-target Actor. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+- See `CHANGELOG_ENEMY_COLLISION_ROUTING_0.9.9.103.md` and `PLAYTEST_ENEMY_COLLISION_ROUTING_0.9.9.103.md`.
+
 CURRENT SOURCE CORRECTION — RESTORE SINGLE-FILE ENEMY ENTRY QUEUE (2026-12-24)
 
 - Upgraded `CC_Prototype.js` from v0.9.9.101 to v0.9.9.102.
