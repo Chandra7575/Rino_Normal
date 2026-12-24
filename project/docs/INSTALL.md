@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.101 | Saren post-kill target reachability recovery; enemy entry / normal movement cannot move backward; shared body collider and artwork selection retained; MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.102 | Restores single-file same-lane entry queue while keeping forward-only movement; Saren pursuit recovery, shared body collider and artwork selection retained; MZ playtest pending |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
@@ -97,11 +97,11 @@ See [Battle VFX engine specification](BATTLE_VFX_ENGINE_V1.md), [implementation 
 
 ## Installing Leader Skill v1 — optional plugin #19
 
-Replace plugin #1 `CC_Prototype.js` with v0.9.9.101. Replace plugin #19 `CC_LeaderSkill.js` with v0.1.2 and keep it immediately after `CC_ActorSkillExecution.js` at position #18. Keep `CC_LeaderSkillDefinitions.json` unchanged in the project's `data/` directory.
+Replace plugin #1 `CC_Prototype.js` with v0.9.9.102. Replace plugin #19 `CC_LeaderSkill.js` with v0.1.2 and keep it immediately after `CC_ActorSkillExecution.js` at position #18. Keep `CC_LeaderSkillDefinitions.json` unchanged in the project's `data/` directory.
 
 | Position | File | Required version / data |
 |---:|---|---|
-| #1 | `CC_Prototype.js` | v0.9.9.101 |
+| #1 | `CC_Prototype.js` | v0.9.9.102 |
 | #19 | `CC_LeaderSkill.js` | v0.1.2 |
 | Data | `data/CC_LeaderSkillDefinitions.json` | schema v1 |
 
