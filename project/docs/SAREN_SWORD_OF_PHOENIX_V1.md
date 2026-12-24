@@ -130,7 +130,7 @@ No new image asset or plugin position is required; Skill 166 now references a de
 - `CC_SkillProgression.js` v0.3.5: exposes Sword of Phoenix in the WARRIOR skill-level progression list.
 - `CC_BattleSkillDefinitions.js` v0.2.9: validates circular radii or paired horizontal / vertical ellipse radii, plus the optional formula-owned `currentHpScaling` object while keeping schemaVersion 1.
 - `CC_ActorSkillExecution.js` v0.5.6: resolves Skill 164's 80 × 36 px footprint ellipse and Skill 166's 125 px circle at impact, defers damage to visible frames 18 / 29, and creates the matching skill-specific AoE preview.
-- `CC_BattleVFX.js` v0.5.1 / `CC_BattleVFXPresets.json`: assigns the shared procedural `saren_sword_of_phoenix` sequence to Skill 166; no new external image sheet is added.
+- `CC_BattleVFX.js` v0.6.0 / `CC_BattleVFXPresets.json`: assigns the shared procedural `saren_sword_of_phoenix` sequence to Skill 166; no new external image sheet is added.
 - `CC_BuffDebuff.js` v0.9.3.3: resolves the additive coefficient from the source Actor's live HP ratio.
 
 ## Compatibility boundaries
@@ -157,13 +157,13 @@ The shared VFX preset `saren_sword_of_phoenix` now reproduces the observed phase
 |---:|---:|---|
 | 4 | 0.15s | Small golden energy orb appears beside Saren |
 | 10 | 0.45s | Orb expands into a gold-white star-like flash |
-| 15 | 0.70s | Battlefield darkening begins |
-| 17 | 0.80s | Saren's sword lunge is accompanied by a broad lower-left to upper-right flame wedge and dark flying fragments |
-| 28 | 1.35s | Brief warm-white impact flash |
+| 14 | 0.72s | Battlefield darkening begins; Saren starts the lunge |
+| 16 | 0.80s | A screen-scale, filled triangular yellow-orange flame wave grows from beside Saren toward the upper-right, carrying dark rock fragments |
+| 26 | 1.28s | Black directional speed lines cut across the flame wave |\n| 27 | 1.36s | Brief near-white impact flash |
 | 29 | 1.40s | Damage packet and popup resolve |
 
-The event callbacks occur after the preceding visible frame completes. The preset uses callbacks 3 / 9 / 14 / 16 / 27; the gameplay impact scheduler uses callback 28 for the visible-frame-29 popup. The slash is deliberately broader and more diagonal than Fire Slash's narrow crescent.
+The event callbacks occur after the preceding visible frame completes. The preset uses callbacks 3 / 9 / 13 / 15 / 25 / 26 for the orb / starburst / dim / flame wave / speed lines / flash; the gameplay impact scheduler uses callback 28 for the visible-frame-29 popup. The main effect is a filled, screen-scale triangular wave, not a narrow sword slash or crescent.
 
 Skill 166 keeps its existing 125 px target-centered AoE, 2-Mana cost, 22-second Slot 3 cooldown, formula base coefficient of 2.10× ATK and up to +1.20× missing-HP bonus. The late hit does not defer Mana / cooldown commitment; only the existing damage packet and popup are scheduled to the reference impact frame. The preset adds no new external image asset or plugin position.
 
-The source implementation and data checks are recorded separately from the required RPG Maker MZ 1.8.0 playtest. Final scale, screen composition, and visual matching remain pending confirmation in the running game.
+The v0.6.0 source harness verifies the six-component event sequence, 24 staggered debris fragments plus eight embers, continuous wave expansion, normalized opacity and cleanup. It does not render pixels. Final scale, source positioning, facing, screen composition and visual matching remain pending confirmation in RPG Maker MZ 1.8.0.
