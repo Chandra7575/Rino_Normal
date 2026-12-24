@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.0 Shared actor skill VFX with automatic Slot 3 Ultimate cues (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.1 Shared actor skill VFX with automatic Slot 3 Ultimate cues (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.0
+ * CC_BattleVFX.js v0.8.1
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -19,7 +19,7 @@
  * event frames and component tuning. No Actor ID, class name, Skill ID or
  * individual Actor plugin is hard-coded into this engine.
  *
- * Supported reusable components in v0.8.0:
+ * Supported reusable components in v0.8.1:
  *   flameGather, slashArc, spriteSheet, groundBurst, ultimatePulse,
  *   phoenixCharge, phoenixChargeBurst, phoenixFlameWave,
  *   phoenixSpeedLines, sceneDim, screenFlash
@@ -91,6 +91,11 @@
 
     function clamp(value, minimum, maximum) {
         return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    function smoothStep01(value) {
+        const t = clamp(finite(value, 0), 0, 1);
+        return t * t * (3 - 2 * t);
     }
 
     function finite(value, fallback) {
@@ -270,6 +275,7 @@
         }
         presetPayload = deepFreeze(raw);
         preloadPresetSpriteSheets();
+        preloadPresetTextures();
         presetState = "ready";
         console.info("[" + PLUGIN_NAME + "] Loaded " + presets.size + " reusable VFX preset(s).");
     }
@@ -623,6 +629,24 @@
         });
     }
 
+    const phoenixSpeedLinesTextureCache = new Map();
+
+    function phoenixSpeedLinesTextureFor(width, height) {
+        const w = Math.max(1, Math.floor(finite(width, 1280)));
+        const h = Math.max(1, Math.floor(finite(height, 720)));
+        const key = w + "x" + h;
+        if (phoenixSpeedLinesTextureCache.has(key)) {
+            return phoenixSpeedLinesTextureCache.get(key);
+        }
+        const texture = createPhoenixSpeedLinesTexture(w, h);
+        // The project's output resolution is stable while a battle is running.
+        // Retain a few variants for editor / future multi-resolution sessions.
+        if (phoenixSpeedLinesTextureCache.size < 4) {
+            phoenixSpeedLinesTextureCache.set(key, texture);
+        }
+        return texture;
+    }
+
     function createPhoenixDebrisTexture() {
         return makeTexture(40, 34, (ctx) => {
             ctx.beginPath();
@@ -815,21 +839,73 @@
         });
     }
 
+    const TEXTURE_FACTORIES = Object.freeze({
+        flame: createFlameTexture,
+        charge: createChargeTexture,
+        phoenixCharge: createPhoenixChargeTexture,
+        phoenixChargeBurst: createPhoenixChargeBurstTexture,
+        phoenixFlameWave: createPhoenixFlameWaveTexture,
+        debris: createPhoenixDebrisTexture,
+        solid: createSolidTexture,
+        groundBurst: createGroundBurstTexture,
+        ultimatePulse: createUltimatePulseTexture,
+        dust: createDustTexture
+    });
+
+    const COMPONENT_TEXTURE_REQUIREMENTS = Object.freeze({
+        flameGather: Object.freeze(["flame", "charge"]),
+        groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
+        ultimatePulse: Object.freeze(["ultimatePulse"]),
+        phoenixCharge: Object.freeze(["phoenixCharge"]),
+        phoenixChargeBurst: Object.freeze(["phoenixChargeBurst"]),
+        phoenixFlameWave: Object.freeze(["phoenixFlameWave", "debris", "flame"]),
+        sceneDim: Object.freeze(["solid"]),
+        screenFlash: Object.freeze(["solid"])
+    });
+
     function textures() {
         if (textureCache) return textureCache;
-        textureCache = {
-            flame: createFlameTexture(),
-            charge: createChargeTexture(),
-            phoenixCharge: createPhoenixChargeTexture(),
-            phoenixChargeBurst: createPhoenixChargeBurstTexture(),
-            phoenixFlameWave: createPhoenixFlameWaveTexture(),
-            debris: createPhoenixDebrisTexture(),
-            solid: createSolidTexture(),
-            groundBurst: createGroundBurstTexture(),
-            ultimatePulse: createUltimatePulseTexture(),
-            dust: createDustTexture()
-        };
+        textureCache = {};
+        for (const name of Object.keys(TEXTURE_FACTORIES)) {
+            Object.defineProperty(textureCache, name, {
+                enumerable: true,
+                configurable: true,
+                get() {
+                    const texture = TEXTURE_FACTORIES[name]();
+                    Object.defineProperty(textureCache, name, {
+                        value: texture,
+                        enumerable: true,
+                        configurable: false,
+                        writable: false
+                    });
+                    return texture;
+                }
+            });
+        }
         return textureCache;
+    }
+
+    function preloadPresetTextures() {
+        const required = new Set();
+        for (const preset of presets.values()) {
+            for (const component of Object.values(preset.components)) {
+                const names = COMPONENT_TEXTURE_REQUIREMENTS[component.type] || [];
+                for (const name of names) required.add(name);
+            }
+        }
+
+        const cache = textures();
+        for (const name of required) {
+            try {
+                // Create only textures referenced by loaded presets. This moves
+                // Canvas drawing / PIXI texture upload out of skill activation.
+                void cache[name];
+            } catch (error) {
+                reportIssue("texture-preload-failed",
+                    "Could not preload VFX texture " + name + ": " +
+                    String(error && error.message || error));
+            }
+        }
     }
 
     const slashTextureCache = new Map();
@@ -1287,7 +1363,7 @@
         const graphics = window.Graphics || {};
         const width = Math.max(1, finite(graphics.width, finite(graphics.boxWidth, 1280)));
         const height = Math.max(1, finite(graphics.height, finite(graphics.boxHeight, 720)));
-        const texture = createPhoenixSpeedLinesTexture(width, height);
+        const texture = phoenixSpeedLinesTextureFor(width, height);
         const duration = Math.max(1, Math.floor(finite(config.durationTicks, 10)));
         const entry = addSprite(scene, sequence, texture,
             width * 0.5, height * 0.5, "phoenixSpeedLines", duration, config);
@@ -1601,18 +1677,19 @@
                     ? clamp((entry.duration - entry.age + 1) / entry.fadeOutTicks, 0, 1)
                     : 1;
                 const expansion = 0.90 + 0.18 * progress;
-                sprite.alpha = entry.opacity * Math.min(fadeIn, fadeOut);
+                sprite.alpha = entry.opacity *
+                    smoothStep01(fadeIn) * smoothStep01(fadeOut);
                 sprite.scale.set(entry.baseScaleX * expansion,
                     entry.baseScaleY * expansion);
             } else if (entry.kind === "sceneDim" || entry.kind === "screenFlash") {
                 const fadeInTicks = entry.fadeInTicks;
                 const fadeOutTicks = entry.fadeOutTicks;
                 const fadeIn = fadeInTicks > 0
-                    ? clamp(entry.age / fadeInTicks, 0, 1) : 1;
+                    ? smoothStep01(entry.age / fadeInTicks) : 1;
                 const fadeOut = fadeOutTicks > 0
-                    ? clamp((entry.duration - entry.age + 1) / fadeOutTicks, 0, 1)
+                    ? smoothStep01((entry.duration - entry.age) / fadeOutTicks)
                     : 1;
-                sprite.alpha = entry.opacity * Math.min(fadeIn, fadeOut);
+                sprite.alpha = entry.opacity * fadeIn * fadeOut;
             } else if (entry.kind === "groundBurst") {
                 const config = entry.config;
                 sprite.alpha = (220 / 255) * Math.pow(1 - progress, 1.28);
@@ -1764,7 +1841,9 @@
             while (sequence.nextEventIndex < events.length &&
                 events[sequence.nextEventIndex].frame <= frame) {
                 const event = events[sequence.nextEventIndex++];
-                if (event.frame === frame) fireEvent(scene, sequence, event);
+                // Dispatch overdue events as well. A dropped render/update frame
+                // must not permanently skip a configured visual event.
+                fireEvent(scene, sequence, event);
             }
         }
     }
