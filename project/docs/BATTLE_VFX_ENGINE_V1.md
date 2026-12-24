@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.1, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.2, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Fire Slash remains unchanged; v0.8.1 overlay easing, preset-driven texture preloading and VFX event dispatch are source-checked; actual MZ 1.8.0 visual / device testing remains pending
+**Status:** Fire Slash remains unchanged; v0.8.2 constant-rate sceneDim fade-out and lower tint intensity, preset-driven texture preloading and VFX event dispatch are source-checked; actual MZ 1.8.0 visual / device testing remains pending
 
 ## Ownership
 
@@ -315,3 +315,12 @@ Sword of Phoenix uses the preloaded 30-cell fire_cleave atlas at 2× scale for 6
 Skill 166's 125 px AoE applies damage once per valid affected enemy and creates one popup per affected target. A dense group can therefore add popup work at the impact frame; the popup plugin caps simultaneous entries at 24. Compare any reported hitch at activation, the cleave start, or the frame-29 damage event separately.
 
 No damage, target, Mana, cooldown, actor animation, projectile, or Fire Slash preset values changed in v0.8.1. Actual RPG Maker MZ 1.8.0 Windows / Android frame-pacing and visual checks remain required.
+
+
+## Constant-rate battlefield dim fade — v0.8.2
+
+The shared Slot 3 `sceneDim` now uses a constant-rate linear fade-out rather than smoothstep. The previous smoothstep curve changed alpha most rapidly near the midpoint, which could still feel like a sudden brightness transition even after its duration was extended. The battlefield tint peak is reduced from 0.14 to 0.08. It fades in with smoothstep over 18 scene ticks, holds for 18 ticks, then decreases linearly to zero over 120 ticks (2.00 seconds). Its total lifetime is 156 scene ticks (about 2.60 seconds at 60 updates per second). The separate source pulse and warm-white flash retain their previous eased curves and timing.
+
+The current `ultimate_activation.components.dim` preset is: `opacity=0.08`, `fadeInTicks=18`, `durationTicks=156`, `fadeOutTicks=120`. Slot 3 cue routing, Saren's custom cleave / shockwave, damage, target area, Mana and cooldown are unchanged.
+
+Source validation covers the new alpha envelope, endpoint, preset schema and version match. Actual MZ 1.8.0 visual comfort testing remains pending; the renderer's source calculations do not substitute for inspecting the effect on the user's display.
