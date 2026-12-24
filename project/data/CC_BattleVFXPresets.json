@@ -66,15 +66,15 @@
         {
           "frame": 15,
           "action": "play",
-          "component": "wave"
+          "component": "cleave"
         },
         {
-          "frame": 25,
+          "frame": 19,
           "action": "play",
-          "component": "speedLines"
+          "component": "shockwave"
         },
         {
-          "frame": 26,
+          "frame": 19,
           "action": "play",
           "component": "flash"
         }
@@ -110,31 +110,31 @@
           "fadeOutTicks": 24,
           "opacity": 0.7
         },
-        "wave": {
-          "type": "phoenixFlameWave",
-          "anchor": "source",
-          "offsetX": 42,
-          "offsetY": -620,
-          "scaleX": 1.05,
-          "scaleY": 0.87,
+        "cleave": {
+          "type": "spriteSheet",
+          "anchor": "target",
+          "asset": "fire_cleave",
+          "offsetX": -10,
+          "offsetY": -35,
           "durationTicks": 60,
-          "fadeInTicks": 2,
-          "fadeOutTicks": 16,
-          "growTicks": 18,
+          "scaleX": 1.8,
+          "scaleY": 1.8,
           "opacity": 1,
-          "debrisCount": 24,
-          "debrisLifeTicks": 30,
-          "debrisScale": 0.68,
-          "debrisSpeed": 5,
-          "debrisDelayTicks": 10
+          "sweepAngleDeg": 0
         },
-        "speedLines": {
-          "type": "phoenixSpeedLines",
-          "anchor": "source",
-          "durationTicks": 10,
-          "fadeInTicks": 1,
-          "fadeOutTicks": 8,
-          "opacity": 0.84
+        "shockwave": {
+          "type": "groundBurst",
+          "anchor": "target",
+          "offsetY": 32,
+          "durationTicks": 36,
+          "dustDurationTicks": 30,
+          "particleCount": 8,
+          "particleLifeTicks": 28,
+          "particleScale": 0.24,
+          "initialScaleX": 0.18,
+          "initialScaleY": 0.12,
+          "finalScaleX": 1.6,
+          "finalScaleY": 0.36
         },
         "flash": {
           "type": "screenFlash",
