@@ -147,3 +147,15 @@ Source boundary: the uploaded file's PNG metadata, sheet dimensions, 6×5 atlas 
 - [ ] Test Saren facing right and left; confirm explicit horizontal flip and automatic facing-direction mirror combine correctly.
 - [ ] Confirm target-following, frame-16 cleave start, frame-20 ground shockwave and frame-29 damage popup are still aligned.
 - [ ] Confirm Fire Slash / Skill 164 is visually unchanged.
+
+
+## Cleave position and screen-overlay follow-up — 2026-12-24
+
+- [ ] Confirm the fire_cleave sheet is now 25 px closer to Saren than the prior preset, with both left-facing and right-facing Saren.
+- [ ] Confirm the sheet still follows the selected target and its downward strike / ground-contact frames align naturally.
+- [ ] Confirm the separate ground shockwave remains centered on the selected target's ground position; only the sheet has moved.
+- [ ] Confirm the frame-14 black scene dim and the frame-20 warm-white flash are visible but do not obscure the HUD, enemies or frame-29 damage popup.
+- [ ] Confirm the fire_cleave atlas retains its original authored colors; only the full-screen overlays are tinted.
+- [ ] Recheck Fire Slash / Skill 164, Elegant Air / Skill 165, Skill 166 damage timing and cleanup.
+
+Source status: the preset values, facing-relative offset math, editor fallback default and source overlay tint / fade configuration are checked. These visual checks are still pending in RPG Maker MZ 1.8.0.
