@@ -387,6 +387,7 @@ function renderCanvasOnly(){
  if($("showGrid").checked)drawGrid();
  ctx.strokeStyle="rgba(202,216,234,.22)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(30,585);ctx.lineTo(1250,585);ctx.stroke();
  for(let i=0;i<7;i++){ctx.fillStyle="rgba(175,195,218,.045)";ctx.fillRect(55+i*180,588,132,5)}
+ if(!preset){ctx.fillStyle="rgba(226,237,248,.72)";ctx.font="bold 18px system-ui";ctx.fillText("Load a preset JSON to begin editing.",30,42);return;}
  if($("showActor").checked)drawActor(actor.x,actor.y,"#b97742","SAREN");
  if($("showTarget").checked)drawActor(target.x,target.y,"#647f9f","TARGET");
  if(presetId==="saren_sword_of_phoenix"){
@@ -465,6 +466,7 @@ $("downloadPreset").onclick=()=>{
 $("rawPreset").href=RAW_PRESET_URL;
 async function start(){
  await loadInitial();
+ setPlaying(true);
 }
 start();
 })();
