@@ -8909,10 +8909,22 @@
                             Math.abs(endDx) < gapX * 0.72;
                         return crossedX || crossedY;
                     }
-                    return segmentFootContactTime(
+                    const contactTime = segmentFootContactTime(
                         enemy.x, groundYAt(enemy.y), toX, groundYAt(toY),
                         position.x, position.y, gapX, gapY
-                    ) !== null;
+                    );
+                    if (contactTime === null) return false;
+                    // Permit a shallow forward compression at the ground only
+                    // when the enemy remains on the same side of the obstacle.
+                    // This is a soft contact, not permission to walk through it.
+                    const endNorm = ((endDx / gapX) ** 2) + ((endDy / gapY) ** 2);
+                    const crossedX = startDx * endDx < -0.0001 &&
+                        Math.abs(startDy) < gapY * 0.72 && Math.abs(endDy) < gapY * 0.72;
+                    const crossedY = startDy * endDy < -0.0001 &&
+                        Math.abs(startDx) < gapX * 0.72 && Math.abs(endDx) < gapX * 0.72;
+                    const shallowForwardContact = toX > enemy.x + 0.001 &&
+                        endNorm >= 0.84 && !crossedX && !crossedY;
+                    return !shallowForwardContact;
                 };
 
                 // Try to keep moving forward while sliding toward the assigned
@@ -8970,10 +8982,20 @@
                             const advancesToPassingLane = avoidanceRouteActive &&
                                 Math.abs(candidateY - passingY) <
                                     Math.abs(enemy.y - passingY) - 0.000001;
-                            const isSeparating = currentOverlaps.length > 0 &&
+                            const shallowForwardContact = moveX > 0 &&
+                                candidateX > enemy.x + 0.001 &&
+                                overlaps.every(other => {
+                                    const candidateDistance = separationScore(candidateX, candidateY, other);
+                                    const currentDistance = separationScore(enemy.x, enemy.y, other);
+                                    return candidateDistance >= 0.84 &&
+                                        (currentOverlaps.includes(other)
+                                            ? candidateDistance >= currentDistance - 0.015
+                                            : true);
+                                });
+                            const isSeparating = (currentOverlaps.length > 0 &&
                                 !introducesOverlap &&
                                 (candidateSeparation > currentScore + 0.00000001 ||
-                                    advancesToPassingLane);
+                                    advancesToPassingLane)) || shallowForwardContact;
                             if (!isSeparating) continue;
                         }
 
