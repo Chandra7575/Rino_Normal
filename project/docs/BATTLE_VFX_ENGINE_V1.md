@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.0, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.1, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Fire Slash remains unchanged; the shared Slot 3 Ultimate cue and Sword of Phoenix composition are source-checked; actual MZ 1.8.0 visual / device testing remains pending
+**Status:** Fire Slash remains unchanged; v0.8.1 overlay easing, preset-driven texture preloading and VFX event dispatch are source-checked; actual MZ 1.8.0 visual / device testing remains pending
 
 ## Ownership
 
@@ -298,3 +298,20 @@ The cue is presentation-only and remains in the existing VFX layer below damage 
 ### v0.8.0 source validation boundary
 
 JavaScript syntax, all three preset schemas, shared-cue event frame, Slot 3 detection, custom-preset merge logic, Saren duplicate-overlay removal, Arrow Rain Slot 3 mapping and editor syntax are source-checked. Actual RPG Maker MZ 1.8.0 testing must still confirm the cue is visually restrained, appears on both Rino and Saren, follows the source Actor, and does not alter any other skill or projectile behavior.
+
+
+## Smooth overlay and activation performance hardening — v0.8.1
+
+The shared Slot 3 battlefield dim now uses smoothstep easing rather than a linear alpha ramp. Its opacity remains 0.14 and its total duration remains 48 scene ticks; the fade-in is 12 ticks (about 0.20 seconds at 60 updates per second) and the fade-out is 24 ticks (about 0.40 seconds). The fade-out reaches zero on the final update before sprite removal, avoiding a small final-frame opacity pop. The source pulse uses the same eased envelope. The warm-white activation flash retains its low opacity and original four-tick duration.
+
+Procedural textures are now created through lazy cached factories. When the preset JSON finishes loading, the engine identifies the procedural textures actually referenced by the loaded presets and builds those textures before the battle activation path. Unused textures are not created. In the current set, this avoids constructing the large 1080×720 Phoenix flame-wave canvas because no loaded preset selects that component. The Phoenix speed-line component also reuses a cached texture for a given output resolution rather than drawing and uploading a full-screen texture for every activation.
+
+The animation-frame dispatcher now consumes and plays every pending event whose configured frame is less than or equal to the latest completed-frame callback. This prevents a frame callback that arrives late from permanently discarding intermediate visual events. Events remain one-shot and retain their configured order.
+
+### Saren Slot 3 performance observations
+
+Sword of Phoenix uses the preloaded 30-cell fire_cleave atlas at 2× scale for 60 scene ticks, alongside its source charge / starburst, a full-screen dim, a local source pulse, a target-ground shockwave, dust and eight small particles. This is a higher-overlap presentation than Saren's other skills and can stress fill-rate / sprite compositing on weaker hardware. The atlas itself is loaded and cached by the Actor Animation plugin; its initial alpha-bound scan and compact-atlas canvas draw are synchronous when the unique skill sheet is first requested, but the compact result remains cached for subsequent casts in the same quality generation. Therefore, repeated-cast stutter is not explained by repeated atlas compaction in the current source; actual MZ profiling is needed to isolate the cost of repeated rendering.
+
+Skill 166's 125 px AoE applies damage once per valid affected enemy and creates one popup per affected target. A dense group can therefore add popup work at the impact frame; the popup plugin caps simultaneous entries at 24. Compare any reported hitch at activation, the cleave start, or the frame-29 damage event separately.
+
+No damage, target, Mana, cooldown, actor animation, projectile, or Fire Slash preset values changed in v0.8.1. Actual RPG Maker MZ 1.8.0 Windows / Android frame-pacing and visual checks remain required.
