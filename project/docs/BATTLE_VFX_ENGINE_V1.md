@@ -106,7 +106,7 @@ The Fire Slash preset increases the arc height and display duration slightly. Ch
 
 ## Standalone browser previewer
 
-A browser-only spritesheet preview is available at `tools/vfx-preview/index.html`. It loads the same `img/skill-effects/fire_slash.png` atlas, crops the 6×3 grid at 512×512 per cell, and plays all 18 frames over the visible skill-frame 17–26 window. It offers frame scrubbing, playback, replay and sliders for width, height, stance offsets, rotation, opacity and total duration. Download tuned preset JSON to carry the selected values into MZ. The Canvas preview is an approximation of the PIXI runtime; confirm final scale, facing, position and frame timing in RPG Maker MZ 1.8.0.
+The browser-only live editor is at `tools/vfx-preview/index.html`. It supports the Fire Slash and Sword of Phoenix presets and loads the actual `fire_slash.png` (6×3 at 512×512) and `fire_cleave.png` (6×5 at 192×192) sheets. For Sword of Phoenix it previews the 30-frame cleave, horizontal flip, target anchor, alpha boost, scale / offsets / rotation / duration and the separate ground shockwave, including the charge, dim and impact-flash timeline. Actor / target markers can be dragged in the 1280×720 Canvas. The editor exports the full tuned preset JSON; its Canvas is an approximation of the PIXI runtime, so confirm final scale, facing, position, layering and frame timing in RPG Maker MZ 1.8.0.
 
 
 ## Activation wrapper hardening — v0.2.2
@@ -177,7 +177,7 @@ The slash preset now includes `tipClosure` (validated range 0–0.8). It moves t
 
 ## Loading presets from a local RPG Maker project
 
-The browser preview's automatic fetch is relative to the preview page location. For the default path `tools/vfx-preview/index.html`, serve the RPG Maker project root over HTTP so `../../data/CC_BattleVFXPresets.json` resolves to the game's `data` folder. On Windows, run `cd /d "E:\RPG MZ\Chain Chronicle"` followed by `py -m http.server 8000`, then open `http://localhost:8000/tools/vfx-preview/`. The preview also includes a file picker: select `E:\RPG MZ\Chain Chronicle\data\CC_BattleVFXPresets.json` directly when automatic fetch fails or the preview is stored elsewhere. Browsers do not let a page use fetch to read arbitrary local disk paths; the user must select the file or serve it through HTTP.
+The browser preview's automatic fetch is relative to the preview page location. For the default path `tools/vfx-preview/index.html`, serve the RPG Maker project root over HTTP so `../../data/CC_BattleVFXPresets.json` resolves to the game's `data` folder. On Windows, run `cd /d "E:\RPG MZ\Chain Chronicle"` followed by `py -m http.server 8000`, then open `http://localhost:8000/tools/vfx-preview/`. The editor also includes a file picker: select `E:\RPG MZ\Chain Chronicle\data\CC_BattleVFXPresets.json` directly when automatic fetch fails or the editor is stored elsewhere. Browsers do not let a page use fetch to read arbitrary local disk paths; the user must select the file or serve it through HTTP.
 
 
 ## Actor-anchored slashing reveal and expanded controls — v0.3.1
