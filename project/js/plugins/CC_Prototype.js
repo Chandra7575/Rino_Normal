@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.103 Stable enemy collision bypass routing (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.104 Ground-footprint crowd movement (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,13 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.104 - GROUND-FOOTPRINT CROWD MOVEMENT
+ * - Separate small ground-contact ellipses from full enemy body / attack and artwork selection geometry.
+ * - Measure enemy and Actor footing from rendered sprite bottoms / authored ground pivots where available.
+ * - Use swept ellipse contact and soft separation for enemy movement instead of large rectangular body blockers.
+ * - Preserve forward movement while steering around enemy clusters and non-target Actors; stop only for valid attack engagement.
+ * - Retain v0.9.9.103 persistent bypass routing and the v0.9.9.102 spawn queue.
+ *
  * VERSION 0.9.9.103 - STABLE ENEMY COLLISION BYPASS ROUTING
  * - Detect enemy blockers along the swept movement segment, not only at the proposed endpoint.
  * - Assign enemy clusters to deterministic, persistent passing lanes to prevent repeated side switching.
@@ -2310,6 +2317,56 @@
 
         enemyBodyHalfHeight(enemy) {
             return enemy ? this.enemyHeightPx(enemy) * 0.40 : 0;
+        }
+
+        // Ground-contact footprint is deliberately much smaller than the
+        // rendered body. Keep it separate from attack / selection geometry.
+        // The flattened ellipse represents the area that can physically touch
+        // the battlefield rather than the whole sprite silhouette.
+        enemyGroundFootRadiusX(enemy) {
+            if (!enemy) return 0;
+            return Math.max(18, Math.min(56, this.enemyWidthPx(enemy) * 0.20));
+        }
+
+        enemyGroundFootRadiusY(enemy) {
+            if (!enemy) return 0;
+            return Math.max(8, Math.min(18, this.enemyHeightPx(enemy) * 0.075));
+        }
+
+        playerGroundFootRadiusX(player) {
+            if (!player) return 0;
+            return Math.max(16, Math.min(40, this.playerCollisionHalfWidth(player) * 0.36));
+        }
+
+        playerGroundFootRadiusY(player) {
+            if (!player) return 0;
+            return Math.max(8, Math.min(17, this.playerCollisionHalfHeight(player) * 0.24));
+        }
+
+        enemyGroundFootOffsetY(enemy) {
+            return this.warriorEnemyVisualBottomOffset(enemy);
+        }
+
+        playerGroundFootOffsetY(player) {
+            if (!player) return 0;
+            const animation = player._ccActorAnimation;
+            const profile = animation && animation.profile;
+            if (profile && profile.pivot && profile.pivot.type === "ground") {
+                return this.warriorVisualGroundOffset(player);
+            }
+            const rootY = Number(player.y);
+            const art = player._ccDatabaseBattlerSprite || player.sprite;
+            const bitmapHeight = Number(art && art.bitmap && art.bitmap.height);
+            const scaleY = art && art.scale && Number.isFinite(Number(art.scale.y))
+                ? Math.abs(Number(art.scale.y)) : 1;
+            const anchorY = art && art.anchor && Number.isFinite(Number(art.anchor.y))
+                ? Number(art.anchor.y) : 0.5;
+            const artY = Number(art && art.y);
+            if (Number.isFinite(bitmapHeight) && bitmapHeight > 0 &&
+                Number.isFinite(rootY) && Number.isFinite(artY)) {
+                return artY - rootY + bitmapHeight * scaleY * (1 - anchorY);
+            }
+            return this.playerCollisionHalfHeight(player) * 0.65;
         }
 
         enemyFrontEdge(enemy) {
@@ -8356,49 +8413,68 @@
             const enemyFramePositions = new Map(this._enemies.map(other => [
                 other, { x: other.x, y: other.y }
             ]));
-            const framePosition = other => enemyFramePositions.get(other) || other;
-            // Return the first contact time between a movement segment and an
-            // obstacle rectangle expanded by both physical body footprints.
-            // Endpoint-only tests miss a blocker when a step crosses its body
-            // but ends clear on the far side.
-            const segmentBodyContactTime = (fromX, fromY, toX, toY,
-                obstacleX, obstacleY, gapX, gapY) => {
-                let tMin = 0;
-                let tMax = 1;
-                const axes = [
-                    [fromX, toX - fromX, obstacleX - gapX, obstacleX + gapX],
-                    [fromY, toY - fromY, obstacleY - gapY, obstacleY + gapY]
-                ];
-                for (const [origin, delta, minimum, maximum] of axes) {
-                    if (Math.abs(delta) < 0.000001) {
-                        if (origin <= minimum || origin >= maximum) return null;
-                        continue;
-                    }
-                    let t1 = (minimum - origin) / delta;
-                    let t2 = (maximum - origin) / delta;
-                    if (t1 > t2) {
-                        const swap = t1; t1 = t2; t2 = swap;
-                    }
-                    tMin = Math.max(tMin, t1);
-                    tMax = Math.min(tMax, t2);
-                    if (tMin > tMax) return null;
-                }
-                return tMax > 0 && tMin < 1 ? Math.max(0, tMin) : null;
+            const playerFramePositions = new Map(this._players.map(other => [
+                other, { x: other.x, y: other.y }
+            ]));
+            const enemyGroundOffsets = new Map(this._enemies.map(other => [
+                other, this.enemyGroundFootOffsetY(other)
+            ]));
+            const playerGroundOffsets = new Map(this._players.map(other => [
+                other, this.playerGroundFootOffsetY(other)
+            ]));
+            const framePosition = other => enemyFramePositions.get(other) ||
+                playerFramePositions.get(other) || other;
+            const frameGroundPosition = other => {
+                const root = framePosition(other);
+                const offset = other && other.isEnemyUnit
+                    ? (enemyGroundOffsets.get(other) || 0)
+                    : (playerGroundOffsets.get(other) || 0);
+                return { x: root.x, y: root.y + offset };
+            };
+            const enemyGroundOffset = enemy =>
+                Number(enemyGroundOffsets.get(enemy)) || 0;
+            const groundHalfWidth = other => other && other.isEnemyUnit
+                ? this.enemyGroundFootRadiusX(other)
+                : this.playerGroundFootRadiusX(other);
+            const groundHalfHeight = other => other && other.isEnemyUnit
+                ? this.enemyGroundFootRadiusY(other)
+                : this.playerGroundFootRadiusY(other);
+            // Exact segment-vs-ellipse contact in normalized footprint space.
+            // Each collider is a flattened ground ellipse, not a body rectangle.
+            const segmentFootContactTime = (fromX, fromY, toX, toY,
+                obstacleX, obstacleY, radiusX, radiusY) => {
+                const safeRadiusX = Math.max(0.001, radiusX);
+                const safeRadiusY = Math.max(0.001, radiusY);
+                const px = (fromX - obstacleX) / safeRadiusX;
+                const py = (fromY - obstacleY) / safeRadiusY;
+                const dx = (toX - fromX) / safeRadiusX;
+                const dy = (toY - fromY) / safeRadiusY;
+                const c = px * px + py * py - 1;
+                if (c <= 0) return 0;
+                const qa = dx * dx + dy * dy;
+                if (qa < 0.0000001) return null;
+                const qb = 2 * (px * dx + py * dy);
+                const discriminant = qb * qb - 4 * qa * c;
+                if (discriminant < 0) return null;
+                const root = Math.sqrt(discriminant);
+                const enter = (-qb - root) / (2 * qa);
+                const exit = (-qb + root) / (2 * qa);
+                return exit > 0 && enter < 1 ? Math.max(0, enter) : null;
             };
             const frameBlockingAt = (enemy, candidateX, candidateY) => {
                 if (!enemy) return null;
-                const halfWidth = this.enemyBodyHalfWidth(enemy);
-                const halfHeight = this.enemyBodyHalfHeight(enemy);
+                const from = frameGroundPosition(enemy);
+                const toY = candidateY + enemyGroundOffset(enemy);
                 let nearest = null;
                 let earliestContact = Infinity;
                 for (const other of this._enemies) {
                     if (!other || other === enemy || !other.active || !other.alive) continue;
-                    const position = framePosition(other);
-                    const contactTime = segmentBodyContactTime(
-                        enemy.x, enemy.y, candidateX, candidateY,
+                    const position = frameGroundPosition(other);
+                    const contactTime = segmentFootContactTime(
+                        from.x, from.y, candidateX, toY,
                         position.x, position.y,
-                        halfWidth + this.enemyBodyHalfWidth(other) + 2,
-                        halfHeight + this.enemyBodyHalfHeight(other) + 2
+                        this.enemyGroundFootRadiusX(enemy) + this.enemyGroundFootRadiusX(other) + 2,
+                        this.enemyGroundFootRadiusY(enemy) + this.enemyGroundFootRadiusY(other) + 2
                     );
                     if (contactTime !== null && contactTime < earliestContact) {
                         nearest = other;
@@ -8409,17 +8485,18 @@
             };
             const framePlayerBlockingAt = (enemy, targetPlayer, candidateX, candidateY) => {
                 if (!enemy) return null;
-                const halfWidth = this.enemyBodyHalfWidth(enemy);
-                const halfHeight = this.enemyBodyHalfHeight(enemy);
+                const from = frameGroundPosition(enemy);
+                const toY = candidateY + enemyGroundOffset(enemy);
                 let nearest = null;
                 let earliestContact = Infinity;
                 for (const player of this._players) {
                     if (!player || player === targetPlayer || !player.alive) continue;
-                    const contactTime = segmentBodyContactTime(
-                        enemy.x, enemy.y, candidateX, candidateY,
-                        player.x, player.y,
-                        halfWidth + this.playerCollisionHalfWidth(player) + 2,
-                        halfHeight + this.playerCollisionHalfHeight(player) + 2
+                    const position = frameGroundPosition(player);
+                    const contactTime = segmentFootContactTime(
+                        from.x, from.y, candidateX, toY,
+                        position.x, position.y,
+                        this.enemyGroundFootRadiusX(enemy) + this.playerGroundFootRadiusX(player) + 2,
+                        this.enemyGroundFootRadiusY(enemy) + this.playerGroundFootRadiusY(player) + 2
                     );
                     if (contactTime !== null && contactTime < earliestContact) {
                         nearest = player;
@@ -8430,14 +8507,17 @@
             };
             const choosePlayerBypassLane = (enemy, blocker) => {
                 if (!enemy || !blocker) return null;
-                const gapY = this.enemyBodyHalfHeight(enemy) +
-                    this.playerCollisionHalfHeight(blocker) + 10;
-                const minY = this._layout.top + this.enemyBodyHalfHeight(enemy) + 2;
-                const maxY = this._layout.bottom - this.enemyBodyHalfHeight(enemy) - 2;
+                const enemyRadiusY = this.enemyGroundFootRadiusY(enemy);
+                const gapY = enemyRadiusY + this.playerGroundFootRadiusY(blocker) + 4;
+                const minGroundY = this._layout.top + enemyRadiusY + 2;
+                const maxGroundY = this._layout.bottom - enemyRadiusY - 2;
+                const blockerGround = frameGroundPosition(blocker);
+                const offsetY = enemyGroundOffset(enemy);
                 const options = [
-                    { y: blocker.y - gapY, direction: -1 },
-                    { y: blocker.y + gapY, direction: 1 }
-                ].filter(option => option.y >= minY && option.y <= maxY);
+                    { groundY: blockerGround.y - gapY, direction: -1 },
+                    { groundY: blockerGround.y + gapY, direction: 1 }
+                ].filter(option => option.groundY >= minGroundY && option.groundY <= maxGroundY)
+                    .map(option => ({ y: option.groundY - offsetY, direction: option.direction }));
                 const index = this._enemies.indexOf(enemy);
                 const preferredDirection = index % 2 === 0 ? -1 : 1;
                 options.sort((a, b) =>
@@ -8447,9 +8527,11 @@
                 return options[0] || null;
             };
             const clampY = (enemy, value) => {
-                const halfHeight = this.enemyBodyHalfHeight(enemy);
-                return Math.max(this._layout.top + halfHeight + 2,
-                    Math.min(this._layout.bottom - halfHeight - 2, value));
+                const halfHeight = this.enemyGroundFootRadiusY(enemy);
+                const offsetY = enemyGroundOffset(enemy);
+                const minimumRootY = this._layout.top + halfHeight + 2 - offsetY;
+                const maximumRootY = this._layout.bottom - halfHeight - 2 - offsetY;
+                return Math.max(minimumRootY, Math.min(maximumRootY, value));
             };
 
             for (const enemy of this._enemies) {
@@ -8544,8 +8626,10 @@
                     holdingAttackPosition = true;
                 }
 
-                const moveX = !holdingAttackPosition &&
-                    (!targetPlayer || targetDistance > enemy.attackRange * 0.78)
+                // Forward travel continues through crowd steering. Only a valid
+                // attack engagement with the selected target holds the enemy.
+                // Being near an arbitrary body is not itself a stop condition.
+                const moveX = !holdingAttackPosition
                     ? Math.max(0, Number(enemy.speed) || 0) * dt : 0;
                 const verticalStep = Math.max(42, enemy.verticalSpeed || enemy.laneMoveSpeed || 100) * dt;
                 const moveTowardY = (fromY, toY) => {
@@ -8572,8 +8656,8 @@
                 let avoidancePlayer = enemy.avoidancePlayer;
                 const hasPassedEnemyBlocker = avoidanceEnemy &&
                     nextX > framePosition(avoidanceEnemy).x +
-                        this.enemyBodyHalfWidth(enemy) +
-                        this.enemyBodyHalfWidth(avoidanceEnemy) + 14;
+                        this.enemyGroundFootRadiusX(enemy) +
+                        this.enemyGroundFootRadiusX(avoidanceEnemy) + 6;
                 if (avoidanceEnemy &&
                     (!avoidanceEnemy.active || !avoidanceEnemy.alive || hasPassedEnemyBlocker)) {
                     enemy.avoidanceEnemy = null;
@@ -8588,9 +8672,9 @@
                 }
 
                 const hasPassedPlayerBlocker = avoidancePlayer &&
-                    nextX > avoidancePlayer.x +
-                        this.enemyBodyHalfWidth(enemy) +
-                        this.playerCollisionHalfWidth(avoidancePlayer) + 14;
+                    nextX > framePosition(avoidancePlayer).x +
+                        this.enemyGroundFootRadiusX(enemy) +
+                        this.playerGroundFootRadiusX(avoidancePlayer) + 6;
                 if (avoidancePlayer &&
                     (!avoidancePlayer.alive || avoidancePlayer === targetPlayer ||
                         hasPassedPlayerBlocker)) {
@@ -8618,14 +8702,15 @@
                             if (!candidate || candidate === enemy ||
                                 !candidate.active || !candidate.alive || cluster.includes(candidate)) continue;
                             const touchesCluster = cluster.some(member => {
-                                const gapX = this.enemyBodyHalfWidth(candidate) +
-                                    this.enemyBodyHalfWidth(member) + 2;
-                                const gapY = this.enemyBodyHalfHeight(candidate) +
-                                    this.enemyBodyHalfHeight(member) + 2;
-                                const candidatePosition = framePosition(candidate);
-                                const memberPosition = framePosition(member);
-                                return Math.abs(candidatePosition.x - memberPosition.x) < gapX &&
-                                    Math.abs(candidatePosition.y - memberPosition.y) < gapY;
+                                const gapX = this.enemyGroundFootRadiusX(candidate) +
+                                    this.enemyGroundFootRadiusX(member) + 2;
+                                const gapY = this.enemyGroundFootRadiusY(candidate) +
+                                    this.enemyGroundFootRadiusY(member) + 2;
+                                const candidatePosition = frameGroundPosition(candidate);
+                                const memberPosition = frameGroundPosition(member);
+                                const dx = (candidatePosition.x - memberPosition.x) / gapX;
+                                const dy = (candidatePosition.y - memberPosition.y) / gapY;
+                                return dx * dx + dy * dy < 1;
                             });
                             if (touchesCluster) {
                                 cluster.push(candidate);
@@ -8636,13 +8721,14 @@
                     cluster.sort((a, b) =>
                         this._enemies.indexOf(a) - this._enemies.indexOf(b));
 
-                    const anchorY = cluster.reduce((sum, member) => sum + framePosition(member).y, 0) / cluster.length;
-                    const maxBodyHalfHeight = Math.max(
-                        ...cluster.map(member => this.enemyBodyHalfHeight(member))
+                    const anchorY = cluster.reduce((sum, member) =>
+                        sum + frameGroundPosition(member).y, 0) / cluster.length;
+                    const maxGroundHalfHeight = Math.max(
+                        ...cluster.map(member => this.enemyGroundFootRadiusY(member))
                     );
-                    const minY = this._layout.top + maxBodyHalfHeight + 2;
-                    const maxY = this._layout.bottom - maxBodyHalfHeight - 2;
-                    const nominalGapY = maxBodyHalfHeight * 2 + 12;
+                    const minY = this._layout.top + maxGroundHalfHeight + 2;
+                    const maxY = this._layout.bottom - maxGroundHalfHeight - 2;
+                    const nominalGapY = maxGroundHalfHeight * 2 + 6;
                     const gapY = cluster.length > 1
                         ? Math.min(nominalGapY, (maxY - minY) / (cluster.length - 1))
                         : nominalGapY;
@@ -8683,9 +8769,12 @@
                         member.avoidancePlayer = null;
                         member.avoidanceAnchorY = anchorY;
                         member.avoidanceTargetX = null;
-                        member.avoidanceTargetY = startY + index * gapY;
-                        member.avoidanceOffsetY = Math.abs(member.avoidanceTargetY - anchorY);
-                        member.avoidanceDirection = Math.sign(member.avoidanceTargetY - framePosition(member).y);
+                        const targetGroundY = startY + index * gapY;
+                        member.avoidanceTargetY = targetGroundY - enemyGroundOffset(member);
+                        member.avoidanceOffsetY = Math.abs(targetGroundY - anchorY);
+                        member.avoidanceDirection = Math.sign(
+                            targetGroundY - frameGroundPosition(member).y
+                        );
                     });
                     avoidanceEnemy = enemy.avoidanceEnemy;
                     avoidancePlayer = null;
@@ -8741,70 +8830,51 @@
                         other && other.alive &&
                         (other !== targetPlayer || !enemy.isRangedEnemy))
                 ];
-                const bodyPosition = other => framePosition(other);
-                const movingEnemyHalfWidth = this.enemyBodyHalfWidth(enemy);
-                const movingEnemyHalfHeight = this.enemyBodyHalfHeight(enemy);
-                const bodyHalfWidth = other => other.isEnemyUnit
-                    ? this.enemyBodyHalfWidth(other)
-                    : this.playerCollisionHalfWidth(other);
-                const bodyHalfHeight = other => other.isEnemyUnit
-                    ? this.enemyBodyHalfHeight(other)
-                    : this.playerCollisionHalfHeight(other);
-                const overlappingAt = (x, y) => otherBodies.filter(other => {
+                const bodyPosition = other => frameGroundPosition(other);
+                const movingEnemyHalfWidth = this.enemyGroundFootRadiusX(enemy);
+                const movingEnemyHalfHeight = this.enemyGroundFootRadiusY(enemy);
+                const movingGroundOffsetY = enemyGroundOffset(enemy);
+                const bodyHalfWidth = other => groundHalfWidth(other);
+                const bodyHalfHeight = other => groundHalfHeight(other);
+                const groundYAt = rootY => rootY + movingGroundOffsetY;
+                const normalizedFootDistanceSq = (x, y, other) => {
                     const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
                     const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
                     const position = bodyPosition(other);
-                    return Math.abs(x - position.x) < gapX &&
-                        Math.abs(y - position.y) < gapY;
-                });
-                const separationScore = (x, y, other) => {
-                    const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
-                    const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
-                    const position = bodyPosition(other);
-                    return (Math.abs(x - position.x) / gapX) ** 2 +
-                        (Math.abs(y - position.y) / gapY) ** 2;
+                    const dx = (x - position.x) / gapX;
+                    const dy = (groundYAt(y) - position.y) / gapY;
+                    return dx * dx + dy * dy;
                 };
+                const overlappingAt = (x, y) => otherBodies.filter(other =>
+                    normalizedFootDistanceSq(x, y, other) < 1
+                );
+                const separationScore = (x, y, other) =>
+                    normalizedFootDistanceSq(x, y, other);
                 const pathCrossesBody = (toX, toY, other) => {
                     const position = bodyPosition(other);
                     const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
                     const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
                     const startDx = enemy.x - position.x;
-                    const startDy = enemy.y - position.y;
+                    const startDy = groundYAt(enemy.y) - position.y;
                     const endDx = toX - position.x;
-                    const endDy = toY - position.y;
-                    const startedInside = Math.abs(startDx) < gapX && Math.abs(startDy) < gapY;
-                    if (startedInside) {
-                        // Allow an already-overlapping body to separate, but
-                        // never let it emerge on the opposite side of the ally.
+                    const endDy = groundYAt(toY) - position.y;
+                    const startNorm = (startDx / gapX) ** 2 + (startDy / gapY) ** 2;
+                    if (startNorm < 1) {
+                        // Existing slight footing overlap may be resolved by
+                        // steering outward, but movement cannot cross the
+                        // obstacle's ground-contact centerline.
                         const crossedX = startDx * endDx < -0.0001 &&
-                            Math.abs(startDy) < gapY && Math.abs(endDy) < gapY;
+                            Math.abs(startDy) < gapY * 0.72 &&
+                            Math.abs(endDy) < gapY * 0.72;
                         const crossedY = startDy * endDy < -0.0001 &&
-                            Math.abs(startDx) < gapX && Math.abs(endDx) < gapX;
+                            Math.abs(startDx) < gapX * 0.72 &&
+                            Math.abs(endDx) < gapX * 0.72;
                         return crossedX || crossedY;
                     }
-                    // Swept point against the obstacle rectangle expanded by
-                    // both collision footprints (slab intersection on X/Y).
-                    let tMin = 0;
-                    let tMax = 1;
-                    const axes = [
-                        [enemy.x, toX - enemy.x, position.x - gapX, position.x + gapX],
-                        [enemy.y, toY - enemy.y, position.y - gapY, position.y + gapY]
-                    ];
-                    for (const [origin, delta, minimum, maximum] of axes) {
-                        if (Math.abs(delta) < 0.000001) {
-                            if (origin <= minimum || origin >= maximum) return false;
-                            continue;
-                        }
-                        let t1 = (minimum - origin) / delta;
-                        let t2 = (maximum - origin) / delta;
-                        if (t1 > t2) {
-                            const swap = t1; t1 = t2; t2 = swap;
-                        }
-                        tMin = Math.max(tMin, t1);
-                        tMax = Math.min(tMax, t2);
-                        if (tMin > tMax) return false;
-                    }
-                    return tMax > 0 && tMin < 1;
+                    return segmentFootContactTime(
+                        enemy.x, groundYAt(enemy.y), toX, groundYAt(toY),
+                        position.x, position.y, gapX, gapY
+                    ) !== null;
                 };
 
                 // Try to keep moving forward while sliding toward the assigned
@@ -8881,6 +8951,38 @@
                             bestMoveScore = moveScore;
                             destination = { x: candidateX, y: candidateY };
                         }
+                    }
+                }
+
+                if (bestMoveScore === -Infinity && moveX > 0) {
+                    // Soft contact is preferable to freezing a whole wave.
+                    // When a unit is already lightly compressed against another
+                    // ground footprint, permit a forward step if it does not
+                    // deepen the compression or cross the other's footing
+                    // centreline. The following frames continue steering out.
+                    const softX = nextX;
+                    const softY = avoidanceRouteActive ? nextY : enemy.y;
+                    const softCanAdvance = otherBodies.every(other => {
+                        const startDistance = separationScore(enemy.x, enemy.y, other);
+                        const endDistance = separationScore(softX, softY, other);
+                        const startDx = enemy.x - bodyPosition(other).x;
+                        const endDx = softX - bodyPosition(other).x;
+                        const startDy = groundYAt(enemy.y) - bodyPosition(other).y;
+                        const endDy = groundYAt(softY) - bodyPosition(other).y;
+                        const gapX = movingEnemyHalfWidth + bodyHalfWidth(other) + 2;
+                        const gapY = movingEnemyHalfHeight + bodyHalfHeight(other) + 2;
+                        const crossesFootCenter = startDx * endDx < -0.0001 &&
+                            Math.abs(startDy) < gapY * 0.72 &&
+                            Math.abs(endDy) < gapY * 0.72;
+                        const remainsCompressible = endDistance >= 0.78;
+                        return !crossesFootCenter && remainsCompressible &&
+                            (startDistance < 1
+                                ? endDistance >= startDistance - 0.015
+                                : endDistance >= 1);
+                    });
+                    if (softCanAdvance) {
+                        destination = { x: softX, y: softY };
+                        bestMoveScore = 0.001;
                     }
                 }
 
