@@ -40,7 +40,7 @@ After v0.9.9.107, enemies no longer attacked through a front enemy that was enga
 ## Optimization
 
 - Reuse the existing frame-start position / ground-offset snapshots.
-- The lookahead scan considers only active combat anchors / pending telegraphs and exits after finding the nearest qualifying anchor.
+- Integrate anchor lookahead into the existing swept-blocker pass; do not add a second full O(enemy-count) scan per moving enemy.
 - No additional per-frame arrays, sorting, grid maps or spatial index are introduced.
 - The existing ground-footprint collision solver remains the final movement safety gate.
 
