@@ -8854,21 +8854,94 @@
                         }
                     }
 
-                    cluster.forEach((member, index) => {
-                        // Engaged / telegraphing enemies remain physical blockers,
-                        // but are never assigned a crowd bypass destination.
-                        if (member._ccFrameCombatAnchor || member.pendingAttack) return;
-                        const neighbour = cluster[index === cluster.length - 1 ? index - 1 : index + 1];
-                        member.avoidanceEnemy = neighbour;
-                        member.avoidanceAnchorY = anchorY;
-                        member.avoidanceTargetX = null;
-                        const targetGroundY = startY + index * gapY;
-                        member.avoidanceTargetY = targetGroundY - enemyGroundOffset(member);
-                        member.avoidanceOffsetY = Math.abs(targetGroundY - anchorY);
-                        member.avoidanceDirection = Math.sign(
-                            targetGroundY - frameGroundPosition(member).y
-                        );
-                    });
+                    let hasCombatAnchor = false;
+                    for (const member of cluster) {
+                        if (member._ccFrameCombatAnchor || member.pendingAttack) {
+                            hasCombatAnchor = true;
+                            break;
+                        }
+                    }
+                    if (hasCombatAnchor) {
+                        // Treat each engaged enemy as fixed geometry. Assign each
+                        // follower a full clear-body offset above / below its
+                        // nearest anchor instead of centering a stack that would
+                        // incorrectly assume the anchor can move out of the way.
+                        const sideUsage = new Map();
+                        for (const member of cluster) {
+                            if (member._ccFrameCombatAnchor || member.pendingAttack) continue;
+                            const memberPosition = frameGroundPosition(member);
+                            let nearestAnchor = null;
+                            let nearestScore = Infinity;
+                            for (const candidate of cluster) {
+                                if (!(candidate._ccFrameCombatAnchor || candidate.pendingAttack)) continue;
+                                const anchorPosition = frameGroundPosition(candidate);
+                                const gapX = this.enemyGroundFootRadiusX(member) +
+                                    this.enemyGroundFootRadiusX(candidate) + 2;
+                                const gapYLocal = this.enemyGroundFootRadiusY(member) +
+                                    this.enemyGroundFootRadiusY(candidate) + 2;
+                                const dx = (memberPosition.x - anchorPosition.x) / gapX;
+                                const dy = (memberPosition.y - anchorPosition.y) / gapYLocal;
+                                const score = dx * dx + dy * dy;
+                                if (score < nearestScore) {
+                                    nearestScore = score;
+                                    nearestAnchor = candidate;
+                                }
+                            }
+                            if (!nearestAnchor) continue;
+                            let usage = sideUsage.get(nearestAnchor);
+                            if (!usage) {
+                                usage = { upper: 0, lower: 0 };
+                                sideUsage.set(nearestAnchor, usage);
+                            }
+                            const anchorGroundY = frameGroundPosition(nearestAnchor).y;
+                            const upperCapacity = Math.max(0, Math.floor((anchorGroundY - minY) / gapY));
+                            const lowerCapacity = Math.max(0, Math.floor((maxY - anchorGroundY) / gapY));
+                            let direction = 0;
+                            if (memberPosition.y < anchorGroundY - 3 && usage.upper < upperCapacity) {
+                                direction = -1;
+                            } else if (memberPosition.y > anchorGroundY + 3 && usage.lower < lowerCapacity) {
+                                direction = 1;
+                            } else if (usage.upper < upperCapacity && usage.lower < lowerCapacity) {
+                                direction = (upperCapacity - usage.upper) >= (lowerCapacity - usage.lower) ? -1 : 1;
+                            } else if (usage.upper < upperCapacity) {
+                                direction = -1;
+                            } else if (usage.lower < lowerCapacity) {
+                                direction = 1;
+                            }
+                            if (direction === 0) {
+                                // No vertical bypass slot is available. Keep the
+                                // enemy behind the anchor; never overlap its body.
+                                member.avoidanceEnemy = nearestAnchor;
+                                member.avoidanceAnchorY = anchorGroundY;
+                                member.avoidanceTargetY = member.y;
+                                member.avoidanceTargetX = null;
+                                continue;
+                            }
+                            if (direction < 0) usage.upper++;
+                            else usage.lower++;
+                            const slot = direction < 0 ? usage.upper : usage.lower;
+                            const targetGroundY = anchorGroundY + direction * gapY * slot;
+                            member.avoidanceEnemy = nearestAnchor;
+                            member.avoidanceAnchorY = anchorGroundY;
+                            member.avoidanceTargetX = null;
+                            member.avoidanceTargetY = targetGroundY - enemyGroundOffset(member);
+                            member.avoidanceOffsetY = Math.abs(targetGroundY - anchorGroundY);
+                            member.avoidanceDirection = Math.sign(targetGroundY - memberPosition.y);
+                        }
+                    } else {
+                        cluster.forEach((member, index) => {
+                            const neighbour = cluster[index === cluster.length - 1 ? index - 1 : index + 1];
+                            member.avoidanceEnemy = neighbour;
+                            member.avoidanceAnchorY = anchorY;
+                            member.avoidanceTargetX = null;
+                            const targetGroundY = startY + index * gapY;
+                            member.avoidanceTargetY = targetGroundY - enemyGroundOffset(member);
+                            member.avoidanceOffsetY = Math.abs(targetGroundY - anchorY);
+                            member.avoidanceDirection = Math.sign(
+                                targetGroundY - frameGroundPosition(member).y
+                            );
+                        });
+                    }
                     avoidanceEnemy = enemy.avoidanceEnemy;
                 }
 
