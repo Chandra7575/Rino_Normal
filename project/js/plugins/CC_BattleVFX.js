@@ -27,7 +27,7 @@
  * Preset events:
  *   start  - starts a persistent component (flameGather)
  *   stop   - stops a persistent component and fades it out
- *   play   - plays a one-shot component (slashArc / groundBurst)
+ *   play   - plays a one-shot component (including spriteSheet / ultimatePulse / overlays)
  *
  * Generic animation events are received after the selected attack / skill
  * atlas frame has remained visible for its complete display duration.
