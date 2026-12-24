@@ -2,9 +2,9 @@
 
 **Status:** Fire Slash transform settings approved by the user; broader regression / device checks pending  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Plugin:** CC_BattleVFX.js v0.8.1 (#20)  
+**Plugin:** CC_BattleVFX.js v0.8.2 (#20)  
 **Preset data:** data/CC_BattleVFXPresets.json
-**Source validation:** v0.8.1 JavaScript structural checks, preset schema / fade values, texture dependency preloading, speed-line cache path and overdue event dispatch checks PASS. Actual RPG Maker MZ 1.8.0 visual / frame-pacing playtest remains pending.
+**Source validation:** v0.8.2 JavaScript structural checks, constant-rate dim alpha envelope, preset schema / timing values, texture dependency preloading, speed-line cache path and overdue event dispatch checks PASS. Actual RPG Maker MZ 1.8.0 visual / frame-pacing playtest remains pending.
 **User acceptance:** The user approved the exact Fire Slash transform values above as “perfect” on 2026-12-23. Keep them as the baseline. This approval does not mark broader regression or device-concurrency checks complete.
 
 ## Install / loader checks
@@ -388,3 +388,19 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Confirm the tint reaches full subtle opacity, holds for approximately 0.20 seconds, then clears to normal brightness gradually over approximately 1.00 second.
 - [ ] Repeat Slot 3 activations and confirm the fade-out does not feel like a sudden brightness increase or produce discomfort.
 - [ ] Confirm source pulse, 4-tick warm-white flash, Saren's cleave / shockwave frames, damage frame 29, target area, Mana and cooldown are unchanged.
+
+
+## v0.8.2 — constant-rate low-intensity tint comfort checks
+
+- [ ] Deploy `CC_BattleVFX.js` v0.8.2 at plugin #20 and copy the matching `data/CC_BattleVFXPresets.json` into the deployed game's `data` folder.
+- [ ] Confirm the loaded preset through the console: `CC_BattleVFX.getPreset('ultimate_activation').components.dim` should report opacity 0.08, fadeInTicks 18, durationTicks 156 and fadeOutTicks 120.
+- [ ] Confirm the tint peak is visibly weaker than v0.8.1 (0.08 instead of 0.14); it must not cause a harsh darkening or brightening sensation.
+- [ ] Confirm fade-in takes 18 ticks (0.30 seconds), followed by an 18-tick (0.30-second) hold.
+- [ ] Confirm fade-out is a steady linear decrease over 120 ticks (2.00 seconds), not a slow-start / fast-middle / slow-end smoothstep transition.
+- [ ] Confirm the overlay alpha reaches exactly zero on the final fade-out update and is removed without a visible pop.
+- [ ] Confirm the source pulse and 4-tick warm-white flash retain their previous appearance and timing.
+- [ ] Repeat Saren's Sword of Phoenix and Rino's Arrow Rain several times; confirm the shared cue does not flash, snap or cause discomfort.
+- [ ] Confirm Saren's custom orb / starburst / cleave / shockwave, frame-29 damage popup, targeting, AoE, Mana and cooldown are unchanged.
+- [ ] Confirm the VFX layer is cleaned up after normal completion, interruption, victory / defeat and scene termination.
+
+**Acceptance boundary:** source validation is not a display-level visual test. Leave these checks pending until reviewed in RPG Maker MZ 1.8.0 at the target 1280×720 resolution.
