@@ -2344,7 +2344,33 @@
         }
 
         enemyGroundFootOffsetY(enemy) {
-            return this.warriorEnemyVisualBottomOffset(enemy);
+            if (!enemy) return 0;
+            const databaseArt = enemy._ccDatabaseBattlerSprite;
+            const source = databaseArt && databaseArt.bitmap &&
+                Number(databaseArt.bitmap.height) > 0 ? databaseArt : enemy.sprite;
+            const bitmapHeight = Number(source && source.bitmap && source.bitmap.height);
+            const scaleY = source && source.scale && Number.isFinite(Number(source.scale.y))
+                ? Math.abs(Number(source.scale.y)) : 1;
+            const anchorY = source && source.anchor && Number.isFinite(Number(source.anchor.y))
+                ? Number(source.anchor.y) : 0.5;
+            const signature = [
+                databaseArt && source === databaseArt ? "database" : "anchor",
+                bitmapHeight, scaleY, anchorY
+            ].join("|");
+            // The DatabaseBridge battler sprite may be positioned by another
+            // plugin later in the same Scene update. Cache its ground offset for
+            // this bitmap / scale / anchor so a one-frame sprite lag cannot
+            // move the collision footprint up and down with the artwork.
+            if (enemy._ccGroundFootSignature === signature &&
+                Number.isFinite(Number(enemy._ccGroundFootOffsetY))) {
+                return Number(enemy._ccGroundFootOffsetY);
+            }
+            const offset = this.warriorEnemyVisualBottomOffset(enemy);
+            const resolved = Number.isFinite(offset)
+                ? offset : this.enemyHeightPx(enemy) * 0.39;
+            enemy._ccGroundFootSignature = signature;
+            enemy._ccGroundFootOffsetY = resolved;
+            return resolved;
         }
 
         playerGroundFootOffsetY(player) {
@@ -2352,21 +2378,33 @@
             const animation = player._ccActorAnimation;
             const profile = animation && animation.profile;
             if (profile && profile.pivot && profile.pivot.type === "ground") {
+                // Ground-pivot animation profiles explicitly author the contact
+                // point; preserve their frame/state offsets instead of caching.
                 return this.warriorVisualGroundOffset(player);
             }
             const rootY = Number(player.y);
-            const art = player._ccDatabaseBattlerSprite || player.sprite;
+            const databaseArt = player._ccDatabaseBattlerSprite;
+            const art = databaseArt || player.sprite;
             const bitmapHeight = Number(art && art.bitmap && art.bitmap.height);
             const scaleY = art && art.scale && Number.isFinite(Number(art.scale.y))
                 ? Math.abs(Number(art.scale.y)) : 1;
             const anchorY = art && art.anchor && Number.isFinite(Number(art.anchor.y))
                 ? Number(art.anchor.y) : 0.5;
-            const artY = Number(art && art.y);
-            if (Number.isFinite(bitmapHeight) && bitmapHeight > 0 &&
-                Number.isFinite(rootY) && Number.isFinite(artY)) {
-                return artY - rootY + bitmapHeight * scaleY * (1 - anchorY);
+            const signature = [
+                databaseArt ? "database" : "anchor", bitmapHeight, scaleY, anchorY
+            ].join("|");
+            if (player._ccGroundFootSignature === signature &&
+                Number.isFinite(Number(player._ccGroundFootOffsetY))) {
+                return Number(player._ccGroundFootOffsetY);
             }
-            return this.playerCollisionHalfHeight(player) * 0.65;
+            const artY = Number(art && art.y);
+            const offset = Number.isFinite(bitmapHeight) && bitmapHeight > 0 &&
+                Number.isFinite(rootY) && Number.isFinite(artY)
+                ? artY - rootY + bitmapHeight * scaleY * (1 - anchorY)
+                : this.playerCollisionHalfHeight(player) * 0.65;
+            player._ccGroundFootSignature = signature;
+            player._ccGroundFootOffsetY = offset;
+            return offset;
         }
 
         enemyFrontEdge(enemy) {
