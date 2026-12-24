@@ -25,7 +25,7 @@ The group scheduler was already generating randomized groups of 2–4 enemies. T
 
 Changes:
 - Regular enemies now spawn around their assigned lane center with bounded vertical jitter.
-- Jitter is capped at 12% of lane height and is further constrained to preserve safe row spacing.
+- Jitter is capped at 6% of lane height and further limited so adjacent lane entries remain at least 2px beyond the actual full-body overlap threshold (`0.8 × laneHeight + 8px`).
 - The first three members of each group retain distinct formation lanes and can enter together.
 - A fourth member deliberately reuses the first lane and continues to use the existing single-file queue.
 - The randomized group-size schedule (2–4), group interval, staggered release behavior and boss spawn behavior are unchanged.
