@@ -142,7 +142,7 @@
           "durationTicks": 84,
           "fadeInTicks": 12,
           "fadeOutTicks": 60,
-          "opacity": 0.3
+          "opacity": 0.4
         },
         "sourcePulse": {
           "type": "ultimatePulse",
