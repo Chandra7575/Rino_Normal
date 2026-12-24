@@ -96,3 +96,15 @@
 - Mana and the Slot 3 cooldown still commit once on successful activation. Skill 166's 125 px circle, base 2.10× ATK coefficient, up to +1.20× missing-HP bonus, and existing Skill Level factor are unchanged.
 - No external image sheet or new plugin position is added. Existing Fire Slash preset and Actor animation sheets are preserved.
 - Source syntax and JSON parsing PASS. The CC_BattleVFX mock-scene harness created all five new visual components on their configured callbacks, emitted 23 bounded debris / ember particles, kept PIXI alpha normalized and cleaned the sequence after completion. Actual MZ 1.8.0 rendering / timing, target-facing, clip interruption cleanup, HUD layering and Android performance remain pending user playtest.
+
+
+## Corrected reference composition — v0.6.0 — 2026-12-24
+
+- Replaced the previous compact diagonal slash with a screen-scale triangular flame wave. The visible reference is a broad bright-yellow mass with a thick orange perimeter, rising from beside Saren toward the upper-right and filling much of the right side of the screen.
+- Reworked the early charge as a compact gold orb with short sparks and retained the bright jagged white-yellow starburst.
+- Moved battlefield darkening to visible frame 14 and wave onset to frame 16, matching the 0.72s / 0.80s keyframes.
+- Added a short black speed-line layer on visible frame 26 and moved the near-white impact flash to visible frame 27. Skill 166 damage / popup remains visible frame 29.
+- Reworked debris into larger dark rock fragments distributed along the wave's diagonal, staggered over the attack and rendered with normal blending / downward gravity. Eight smaller ember particles remain additive.
+- CC_BattleVFX v0.6.0 mock harness passes: six components dispatched, 32 particles created (24 debris + 8 embers), 21 fragments staggered, wave grows from 18% to approximately 59% over nine updates, alpha stays normalized and completion cleanup succeeds.
+- Skill 166 gameplay remains unchanged: 125 px circular AoE, current-HP formula, 2 Mana and 22-second cooldown. Damage / popup remains on visible frame 29. Fire Slash and Elegant Air remain unchanged.
+- Actual RPG Maker MZ 1.8.0 visual test, facing / positioning, popup layering and Android performance remain pending.
