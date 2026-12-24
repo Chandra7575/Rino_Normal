@@ -118,3 +118,11 @@
 - Retained the charge orb / starburst / dim events on visible frames 4 / 10 / 14 and the existing damage / popup on visible frame 29.
 - Skill 166's gameplay is unchanged: 125 px AoE, missing-HP formula, 2 Mana and 22-second cooldown. Actor animation sheets and plugin positions are unchanged.
 - Source validation: JavaScript syntax, preset JSON / component validation, sprite-sheet allow-list and dimensions, frame mapping, source / target anchor paths, event ordering and unchanged Fire Slash settings PASS. Actual MZ 1.8.0 visual / timing / facing / performance test remains pending.
+
+## Cleave orientation / visibility adjustment — 2026-12-24 (v0.7.1)
+
+- Enabled explicit horizontal atlas flip for Sword of Phoenix's fire_cleave sheet.
+- Increased scale from 1.8×1.8 to 2.0×2.0 (about 11%).
+- Added alphaBoost=1.05, moving peak sprite alpha from 244/255 to 1.0 while preserving the existing fades.
+- These settings are isolated to the cleave component. Fire Slash, the target anchor / offset, frame timeline, shockwave and Skill 166 gameplay remain unchanged.
+- Source syntax / config validation and horizontal flip / alpha calculations PASS; actual MZ 1.8.0 visual check remains pending.
