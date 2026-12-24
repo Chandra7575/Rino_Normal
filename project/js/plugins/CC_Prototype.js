@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.104 Ground-footprint crowd movement (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.105 Ranged enemy line-of-fire blocker awareness (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,6 +15,12 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.105 - RANGED ENEMY LINE-OF-FIRE BLOCKER AWARENESS
+ * - Check the shot segment against intervening enemy body footprints before a ranged enemy can attack.
+ * - Prefer clear-shot targets; when every target is screened, keep moving and route around the enemy blocker.
+ * - Use the same frame-start enemy positions for line-of-fire and movement decisions to avoid update-order changes.
+ * - Keep melee attacks, enemy target priority tiers, Actor movement, spawn queue and ground-footprint collision unchanged.
+ *
  * VERSION 0.9.9.104 - GROUND-FOOTPRINT CROWD MOVEMENT
  * - Separate small ground-contact ellipses from full enemy body / attack and artwork selection geometry.
  * - Measure enemy and Actor footing from rendered sprite bottoms / authored ground pivots where available.
@@ -2564,6 +2570,68 @@
                 Math.sqrt(Math.max(0, cornerRadius * cornerRadius - cornerOffset * cornerOffset)));
         }
 
+        enemyRangedShotBlockedByEnemy(enemy, player, framePositions = null) {
+            if (!enemy || !player || !enemy.isRangedEnemy) return false;
+            const source = framePositions instanceof Map
+                ? (framePositions.get(enemy) || enemy) : enemy;
+            const fromX = Number(source.x);
+            const fromY = Number(source.y);
+            const toX = Number(player.x);
+            const toY = Number(player.y);
+            if (![fromX, fromY, toX, toY].every(Number.isFinite) ||
+                Math.hypot(toX - fromX, toY - fromY) < 1) return false;
+
+            // A ranged attack travels through the visible battlefield lane.
+            // Test against the intervening enemy's BODY rectangle, not the
+            // smaller ground-footing ellipse used only for physical movement.
+            // The target Actor is deliberately not part of this obstacle set.
+            for (const other of this._enemies || []) {
+                if (!other || other === enemy || !other.isEnemyUnit ||
+                    !other.active || !other.alive) continue;
+                const position = framePositions instanceof Map
+                    ? (framePositions.get(other) || other) : other;
+                const halfX = this.enemyBodyHalfWidth(other) + 5;
+                const halfY = this.enemyBodyHalfHeight(other) + 5;
+                const minimumX = position.x - halfX;
+                const maximumX = position.x + halfX;
+                const minimumY = position.y - halfY;
+                const maximumY = position.y + halfY;
+
+                // Liang-Barsky segment / rectangle intersection. A blocker
+                // behind the shooter or beyond the target naturally has no
+                // contact interval inside (0, 1).
+                let tMin = 0;
+                let tMax = 1;
+                const axes = [
+                    [fromX, toX - fromX, minimumX, maximumX],
+                    [fromY, toY - fromY, minimumY, maximumY]
+                ];
+                let intersects = true;
+                for (const [origin, delta, minimum, maximum] of axes) {
+                    if (Math.abs(delta) < 0.000001) {
+                        if (origin < minimum || origin > maximum) {
+                            intersects = false;
+                            break;
+                        }
+                        continue;
+                    }
+                    let t1 = (minimum - origin) / delta;
+                    let t2 = (maximum - origin) / delta;
+                    if (t1 > t2) {
+                        const swap = t1; t1 = t2; t2 = swap;
+                    }
+                    tMin = Math.max(tMin, t1);
+                    tMax = Math.min(tMax, t2);
+                    if (tMin > tMax) {
+                        intersects = false;
+                        break;
+                    }
+                }
+                if (intersects && tMax > 0.001 && tMin < 0.999) return true;
+            }
+            return false;
+        }
+
         playerAttackDistanceToPosition(enemy, player, x, y) {
             if (!enemy || !player || !Number.isFinite(x) || !Number.isFinite(y)) {
                 return Infinity;
@@ -2583,7 +2651,7 @@
             return Math.max(horizontalGap, verticalGap);
         }
 
-        enemyCanAttackPlayer(enemy, player) {
+        enemyCanAttackPlayer(enemy, player, framePositions = null) {
             if (!enemy || !player || !player.alive) return false;
             if (enemy.isRangedEnemy) {
                 const horizontalGap = this.enemyDistanceToX(enemy, player.x);
@@ -2592,7 +2660,8 @@
                     enemy.attackRange, verticalGap
                 );
                 return horizontalGap <= allowedHorizontal &&
-                    verticalGap <= this.rangedAttackVerticalReachPx();
+                    verticalGap <= this.rangedAttackVerticalReachPx() &&
+                    !this.enemyRangedShotBlockedByEnemy(enemy, player, framePositions);
             }
             // Share the same body-gap value used by enemy target ranking and
             // movement stopping. A melee enemy must never use a different
@@ -8390,7 +8459,7 @@
             return nearestColumn;
         }
 
-        selectEnemyTargetPlayer(enemy) {
+        selectEnemyTargetPlayer(enemy, framePositions = null) {
             let bestPlayer = null;
             let bestDistance = Infinity;
             let bestInvading = false;
@@ -8400,8 +8469,22 @@
             let previousTargetEligible = false;
             let previousTargetInvading = false;
             let previousTargetFormationColumn = Infinity;
+            const hasClearRangedTarget = !!(enemy && enemy.isRangedEnemy &&
+                (this._players || []).some(player =>
+                    this.enemyCanAcquirePlayer(enemy, player) &&
+                    !this.enemyRangedShotBlockedByEnemy(enemy, player, framePositions)
+                ));
+
             for (const player of this._players) {
                 if (!this.enemyCanAcquirePlayer(enemy, player)) continue;
+                // If at least one target has a clear lane, prefer a clear lane
+                // over a closer / higher-priority Actor screened by another
+                // enemy. If every target is screened, retain a target identity
+                // but the attack gate below will keep the enemy advancing.
+                const shotBlocked = enemy && enemy.isRangedEnemy &&
+                    this.enemyRangedShotBlockedByEnemy(enemy, player, framePositions);
+                if (hasClearRangedTarget && shotBlocked) continue;
+
                 const distance = this.enemyCombatDistanceToPlayer(enemy, player);
                 if (!Number.isFinite(distance)) continue;
                 const invading = !!(enemy.isBoss && this.isPlayerInsideEnemyDeployment(player));
@@ -8618,13 +8701,13 @@
 
                 // Resolve formation priority centrally; read live state for
                 // every enemy so same-frame Actor defeats are respected.
-                const targetSelection = this.selectEnemyTargetPlayer(enemy);
+                const targetSelection = this.selectEnemyTargetPlayer(enemy, enemyFramePositions);
                 const targetPlayer = targetSelection.player;
                 let targetDistance = targetSelection.distance;
                 enemy.targetPlayer = targetPlayer;
                 let holdingAttackPosition = false;
 
-                if (targetPlayer && this.enemyCanAttackPlayer(enemy, targetPlayer)) {
+                if (targetPlayer && this.enemyCanAttackPlayer(enemy, targetPlayer, enemyFramePositions)) {
                     enemy.attackTimer -= dt;
                     if (enemy.attackTimer <= 0) {
                         const pattern = enemy.isBoss ? this.chooseEnemyAttackPattern(enemy) :
