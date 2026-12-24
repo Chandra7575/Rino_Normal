@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.2 Shared actor skill VFX with automatic Slot 3 Ultimate cues (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.3 Shared actor skill VFX with automatic Slot 3 Ultimate cues (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.2
+ * CC_BattleVFX.js v0.8.3
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.2";
+    const VERSION = "0.8.3";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -1706,13 +1706,11 @@
                 const fadeOutTicks = entry.fadeOutTicks;
                 const fadeIn = fadeInTicks > 0
                     ? smoothStep01(entry.age / fadeInTicks) : 1;
-                // Keep the low-contrast battlefield dim on a constant-rate fade-out.
-                // Smoothstep's mid-curve acceleration made the return to full brightness
-                // feel too abrupt even when the total duration was increased.
+                // Fade the battlefield down, hold, then restore it with the same
+                // smooth easing curve. The shared cue deliberately avoids any full-screen
+                // white flash; sceneDim is the only screen-wide transition.
                 const fadeOut = fadeOutTicks > 0
-                    ? (entry.kind === "sceneDim"
-                        ? clamp((entry.duration - entry.age) / fadeOutTicks, 0, 1)
-                        : smoothStep01((entry.duration - entry.age) / fadeOutTicks))
+                    ? smoothStep01((entry.duration - entry.age) / fadeOutTicks)
                     : 1;
                 sprite.alpha = entry.opacity * fadeIn * fadeOut;
             } else if (entry.kind === "groundBurst") {
