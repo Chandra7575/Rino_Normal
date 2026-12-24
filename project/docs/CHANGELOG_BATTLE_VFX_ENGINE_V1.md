@@ -270,3 +270,12 @@ See [specification](BATTLE_VFX_ENGINE_V1.md), [playtest checklist](PLAYTEST_BATT
 - Added the reusable groundBurst component as a flattened horizontal shockwave, with dust and bounded impact particles, on visible frame 20. The near-white impact flash moved to the same event.
 - Preserved the gold orb / starburst / battlefield dim sequence and Skill 166's frame-29 damage / popup, target AoE, formula, Mana and cooldown.
 - Source validation: JavaScript syntax, preset JSON parsing / schema, asset path / dimensions, source and target anchor code paths, event ordering and unchanged Fire Slash preset values PASS. Actual MZ 1.8.0 visual placement / timing / facing / performance test remains pending.
+
+## v0.7.1 — Sword of Phoenix cleave visibility tuning
+
+- Added optional generic spriteSheet config properties: boolean flipX and bounded alphaBoost (0.8–1.1). Invalid flipX values are rejected during preset validation.
+- Applied flipX=true to Sword of Phoenix's fire_cleave sheet while preserving automatic facing-direction handling.
+- Increased cleave scale from 1.8×1.8 to 2.0×2.0 (approximately 11% larger).
+- Set alphaBoost to 1.05, lifting peak renderer alpha from 244/255 to 1.0 while retaining the existing entrance / exit fade envelopes.
+- Fire Slash and other existing spritesheets remain unchanged by default.
+- Source validation: plugin syntax, JSON / schema, flipX type and scale / alpha bounds, initial and per-update horizontal flip, target follow, and peak alpha clamp PASS. Actual MZ 1.8.0 visual check remains pending.
