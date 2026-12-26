@@ -1,3 +1,13 @@
+CURRENT SKILL PRESENTATION UPDATE — BREAK ARROW CHARGED PRECISION (2026-12-26)
+
+- Added `precisionGather` and `precisionBurst` VFX components in `CC_BattleVFX.js` v0.8.4 for the charged-arrow presentation.
+- Attached the isolated `break_arrow_charged_precision` preset only to Actor 1 / Skill 161 / Slot 1 (Break Arrow): charge from completed frame 5 through 14, compact release ring after completed frame 15.
+- The new effects use a restrained cyan / white palette and inward-moving particles; no screen dim, full-screen flash or extra damage event.
+- Preserve the existing frame-15 projectile release, 1.30x size, straight trajectory, conditional target-death continuation, damage / popup / critical / chain context, Mana and cooldown behavior.
+- `CC_ActorAnimation.js`, Rino's animation atlases, `CC_AnimationProfiles.json`, `CC_ArrowProjectile.js` and `CC_Prototype.js` are unchanged. Skills 162–163 and all other VFX presets are not assigned the new components.
+- JavaScript syntax and JSON / preset binding checks pass. Actual RPG Maker MZ 1.8.0 visual and regression playtest remains pending.
+- See `CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md` and `PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md`.
+
 CURRENT DESIGN DIRECTION — CUSTOM ENEMY ART REPLACEMENT (2026-12-26)
 
 - Correction to Enemy Roster Audit v1: Goblin, Gnome, Crow, Treant and Hi_monster are temporary placeholder database / visual identities, not the intended production enemy art.
