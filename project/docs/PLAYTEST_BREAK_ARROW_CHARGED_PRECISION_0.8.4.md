@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Plugin:** #20 — `CC_BattleVFX.js` v0.8.6  
+**Plugin:** #20 — `CC_BattleVFX.js` v0.8.7  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** PENDING — the VFX load was confirmed in-game; resized effects and red projectile trail await retest.
 
@@ -13,7 +13,7 @@
 - [ ] Update `CC_BattleVFXPresets.json`.
 - [ ] Update `CC_BattleSkillDefinitions.json`.
 - [ ] Keep plugin positions and all other plugin files unchanged.
-- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.6`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
+- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.7`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
 
 ## Break Arrow visual sequence
 
@@ -103,3 +103,22 @@ Record any mismatch with the skill animation frame, effect position relative to 
 - [ ] Confirm the ring remains under Rino through each frame of the Break Arrow skill clip and while Rino changes lane / position.
 - [ ] Confirm the ring fades after frame 14 and is removed on interruption / scene cleanup.
 - [ ] Confirm the bow-side charge, 2.0× glow, 0.5× inner particles, release ring and red projectile trail remain unchanged.
+
+
+## Ground aura runtime diagnosis — v0.8.7
+
+1. Replace `CC_BattleVFX.js` with v0.8.7 and restart the playtest.
+2. Activate Break Arrow once; wait for the cast to finish.
+3. In F8 developer tools, run:
+
+```js
+console.log(JSON.stringify(CC_BattleVFX.diagnostics(SceneManager._scene).lastGroundAura, null, 2));
+```
+
+- [ ] Confirm `status` reaches `visible` before it becomes `removed`.
+- [ ] Confirm `groundSprite.parented` and `groundSprite.parentIsVfxLayer` are true while visible.
+- [ ] Confirm `groundSprite.alpha` rises above 0 and texture dimensions are non-zero.
+- [ ] Compare `groundAnchor.y` with `actorArtBottom.y`; they should match, with default `groundOffsetY: 0`.
+- [ ] Check `vfxLayer.visible`, `vfxLayer.alpha`, and `vfxLayer.parentIsDamagePopupLayer`.
+
+The snapshot persists after the skill ends, so the console command does not need to be run during the short animation.
