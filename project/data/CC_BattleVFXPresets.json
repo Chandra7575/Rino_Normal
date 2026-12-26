@@ -182,9 +182,9 @@
           "anchor": "source",
           "offsetX": 28,
           "offsetY": -78,
-          "scale": 1.25,
+          "scale": 0.95,
           "emitEveryTicks": 3,
-          "particleScale": 0.22,
+          "particleScale": 0.17,
           "particleLifeTicks": 20,
           "fadeTicks": 8
         },
@@ -194,9 +194,9 @@
           "offsetX": 28,
           "offsetY": -78,
           "durationTicks": 15,
-          "scaleX": 1.35,
-          "scaleY": 1.05,
-          "opacity": 0.9,
+          "scaleX": 0.98,
+          "scaleY": 0.78,
+          "opacity": 0.84,
           "fadeInTicks": 1,
           "fadeOutTicks": 11
         }
