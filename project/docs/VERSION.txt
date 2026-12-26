@@ -1,3 +1,13 @@
+CURRENT VISUAL REFINEMENT — BREAK ARROW GROUND AURA (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.7 to v0.8.8.
+- Reworked the cyan-white ground ring into a broader, brighter floor aura: texture 208×74, scale 1.15×, opacity 0.95, with a soft pool, bright outer ring, inner guide and four contact points.
+- Kept the ring centered on the live actor-art bottom anchor with zero vertical offset.
+- Corrected the diagnostic to sample alpha after it is assigned, retain maximum observed alpha and report sprite / host visibility state.
+- Preserved the 2.0× bow glow, 0.5× charge particles, release ring, frame timing, red projectile trail and all combat behavior.
+- JavaScript syntax and preset JSON checks pass; actual MZ 1.8.0 visual retest remains pending.
+- See CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md and PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md.
+
 CURRENT DIAGNOSTIC UPDATE — BREAK ARROW GROUND AURA TRACE (2026-12-26)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.6 to v0.8.7.
