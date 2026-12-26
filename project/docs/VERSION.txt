@@ -1,3 +1,13 @@
+CURRENT VISUAL UPDATE — RINO CONCENTRATION BUFF AURA + STAT ICONS (2026-12-26)
+
+- Upgraded plugin #8 CC_BuffDebuff.js from v0.9.3.3 to v0.9.3.4.
+- Added a restrained golden / cyan aura around Rino while either Concentration buff remains active.
+- Added a sword / ATK badge and a precision-reticle / CRIT badge. Each badge follows its own live buff timer: ATK 12s, Crit Rate 99s.
+- The aura remains while either effect is active and disappears when both expire. The existing battlefield status chips remain unchanged.
+- Visual-only change: no skill values, durations, Mana, cooldown, targeting, formula, variance, Critical, Skill Chain, other Actors, assets or plugin positions changed.
+- JavaScript syntax and state-driven visual tests pass; actual RPG Maker MZ 1.8.0 visual playtest remains pending.
+- See CHANGELOG_RINO_CONCENTRATION_BUFF_VFX_0.9.3.4.md and PLAYTEST_RINO_CONCENTRATION_BUFF_VFX_0.9.3.4.md.
+
 CURRENT PROJECTILE FIX — BREAK ARROW CONTINUATION BODY COLLISION (2026-12-26)
 
 - Upgraded optional plugin #10 CC_ArrowProjectile.js from v0.3.21 to v0.3.22.
