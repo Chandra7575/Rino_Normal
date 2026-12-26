@@ -1680,7 +1680,7 @@
             straightPath: true,
             scaleMultiplier: BREAK_ARROW_SCALE,
             continueAfterTargetDeath: true,
-            continuationCollision: "swept-segment-first-valid-enemy",
+            continuationCollision: "swept-body-footprint-first-valid-enemy",
             preReleaseFallback: "nearest-valid-in-range",
             inFlightTargetDeath: "continue-original-ray-only",
             inFlightFallback: "none",
