@@ -1727,7 +1727,7 @@
     function updateVisuals(scene, sequence) {
         for (let i = sequence.visuals.length - 1; i >= 0; i--) {
             const entry = sequence.visuals[i];
-            if (entry.kind === "chargeLoop") continue;
+            if (entry.kind === "chargeLoop" || entry.kind === "precisionGatherLoop") continue;
             entry.age++;
             const progress = clamp(entry.age / entry.duration, 0, 1);
             const sprite = entry.sprite;
