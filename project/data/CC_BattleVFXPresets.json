@@ -221,15 +221,19 @@
           "anchor": "source",
           "offsetX": 0,
           "offsetY": -62,
-          "durationTicks": 85,
-          "scaleX": 0.78,
-          "scaleY": 0.82,
-          "opacity": 0.68,
-          "fadeInTicks": 4,
-          "fadeOutTicks": 12,
-          "particleCount": 18,
-          "particleScale": 0.18,
-          "particleLifeTicks": 44
+          "durationTicks": 96,
+          "scaleX": 0.72,
+          "scaleY": 0.84,
+          "opacity": 0.76,
+          "fadeInTicks": 6,
+          "fadeOutTicks": 18,
+          "particleCount": 24,
+          "particleScale": 0.15,
+          "particleLifeTicks": 48,
+          "startOffsetY": 112,
+          "riseDistance": 248,
+          "spiralWidth": 38,
+          "spiralTurns": 1.05
         }
       }
     }
