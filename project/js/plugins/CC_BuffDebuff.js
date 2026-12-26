@@ -1324,7 +1324,7 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.3.4",
+        version: "0.9.3.5",
         damageFormula: Object.freeze({ defenseScale: 300, varianceMin: DAMAGE_VARIANCE_MIN, varianceMax: DAMAGE_VARIANCE_MAX }),
         rollDamageVariance,
         previewFormulaDamage(enemy, source, formula) {
@@ -1351,5 +1351,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.9.3.4. Enabled=${ENABLED}; direct damage formula=ATK / (300 + DEF) with 85%–115% variance; formula-aware preview enabled; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.9.3.5. Enabled=${ENABLED}; direct damage formula=ATK / (300 + DEF) with 85%–115% variance; formula-aware preview enabled; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
 })();
