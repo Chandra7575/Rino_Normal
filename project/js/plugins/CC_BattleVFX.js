@@ -25,7 +25,7 @@
  *   phoenixFlameWave, phoenixSpeedLines, sceneDim, screenFlash
  *
  * Preset events:
- *   start  - starts a persistent component (flameGather)
+ *   start  - starts a persistent gather component (flameGather / precisionGather)
  *   stop   - stops a persistent component and fades it out
  *   play   - plays a one-shot component (including spriteSheet / ultimatePulse / overlays)
  *
