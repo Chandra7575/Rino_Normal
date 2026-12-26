@@ -1,0 +1,47 @@
+# Playtest — Break Arrow Charged Precision Presentation
+
+**Engine:** RPG Maker MZ 1.8.0  
+**Resolution:** 1280×720  
+**Plugin:** #20 — `CC_BattleVFX.js` v0.8.4  
+**Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
+**Status:** PENDING — source checks pass; user runtime test not yet recorded.
+
+## Installation
+
+- [ ] Replace `CC_BattleVFX.js` with v0.8.4.
+- [ ] Update `CC_BattleVFXPresets.json`.
+- [ ] Update `CC_BattleSkillDefinitions.json`.
+- [ ] Keep plugin positions and all other plugin files unchanged.
+- [ ] Confirm the VFX preset loader reports `break_arrow_charged_precision` with no load issues.
+
+## Break Arrow visual sequence
+
+- [ ] Activate Break Arrow and confirm the existing Rino Slot 1 actor animation still plays.
+- [ ] Confirm the cyan-white charge effect appears after frame 5.
+- [ ] Confirm the charge glow gradually intensifies through frames 5–14.
+- [ ] Confirm the small particles spiral inward rather than drifting away like fire.
+- [ ] Confirm the charge effect fades after frame 14.
+- [ ] Confirm the compact release ring appears on completion of frame 15.
+- [ ] Confirm the release effect stays around Rino's bow / arrow area and does not cover the target.
+- [ ] Confirm the effect is visible but does not obscure Rino's sprite or battlefield UI.
+- [ ] Confirm there is no full-screen white flash or scene dim.
+
+## Projectile and combat regression
+
+- [ ] Confirm the arrow still launches after completed skill frame 15.
+- [ ] Confirm the projectile remains 1.30x scale and travels in a straight line.
+- [ ] Confirm a living original target is hit once; no new piercing behavior is introduced.
+- [ ] Confirm target-death continuation still follows the original ray and hits only the first valid enemy on that path.
+- [ ] Confirm ally pass-through, damage popup, critical handling and Skill Chain context are unchanged.
+- [ ] Confirm Mana is spent once and the existing cooldown remains unchanged.
+- [ ] Confirm interrupting the skill does not leave a persistent charge effect.
+
+## Isolation / regression
+
+- [ ] Confirm Concentration (Skill 162 / Slot 2) has no new charge or release effect.
+- [ ] Confirm Arrow Rain (Skill 163 / Slot 3) and its 10-arrow / three-wave timing remain unchanged.
+- [ ] Confirm normal Archer arrows are unchanged.
+- [ ] Confirm Saren's existing skill presets are unchanged.
+- [ ] Confirm no visible frame-time or particle-load regression in a multi-enemy encounter.
+
+Record any mismatch with the skill animation frame, effect position relative to Rino's bow, and whether the issue occurs during charge, release or cleanup.
