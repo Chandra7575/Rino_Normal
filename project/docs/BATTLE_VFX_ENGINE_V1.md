@@ -4,7 +4,7 @@
 **Branch:** feature/rpgmaker-class-role-integration  
 **Implementation:** CC_BattleVFX.js v0.8.14, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Existing Fire Slash / Ultimate presets remain unchanged. v0.8.13 adds the Concentration spirit-wisp renderer and updated preset; JavaScript syntax and preset JSON checks pass, while actual MZ 1.8.0 visual / device testing remains pending.
+**Status:** Existing Fire Slash / Ultimate presets remain unchanged. The Concentration spirit-wisp renderer was introduced in v0.8.13 and recolored red in v0.8.14. The user confirmed the local MZ project was updated from the stale v0.8.13 plugin to v0.8.14. JavaScript syntax and preset JSON checks pass; detailed visual / device acceptance remains pending.
 
 ## Ownership
 
@@ -362,7 +362,7 @@ At this intermediate revision, the shared `ultimate_activation.components.dim` o
 The current shared `ultimate_activation.components.dim` opacity is now 0.40, increased from 0.30 at the user's request. The symmetric smoothstep fade-in / fade-out remains unchanged: 12-tick fade-in, 12-tick hold and 60-tick fade-out (84 ticks total). The shared full-screen white flash remains removed. `CC_BattleVFX.js` remains v0.8.3; only `data/CC_BattleVFXPresets.json` changes. Actual MZ 1.8.0 visual comfort testing remains pending.
 
 
-## Concentration spirit spiral — v0.8.13
+## Concentration spirit spiral — renderer v0.8.14
 
 Rino's Concentration / Skill ID 162 references the data preset `rino_concentration_blessing`. The preset starts its one-shot component after completed Slot 2 animation frame 2. It uses the shared `buffRise` renderer, whose current v0.8.14 visual is a set of three translucent deep-crimson / scarlet / rose-red spirit wisps with pale-red inner highlights. Each wisp follows the source Actor's live battlefield position and travels from the lower-body area toward the head while weaving side-to-side around the Actor silhouette. The movement is a loose rising helix, not a fixed circular orbit.
 
@@ -370,4 +370,4 @@ The three starts are staggered by 0, 7 and 14 scene ticks. Each wisp has a 96-ti
 
 This preset intentionally has no vertical light curtain, arrow, floor sigil, ground ring, ellipse, full-screen flash or scene dim. Gameplay remains separate: the ATK and Crit Rate buff durations do not control VFX lifetime. The 30-frame actor clip, Mana cost, cooldown, skill effects and all other skill presets are unchanged.
 
-Source validation for v0.8.13 passes JavaScript syntax compilation and preset JSON parsing. Actual RPG Maker MZ 1.8.0 visual placement, movement, interruption, overlap and cleanup testing remains pending. See `CHANGELOG_RINO_CONCENTRATION_BUFF_VFX_0.9.3.6.md` and `PLAYTEST_RINO_CONCENTRATION_BUFF_VFX_0.9.3.6.md`.
+Source validation for v0.8.14 passes JavaScript syntax compilation and preset JSON parsing. The user confirmed that replacing the stale local v0.8.13 plugin with v0.8.14 resolved the reported version mismatch. Actual RPG Maker MZ 1.8.0 red-tone readability, visual placement, movement, interruption, overlap and cleanup testing remains pending. See `CHANGELOG_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md` and `PLAYTEST_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md`.
