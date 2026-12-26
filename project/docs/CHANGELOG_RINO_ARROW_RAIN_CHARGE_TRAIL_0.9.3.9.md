@@ -1,6 +1,6 @@
 # Changelog — Rino Arrow Rain Visible Charge and Shared Slot 3 Fade
 
-**Date:** 2026-12-26  
+**Date:** 2026-12-27  
 **Engine target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
