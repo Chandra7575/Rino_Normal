@@ -1,3 +1,12 @@
+CURRENT SOURCE FIX — BREAK ARROW EXACT GROUND ANCHOR (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.5 to v0.8.6.
+- Fixed the ground aura anchor: it now reads the live CC_ActorAnimation art sprite x/y. The visible actor art uses a bottom-center anchor (0.5, 1.0), so these are the actual rendered foot-contact coordinates.
+- This corrects the v0.8.5 profile-offset approximation, which omitted compact-atlas crop alignment and could leave the ring above the feet.
+- Ground ring size / opacity, main glow 2.0×, particles 0.5×, charge offset, release ring, frame timing, projectile and gameplay are unchanged.
+- JavaScript syntax / anchor-contract checks pass; actual MZ 1.8.0 visual retest remains pending.
+- See CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md and PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md.
+
 CURRENT SOURCE UPDATE — BREAK ARROW GROUNDED CHARGE AURA (2026-12-26)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.4 to v0.8.5.
