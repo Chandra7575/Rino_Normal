@@ -13,10 +13,10 @@ Give Rino's Break Arrow a clear charge-up presentation without changing any othe
 
 ## Visual sequence
 
-- After skill animation frame 5 completes, a compact cyan / white precision-energy effect appears near the drawn arrow.
+- After skill animation frame 5 completes, a clearly visible cyan / white precision-energy effect appears near the drawn arrow.
 - From frames 5–14, the glow gradually intensifies while small cool-toned particles spiral inward toward the charge point.
 - After frame 14 completes, the charge effect fades.
-- After frame 15 completes, a compact cyan-white ring / release burst appears around the bow area.
+- After frame 15 completes, a larger, brighter cyan-white ring / release burst appears around the bow area.
 - No screen dim, full-screen flash, target explosion or extra damage event is added.
 
 ## Implementation
@@ -27,6 +27,13 @@ Give Rino's Break Arrow a clear charge-up presentation without changing any othe
 - Kept the skill's existing action cue, damage definition, targeting, Mana cost, cooldown, progression behavior and skill-slot identity unchanged.
 - Kept `CC_ActorAnimation.js`, `CC_AnimationProfiles.json`, the Rino skill atlas, `CC_ArrowProjectile.js` and `CC_Prototype.js` unchanged.
 - Keep positions #1–#19 unchanged and ensure optional plugin #20 `CC_BattleVFX.js` is enabled immediately after `CC_LeaderSkill.js` (#19). No new image assets are required.
+
+## Visibility refinement (2026-12-26)
+
+- Increased the charge texture scale from 0.66× to 1.25× and particle scale from 0.14× to 0.22×.
+- Increased the release ring from 0.74× / 0.60× to 1.35× / 1.05× and opacity from 0.74 to 0.90.
+- Kept the charge and release offsets, frame 5 / 14 / 15 event timing, fade durations, component types and cyan-white palette unchanged.
+- This is a preset-only visibility adjustment; no plugin JavaScript, actor animation atlas, projectile or gameplay behavior changed.
 
 ## Preserved Break Arrow behavior
 
@@ -41,7 +48,7 @@ Give Rino's Break Arrow a clear charge-up presentation without changing any othe
 - Preset and skill-definition JSON parsing: **PASS**.
 - Preset event order validation: **PASS** — frame 5 start, frame 14 stop, frame 15 release.
 - Skill binding check: **PASS** — Skill 161 references the new preset; Skills 162 and 163 do not.
-- Actual RPG Maker MZ 1.8.0 visual / regression playtest: **PENDING**.
+- Actual RPG Maker MZ 1.8.0 visual / regression playtest of the enlarged effects: **PENDING**.
 
 ## Installation
 
