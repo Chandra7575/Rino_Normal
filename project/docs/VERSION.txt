@@ -1,3 +1,14 @@
+CURRENT VISUAL UPDATE — RINO CONCENTRATION FRAME-BOUND BUFF EFFECT (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.11 to v0.8.12.
+- Added the procedural buffRise component: tapered vertical gold-white light curtain, rising arrow, and small gold / cyan sparks; no circular floor sigil, ring, ellipse, orbit or persistent outline.
+- Added the rino_concentration_blessing preset to data/CC_BattleVFXPresets.json and attached it to Rino / Actor 1 / Skill ID 162 / Slot 2.
+- The one-shot starts after completed animation frame 2 and uses an 85-tick lifetime to fade out on completed frame 30 (30-frame clip at 20 FPS).
+- Upgraded plugin #8 CC_BuffDebuff.js from v0.9.3.4 to v0.9.3.5; removed the old buff-timer-driven aura and circular ATK / CRIT badges. Generic rectangular effect-duration chips remain.
+- Concentration gameplay is unchanged: +12% ATK for 12 seconds, +3 percentage points Crit Rate for 99 seconds, Mana 1, cooldown 8 seconds.
+- JavaScript syntax checks and JSON / preset linkage checks pass; actual RPG Maker MZ 1.8.0 visual playtest remains pending.
+- See CHANGELOG_RINO_CONCENTRATION_BUFF_VFX_0.9.3.5.md and PLAYTEST_RINO_CONCENTRATION_BUFF_VFX_0.9.3.5.md.
+
 CURRENT VISUAL UPDATE — RINO CONCENTRATION BUFF AURA + STAT ICONS (2026-12-26)
 
 - Upgraded plugin #8 CC_BuffDebuff.js from v0.9.3.3 to v0.9.3.4.
