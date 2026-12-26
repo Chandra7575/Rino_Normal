@@ -3,7 +3,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Presentation plugin:** `CC_BattleVFX.js` v0.8.6  
+**Presentation plugin:** `CC_BattleVFX.js` v0.8.7  
 **Projectile plugin:** `CC_ArrowProjectile.js` v0.3.21 (Break Arrow trail only)  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** Source checks PASS; in-engine visual playtest pending.
@@ -113,3 +113,11 @@ Keep the existing plugin order and all other files unchanged.
 - The ground ring now follows the exact visible actor-art bottom anchor during movement and animation-frame changes.
 - Ground ring appearance, charge glow / particles, release ring, event timing, red projectile trail and gameplay behavior are unchanged.
 - Source syntax and anchor-contract checks pass; actual RPG Maker MZ 1.8.0 visual confirmation remains pending.
+
+
+## Persistent ground-aura diagnostics — v0.8.7 (2026-12-26)
+
+- Added `lastGroundAura` to `CC_BattleVFX.diagnostics()` so its latest runtime state remains available after the short charge sequence ends.
+- The snapshot reports whether the ring was created, became visible, faded or was removed; actor root and live animated-art bottom coordinates; ground-ring coordinates, alpha, scale, texture dimensions and parent attachment; and VFX-layer visibility / placement.
+- This is diagnostic-only. No charge / ring geometry, colors, opacity, event timing, projectile, other skills or combat behavior changed.
+- JavaScript syntax validation passes. Use the diagnostics after a Break Arrow cast to determine whether the sprite was created and attached correctly before making further visual changes.
