@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.13, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.14, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
 **Status:** Existing Fire Slash / Ultimate presets remain unchanged. v0.8.13 adds the Concentration spirit-wisp renderer and updated preset; JavaScript syntax and preset JSON checks pass, while actual MZ 1.8.0 visual / device testing remains pending.
 
@@ -364,9 +364,9 @@ The current shared `ultimate_activation.components.dim` opacity is now 0.40, inc
 
 ## Concentration spirit spiral — v0.8.13
 
-Rino's Concentration / Skill ID 162 references the data preset `rino_concentration_blessing`. The preset starts its one-shot component after completed Slot 2 animation frame 2. It uses the shared `buffRise` renderer, whose current visual is a set of three translucent gold / white / pale-cyan spirit wisps. Each wisp follows the source Actor's live battlefield position and travels from the lower-body area toward the head while weaving side-to-side around the Actor silhouette. The movement is a loose rising helix, not a fixed circular orbit.
+Rino's Concentration / Skill ID 162 references the data preset `rino_concentration_blessing`. The preset starts its one-shot component after completed Slot 2 animation frame 2. It uses the shared `buffRise` renderer, whose current v0.8.14 visual is a set of three translucent deep-crimson / scarlet / rose-red spirit wisps with pale-red inner highlights. Each wisp follows the source Actor's live battlefield position and travels from the lower-body area toward the head while weaving side-to-side around the Actor silhouette. The movement is a loose rising helix, not a fixed circular orbit.
 
-The three starts are staggered by 0, 7 and 14 scene ticks. Each wisp has a 96-tick lifetime and rises approximately 248 px with 1.05 turns of lateral weave. The final wisp therefore extends the total one-shot window to 110 scene ticks (about 1.83 seconds from the first wisp). Twenty-four small star motes rise between the wisps; their lifetimes are capped so they cannot outlast the one-shot presentation. The final wisps fade naturally, leaving no persistent aura after the skill cue.
+The three starts are staggered by 0, 7 and 14 scene ticks. Each wisp has a 96-tick lifetime and rises approximately 248 px with 1.05 turns of lateral weave. The final wisp therefore extends the total one-shot window to 110 scene ticks (about 1.83 seconds from the first wisp). Twenty-four small red star motes rise between the wisps; their lifetimes are capped so they cannot outlast the one-shot presentation. The final wisps fade naturally, leaving no persistent aura after the skill cue.
 
 This preset intentionally has no vertical light curtain, arrow, floor sigil, ground ring, ellipse, full-screen flash or scene dim. Gameplay remains separate: the ATK and Crit Rate buff durations do not control VFX lifetime. The 30-frame actor clip, Mana cost, cooldown, skill effects and all other skill presets are unchanged.
 
