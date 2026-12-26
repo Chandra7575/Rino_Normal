@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.14, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.15, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Existing Fire Slash / Ultimate presets remain unchanged. The Concentration spirit-wisp renderer was introduced in v0.8.13 and recolored red in v0.8.14. The user confirmed the local MZ project was updated from the stale v0.8.13 plugin to v0.8.14. JavaScript syntax and preset JSON checks pass; detailed visual / device acceptance remains pending.
+**Status:** Existing Fire Slash / Ultimate presets remain unchanged. Concentration uses the red spirit-wisp renderer from v0.8.14. v0.8.15 adds a separate pale-cyan / white `windGather` renderer for Rino's Arrow Rain charge. Source syntax and preset JSON checks pass; Arrow Rain and detailed Concentration visual / device acceptance remain pending.
 
 ## Ownership
 
@@ -46,7 +46,7 @@ Current and retained component renderers are:
 
 | Type | Purpose | Event use |
 |---|---|---|
-| flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
+| windGather | Short source-attached pale-cyan / white wind charge with inward motes | start / stop |\n| flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
 | slashArc | Legacy procedural slash renderer retained for older / future presets | play |
 | spriteSheet | Preloaded, frame-cropped image atlas animation attached to a source / target / between anchor | play |
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
@@ -371,3 +371,14 @@ The three starts are staggered by 0, 7 and 14 scene ticks. Each wisp has a 96-ti
 This preset intentionally has no vertical light curtain, arrow, floor sigil, ground ring, ellipse, full-screen flash or scene dim. Gameplay remains separate: the ATK and Crit Rate buff durations do not control VFX lifetime. The 30-frame actor clip, Mana cost, cooldown, skill effects and all other skill presets are unchanged.
 
 Source validation for v0.8.14 passes JavaScript syntax compilation and preset JSON parsing. The user confirmed that replacing the stale local v0.8.13 plugin with v0.8.14 resolved the reported version mismatch. Actual RPG Maker MZ 1.8.0 red-tone readability, visual placement, movement, interruption, overlap and cleanup testing remains pending. See `CHANGELOG_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md` and `PLAYTEST_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md`.
+
+
+## Rino Arrow Rain wind charge — v0.8.15
+
+Rino's Arrow Rain / Skill ID 163 references the data preset `rino_arrow_rain_charge`. The new `windGather` renderer draws a compact pale-cyan / white airflow ribbon and emits small inward-moving motes near the bow. It is source-attached, mirrors with the Actor's facing direction and does not create a floor ring.
+
+The charge starts after completed Slot 3 frame 2, stops after completed frame 10 and fades over 6 scene ticks. A small existing `precisionBurst` renderer is reused for a compact cyan-white bow-side flare after completed frame 11, aligned with the first Arrow Rain release wave. The shared `ultimate_activation` cue remains automatically composed for Slot 3.
+
+The one-shot charge is presentation-only. The actor clip remains 30 frames at 20 FPS and Arrow Rain continues to release 3 / 3 / 4 arrows after completed frames 11 / 12 / 13. The separate `CC_ArrowProjectile.js` v0.3.23 update adds a 0.16-second airflow trail to Arrow Rain projectiles while they follow their existing curved flight. The trail is removed at touchdown and is not retained under grounded misses.
+
+JavaScript syntax, preset JSON parsing and Skill ID 163 linkage pass. Actual RPG Maker MZ 1.8.0 charge placement, ten-arrow trail overlap, touchdown cleanup, interruption and performance testing remains pending. See `CHANGELOG_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md` and `PLAYTEST_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md`.
