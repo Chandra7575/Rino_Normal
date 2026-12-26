@@ -65,3 +65,12 @@ Record any mismatch with the skill animation frame, effect position relative to 
 - [ ] Confirm the trail stays behind the arrow sprite, fades quickly, and is removed cleanly on impact / battlefield exit / battle cleanup.
 - [ ] Confirm normal Archer attacks and Arrow Rain do not show the red trail.
 - [ ] Confirm arrow size, release frame, damage, popup, critical, Skill Chain, Mana, cooldown and targeting are unchanged.
+
+
+## Latest charge size / position retest
+
+- [ ] Confirm the charge glow is larger (1.15×) and particles are slightly more prominent (0.20×).
+- [ ] Confirm the charge effect sits 24 px lower than the previous position (`offsetY: -54`).
+- [ ] Confirm the charge remains near the bow and does not obscure Rino's body or UI.
+- [ ] Confirm the separate release ring is unchanged (`offsetY: -78`, scale 0.98× / 0.78×, opacity 0.84).
+- [ ] Confirm frame 5 start, frame 14 stop, frame 15 release and the red projectile trail remain unchanged.
