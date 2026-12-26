@@ -1,3 +1,14 @@
+CURRENT SKILL PRESENTATION UPDATE — RINO ARROW RAIN WIND CHARGE + AIRFLOW TRAIL (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.14 to v0.8.15 with a reusable pale-cyan / white windGather component.
+- Added the rino_arrow_rain_charge preset for Rino / Actor 1 / Skill ID 163 / Slot 3.
+- Charge starts after completed frame 2, stops after frame 10, and fades over 6 scene ticks; a compact release flare plays after frame 11.
+- Upgraded optional plugin #10 CC_ArrowProjectile.js from v0.3.22 to v0.3.23 with a short 0.16-second cyan-white airflow trail on Arrow Rain projectiles only.
+- Airborne trails follow the existing curved path and are removed at touchdown; no trail remains under grounded misses.
+- Preserved the 3 / 3 / 4 release on frames 11 / 12 / 13, projectile arc, scatter, impact, damage formula, Mana, cooldown, Break Arrow, normal arrows and all Saren skills.
+- JavaScript syntax checks, JSON parsing and Skill 163 preset linkage pass; actual RPG Maker MZ 1.8.0 visual / regression testing remains pending.
+- See CHANGELOG_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md and PLAYTEST_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md.
+
 CURRENT VISUAL UPDATE — RINO CONCENTRATION RED SPIRIT SPIRAL (2026-12-26)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.13 to v0.8.14.
