@@ -3,7 +3,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Presentation plugin:** `CC_BattleVFX.js` v0.8.5  
+**Presentation plugin:** `CC_BattleVFX.js` v0.8.6  
 **Projectile plugin:** `CC_ArrowProjectile.js` v0.3.21 (Break Arrow trail only)  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** Source checks PASS; in-engine visual playtest pending.
@@ -104,3 +104,12 @@ Keep the existing plugin order and all other files unchanged.
 - Updated only the shared VFX renderer and the isolated Break Arrow preset data. The feature remains assigned only to Actor 1 / Skill 161 / Slot 1.
 - No actor atlas/profile, projectile behavior, damage, targeting, Mana, cooldown, animation frame timing or other skill preset changed. No new image files or plugin positions are required.
 - Source syntax / preset JSON checks pass. Actual MZ 1.8.0 ground-contact alignment, visual layering and multi-skill regression playtest remain pending.
+
+
+## Ground anchor correction — v0.8.6 (2026-12-26)
+
+- Corrected the grounded aura position to use the live `CC_ActorAnimation` art sprite's `x` / `y` coordinates.
+- The animated art sprite uses a bottom-center anchor (`0.5, 1.0`), so its live `y` coordinate is the actual rendered ground-contact line. The previous v0.8.5 implementation reconstructed the position from the actor card and profile offset, which omitted the compact-atlas crop alignment and could leave the ring floating.
+- The ground ring now follows the exact visible actor-art bottom anchor during movement and animation-frame changes.
+- Ground ring appearance, charge glow / particles, release ring, event timing, red projectile trail and gameplay behavior are unchanged.
+- Source syntax and anchor-contract checks pass; actual RPG Maker MZ 1.8.0 visual confirmation remains pending.
