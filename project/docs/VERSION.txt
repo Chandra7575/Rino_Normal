@@ -1,3 +1,13 @@
+CURRENT PRESET UPDATE — BREAK ARROW VFX VISIBILITY REFINEMENT (2026-12-26)
+
+- Enlarged only the Actor 1 / Skill 161 / Slot 1 Break Arrow presentation preset.
+- Charge texture scale increased 0.66× → 1.25×; inward particle scale increased 0.14× → 0.22×.
+- Release ring scale increased 0.74× / 0.60× → 1.35× / 1.05×; opacity increased 0.74 → 0.90.
+- Preserved offsets, frame 5 start / frame 14 stop / frame 15 release, fade timings, colors, actor animation, projectile, damage and all gameplay behavior.
+- Preset-only change; CC_BattleVFX.js remains v0.8.4 and does not need replacement.
+- Actual RPG Maker MZ 1.8.0 visual retest of the enlarged effect remains pending.
+- See CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md and PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md.
+
 CURRENT SKILL PRESENTATION UPDATE — BREAK ARROW CHARGED PRECISION (2026-12-26)
 
 - Added `precisionGather` and `precisionBurst` VFX components in `CC_BattleVFX.js` v0.8.4 for the charged-arrow presentation.
