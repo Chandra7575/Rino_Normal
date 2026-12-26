@@ -23,25 +23,25 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.6 | Resolves Fire Slash / Sword of Phoenix AoE; Skill 166 damage and popup align to visible `skill2` frame 29 |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.15 | Adds red Concentration spiral and Rino Arrow Rain windGather charge; requires matching VFX presets; MZ visual playtest pending |
+| #20 | `CC_BattleVFX.js` | 0.8.16 | Adds brighter Rino Arrow Rain windGather charge and retains the common 0.40 fade for all Slot 3 skills; MZ visual playtest pending |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow and Arrow Rain charge effects use procedural textures and need no new image asset.
 
 
-## Installing Rino Arrow Rain charge and airflow trail v0.9.3.8
+## Installing Rino Arrow Rain visible charge and shared Ultimate fade v0.9.3.9
 
 Update these four files in the deployed RPG Maker MZ project:
 
 | Destination | Source file |
 |---|---|
-| `js/plugins/CC_BattleVFX.js` | v0.8.15 |
+| `js/plugins/CC_BattleVFX.js` | v0.8.16 |
 | `js/plugins/CC_ArrowProjectile.js` | v0.3.23 |
 | `data/CC_BattleVFXPresets.json` | Includes `rino_arrow_rain_charge` |
 | `data/CC_BattleSkillDefinitions.json` | Skill 163 references `rino_arrow_rain_charge` |
 
 Keep optional plugin #10 immediately after `CC_ActorAnimation.js` (#9), and optional plugin #20 immediately after `CC_LeaderSkill.js` (#19). Do not change other plugin positions. Both plugins must be enabled in Plugin Manager. No new image assets are required.
 
-After restarting the playtest, run `CC_BattleVFX.diagnostics(SceneManager._scene)` in the developer console. Confirm VFX version `0.8.15`, `presetState: "ready"`, and `rino_arrow_rain_charge` in `presetIds`. Then cast Arrow Rain and verify the short charge / release flare and airborne trail. The existing 3 / 3 / 4 launch, arc, landing, damage, Mana and cooldown behavior must remain unchanged.
+After restarting the playtest, run `CC_BattleVFX.diagnostics(SceneManager._scene)` in the developer console. Confirm VFX version `0.8.16`, `presetState: "ready"`, and `rino_arrow_rain_charge` in `presetIds`. After casting Arrow Rain, inspect `lastActivation`: `automaticUltimateCue: true`, `ultimateCuePresetId: "ultimate_activation"` and `cueApplied: true` confirm the shared Slot 3 fade was composed. The same shared fade applies automatically to Saren's Sword of Phoenix and every other successful Slot 3 skill; it is not duplicated when a custom preset already owns a dim / flash. Keep the established 3 / 3 / 4 launch, arc, landing, damage, Mana and cooldown behavior unchanged.
 
 Actual RPG Maker MZ 1.8.0 visual and regression testing is required before accepting the update. See [the Arrow Rain charge / trail changelog](CHANGELOG_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md) and [playtest checklist](PLAYTEST_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md).
 
