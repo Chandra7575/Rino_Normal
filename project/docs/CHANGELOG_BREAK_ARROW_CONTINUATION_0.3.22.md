@@ -5,7 +5,7 @@
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Plugin:** `CC_ArrowProjectile.js` v0.3.22  
 **Skill:** Actor 1 / Rino / Skill ID 161 / Slot 1 — Break Arrow  
-**Status:** Source syntax and focused collision-geometry tests PASS; in-engine regression playtest pending.
+**Status:** User-confirmed in RPG Maker MZ 1.8.0 that the reported target-death continuation miss is fixed; broader regression checks remain open.
 
 ## Reported issue
 
@@ -42,7 +42,8 @@ When Break Arrow's assigned enemy died after the arrow had been released, the ar
   - The closest body entry is selected when multiple enemies lie on the same path.
   - An enemy outside the body rectangle remains a miss.
   - A segment beginning inside an enemy body registers at entry fraction 0.
-- Actual RPG Maker MZ 1.8.0 visual / combat regression playtest: **PENDING**.
+- Reported in-engine regression: **USER-CONFIRMED PASS** — after the original target dies in flight, Break Arrow now hits the next enemy intersecting the same straight path.
+- Broader projectile / combat regression checks listed in the playtest checklist remain **PENDING**.
 
 ## Installation
 
@@ -53,3 +54,9 @@ Replace only:
 Keep it enabled at optional plugin position #10, immediately after `CC_ActorAnimation.js`. Restart the MZ playtest so the updated JavaScript is loaded.
 
 See [the v0.3.22 playtest checklist](PLAYTEST_BREAK_ARROW_CONTINUATION_0.3.22.md).
+
+
+## In-engine confirmation — 2026-12-26
+
+- User confirmed that v0.3.22 fixes the reported case: Break Arrow no longer flies past the enemy behind the defeated original target when that enemy intersects the continuation path.
+- This confirmation applies to the reported continuation bug only; unrelated boundary, large-footprint, tunnelling, original-target and skill-isolation checks remain open unless separately confirmed.
