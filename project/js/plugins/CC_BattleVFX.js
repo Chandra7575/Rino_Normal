@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.4 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.5 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.4
+ * CC_BattleVFX.js v0.8.5
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.4";
+    const VERSION = "0.8.5";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -171,6 +171,9 @@
             durationTicks: [1, 600], dustDurationTicks: [1, 600],
             emitEveryTicks: [1, 60], particleCount: [0, 32],
             particleScale: [0.05, 1], particleLifeTicks: [1, 180],
+            groundScale: [0.1, 3], groundOpacity: [0.05, 1],
+            groundOffsetX: [-300, 300], groundOffsetY: [-300, 300],
+            groundParticleScale: [0.05, 1],
             minDistanceScale: [0.1, 2], maxDistanceScale: [0.1, 2],
             referenceDistancePx: [10, 2000],
             scaleX: [0.1, 3], opacity: [0.05, 1], glowIntensity: [0, 2],
@@ -471,6 +474,57 @@
             ctx.closePath();
             ctx.fill();
             ctx.shadowBlur = 0;
+        });
+    }
+
+    function createPrecisionGroundTexture() {
+        return makeTexture(176, 58, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(1, 0.46);
+
+            const pool = ctx.createRadialGradient(0, 0, 4, 0, 0, 76);
+            pool.addColorStop(0, "rgba(125,226,255,0.26)");
+            pool.addColorStop(0.48, "rgba(54,176,255,0.15)");
+            pool.addColorStop(1, "rgba(31,125,255,0)");
+            ctx.fillStyle = pool;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 76, 25, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.lineCap = "round";
+            ctx.shadowColor = "rgba(90,215,255,0.72)";
+            ctx.shadowBlur = 10;
+            const outer = ctx.createLinearGradient(-74, 0, 74, 0);
+            outer.addColorStop(0, "rgba(80,196,255,0)");
+            outer.addColorStop(0.18, "rgba(118,226,255,0.62)");
+            outer.addColorStop(0.50, "rgba(238,254,255,0.96)");
+            outer.addColorStop(0.82, "rgba(118,226,255,0.62)");
+            outer.addColorStop(1, "rgba(80,196,255,0)");
+            ctx.strokeStyle = outer;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 68, 17, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "rgba(88,204,255,0.68)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 48, 10, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = "rgba(223,250,255,0.70)";
+            ctx.lineWidth = 1.5;
+            [-55, -28, 28, 55].forEach(x => {
+                ctx.beginPath();
+                ctx.moveTo(x, -3);
+                ctx.lineTo(x * 0.94, 3);
+                ctx.stroke();
+            });
+            ctx.restore();
         });
     }
 
@@ -975,6 +1029,7 @@
         charge: createChargeTexture,
         precisionCharge: createPrecisionChargeTexture,
         precisionSpark: createPrecisionSparkTexture,
+        precisionGround: createPrecisionGroundTexture,
         precisionBurst: createPrecisionBurstTexture,
         phoenixCharge: createPhoenixChargeTexture,
         phoenixChargeBurst: createPhoenixChargeBurstTexture,
@@ -988,7 +1043,7 @@
 
     const COMPONENT_TEXTURE_REQUIREMENTS = Object.freeze({
         flameGather: Object.freeze(["flame", "charge"]),
-        precisionGather: Object.freeze(["precisionCharge", "precisionSpark"]),
+        precisionGather: Object.freeze(["precisionCharge", "precisionSpark", "precisionGround"]),
         precisionBurst: Object.freeze(["precisionBurst"]),
         groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
         ultimatePulse: Object.freeze(["ultimatePulse"]),
@@ -1164,6 +1219,35 @@
         };
     }
 
+    function actorGroundPoint(unit) {
+        const source = unitPoint(unit);
+        const animation = unit && unit._ccActorAnimation;
+        const profile = animation && animation.profile;
+        if (!profile) {
+            const fallbackHeight = Number(unit && unit.sprite && unit.sprite.height) || 0;
+            return {
+                x: source.x,
+                y: source.y + fallbackHeight * 0.5
+            };
+        }
+
+        const artOffset = profile.artOffset || {};
+        const offsetX = Number.isFinite(Number(profile.artOffsetX))
+            ? Number(profile.artOffsetX) : finite(artOffset.x, 0);
+        const offsetBottom = Number.isFinite(Number(profile.artBottomOffset))
+            ? Number(profile.artBottomOffset) : finite(artOffset.bottom, 0);
+        const frameIndex = Array.isArray(animation.frames)
+            ? animation.frames[animation.frame] : animation.frame;
+        const offsetsByState = profile.frameArtOffsetYByState || {};
+        const stateOffsets = offsetsByState[animation.state] || {};
+        const frameOffsetY = Number.isFinite(Number(stateOffsets[frameIndex]))
+            ? Number(stateOffsets[frameIndex]) : 0;
+        return {
+            x: source.x + offsetX,
+            y: source.y + offsetBottom + frameOffsetY
+        };
+    }
+
     function resolvePresentation(config) {
         const configuredPresentation = config && isObject(config.presentation)
             ? config.presentation : null;
@@ -1280,11 +1364,31 @@
             source.x + offsetX, source.y + offsetY, "precisionGatherLoop", 9999, config);
         if (!entry) return;
         entry.sprite.alpha = 0;
+
+        // Keep the charge glow at the bow, but give it a separate floor-contact
+        // ring. The ground point follows the active Actor Animation profile's
+        // art-bottom offset, including frame-specific vertical corrections.
+        const ground = actorGroundPoint(sequence.unit);
+        const groundEntry = addSprite(scene, sequence, textures().precisionGround,
+            ground.x + finite(config.groundOffsetX, 0),
+            ground.y + finite(config.groundOffsetY, 0),
+            "precisionGroundLoop", 9999, config);
+        if (groundEntry) {
+            const visualIndex = sequence.visuals.indexOf(groundEntry);
+            if (visualIndex >= 0) sequence.visuals.splice(visualIndex, 1);
+            groundEntry.sprite.alpha = 0;
+            groundEntry.sprite.scale.set(
+                finite(config.groundScale, 1),
+                finite(config.groundScale, 1)
+            );
+        }
+
         const loop = {
             componentId,
             kind: "precisionGather",
             config,
             sprite: entry.sprite,
+            groundSprite: groundEntry ? groundEntry.sprite : null,
             age: 0,
             stopped: false,
             fadeAge: 0,
@@ -1661,6 +1765,24 @@
             const offsetY = finite(config.offsetY, -43);
             loop.sprite.x = point.x + offsetX;
             loop.sprite.y = point.y + offsetY;
+            if (loop.groundSprite) {
+                const ground = actorGroundPoint(sequence.unit);
+                const groundPulse = 0.96 + Math.sin(loop.age * 0.24) * 0.04;
+                const groundScale = finite(config.groundScale, 1) * groundPulse;
+                loop.groundSprite.x = ground.x + finite(config.groundOffsetX, 0);
+                loop.groundSprite.y = ground.y + finite(config.groundOffsetY, 0);
+                loop.groundSprite.scale.set(groundScale, groundScale);
+                if (loop.stopped) {
+                    const groundFadeTicks = Math.max(1,
+                        Math.floor(finite(config.fadeTicks, 12)));
+                    loop.groundSprite.alpha = finite(config.groundOpacity, 0.58) *
+                        (1 - clamp(loop.fadeAge / groundFadeTicks, 0, 1));
+                } else {
+                    const groundBuild = clamp(loop.age / 7, 0, 1);
+                    loop.groundSprite.alpha = finite(config.groundOpacity, 0.58) *
+                        groundBuild * (0.94 + Math.sin(loop.age * 0.20) * 0.06);
+                }
+            }
             const emitInterval = Math.max(1, Math.floor(finite(config.emitEveryTicks, 4)));
             if (!loop.stopped && loop.age % emitInterval === 0) {
                 const index = loop.particleIndex++;
@@ -1676,6 +1798,21 @@
                         finite(config.particleLifeTicks, 20),
                         finite(config.particleScale, 0.13), angle, 0.82,
                         textures().precisionSpark, "precision", 0, 0);
+
+                    // A few finer motes rise from the grounded ring toward the
+                    // bow charge, visually joining the floor aura to the orb.
+                    if (index % 2 === 1) {
+                        const ground = actorGroundPoint(sequence.unit);
+                        const spread = ((index % 4) - 1.5) * 16;
+                        const riseX = ground.x + spread;
+                        const riseY = ground.y - 3;
+                        addParticle(scene, sequence, riseX, riseY,
+                            sequence.direction * (0.12 + (index % 3) * 0.08),
+                            -1.35 - (index % 2) * 0.18,
+                            18,
+                            finite(config.groundParticleScale, 0.14),
+                            0, 0.62, textures().precisionSpark, "precision", 0, 0);
+                    }
                 } else {
                     const back = 18 + (index % 5) * 8;
                     const rise = 28 + (index % 4) * 10;
@@ -1695,6 +1832,7 @@
                 loop.sprite.alpha = (150 / 255) * (1 - clamp(loop.fadeAge / fadeTicks, 0, 1));
                 if (loop.fadeAge >= fadeTicks) {
                     removeSprite(loop.sprite);
+                    removeSprite(loop.groundSprite);
                     sequence.loops.delete(componentId);
                     const loopEntry = sequence.loopVisualEntries.get(componentId);
                     if (loopEntry) {
@@ -2009,7 +2147,10 @@
 
     function clearSequence(sequence) {
         if (!sequence) return;
-        for (const loop of sequence.loops.values()) removeSprite(loop.sprite);
+        for (const loop of sequence.loops.values()) {
+            removeSprite(loop.sprite);
+            removeSprite(loop.groundSprite);
+        }
         for (const entry of sequence.visuals) {
             if (entry.revealMask) {
                 if (entry.sprite) entry.sprite.mask = null;
