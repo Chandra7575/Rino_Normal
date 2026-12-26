@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.15, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.16, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Existing Fire Slash / Ultimate presets remain unchanged. Concentration uses the red spirit-wisp renderer from v0.8.14. v0.8.15 adds a separate pale-cyan / white `windGather` renderer for Rino's Arrow Rain charge. Source syntax and preset JSON checks pass; Arrow Rain and detailed Concentration visual / device acceptance remain pending.
+**Status:** Existing Fire Slash / Ultimate presets remain unchanged. Concentration uses the red spirit-wisp renderer from v0.8.14. v0.8.16 strengthens Rino's pale-cyan / white `windGather` charge and corrects its managed-loop lifecycle. The shared 0.40 Slot 3 fade remains common to all successful Ultimates. Source syntax and preset JSON checks pass; actual MZ visual acceptance remains pending.
 
 ## Ownership
 
@@ -283,15 +283,16 @@ The preview editor's visible slider defaults now match the preset. Actual MZ 1.8
 
 Every successful activation through zero-based slot index 2 (the universal Slot 3 / `skill2` Ultimate) automatically receives the `ultimate_activation` presentation. No Skill ID, Actor ID, Class, Attribute or Strategic Role is hard-coded. The shared cue starts after completed skill callback frame 1, which is the beginning of visible skill frame 2; this is early enough for short clips such as Rino's Arrow Rain and does not depend on a later damage-impact frame.
 
-The cue has three deliberately low-intensity parts:
+The current shared cue has two deliberately restrained parts:
 
 | Component | Settings | Purpose |
 |---|---|---|
-| `sceneDim` | Black overlay, opacity 0.14; 48 ticks; 4-tick fade-in / 18-tick fade-out | Briefly separates the Ultimate activation from normal actions without heavily darkening the battlefield |
-| `screenFlash` | Warm-white `0xfff4d8`, opacity 0.12; 4 ticks; 1-tick fade-in / 3-tick fade-out | A short, restrained activation flash rather than a bright impact blast |
+| `sceneDim` | Black overlay, peak opacity 0.40; 84 ticks total; 12-tick fade-in, 12-tick hold and 60-tick fade-out | Smoothly darkens the battlefield, holds briefly, then restores normal brightness |
 | `ultimatePulse` | Pale blue-white ring at the casting Actor, opacity 0.22; 22 ticks; 2-tick fade-in / 14-tick fade-out | Identifies which Actor activated the Ultimate |
 
-The source pulse follows the activating Actor's current battlefield position. The shared preset is merged at runtime with an Actor's own Slot 3 VFX preset. If that preset already contains a `sceneDim` or `screenFlash`, the shared version of that component is not added a second time; the source pulse is still added. This preserves Saren's custom charge, downward cleave and target-ground shockwave while replacing the prior strong full-screen dim / flash with the shared subtle treatment. A Slot 3 skill without its own VFX preset receives the shared cue by itself.
+The shared preset intentionally has no `screenFlash`; the full-screen white flash stays removed. The source pulse follows the activating Actor's current battlefield position. The shared preset is merged at runtime with an Actor's own Slot 3 VFX preset. If that preset already contains a `sceneDim` or `screenFlash`, the shared version of that component is not added a second time; the source pulse is still added. This preserves Saren's custom charge, downward cleave and target-ground shockwave while giving Rino's Arrow Rain and every other successful Slot 3 skill the same fade. A Slot 3 skill without its own VFX preset receives the shared cue by itself.
+
+The renderer exposes `lastActivation.ultimateCuePresetId` and `lastActivation.cueApplied` through `CC_BattleVFX.diagnostics(SceneManager._scene)` so the runtime cue composition can be checked in MZ.
 
 Current configured Slot 3 examples are Rino / Actor 1 / Arrow Rain (Skill 163) and Saren / Actor 2 / Sword of Phoenix (Skill 166). Future Actors automatically receive the same shared treatment when their skill is successfully activated in Slot 3. Slots 1 and 2 are not affected. No skill definitions, Mana, cooldown, targeting, damage timing, projectile release timing, Actor animation profile or plugin position changes are required.
 
@@ -374,12 +375,12 @@ This preset intentionally has no vertical light curtain, arrow, floor sigil, gro
 Source validation for v0.8.14 passes JavaScript syntax compilation and preset JSON parsing. The user confirmed that replacing the stale local v0.8.13 plugin with v0.8.14 resolved the reported version mismatch. Actual RPG Maker MZ 1.8.0 red-tone readability, visual placement, movement, interruption, overlap and cleanup testing remains pending. See `CHANGELOG_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md` and `PLAYTEST_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md`.
 
 
-## Rino Arrow Rain wind charge — v0.8.15
+## Rino Arrow Rain visible wind charge — v0.8.16
 
-Rino's Arrow Rain / Skill ID 163 references the data preset `rino_arrow_rain_charge`. The new `windGather` renderer draws a compact pale-cyan / white airflow ribbon and emits small inward-moving motes near the bow. It is source-attached, mirrors with the Actor's facing direction and does not create a floor ring.
+Rino's Arrow Rain / Skill ID 163 references the data preset `rino_arrow_rain_charge`. The v0.8.16 `windGather` renderer draws a brighter, larger pale-cyan / white airflow ribbon with a distinct white-cyan core near the arrowhead and stronger inward-moving motes. The charge is attached to Rino's live source position, mirrors with her facing direction and does not create a floor ring. The renderer uses the managed charge-loop lifecycle and reads its opacity from the preset.
 
-The charge starts after completed Slot 3 frame 2, stops after completed frame 10 and fades over 6 scene ticks. A small existing `precisionBurst` renderer is reused for a compact cyan-white bow-side flare after completed frame 11, aligned with the first Arrow Rain release wave. The shared `ultimate_activation` cue remains automatically composed for Slot 3.
+The charge starts after completed Slot 3 frame 1, stops after completed frame 10 and fades over 6 scene ticks. The existing `precisionBurst` renderer is reused for a brighter compact cyan-white bow-side flare after completed frame 11, aligned with the first Arrow Rain release wave. The shared `ultimate_activation` cue is also composed onto this preset automatically.
 
 The one-shot charge is presentation-only. The actor clip remains 30 frames at 20 FPS and Arrow Rain continues to release 3 / 3 / 4 arrows after completed frames 11 / 12 / 13. The separate `CC_ArrowProjectile.js` v0.3.23 update adds a 0.16-second airflow trail to Arrow Rain projectiles while they follow their existing curved flight. The trail is removed at touchdown and is not retained under grounded misses.
 
-JavaScript syntax, preset JSON parsing and Skill ID 163 linkage pass. Actual RPG Maker MZ 1.8.0 charge placement, ten-arrow trail overlap, touchdown cleanup, interruption and performance testing remains pending. See `CHANGELOG_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md` and `PLAYTEST_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md`.
+JavaScript syntax, preset JSON parsing, Skill ID 163 linkage and shared Slot 3 cue routing are source-checked. Actual RPG Maker MZ 1.8.0 charge visibility, fade transition, Saren regression, ten-arrow trail overlap, touchdown cleanup, interruption and performance testing remains pending. See `CHANGELOG_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.9.md` and `PLAYTEST_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.9.md`.
