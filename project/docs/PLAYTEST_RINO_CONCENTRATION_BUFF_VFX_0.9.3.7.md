@@ -4,13 +4,15 @@
 **Resolution:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Skill:** Actor 1 / Rino / Skill ID 162 / Slot 2 — Concentration  
-**Status:** PENDING — source checks pass; actual MZ visual confirmation is required.
+**Status:** PARTIAL — the user confirmed local deployment of `CC_BattleVFX.js` v0.8.14; detailed visual and regression checks remain open.
 
 ## Installation
 
-- [ ] Replace optional plugin #20 `js/plugins/CC_BattleVFX.js` with v0.8.14; keep it enabled after #19 `CC_LeaderSkill.js`.
+- [x] Replace optional plugin #20 `js/plugins/CC_BattleVFX.js` with v0.8.14; keep it enabled after #19 `CC_LeaderSkill.js` (user-confirmed).
 - [ ] Keep `data/CC_BattleVFXPresets.json`, `CC_BattleSkillDefinitions.json` and `CC_BuffDebuff.js` v0.9.3.5 unchanged.
-- [ ] Restart the MZ playtest and confirm `CC_BattleVFX.version === "0.8.14"`.
+- [x] Restart the MZ playtest and confirm `CC_BattleVFX.version === "0.8.14"` (user-confirmed).
+
+Deployment is confirmed. The appearance checks below remain unchecked until the red spiral itself is explicitly reviewed in MZ; do not treat the version check as a full visual acceptance.
 
 ## Red spirit spiral appearance
 
