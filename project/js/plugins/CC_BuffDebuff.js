@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.3.3 Shared ATK / DEF damage formula, variance, previews and extended skill buff timers (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.3.4 Adds Rino Concentration aura and timed ATK / Crit badges (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -899,6 +899,210 @@
         "atk_down", "atk_up", "crit_rate_up", "def_down", "def_up", "spd_down", "spd_up"
     ]);
 
+    // Rino's Concentration visuals are derived from the real buff timers, not
+    // the skill animation duration. ATK and Crit Rate therefore disappear
+    // independently when their own effects expire.
+    function hideRinoConcentrationVisual(unit) {
+        const visual = unit && unit._ccRinoConcentrationVisual;
+        if (!visual) return;
+        if (visual.aura) visual.aura.visible = false;
+        if (visual.badges) visual.badges.visible = false;
+        if (visual.atkLabel) visual.atkLabel.visible = false;
+        if (visual.critLabel) visual.critLabel.visible = false;
+    }
+
+    function makeRinoConcentrationLabel(text, color, layer) {
+        if (typeof Sprite !== "function" || typeof Bitmap !== "function") return null;
+        const bitmap = new Bitmap(38, 16);
+        bitmap.fillRect(0, 0, 38, 16, "rgba(4, 12, 22, 0.92)");
+        bitmap.fillRect(1, 1, 36, 14, "rgba(13, 26, 39, 0.96)");
+        bitmap.fontSize = 9;
+        bitmap.textColor = color;
+        bitmap.outlineColor = "rgba(0, 0, 0, 0.95)";
+        bitmap.outlineWidth = 2;
+        bitmap.drawText(text, 1, 0, 36, 16, "center");
+        const sprite = new Sprite(bitmap);
+        if (sprite.anchor && typeof sprite.anchor.set === "function") {
+            sprite.anchor.set(0.5, 0.5);
+        }
+        sprite.visible = false;
+        sprite._ccRinoConcentrationVisual = true;
+        layer.addChild(sprite);
+        return sprite;
+    }
+
+    function ensureRinoConcentrationVisual(scene, unit) {
+        if (unit._ccRinoConcentrationVisual) return unit._ccRinoConcentrationVisual;
+        const pixi = window.PIXI;
+        if (!pixi || typeof pixi.Graphics !== "function" ||
+            typeof scene.ensureBuffDebuffIndicatorLayer !== "function") return null;
+        const layer = scene.ensureBuffDebuffIndicatorLayer();
+        const aura = new pixi.Graphics();
+        const badges = new pixi.Graphics();
+        aura._ccRinoConcentrationVisual = true;
+        badges._ccRinoConcentrationVisual = true;
+        aura.visible = false;
+        badges.visible = false;
+        layer.addChild(aura);
+        layer.addChild(badges);
+        const visual = {
+            aura,
+            badges,
+            atkLabel: makeRinoConcentrationLabel("ATK", "#ffdf91", layer),
+            critLabel: makeRinoConcentrationLabel("CRIT", "#a8eaff", layer),
+            age: 0
+        };
+        unit._ccRinoConcentrationVisual = visual;
+        return visual;
+    }
+
+    function drawRinoConcentrationBadge(graphics, x, y, color, isCrit) {
+        graphics.lineStyle(0);
+        graphics.beginFill(0x071522, 0.94);
+        graphics.drawCircle(x, y, 13);
+        graphics.endFill();
+        graphics.lineStyle(2.2, color, 0.98);
+        graphics.drawCircle(x, y, 12);
+
+        if (isCrit) {
+            // Crosshair / precision reticle for Crit Rate.
+            graphics.lineStyle(1.8, 0xe8f8ff, 0.98);
+            graphics.drawCircle(x, y, 5.2);
+            graphics.moveTo(x - 10, y);
+            graphics.lineTo(x - 6.5, y);
+            graphics.moveTo(x + 6.5, y);
+            graphics.lineTo(x + 10, y);
+            graphics.moveTo(x, y - 10);
+            graphics.lineTo(x, y - 6.5);
+            graphics.moveTo(x, y + 6.5);
+            graphics.lineTo(x, y + 10);
+            graphics.lineStyle(0);
+            graphics.beginFill(0x9deaff, 1);
+            graphics.drawCircle(x, y, 2.0);
+            graphics.endFill();
+        } else {
+            // Short sword silhouette for ATK.
+            graphics.lineStyle(2.7, 0xffefc2, 1);
+            graphics.moveTo(x - 5.5, y + 6);
+            graphics.lineTo(x + 5.5, y - 6);
+            graphics.lineStyle(2.4, color, 1);
+            graphics.moveTo(x + 1.5, y - 7.5);
+            graphics.lineTo(x + 7.5, y - 1.5);
+            graphics.moveTo(x - 7.5, y + 3);
+            graphics.lineTo(x - 2.5, y + 8);
+            graphics.moveTo(x - 7.5, y + 8);
+            graphics.lineTo(x - 2.5, y + 3);
+        }
+    }
+
+    function drawRinoConcentrationVisual(scene, unit) {
+        if (!unit || Number(unit.databaseActorId) !== 1) {
+            hideRinoConcentrationVisual(unit);
+            return;
+        }
+        if (!unit.alive || scene._result) {
+            hideRinoConcentrationVisual(unit);
+            return;
+        }
+
+        const effects = effectsFor(unit);
+        const atkEffect = effects.atk_up;
+        const critEffect = effects.crit_rate_up;
+        const atkActive = !!(atkEffect && Number(atkEffect.remaining) > 0);
+        const critActive = !!(critEffect && Number(critEffect.remaining) > 0);
+        if (!atkActive && !critActive) {
+            hideRinoConcentrationVisual(unit);
+            return;
+        }
+
+        const visual = ensureRinoConcentrationVisual(scene, unit);
+        if (!visual || !visual.aura || !visual.badges) return;
+
+        const art = unit._ccActorAnimation && unit._ccActorAnimation.art;
+        let centerX = Number(art && art.x);
+        let bottomY = Number(art && art.y);
+        let artWidth = Number(art && art.width);
+        let artHeight = Number(art && art.height);
+
+        if (!art || !art.parent || !Number.isFinite(centerX) ||
+            !Number.isFinite(bottomY) || !(artWidth > 0) || !(artHeight > 0)) {
+            const unitSprite = unit.sprite;
+            centerX = Number(unitSprite && unitSprite.x);
+            const spriteY = Number(unitSprite && unitSprite.y);
+            artWidth = Number(unitSprite && unitSprite.width);
+            artHeight = Number(unitSprite && unitSprite.height);
+            bottomY = spriteY + Math.max(30, artHeight * 0.42);
+        }
+        if (!Number.isFinite(centerX) || !Number.isFinite(bottomY)) {
+            hideRinoConcentrationVisual(unit);
+            return;
+        }
+
+        artWidth = Math.max(72, Math.min(230, Number(artWidth) || 112));
+        artHeight = Math.max(104, Math.min(320, Number(artHeight) || 150));
+        const centerY = bottomY - artHeight * 0.52;
+        const halfWidth = Math.max(34, artWidth * 0.54);
+        const halfHeight = Math.max(48, artHeight * 0.49);
+        const screenWidth = Number(window.Graphics && window.Graphics.width) || 1280;
+        const side = centerX + halfWidth + 66 <= screenWidth - 8 ? 1 : -1;
+        const badgeX = centerX + side * (halfWidth + 15);
+        const badgeY = centerY - halfHeight * 0.30;
+        const breathe = 0.985 + Math.sin(visual.age * 0.045) * 0.025;
+
+        const aura = visual.aura;
+        aura.clear();
+        if (atkActive) {
+            aura.lineStyle(9, 0xffc65d, 0.075);
+            aura.drawEllipse(centerX, centerY, halfWidth * 1.10 * breathe,
+                halfHeight * 1.04 * breathe);
+            aura.lineStyle(2.0, 0xffd783, 0.46);
+            aura.drawEllipse(centerX, centerY, halfWidth * breathe,
+                halfHeight * breathe);
+        }
+        if (critActive) {
+            aura.lineStyle(6, 0x67d8ff, 0.075);
+            aura.drawEllipse(centerX, centerY, halfWidth * 0.91 * breathe,
+                halfHeight * 0.94 * breathe);
+            aura.lineStyle(1.6, 0x9deaff, 0.48);
+            aura.drawEllipse(centerX, centerY, halfWidth * 0.84 * breathe,
+                halfHeight * 0.89 * breathe);
+        }
+        // A few calm orbit motes make the aura read as an active enchantment.
+        for (let i = 0; i < 3; i++) {
+            const angle = visual.age * 0.018 + i * Math.PI * 2 / 3;
+            const moteX = centerX + Math.cos(angle) * halfWidth * 0.96;
+            const moteY = centerY + Math.sin(angle) * halfHeight * 0.94;
+            const moteColor = i % 2 === 0 ? 0xffd783 : 0x9deaff;
+            aura.lineStyle(0);
+            aura.beginFill(moteColor, 0.62);
+            aura.drawCircle(moteX, moteY, 2.1);
+            aura.endFill();
+        }
+        aura.visible = true;
+
+        const badges = visual.badges;
+        badges.clear();
+        if (atkActive) {
+            drawRinoConcentrationBadge(badges, badgeX, badgeY, 0xffc65d, false);
+        }
+        if (critActive) {
+            drawRinoConcentrationBadge(badges, badgeX, badgeY + 32, 0x67d8ff, true);
+        }
+        badges.visible = true;
+
+        if (visual.atkLabel) {
+            visual.atkLabel.visible = atkActive;
+            visual.atkLabel.x = badgeX + side * 25;
+            visual.atkLabel.y = badgeY;
+        }
+        if (visual.critLabel) {
+            visual.critLabel.visible = critActive;
+            visual.critLabel.x = badgeX + side * 25;
+            visual.critLabel.y = badgeY + 32;
+        }
+        visual.age++;
+    }
+
     function indicatorIntersectsPanel(centerX, centerY, halfW, halfH, left, top, right, bottom) {
         return centerX + halfW > left && centerX - halfW < right &&
             centerY + halfH > top && centerY - halfH < bottom;
@@ -951,6 +1155,7 @@
     proto.drawBuffDebuffIndicatorForUnit = function(unit) {
         if (!unit) return;
         let sprite = unit._ccBuffDebuffIndicatorSprite;
+        drawRinoConcentrationVisual(this, unit);
         if (!unit.alive || this._result) {
             if (sprite) sprite.visible = false;
             return;
@@ -1245,8 +1450,10 @@
         if (!children) return;
         for (let i = 0; i < children.length; i++) {
             const sprite = children[i];
-            if (sprite && sprite._ccBuffDebuffIndicator) sprite.visible = false;
+            if (sprite && (sprite._ccBuffDebuffIndicator ||
+                sprite._ccRinoConcentrationVisual)) sprite.visible = false;
         }
+        for (const unit of this._players || []) hideRinoConcentrationVisual(unit);
     };
 
     const originalCreate = proto.create;
@@ -1314,7 +1521,7 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.3.3",
+        version: "0.9.3.4",
         damageFormula: Object.freeze({ defenseScale: 300, varianceMin: DAMAGE_VARIANCE_MIN, varianceMax: DAMAGE_VARIANCE_MAX }),
         rollDamageVariance,
         previewFormulaDamage(enemy, source, formula) {
@@ -1341,5 +1548,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.9.3.1. Enabled=${ENABLED}; direct damage formula=ATK / (300 + DEF) with 85%–115% variance; formula-aware preview enabled; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.9.3.4. Enabled=${ENABLED}; direct damage formula=ATK / (300 + DEF) with 85%–115% variance; formula-aware preview enabled; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators and Rino Concentration aura=enabled.`);
 })();
