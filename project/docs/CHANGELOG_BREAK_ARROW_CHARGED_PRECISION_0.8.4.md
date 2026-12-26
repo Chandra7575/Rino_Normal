@@ -84,3 +84,11 @@ Keep the existing plugin order and all other files unchanged.
 - The release ring keeps its existing size, opacity and position; its `offsetY` remains −78 px.
 - The red projectile trail (CC_ArrowProjectile.js v0.3.21), frame 5 / 14 / 15 event timing, projectile release and all combat behavior are unchanged.
 - This is a preset-only adjustment; no JavaScript plugin or plugin position changed.
+
+
+## Charge size / vertical alignment — 2.0× (2026-12-26)
+
+- Set the Break Arrow charge glow scale to **2.0×**.
+- Set the inward particle scale to **0.5×**.
+- Set the charge-only vertical offset to **0 px** (`offsetY: 0`); horizontal offset remains +28 px.
+- The release ring remains at its previous position, scale and opacity. The red projectile trail and all projectile / combat behavior are unchanged.
