@@ -7,7 +7,7 @@
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Plugin:** `CC_BattleVFX.js` v0.8.17  
 **Affected presentation:** Rino / Arrow Rain (Skill 163), Saren / Sword of Phoenix (Skill 166), and all presets in the shared VFX library  
-**Status:** Exact-source validation and JavaScript syntax checks PASS; actual MZ runtime / visual retest pending.
+**Status:** Source checks PASS; core Rino / Saren VFX restoration user-confirmed in RPG Maker MZ 1.8.0 on 2026-12-27. Detailed interruption / cleanup and performance checks remain open.
 
 ## Reported symptoms
 
@@ -49,3 +49,18 @@ Preset installation is all-or-nothing. That one invalid event caused `installPre
 - Actual RPG Maker MZ 1.8.0 preset-ready state, Rino / Saren effect visibility and regression behavior: PENDING.
 
 Source validation is not a substitute for the MZ playtest.
+
+
+## RPG Maker MZ confirmation — 2026-12-27
+
+The user replaced the deployed plugin with v0.8.17 and confirmed: **“all working back”** after testing the restored skill effects.
+
+The runtime diagnostics immediately after restart reported:
+
+- `version: "0.8.17"`, `installed: true`, `presetState: "ready"`.
+- `presetCount: 6`, including `rino_arrow_rain_charge`, `saren_sword_of_phoenix` and `ultimate_activation`.
+- `issueCount: 0` and an empty `issues` array.
+- `textureReady: true`; both `fire_slash` and `fire_cleave` spritesheets were ready with no errors.
+- The user then confirmed that the previously missing Rino / Saren skill effects were all working again.
+
+This confirms the reported all-presets-unavailable regression is resolved in the user's MZ 1.8.0 project. The diagnostic snapshot was taken before a skill activation in the fresh session (`lastActivation: null`, `activeSequenceCount: 0`), so it verifies loader readiness rather than an individual post-cast sequence ID. Detailed interruption / cleanup and performance checks remain open and are not marked passed by this confirmation.

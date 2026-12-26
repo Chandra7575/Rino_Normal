@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-## Current branch install state — 2026-12-26
+## Current branch install state — 2026-12-27
 
 Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](VERSION.txt) as the source of truth. The current runtime candidates relevant to the latest work are:
 
@@ -23,7 +23,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.6 | Resolves Fire Slash / Sword of Phoenix AoE; Skill 166 damage and popup align to visible `skill2` frame 29 |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.17 | Fixes windGather preset validation so the full VFX library and shared Slot 3 cue load; MZ visual retest pending |
+| #20 | `CC_BattleVFX.js` | 0.8.17 | windGather validator fix; complete VFX preset library and Rino / Saren skill effects user-confirmed restored in MZ 1.8.0 on 2026-12-27 |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow and Arrow Rain charge effects use procedural textures and need no new image asset.
 
@@ -43,6 +43,9 @@ Restart the MZ playtest, then run `CC_BattleVFX.diagnostics(SceneManager._scene)
 After casting Rino's Arrow Rain, expect `lastActivation.outcome: "sequence-created"`, `presetAvailable: true`, `cueApplied: true` and `sequenceId > 0`. Also cast Saren's Sword of Phoenix and confirm its existing charge / cleave / shockwave effects return with the same shared 0.40 fade. Recheck Fire Slash, Break Arrow and Concentration to confirm the other presets load.
 
 The failure was caused by the schema validator omitting `windGather` from its persistent gather event allow-list. Since loading is all-or-nothing, that single invalid event prevented every preset from becoming ready. The fix changes only the validator; it does not change preset data, actor animations, projectile behavior, skill timing, damage, Mana or cooldown. MZ retesting is still required. See [the v0.9.3.10 changelog](CHANGELOG_RINO_ARROW_RAIN_PRESET_LOAD_FIX_0.9.3.10.md) and [MZ playtest checklist](PLAYTEST_RINO_ARROW_RAIN_PRESET_LOAD_FIX_0.9.3.10.md).
+
+**MZ confirmation — 2026-12-27:** The user confirmed that the Rino and Saren skill effects are working again after installing `CC_BattleVFX.js` v0.8.17. Runtime diagnostics showed `version: "0.8.17"`, `presetState: "ready"`, all six preset IDs, `issueCount: 0`, `textureReady: true`, and both spritesheets ready. The dedicated [v0.9.3.10 playtest record](PLAYTEST_RINO_ARROW_RAIN_PRESET_LOAD_FIX_0.9.3.10.md) records the confirmed restoration; detailed interruption / cleanup and performance checks remain separate.
+
 
 ## Installing Rino Arrow Rain visible charge and shared Ultimate fade v0.9.3.9
 

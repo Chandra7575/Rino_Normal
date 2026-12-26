@@ -4,8 +4,9 @@ CURRENT VFX LOADER FIX — WIND GATHER PERSISTENT EVENT VALIDATION (2026-12-27)
 - Fixed the shared preset validator: windGather is now included in the persistent gather types permitted to use start / stop events.
 - The earlier validator rejected rino_arrow_rain_charge at its frame-1 start event. Because preset loading is all-or-nothing, every VFX preset stayed unavailable, including Saren's saren_sword_of_phoenix and the shared ultimate_activation cue. This explains why Saren's skill VFX disappeared at the same time as Rino's charge.
 - The fix enables the existing windGather start / stop handlers; it does not change any preset JSON, actor animation clip, projectile, skill timing, damage, Mana, cooldown or plugin position.
-- Exact-source validation passes for all 6 presets; invalid windGather play events remain rejected. Actual RPG Maker MZ 1.8.0 runtime / visual retest is pending.
-- Replace only js/plugins/CC_BattleVFX.js with v0.8.17 and confirm presetState is ready after restarting MZ.
+- Exact-source validation passes for all 6 presets; invalid windGather play events remain rejected.
+- User confirmed on 2026-12-27 that all affected skill effects are working again in RPG Maker MZ 1.8.0. Runtime diagnostics: presetState ready, presetCount 6, issueCount 0, textureReady true, both spritesheets ready.
+- Detailed interruption / cleanup and performance checks remain separate; see the v0.9.3.10 playtest record.
 - See CHANGELOG_RINO_ARROW_RAIN_PRESET_LOAD_FIX_0.9.3.10.md and PLAYTEST_RINO_ARROW_RAIN_PRESET_LOAD_FIX_0.9.3.10.md.
 
 CURRENT VISUAL UPDATE — RINO ARROW RAIN VISIBLE CHARGE + SHARED SLOT 3 FADE (2026-12-27)

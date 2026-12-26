@@ -4,7 +4,7 @@
 **Branch:** feature/rpgmaker-class-role-integration  
 **Implementation:** CC_BattleVFX.js v0.8.17, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.17 fixes a schema-validator omission that rejected `windGather` start / stop events and prevented the entire preset library from becoming ready. This caused Rino's charge, Saren's custom VFX and the shared Slot 3 fade to disappear together. The fix enables the existing event lifecycle; preset data, actor animation, projectiles and combat values are unchanged. Source syntax and exact-source preset validation pass; actual MZ visual acceptance remains pending.
+**Status:** v0.8.17 fixes the `windGather` persistent-event validator omission. The complete preset library now loads; the user confirmed on 2026-12-27 that Rino's and Saren's skill effects are restored in RPG Maker MZ 1.8.0. Runtime diagnostics showed all six presets present, `presetState: ready`, zero issues and both spritesheets ready. Preset data, actor animation, projectiles and combat values are unchanged. Detailed interruption / cleanup and performance checks remain open.
 
 ## Ownership
 
@@ -396,4 +396,4 @@ The validator now uses a shared `PERSISTENT_GATHER_TYPES` allow-list containing 
 
 Before v0.8.17, the `rino_arrow_rain_charge` preset failed validation at its frame-1 `start` event. Preset installation is all-or-nothing, so the loader rejected the entire `CC_BattleVFXPresets.json` library and kept `presetState` out of `ready`. As a result, Saren's `saren_sword_of_phoenix`, other custom VFX presets and `ultimate_activation` were all unavailable too. The actor's underlying skill animation clip / frame callbacks were not changed by this validator failure.
 
-The v0.8.17 correction is validator-only. Existing preset records, visual tuning, Actor Animation profiles, projectile code, skill definitions and combat values remain unchanged. Source syntax and exact-source validation of every preset pass; restart the MZ project and confirm the runtime library reaches `presetState: "ready"` before visual acceptance.
+The v0.8.17 correction is validator-only. Existing preset records, visual tuning, Actor Animation profiles, projectile code, skill definitions and combat values remain unchanged. Source syntax and exact-source validation of every preset pass. The user confirmed the restored Rino / Saren skill effects in MZ 1.8.0 on 2026-12-27; see the v0.9.3.10 playtest record. Detailed interruption / cleanup and performance checks remain separate.
