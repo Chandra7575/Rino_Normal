@@ -4,11 +4,11 @@
 **Resolution:** 1280×720  
 **Plugin:** #20 — `CC_BattleVFX.js` v0.8.11  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
-**Status:** PENDING — the VFX load was confirmed in-game; resized effects and red projectile trail await retest.
+**Status:** PARTIALLY CONFIRMED — user verified the v0.8.11 red body-aura correction in RPG Maker MZ 1.8.0; remaining VFX and combat-regression checks are still open.
 
 ## Installation
 
-- [ ] Install `CC_BattleVFX.js` v0.8.4 in `js/plugins/` and set it to **ON** in Plugin Manager.
+- [ ] Install `CC_BattleVFX.js` v0.8.11 in `js/plugins/` and set it to **ON** in Plugin Manager.
 - [ ] Keep it at optional plugin position #20, immediately after `CC_LeaderSkill.js` (#19).
 - [ ] Update `CC_BattleVFXPresets.json`.
 - [ ] Update `CC_BattleSkillDefinitions.json`.
@@ -153,7 +153,7 @@ The snapshot persists after the skill ends, so the console command does not need
 
 ## Red body aura retest — v0.8.11
 
-- [ ] Confirm the larger body-attached `precisionCharge` aura / ribbon is now crimson red with warm-white highlights, not cyan, blue or green.
+- [x] Confirm the larger body-attached `precisionCharge` aura / ribbon is now crimson red with warm-white highlights, not cyan, blue or green. **User-confirmed in RPG Maker MZ 1.8.0 on 2026-12-26.**
 - [ ] Confirm the smaller body-orbiting particles remain red.
 - [ ] Confirm the ground ring and ground-origin motes remain red.
 - [ ] Confirm the separate release ring remains cyan-white and the moving projectile trail remains red.
