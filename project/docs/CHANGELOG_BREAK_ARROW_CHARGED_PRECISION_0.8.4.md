@@ -3,7 +3,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Presentation plugin:** `CC_BattleVFX.js` v0.8.4  
+**Presentation plugin:** `CC_BattleVFX.js` v0.8.5  
 **Projectile plugin:** `CC_ArrowProjectile.js` v0.3.21 (Break Arrow trail only)  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** Source checks PASS; in-engine visual playtest pending.
@@ -92,3 +92,15 @@ Keep the existing plugin order and all other files unchanged.
 - Set the inward particle scale to **0.5×**.
 - Set the charge-only vertical offset to **0 px** (`offsetY: 0`); horizontal offset remains +28 px.
 - The release ring remains at its previous position, scale and opacity. The red projectile trail and all projectile / combat behavior are unchanged.
+
+
+## Grounded charge aura refinement — v0.8.5 (2026-12-26)
+
+- Added a dedicated cyan-white elliptical ground ring beneath Rino during Break Arrow's charge.
+- The ring follows the active Actor Animation profile's ground pivot / art-bottom offset and frame-specific vertical correction, rather than using a fixed screen Y coordinate.
+- Added a few fine upward motes to visually connect the ground ring to the bow-side charge glow.
+- Kept the main charge glow at **2.0×**, its original inward particles at **0.5×**, charge offset at **0 px Y / +28 px X**, and the release ring unchanged.
+- Ground ring tuning: scale **1.0×**, opacity **0.58**, X/Y offset **0 px**; ground-link motes use **0.14×** scale.
+- Updated only the shared VFX renderer and the isolated Break Arrow preset data. The feature remains assigned only to Actor 1 / Skill 161 / Slot 1.
+- No actor atlas/profile, projectile behavior, damage, targeting, Mana, cooldown, animation frame timing or other skill preset changed. No new image files or plugin positions are required.
+- Source syntax / preset JSON checks pass. Actual MZ 1.8.0 ground-contact alignment, visual layering and multi-skill regression playtest remain pending.
