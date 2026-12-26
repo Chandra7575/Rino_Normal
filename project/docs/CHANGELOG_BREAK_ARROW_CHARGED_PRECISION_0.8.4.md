@@ -6,7 +6,7 @@
 **Presentation plugin:** `CC_BattleVFX.js` v0.8.11  
 **Projectile plugin:** `CC_ArrowProjectile.js` v0.3.21 (Break Arrow trail only)  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
-**Status:** Source checks PASS; in-engine visual playtest pending.
+**Status:** v0.8.11 red body-aura correction user-confirmed in RPG Maker MZ 1.8.0; broader visual / combat regression checks remain pending.
 
 ## Request
 
@@ -159,3 +159,10 @@ Keep the existing plugin order and all other files unchanged.
 - Preserved all texture dimensions, particle movement / size, aura scale, ground positioning, opacity, event timing and combat behavior.
 - The active preset set uses `precisionGather` only in `break_arrow_charged_precision`; the recolor does not change other skills.
 - JavaScript syntax check passes; actual RPG Maker MZ 1.8.0 visual confirmation remains pending.
+
+
+## In-engine color confirmation — v0.8.11 (2026-12-26)
+
+- User confirmed that the v0.8.11 recolor fixes the remaining greenish appearance: the larger body-attached Break Arrow charge aura / ribbon now reads as red in RPG Maker MZ 1.8.0.
+- This confirms the targeted body-aura color correction only. It does not mark the remaining positioning, timing, cleanup, projectile, skill-isolation or combat-regression checklist items as complete.
+- No further plugin or preset change was needed for this confirmation. The v0.8.11 source and preset remain the current implementation.
