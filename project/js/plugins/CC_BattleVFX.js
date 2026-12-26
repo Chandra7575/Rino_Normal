@@ -1,17 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.14 Shared actor skill VFX with frame-bound one-shot buff presentation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.15 Shared actor skill VFX with Rino Arrow Rain wind charge (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.14
+ * CC_BattleVFX.js v0.8.15
  * ---------------------------------------------------------------------------
- * VERSION 0.8.14 - RED CONCENTRATION SPIRIT SPIRAL
- * - Add a reusable upward light-curtain / rising-spark buff component.
- * - Rino Concentration uses a one-shot preset whose 85-tick lifetime spans
- *   completed Slot 2 frames 2 through 30 at 20 FPS.
- * - Keep the effect independent of the 12-second ATK and 99-second Crit buffs.
- * - Preserve all existing VFX components, presets, frame events and gameplay.
+ * VERSION 0.8.15 - RINO ARROW RAIN WIND CHARGE
+ * - Add a compact source-attached wind gather with pale cyan / white ribbons.
+ * - Rino Arrow Rain charges from completed Slot 3 frame 2 through frame 10,
+ *   then plays a small bow-side release flare on frame 11.
+ * - Keep Arrow Rain's existing 3 / 3 / 4 projectile release frames unchanged.
+ * - Preserve the red Concentration spiral, Break Arrow effects and all other
+ *   VFX components, presets, frame events and gameplay.
  *
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -51,7 +52,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.14";
+    const VERSION = "0.8.15";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -92,7 +93,7 @@
     let lastAnimationFrame = null;
     let lastGroundAura = null;
 
-    const COMPONENT_TYPES = ["flameGather", "precisionGather", "precisionBurst", "slashArc",
+    const COMPONENT_TYPES = ["flameGather", "windGather", "precisionGather", "precisionBurst", "slashArc",
         "groundBurst", "spriteSheet", "ultimatePulse", "phoenixCharge",
         "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
         "buffRise", "sceneDim", "screenFlash"];
@@ -143,7 +144,7 @@
             !ANCHORS.includes(component.anchor)) {
             throw new Error("Preset " + presetId + " has an invalid component " + id + ".");
         }
-        if (["flameGather", "precisionGather", "precisionBurst"].includes(component.type) &&
+        if (["flameGather", "windGather", "precisionGather", "precisionBurst"].includes(component.type) &&
             component.anchor !== "source") {
             throw new Error(component.type + " component " + id + " must use source anchor.");
         }
@@ -402,6 +403,96 @@
         });
     }
 
+
+    function createWindChargeTexture() {
+        return makeTexture(204, 112, (ctx, w, h) => {
+            const tipX = w * 0.76;
+            const tipY = h * 0.50;
+            const glow = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, 68);
+            glow.addColorStop(0, "rgba(248,255,255,0.78)");
+            glow.addColorStop(0.26, "rgba(137,235,255,0.44)");
+            glow.addColorStop(0.66, "rgba(50,164,205,0.16)");
+            glow.addColorStop(1, "rgba(28,112,165,0)");
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            const ribbon = ctx.createLinearGradient(14, h * 0.72, w - 12, h * 0.28);
+            ribbon.addColorStop(0, "rgba(65,170,210,0)");
+            ribbon.addColorStop(0.28, "rgba(84,204,235,0.46)");
+            ribbon.addColorStop(0.68, "rgba(211,250,255,0.90)");
+            ribbon.addColorStop(1, "rgba(255,255,255,0.18)");
+            ctx.strokeStyle = ribbon;
+            ctx.shadowColor = "rgba(105,222,255,0.80)";
+            ctx.shadowBlur = 16;
+            ctx.lineWidth = 15;
+            ctx.beginPath();
+            ctx.moveTo(8, 72);
+            ctx.bezierCurveTo(48, 12, 91, 91, 151, 43);
+            ctx.bezierCurveTo(170, 29, 184, 35, 194, 46);
+            ctx.stroke();
+
+            ctx.shadowBlur = 9;
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(16, 39);
+            ctx.bezierCurveTo(69, 82, 101, 18, 153, 54);
+            ctx.bezierCurveTo(169, 65, 181, 55, 195, 49);
+            ctx.stroke();
+
+            const core = ctx.createLinearGradient(75, tipY + 3, 198, tipY - 2);
+            core.addColorStop(0, "rgba(170,238,255,0)");
+            core.addColorStop(0.38, "rgba(204,248,255,0.48)");
+            core.addColorStop(0.82, "rgba(255,255,255,0.98)");
+            core.addColorStop(1, "rgba(255,255,255,0.12)");
+            ctx.shadowBlur = 5;
+            ctx.strokeStyle = core;
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.moveTo(73, tipY + 3);
+            ctx.lineTo(191, tipY - 1);
+            ctx.stroke();
+
+            ctx.fillStyle = "rgba(250,255,255,0.95)";
+            ctx.beginPath();
+            ctx.moveTo(199, tipY - 1);
+            ctx.lineTo(184, tipY - 10);
+            ctx.lineTo(188, tipY - 1);
+            ctx.lineTo(184, tipY + 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        });
+    }
+
+    function createWindSparkTexture() {
+        return makeTexture(36, 36, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 17);
+            glow.addColorStop(0, "rgba(255,255,255,1)");
+            glow.addColorStop(0.24, "rgba(204,249,255,0.92)");
+            glow.addColorStop(0.62, "rgba(75,194,230,0.42)");
+            glow.addColorStop(1, "rgba(38,130,180,0)");
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, w, h);
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(-0.18);
+            ctx.lineCap = "round";
+            ctx.shadowColor = "rgba(130,232,255,0.88)";
+            ctx.shadowBlur = 7;
+            ctx.strokeStyle = "rgba(250,255,255,0.96)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-10, 2);
+            ctx.quadraticCurveTo(0, -3, 10, -1);
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
 
     function createPrecisionChargeTexture() {
         return makeTexture(196, 126, (ctx, w, h) => {
@@ -1156,6 +1247,8 @@
     const TEXTURE_FACTORIES = Object.freeze({
         flame: createFlameTexture,
         charge: createChargeTexture,
+        windCharge: createWindChargeTexture,
+        windSpark: createWindSparkTexture,
         precisionCharge: createPrecisionChargeTexture,
         precisionSpark: createPrecisionSparkTexture,
         precisionGround: createPrecisionGroundTexture,
@@ -1175,6 +1268,7 @@
 
     const COMPONENT_TEXTURE_REQUIREMENTS = Object.freeze({
         flameGather: Object.freeze(["flame", "charge"]),
+        windGather: Object.freeze(["windCharge", "windSpark"]),
         precisionGather: Object.freeze(["precisionCharge", "precisionSpark", "precisionGround", "precisionGroundSpark"]),
         precisionBurst: Object.freeze(["precisionBurst"]),
         buffRise: Object.freeze(["buffRise", "buffSpark"]),
@@ -1484,6 +1578,29 @@
         entry.sprite.alpha = 0;
         const loop = {
             componentId,
+            config,
+            sprite: entry.sprite,
+            age: 0,
+            stopped: false,
+            fadeAge: 0,
+            particleIndex: 0
+        };
+        sequence.loops.set(componentId, loop);
+        sequence.loopVisualEntries.set(componentId, entry);
+    }
+
+    function startWindGather(scene, sequence, componentId, config) {
+        if (sequence.loops.has(componentId)) return;
+        const source = anchorPoint(sequence, "source");
+        const offsetX = finite(config.offsetX, 32) * sequence.direction;
+        const offsetY = finite(config.offsetY, -66);
+        const entry = addSprite(scene, sequence, textures().windCharge,
+            source.x + offsetX, source.y + offsetY, "windGatherLoop", 9999, config);
+        if (!entry) return;
+        entry.sprite.alpha = 0;
+        const loop = {
+            componentId,
+            kind: "windGather",
             config,
             sprite: entry.sprite,
             age: 0,
@@ -1967,6 +2084,8 @@
         if (!config) return;
         if (event.action === "start" && config.type === "flameGather") {
             startFlameGather(scene, sequence, event.component, config);
+        } else if (event.action === "start" && config.type === "windGather") {
+            startWindGather(scene, sequence, event.component, config);
         } else if (event.action === "start" && config.type === "precisionGather") {
             startPrecisionGather(scene, sequence, event.component, config);
         } else if (event.action === "stop") {
@@ -2123,6 +2242,18 @@
                             finite(config.groundParticleScale, 0.14),
                             0, 0.62, textures().precisionGroundSpark, "precision", 0, 0);
                     }
+                } else if (loop.kind === "windGather") {
+                    const angle = index * 2.399963229728653;
+                    const radiusX = 20 + (index % 3) * 5;
+                    const radiusY = 11 + (index % 2) * 4;
+                    const x = point.x + offsetX + Math.cos(angle) * radiusX;
+                    const y = point.y + offsetY + Math.sin(angle) * radiusY;
+                    const vx = -Math.cos(angle) * 0.72 + sequence.direction * 0.16;
+                    const vy = -Math.sin(angle) * 0.48;
+                    addParticle(scene, sequence, x, y, vx, vy,
+                        finite(config.particleLifeTicks, 16),
+                        finite(config.particleScale, 0.14),
+                        angle, 0.64, textures().windSpark, "wind", 0, 0);
                 } else {
                     const back = 18 + (index % 5) * 8;
                     const rise = 28 + (index % 4) * 10;
@@ -2170,6 +2301,15 @@
                 loop.sprite.scale.set(scale * sequence.direction, scale * 0.92);
                 loop.sprite.rotation = sequence.direction *
                     (-0.025 + Math.sin(loop.age * 0.16) * 0.012);
+            } else if (loop.kind === "windGather") {
+                const build = clamp(loop.age / 12, 0, 1);
+                const pulse = 0.96 + Math.sin(loop.age * 0.34) * 0.045;
+                const scale = finite(config.scale, 0.86) *
+                    (0.72 + 0.24 * build) * pulse;
+                loop.sprite.alpha = 0.30 + 0.20 * build;
+                loop.sprite.scale.set(scale * sequence.direction, scale * 0.82);
+                loop.sprite.rotation = sequence.direction *
+                    (0.015 + Math.sin(loop.age * 0.22) * 0.035);
             } else {
                 const pulse = 0.92 + Math.sin(loop.age * 0.28) * 0.07;
                 loop.sprite.alpha = 148 / 255;
