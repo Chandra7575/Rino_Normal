@@ -157,6 +157,50 @@
           "fadeOutTicks": 14
         }
       }
+    },
+    "break_arrow_charged_precision": {
+      "events": [
+        {
+          "frame": 5,
+          "action": "start",
+          "component": "charge"
+        },
+        {
+          "frame": 14,
+          "action": "stop",
+          "component": "charge"
+        },
+        {
+          "frame": 15,
+          "action": "play",
+          "component": "release"
+        }
+      ],
+      "components": {
+        "charge": {
+          "type": "precisionGather",
+          "anchor": "source",
+          "offsetX": 28,
+          "offsetY": -78,
+          "scale": 0.94,
+          "emitEveryTicks": 3,
+          "particleScale": 0.14,
+          "particleLifeTicks": 20,
+          "fadeTicks": 8
+        },
+        "release": {
+          "type": "precisionBurst",
+          "anchor": "source",
+          "offsetX": 28,
+          "offsetY": -78,
+          "durationTicks": 15,
+          "scaleX": 0.9,
+          "scaleY": 0.78,
+          "opacity": 0.74,
+          "fadeInTicks": 1,
+          "fadeOutTicks": 11
+        }
+      }
     }
   }
 }
