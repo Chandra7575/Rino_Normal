@@ -1,3 +1,11 @@
+CURRENT DIAGNOSTIC UPDATE — BREAK ARROW GROUND AURA TRACE (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.6 to v0.8.7.
+- Added persistent `lastGroundAura` data to `CC_BattleVFX.diagnostics()`; the snapshot remains after the brief sequence ends and reports creation / visibility / cleanup, actor art-bottom and ring coordinates, alpha / scale / texture dimensions, and VFX layer attachment / visibility.
+- Diagnostic-only: no effect geometry, size, opacity, timing, release, projectile, other skill or gameplay changes.
+- JavaScript syntax check passes. Use the v0.8.7 runtime snapshot to identify why the ring is not visible before applying another visual adjustment.
+- See CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md and PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md.
+
 CURRENT SOURCE FIX — BREAK ARROW EXACT GROUND ANCHOR (2026-12-26)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.5 to v0.8.6.
