@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.22 Uses enemy-body swept collision for Break Arrow continuation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.23 Adds a short wind trail to Arrow Rain projectiles (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.22
+ * CC_ArrowProjectile.js v0.3.23
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -25,7 +25,9 @@
  *   hitting the first valid enemy whose body footprint intersects its swept path. It is removed
  *   after that hit or after its full sprite clears the battlefield.
  * - Arrow Rain (Actor 1 / Skill 163 / Slot 3) releases 10 arrows in three waves:
- *   3 after frame 11, 3 after frame 12, and 4 after frame 13.
+ *   3 after frame 11, 3 after frame 12, and 4 after frame 13. Each arrow
+ *   carries a short pale-cyan airflow trail while airborne; the trail ends
+ *   on touchdown and does not remain under grounded misses.
  * - Projectile skills can define impactArea.mode as spreadOnly or damageArea.
  *   damageArea resolves each arrow independently against every valid enemy
  *   whose visible footprint intersects that arrow's impact circle / ellipse.
@@ -72,7 +74,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ArrowProjectile";
-    const VERSION = "0.3.22";
+    const VERSION = "0.3.23";
     const IMAGE_FOLDER = "img/projectiles/";
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
@@ -80,6 +82,8 @@
     const BREAK_ARROW_SCALE = 1.30;       // Skill-specific; normal arrows keep 1.0.
     const BREAK_ARROW_TRAIL_LIFETIME = 0.18; // Seconds; short red trail behind the skill arrow.
     const BREAK_ARROW_TRAIL_SAMPLE_DISTANCE = 3; // Screen pixels between trail samples.
+    const ARROW_RAIN_TRAIL_LIFETIME = 0.16; // Short wind wake, only while airborne.
+    const ARROW_RAIN_TRAIL_SAMPLE_DISTANCE = 4;
     const ARROW_RAIN_WAVES = Object.freeze({ 11: 3, 12: 3, 13: 4 });
     const ARROW_RAIN_TOTAL = 10;
     const ARROW_RAIN_SPEED = 900;
@@ -326,7 +330,7 @@
     }
 
 
-    function createBreakArrowTrail(scene, projectile) {
+    function createProjectileTrail(scene, projectile) {
         const pixi = window.PIXI;
         const layer = scene && scene._ccArrowProjectileLayer;
         if (!projectile || !layer || !pixi || typeof pixi.Graphics !== "function") return null;
@@ -346,35 +350,69 @@
         return graphics;
     }
 
-    function updateBreakArrowTrail(projectile, delta) {
+    function updateProjectileTrail(projectile, delta) {
         const graphics = projectile && projectile.trailGraphics;
         const points = projectile && projectile.trailPoints;
         if (!graphics || !Array.isArray(points) || projectile.removed) return;
+        const windTrail = projectile.trailStyle === "wind";
+        const lifetime = windTrail ? ARROW_RAIN_TRAIL_LIFETIME : BREAK_ARROW_TRAIL_LIFETIME;
+        const sampleDistance = windTrail
+            ? ARROW_RAIN_TRAIL_SAMPLE_DISTANCE : BREAK_ARROW_TRAIL_SAMPLE_DISTANCE;
         const dt = Math.max(0, Math.min(0.1, Number(delta) || 0));
         for (const point of points) point.age += dt;
         const x = Number(projectile.x), y = Number(projectile.y);
         if (Number.isFinite(x) && Number.isFinite(y)) {
             const last = points[points.length - 1];
             const dx = x - last.x, dy = y - last.y;
-            if (dx * dx + dy * dy >= BREAK_ARROW_TRAIL_SAMPLE_DISTANCE * BREAK_ARROW_TRAIL_SAMPLE_DISTANCE) {
+            if (dx * dx + dy * dy >= sampleDistance * sampleDistance) {
                 points.push({ x, y, age: 0 });
             }
         }
-        while (points.length > 0 && points[0].age >= BREAK_ARROW_TRAIL_LIFETIME) points.shift();
-        while (points.length > 14) points.shift();
+        while (points.length > 0 && points[0].age >= lifetime) points.shift();
+        while (points.length > (windTrail ? 22 : 14)) points.shift();
         graphics.clear();
         if (points.length < 2) return;
         for (let i = 1; i < points.length; i++) {
             const previous = points[i - 1], current = points[i];
             const age = (previous.age + current.age) * 0.5;
-            const fade = Math.max(0, Math.min(1, 1 - age / BREAK_ARROW_TRAIL_LIFETIME));
+            const fade = Math.max(0, Math.min(1, 1 - age / lifetime));
             if (fade <= 0) continue;
-            graphics.lineStyle(8 * fade + 0.5, 0x9e1427, 0.30 * fade);
-            graphics.moveTo(previous.x, previous.y);
-            graphics.lineTo(current.x, current.y);
-            graphics.lineStyle(3.8 * fade + 0.35, 0xff3b4f, 0.86 * fade);
-            graphics.moveTo(previous.x, previous.y);
-            graphics.lineTo(current.x, current.y);
+            const dx = current.x - previous.x;
+            const dy = current.y - previous.y;
+            const length = Math.max(0.001, Math.hypot(dx, dy));
+            const normalX = -dy / length;
+            const normalY = dx / length;
+            if (windTrail) {
+                // Pale cyan slipstream: a soft outer wake and a narrow white core.
+                // The short lifetime keeps ten concurrent arrows visually distinct.
+                graphics.lineStyle(6.0 * fade + 0.2, 0x43aeca, 0.18 * fade);
+                graphics.moveTo(previous.x, previous.y);
+                graphics.lineTo(current.x, current.y);
+                graphics.lineStyle(2.4 * fade + 0.18, 0xd9f8ff, 0.58 * fade);
+                graphics.moveTo(previous.x, previous.y);
+                graphics.lineTo(current.x, current.y);
+                graphics.lineStyle(1.0 * fade + 0.1, 0x79d8f0, 0.28 * fade);
+                graphics.moveTo(previous.x + normalX * 3, previous.y + normalY * 3);
+                graphics.lineTo(current.x + normalX * 3, current.y + normalY * 3);
+            } else {
+                // Preserve Break Arrow's existing red trail appearance.
+                graphics.lineStyle(8 * fade + 0.5, 0x9e1427, 0.30 * fade);
+                graphics.moveTo(previous.x, previous.y);
+                graphics.lineTo(current.x, current.y);
+                graphics.lineStyle(3.8 * fade + 0.35, 0xff3b4f, 0.86 * fade);
+                graphics.moveTo(previous.x, previous.y);
+                graphics.lineTo(current.x, current.y);
+            }
+        }
+    }
+
+    function removeProjectileTrail(projectile) {
+        const graphics = projectile && projectile.trailGraphics;
+        if (graphics && graphics.parent) graphics.parent.removeChild(graphics);
+        if (graphics && typeof graphics.destroy === "function") graphics.destroy();
+        if (projectile) {
+            projectile.trailGraphics = null;
+            if (Array.isArray(projectile.trailPoints)) projectile.trailPoints.length = 0;
         }
     }
 
@@ -482,6 +520,9 @@
     function resolveProjectileImpact(scene, projectile, impactX, impactY) {
         if (!projectile || projectile.impactResolved) return 0;
         projectile.impactResolved = true;
+        // Arrow Rain airflow exists only during flight; never leave a trail on a
+        // grounded miss or persist it through the touchdown damage event.
+        removeProjectileTrail(projectile);
         const appliedCount = applyProjectileImpact(scene, projectile, impactX, impactY);
         if (projectile.lingerOnGround === true && appliedCount === 0) {
             // Keep only genuine misses on the battlefield. Any successful
@@ -972,6 +1013,8 @@
             continuingAfterTargetDeath: false,
             isSkill: launchOptions.isSkill === true,
             redTrail: launchOptions.redTrail === true,
+            trailStyle: launchOptions.arrowRainTrail === true ? "wind" :
+                (launchOptions.redTrail === true ? "red" : ""),
             trailGraphics: null,
             trailPoints: [],
             popupLabel: String(launchOptions.popupLabel || ""),
@@ -991,7 +1034,9 @@
         setProjectileDisplaySize(sprite, bitmap, projectile.scaleMultiplier);
         if (straightPath) sprite.rotation = projectile.fixedRotation;
         this._ccArrowProjectiles.push(projectile);
-        if (projectile.redTrail) createBreakArrowTrail(this, projectile);
+        if (projectile.redTrail || projectile.trailStyle === "wind") {
+            createProjectileTrail(this, projectile);
+        }
 
         // Keep the arrow visible over the battlefield units. The battlefield
         // lanes sit below the top HUD and above the bottom party panel.
@@ -1088,7 +1133,7 @@
                     projectile.sprite.y = collision.y;
                     projectile.sprite.rotation = projectile.fixedRotation;
                     projectile.sprite.visible = true;
-                    updateBreakArrowTrail(projectile, delta);
+                    updateProjectileTrail(projectile, delta);
                     resolveProjectileImpact(
                         this, projectile, collision.x, collision.y
                     );
@@ -1104,7 +1149,7 @@
                 projectile.sprite.y = nextY;
                 projectile.sprite.rotation = projectile.fixedRotation;
                 projectile.sprite.visible = true;
-                updateBreakArrowTrail(projectile, delta);
+                updateProjectileTrail(projectile, delta);
 
                 if (projectileOutsideBattlefield(this, projectile)) {
                     removeProjectile(this, projectile);
@@ -1182,6 +1227,7 @@
                 projectile.sprite.x = projectile.x;
                 projectile.sprite.y = projectile.y;
                 projectile.sprite.visible = true;
+                updateProjectileTrail(projectile, delta);
 
                 if (progress >= 1) {
                     projectile.x = targetX;
@@ -1214,7 +1260,7 @@
                 projectile.y = targetY;
                 projectile.sprite.x = targetX;
                 projectile.sprite.y = targetY;
-                updateBreakArrowTrail(projectile, delta);
+                updateProjectileTrail(projectile, delta);
                 resolveProjectileImpact(this, projectile, targetX, targetY);
                 continue;
             }
@@ -1233,7 +1279,7 @@
                 ? projectile.fixedRotation
                 : Math.atan2(dy, dx) + Math.PI / 2;
             projectile.sprite.visible = true;
-            updateBreakArrowTrail(projectile, delta);
+            updateProjectileTrail(projectile, delta);
 
             const remainingX = targetX - projectile.x;
             const remainingY = targetY - projectile.y;
@@ -1515,6 +1561,7 @@
                     endOffsetX,
                     endOffsetY,
                     impactArea: areaConfig,
+                    arrowRainTrail: true,
                     scaleMultiplier: 1,
                     formulaContext: pending.formulaContext,
                     chainDamageActive: pending.chainDamageActive,
