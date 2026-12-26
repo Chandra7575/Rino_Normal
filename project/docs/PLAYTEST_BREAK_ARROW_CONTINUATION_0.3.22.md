@@ -4,7 +4,7 @@
 **Resolution:** 1280×720  
 **Plugin:** #10 — `CC_ArrowProjectile.js` v0.3.22  
 **Skill:** Actor 1 / Rino / Skill ID 161 / Slot 1 — Break Arrow  
-**Status:** PENDING — source syntax and focused collision-geometry harness pass; MZ verification remains open.
+**Status:** REPORTED BUG FIX USER-CONFIRMED — core target-death continuation scenario passes in MZ 1.8.0; broader regression checks remain open.
 
 ## Installation / version
 
@@ -15,10 +15,10 @@
 
 ## Main regression — original target dies in flight
 
-- [ ] Start Break Arrow at a living target with another living enemy further along the same shot direction.
-- [ ] Cause the assigned target to die after the arrow has been released but before the arrow reaches it.
-- [ ] Confirm the arrow continues along its original straight ray.
-- [ ] Confirm it hits the first remaining living enemy whose body footprint intersects the remaining path, even when that enemy's centre is offset from the arrow line but still inside the core body rectangle.
+- [x] Start Break Arrow at a living target with another living enemy further along the same shot direction. **User-confirmed scenario.**
+- [x] Cause the assigned target to die after the arrow has been released but before the arrow reaches it. **User-confirmed scenario.**
+- [x] Confirm the arrow continues along its original straight ray. **User-confirmed in RPG Maker MZ 1.8.0 on 2026-12-26.**
+- [x] Confirm it hits the remaining enemy intersecting the continuation path. **User-confirmed in RPG Maker MZ 1.8.0 on 2026-12-26.** The more specific offset-centre geometry case remains an additional regression check.
 - [ ] Confirm the hit produces exactly one normal BREAK ARROW damage result / popup, with the existing Critical and Skill Chain context.
 - [ ] Confirm the arrow is removed after that hit and does not pierce a second enemy.
 
