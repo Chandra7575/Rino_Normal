@@ -3,7 +3,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Presentation plugin:** `CC_BattleVFX.js` v0.8.9  
+**Presentation plugin:** `CC_BattleVFX.js` v0.8.10  
 **Projectile plugin:** `CC_ArrowProjectile.js` v0.3.21 (Break Arrow trail only)  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** Source checks PASS; in-engine visual playtest pending.
@@ -140,3 +140,12 @@ Keep the existing plugin order and all other files unchanged.
 - The bow-side charge glow / inward bow particles and separate release ring retain their existing cyan-white palette. The moving projectile's existing red trail is unchanged.
 - Ground ring geometry, 1.15× scale, 0.95 opacity, exact actor-art bottom anchor, offsets, event timing and all combat behavior remain unchanged.
 - The red ground aura remains limited to the `break_arrow_charged_precision` preset. JavaScript syntax check passes; actual MZ 1.8.0 color / layering retest remains pending.
+
+
+## Body particle color refinement — red (v0.8.10, 2026-12-26)
+
+- Changed the small inward / orbiting particles around Rino during Break Arrow's charge from cyan-blue to crimson red with warm-white cores.
+- This changes the shared `precisionSpark` texture, which is used by the `precisionGather` component; the current preset set assigns that component only to `break_arrow_charged_precision`.
+- The ground ring and ground-origin motes remain red. The bow-side glow and separate release ring remain cyan-white. The moving arrow's red trail is unchanged.
+- Particle movement, scale, emission timing, charge duration, ground-ring alignment and all combat behavior remain unchanged.
+- JavaScript syntax check passes; actual RPG Maker MZ 1.8.0 color / visual retest remains pending.
