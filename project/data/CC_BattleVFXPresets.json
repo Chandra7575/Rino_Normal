@@ -187,8 +187,8 @@
           "particleScale": 0.5,
           "particleLifeTicks": 20,
           "fadeTicks": 8,
-          "groundScale": 1,
-          "groundOpacity": 0.58,
+          "groundScale": 1.15,
+          "groundOpacity": 0.95,
           "groundOffsetX": 0,
           "groundOffsetY": 0,
           "groundParticleScale": 0.14
