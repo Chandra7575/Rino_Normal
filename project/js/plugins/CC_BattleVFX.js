@@ -1,18 +1,21 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.15 Shared actor skill VFX with Rino Arrow Rain wind charge (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.16 Improves Rino Arrow Rain charge visibility; keeps shared Ultimate fade (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.15
+ * CC_BattleVFX.js v0.8.16
  * ---------------------------------------------------------------------------
- * VERSION 0.8.15 - RINO ARROW RAIN WIND CHARGE
- * - Add a compact source-attached wind gather with pale cyan / white ribbons.
- * - Rino Arrow Rain charges from completed Slot 3 frame 2 through frame 10,
- *   then plays a small bow-side release flare on frame 11.
- * - Keep Arrow Rain's existing 3 / 3 / 4 projectile release frames unchanged.
- * - Preserve the red Concentration spiral, Break Arrow effects and all other
- *   VFX components, presets, frame events and gameplay.
+ * VERSION 0.8.16 - VISIBLE ARROW RAIN CHARGE + SHARED SLOT 3 FADE
+ * - Strengthen Rino's pale-cyan bow charge with a brighter core, larger ribbon,
+ *   stronger opacity and clearer inward motes; render it as a managed charge loop.
+ * - Begin after completed Slot 3 frame 1 and fade it after frame 10; retain the
+ *   compact release flare on frame 11 and the existing 3 / 3 / 4 arrow waves.
+ * - Keep the shared ultimate_activation dim composed onto every successful
+ *   Slot 3 activation, including custom presets and skills without a custom VFX.
+ * - Preserve the same 0.40 peak dim, 12-tick fade-in, 12-tick hold and 60-tick
+ *   fade-out used by Saren's Sword of Phoenix. Do not add duplicate overlays.
+ * - Preserve the red Concentration spiral, Break Arrow effects and gameplay.
  *
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -52,7 +55,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.15";
+    const VERSION = "0.8.16";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -405,13 +408,14 @@
 
 
     function createWindChargeTexture() {
-        return makeTexture(204, 112, (ctx, w, h) => {
-            const tipX = w * 0.76;
+        return makeTexture(224, 132, (ctx, w, h) => {
+            const tipX = w * 0.73;
             const tipY = h * 0.50;
-            const glow = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, 68);
-            glow.addColorStop(0, "rgba(248,255,255,0.78)");
-            glow.addColorStop(0.26, "rgba(137,235,255,0.44)");
-            glow.addColorStop(0.66, "rgba(50,164,205,0.16)");
+            const glow = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, 82);
+            glow.addColorStop(0, "rgba(255,255,255,0.98)");
+            glow.addColorStop(0.16, "rgba(220,251,255,0.92)");
+            glow.addColorStop(0.42, "rgba(105,218,246,0.54)");
+            glow.addColorStop(0.72, "rgba(44,153,199,0.20)");
             glow.addColorStop(1, "rgba(28,112,165,0)");
             ctx.fillStyle = glow;
             ctx.fillRect(0, 0, w, h);
@@ -419,48 +423,56 @@
             ctx.save();
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
-            const ribbon = ctx.createLinearGradient(14, h * 0.72, w - 12, h * 0.28);
-            ribbon.addColorStop(0, "rgba(65,170,210,0)");
-            ribbon.addColorStop(0.28, "rgba(84,204,235,0.46)");
-            ribbon.addColorStop(0.68, "rgba(211,250,255,0.90)");
-            ribbon.addColorStop(1, "rgba(255,255,255,0.18)");
+            const ribbon = ctx.createLinearGradient(12, h * 0.76, w - 12, h * 0.24);
+            ribbon.addColorStop(0, "rgba(55,156,204,0)");
+            ribbon.addColorStop(0.22, "rgba(93,213,244,0.76)");
+            ribbon.addColorStop(0.56, "rgba(224,251,255,0.98)");
+            ribbon.addColorStop(0.86, "rgba(255,255,255,0.78)");
+            ribbon.addColorStop(1, "rgba(120,220,246,0.06)");
             ctx.strokeStyle = ribbon;
-            ctx.shadowColor = "rgba(105,222,255,0.80)";
-            ctx.shadowBlur = 16;
-            ctx.lineWidth = 15;
+            ctx.shadowColor = "rgba(105,222,255,0.98)";
+            ctx.shadowBlur = 22;
+            ctx.lineWidth = 20;
             ctx.beginPath();
-            ctx.moveTo(8, 72);
-            ctx.bezierCurveTo(48, 12, 91, 91, 151, 43);
-            ctx.bezierCurveTo(170, 29, 184, 35, 194, 46);
+            ctx.moveTo(6, 91);
+            ctx.bezierCurveTo(38, 5, 93, 112, 156, 44);
+            ctx.bezierCurveTo(179, 20, 195, 37, 213, 60);
             ctx.stroke();
 
-            ctx.shadowBlur = 9;
-            ctx.lineWidth = 6;
+            ctx.shadowBlur = 15;
+            ctx.lineWidth = 9;
             ctx.beginPath();
-            ctx.moveTo(16, 39);
-            ctx.bezierCurveTo(69, 82, 101, 18, 153, 54);
-            ctx.bezierCurveTo(169, 65, 181, 55, 195, 49);
+            ctx.moveTo(10, 39);
+            ctx.bezierCurveTo(63, 105, 107, 14, 160, 68);
+            ctx.bezierCurveTo(180, 86, 198, 61, 214, 54);
             ctx.stroke();
 
-            const core = ctx.createLinearGradient(75, tipY + 3, 198, tipY - 2);
-            core.addColorStop(0, "rgba(170,238,255,0)");
-            core.addColorStop(0.38, "rgba(204,248,255,0.48)");
-            core.addColorStop(0.82, "rgba(255,255,255,0.98)");
-            core.addColorStop(1, "rgba(255,255,255,0.12)");
-            ctx.shadowBlur = 5;
-            ctx.strokeStyle = core;
-            ctx.lineWidth = 2.8;
+            ctx.shadowBlur = 7;
+            ctx.strokeStyle = "rgba(247,255,255,0.98)";
+            ctx.lineWidth = 3.6;
             ctx.beginPath();
-            ctx.moveTo(73, tipY + 3);
-            ctx.lineTo(191, tipY - 1);
+            ctx.moveTo(76, tipY + 5);
+            ctx.quadraticCurveTo(132, tipY - 16, 210, tipY - 1);
             ctx.stroke();
 
-            ctx.fillStyle = "rgba(250,255,255,0.95)";
+            const orb = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, 20);
+            orb.addColorStop(0, "rgba(255,255,255,1)");
+            orb.addColorStop(0.34, "rgba(235,253,255,0.98)");
+            orb.addColorStop(0.72, "rgba(112,225,250,0.76)");
+            orb.addColorStop(1, "rgba(80,185,220,0)");
+            ctx.shadowColor = "rgba(125,232,255,1)";
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = orb;
             ctx.beginPath();
-            ctx.moveTo(199, tipY - 1);
-            ctx.lineTo(184, tipY - 10);
-            ctx.lineTo(188, tipY - 1);
-            ctx.lineTo(184, tipY + 8);
+            ctx.arc(tipX, tipY, 17, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "rgba(255,255,255,0.98)";
+            ctx.beginPath();
+            ctx.moveTo(219, tipY - 1);
+            ctx.lineTo(200, tipY - 12);
+            ctx.lineTo(205, tipY - 1);
+            ctx.lineTo(200, tipY + 9);
             ctx.closePath();
             ctx.fill();
             ctx.restore();
@@ -1595,7 +1607,7 @@
         const offsetX = finite(config.offsetX, 32) * sequence.direction;
         const offsetY = finite(config.offsetY, -66);
         const entry = addSprite(scene, sequence, textures().windCharge,
-            source.x + offsetX, source.y + offsetY, "windGatherLoop", 9999, config);
+            source.x + offsetX, source.y + offsetY, "chargeLoop", 9999, config);
         if (!entry) return;
         entry.sprite.alpha = 0;
         const loop = {
@@ -2252,8 +2264,8 @@
                     const vy = -Math.sin(angle) * 0.48;
                     addParticle(scene, sequence, x, y, vx, vy,
                         finite(config.particleLifeTicks, 16),
-                        finite(config.particleScale, 0.14),
-                        angle, 0.64, textures().windSpark, "wind", 0, 0);
+                        finite(config.particleScale, 0.19),
+                        angle, 0.88, textures().windSpark, "wind", 0, 0);
                 } else {
                     const back = 18 + (index % 5) * 8;
                     const rise = 28 + (index % 4) * 10;
@@ -2302,14 +2314,15 @@
                 loop.sprite.rotation = sequence.direction *
                     (-0.025 + Math.sin(loop.age * 0.16) * 0.012);
             } else if (loop.kind === "windGather") {
-                const build = clamp(loop.age / 12, 0, 1);
-                const pulse = 0.96 + Math.sin(loop.age * 0.34) * 0.045;
-                const scale = finite(config.scale, 0.86) *
-                    (0.72 + 0.24 * build) * pulse;
-                loop.sprite.alpha = 0.30 + 0.20 * build;
-                loop.sprite.scale.set(scale * sequence.direction, scale * 0.82);
+                const build = clamp(loop.age / 15, 0, 1);
+                const pulse = 0.97 + Math.sin(loop.age * 0.34) * 0.035;
+                const scale = finite(config.scale, 1.08) *
+                    (0.88 + 0.18 * build) * pulse;
+                const opacity = clamp(finite(config.opacity, 0.92), 0.05, 1);
+                loop.sprite.alpha = opacity * (0.76 + 0.18 * build) * pulse;
+                loop.sprite.scale.set(scale * sequence.direction, scale * 0.90);
                 loop.sprite.rotation = sequence.direction *
-                    (0.015 + Math.sin(loop.age * 0.22) * 0.035);
+                    (0.012 + Math.sin(loop.age * 0.22) * 0.026);
             } else {
                 const pulse = 0.92 + Math.sin(loop.age * 0.28) * 0.07;
                 loop.sprite.alpha = 148 / 255;
@@ -2916,6 +2929,7 @@
                 presetId,
                 requestedPresetId,
                 automaticUltimateCue: isUltimateSlot,
+                ultimateCuePresetId: isUltimateSlot ? "ultimate_activation" : null,
                 cueApplied,
                 presentationSource: presentationResolution.source,
                 presetAvailable,
