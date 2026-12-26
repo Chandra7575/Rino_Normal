@@ -1,3 +1,12 @@
+CURRENT BREAK ARROW VISUAL UPDATE — RED PROJECTILE TRAIL + RESIZED CHARGE (2026-12-26)
+
+- Reduced the Break Arrow charge scale to 0.95× and particle scale to 0.17×; release ring to 0.98× / 0.78× at 0.84 opacity.
+- Added a short, fading red energy trail behind Actor 1 / Skill 161 / Slot 1's moving arrow. It is limited to Break Arrow and also follows the original straight ray after target death.
+- Updated CC_ArrowProjectile.js to v0.3.21. Existing 1.30× arrow size, frame-15 launch, trajectory, collision / impact and combat context are retained.
+- CC_BattleVFX.js remains v0.8.4; only its Break Arrow preset values changed. Skill 162 / Concentration, Skill 163 / Arrow Rain, normal arrows, other VFX presets and plugin positions are unchanged.
+- Source syntax / preset / binding checks pass. Actual RPG Maker MZ 1.8.0 visual and regression playtest remains pending.
+- See CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md and PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md.
+
 CURRENT PRESET UPDATE — BREAK ARROW VFX VISIBILITY REFINEMENT (2026-12-26)
 
 - Enlarged only the Actor 1 / Skill 161 / Slot 1 Break Arrow presentation preset.
