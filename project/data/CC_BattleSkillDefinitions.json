@@ -64,7 +64,8 @@
         }
       },
       "presentation": {
-        "actionCue": "skill"
+        "actionCue": "skill",
+        "vfxPreset": "break_arrow_charged_precision"
       }
     },
     "162": {
