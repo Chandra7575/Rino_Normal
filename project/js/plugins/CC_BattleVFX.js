@@ -2282,7 +2282,11 @@
             if (loop.stopped) {
                 loop.fadeAge++;
                 const fadeTicks = Math.max(1, Math.floor(finite(config.fadeTicks, 12)));
-                loop.sprite.alpha = (150 / 255) * (1 - clamp(loop.fadeAge / fadeTicks, 0, 1));
+                const stoppedBaseAlpha = loop.kind === "windGather"
+                    ? clamp(finite(config.opacity, 0.92), 0.05, 1)
+                    : (150 / 255);
+                loop.sprite.alpha = stoppedBaseAlpha *
+                    (1 - clamp(loop.fadeAge / fadeTicks, 0, 1));
                 if (loop.fadeAge >= fadeTicks) {
                     removeSprite(loop.sprite);
                     removeSprite(loop.groundSprite);
