@@ -210,7 +210,7 @@
     "rino_arrow_rain_charge": {
       "events": [
         {
-          "frame": 2,
+          "frame": 1,
           "action": "start",
           "component": "gather"
         },
@@ -229,26 +229,26 @@
         "gather": {
           "type": "windGather",
           "anchor": "source",
-          "offsetX": 34,
-          "offsetY": -66,
-          "scale": 0.88,
+          "offsetX": 46,
+          "offsetY": -76,
+          "scale": 1.08,
           "emitEveryTicks": 2,
-          "particleScale": 0.13,
-          "particleLifeTicks": 16,
+          "particleScale": 0.19,
+          "particleLifeTicks": 18,
           "fadeTicks": 6,
-          "opacity": 0.56
+          "opacity": 0.92
         },
         "release": {
           "type": "precisionBurst",
           "anchor": "source",
-          "offsetX": 38,
-          "offsetY": -68,
-          "durationTicks": 12,
-          "scaleX": 0.58,
-          "scaleY": 0.42,
-          "opacity": 0.62,
+          "offsetX": 46,
+          "offsetY": -76,
+          "durationTicks": 14,
+          "scaleX": 0.76,
+          "scaleY": 0.54,
+          "opacity": 0.80,
           "fadeInTicks": 1,
-          "fadeOutTicks": 9
+          "fadeOutTicks": 10
         }
       }
     },
