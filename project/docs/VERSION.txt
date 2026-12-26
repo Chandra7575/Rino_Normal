@@ -1,3 +1,12 @@
+CURRENT PROJECTILE FIX — BREAK ARROW CONTINUATION BODY COLLISION (2026-12-26)
+
+- Upgraded optional plugin #10 CC_ArrowProjectile.js from v0.3.21 to v0.3.22.
+- Replaced the post-target-death continuation's undersized 14–32px centre-circle check with swept segment-vs-body-rectangle collision.
+- Uses the core enemyBodyHalfWidth / enemyBodyHalfHeight geometry and selects the first valid enemy body intersecting the remaining straight path.
+- Preserved the original target lock / impact, frame-15 release, projectile speed / scale, red trail, damage context, Critical / Skill Chain, Mana / cooldown, normal Archer homing arrows and Arrow Rain.
+- JavaScript syntax and focused geometry harness pass (4/4); actual RPG Maker MZ 1.8.0 playtest remains pending.
+- See CHANGELOG_BREAK_ARROW_CONTINUATION_0.3.22.md and PLAYTEST_BREAK_ARROW_CONTINUATION_0.3.22.md.
+
 CURRENT VISUAL UPDATE — RED BREAK ARROW BODY AURA (2026-12-26)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.10 to v0.8.11.
