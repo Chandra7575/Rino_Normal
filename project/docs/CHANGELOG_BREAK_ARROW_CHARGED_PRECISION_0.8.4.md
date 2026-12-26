@@ -3,7 +3,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Presentation plugin:** `CC_BattleVFX.js` v0.8.7  
+**Presentation plugin:** `CC_BattleVFX.js` v0.8.8  
 **Projectile plugin:** `CC_ArrowProjectile.js` v0.3.21 (Break Arrow trail only)  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** Source checks PASS; in-engine visual playtest pending.
@@ -121,3 +121,13 @@ Keep the existing plugin order and all other files unchanged.
 - The snapshot reports whether the ring was created, became visible, faded or was removed; actor root and live animated-art bottom coordinates; ground-ring coordinates, alpha, scale, texture dimensions and parent attachment; and VFX-layer visibility / placement.
 - This is diagnostic-only. No charge / ring geometry, colors, opacity, event timing, projectile, other skills or combat behavior changed.
 - JavaScript syntax validation passes. Use the diagnostics after a Break Arrow cast to determine whether the sprite was created and attached correctly before making further visual changes.
+
+
+## Ground aura visibility refinement — v0.8.8 (2026-12-26)
+
+- Enlarged the dedicated floor-ring texture from 176×58 to 208×74 and strengthened its cyan-white pool, outer ring, inner guide and four contact points.
+- Increased ground-ring scale from 1.0× to 1.15× and opacity from 0.58 to 0.95. The ring remains centered on the live actor-art bottom anchor (`groundOffsetY: 0`).
+- Corrected the persistent diagnostic snapshot to record the ground sprite alpha **after** assignment, retain its observed peak alpha, and report sprite visibility / renderability plus popup-host visibility and transform.
+- Kept the bow-side glow at 2.0×, existing inward particles at 0.5×, ground-link motes at 0.14×, release ring, animation event frames, red projectile trail and all gameplay unchanged.
+- Updated only `CC_BattleVFX.js` and the Break Arrow VFX preset. The renderer preset is still exclusive to Actor 1 / Skill 161 / Slot 1.
+- JavaScript syntax and preset JSON checks pass; actual MZ 1.8.0 visual confirmation remains pending.
