@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.3 Shared actor skill VFX with automatic Slot 3 Ultimate cues (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.4 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.3
+ * CC_BattleVFX.js v0.8.4
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -19,10 +19,10 @@
  * event frames and component tuning. No Actor ID, class name, Skill ID or
  * individual Actor plugin is hard-coded into this engine.
  *
- * Supported reusable components in v0.8.2:
- *   flameGather, slashArc, spriteSheet, groundBurst, ultimatePulse,
- *   phoenixCharge, phoenixChargeBurst, phoenixFlameWave,
- *   phoenixSpeedLines, sceneDim, screenFlash
+ * Supported reusable components in v0.8.4:
+ *   flameGather, precisionGather, precisionBurst, slashArc, spriteSheet,
+ *   groundBurst, ultimatePulse, phoenixCharge, phoenixChargeBurst,
+ *   phoenixFlameWave, phoenixSpeedLines, sceneDim, screenFlash
  *
  * Preset events:
  *   start  - starts a persistent component (flameGather)
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.3";
+    const VERSION = "0.8.4";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -84,8 +84,9 @@
     let lastActivation = null;
     let lastAnimationFrame = null;
 
-    const COMPONENT_TYPES = ["flameGather", "slashArc", "groundBurst", "spriteSheet", "ultimatePulse",
-        "phoenixCharge", "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
+    const COMPONENT_TYPES = ["flameGather", "precisionGather", "precisionBurst", "slashArc",
+        "groundBurst", "spriteSheet", "ultimatePulse", "phoenixCharge",
+        "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
         "sceneDim", "screenFlash"];
     const ANCHORS = ["source", "target", "between"];
     const EVENT_ACTIONS = ["start", "stop", "play"];
@@ -134,8 +135,9 @@
             !ANCHORS.includes(component.anchor)) {
             throw new Error("Preset " + presetId + " has an invalid component " + id + ".");
         }
-        if (component.type === "flameGather" && component.anchor !== "source") {
-            throw new Error("flameGather component " + id + " must use source anchor.");
+        if (["flameGather", "precisionGather", "precisionBurst"].includes(component.type) &&
+            component.anchor !== "source") {
+            throw new Error(component.type + " component " + id + " must use source anchor.");
         }
         if (component.type === "slashArc" && !["source", "between", "target"].includes(component.anchor)) {
             throw new Error("slashArc component " + id + " must use source, between, or target anchor.");
@@ -223,13 +225,15 @@
                 throw new Error("Preset " + presetId + " has an invalid event at index " + index + ".");
             }
             const type = preset.components[event.component].type;
-            if ((event.action === "start" || event.action === "stop") && type !== "flameGather") {
+            if ((event.action === "start" || event.action === "stop") &&
+                !["flameGather", "precisionGather"].includes(type)) {
                 throw new Error("Preset " + presetId +
-                    " start / stop events may only target flameGather components.");
+                    " start / stop events may only target persistent gather components.");
             }
-            if (event.action === "play" && type === "flameGather") {
+            if (event.action === "play" &&
+                ["flameGather", "precisionGather"].includes(type)) {
                 throw new Error("Preset " + presetId +
-                    " must use start / stop for flameGather components.");
+                    " must use start / stop for persistent gather components.");
             }
             previousFrame = event.frame;
         });
@@ -385,6 +389,132 @@
         });
     }
 
+
+    function createPrecisionChargeTexture() {
+        return makeTexture(196, 126, (ctx, w, h) => {
+            const cx = w * 0.68;
+            const cy = h * 0.49;
+            const halo = ctx.createRadialGradient(cx, cy, 2, cx, cy, 76);
+            halo.addColorStop(0, "rgba(225,252,255,0.68)");
+            halo.addColorStop(0.22, "rgba(111,229,255,0.45)");
+            halo.addColorStop(0.58, "rgba(36,160,255,0.18)");
+            halo.addColorStop(1, "rgba(20,117,255,0)");
+            ctx.fillStyle = halo;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            const ribbon = ctx.createLinearGradient(8, h * 0.76, w - 8, h * 0.20);
+            ribbon.addColorStop(0, "rgba(60,190,255,0)");
+            ribbon.addColorStop(0.28, "rgba(79,215,255,0.40)");
+            ribbon.addColorStop(0.68, "rgba(185,249,255,0.94)");
+            ribbon.addColorStop(1, "rgba(255,255,255,0.10)");
+            ctx.shadowColor = "rgba(73,206,255,0.88)";
+            ctx.shadowBlur = 15;
+            ctx.strokeStyle = ribbon;
+            ctx.lineWidth = 13;
+            ctx.beginPath();
+            ctx.moveTo(12, 83);
+            ctx.bezierCurveTo(43, 17, 93, 107, 181, 42);
+            ctx.stroke();
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(30, 103);
+            ctx.bezierCurveTo(70, 55, 118, 92, 184, 57);
+            ctx.stroke();
+
+            const shaft = ctx.createLinearGradient(54, cy + 4, 178, cy - 3);
+            shaft.addColorStop(0, "rgba(83,204,255,0)");
+            shaft.addColorStop(0.42, "rgba(140,236,255,0.82)");
+            shaft.addColorStop(1, "rgba(255,255,255,0.98)");
+            ctx.strokeStyle = shaft;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(53, cy + 4);
+            ctx.lineTo(174, cy - 3);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "rgba(244,255,255,0.96)";
+            ctx.beginPath();
+            ctx.moveTo(184, cy - 3);
+            ctx.lineTo(164, cy - 15);
+            ctx.lineTo(169, cy - 2);
+            ctx.lineTo(164, cy + 10);
+            ctx.closePath();
+            ctx.fill();
+        });
+    }
+
+    function createPrecisionSparkTexture() {
+        return makeTexture(42, 42, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 20);
+            glow.addColorStop(0, "rgba(255,255,255,0.98)");
+            glow.addColorStop(0.24, "rgba(177,247,255,0.92)");
+            glow.addColorStop(0.62, "rgba(55,190,255,0.36)");
+            glow.addColorStop(1, "rgba(40,145,255,0)");
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, w, h);
+            ctx.shadowColor = "rgba(110,226,255,0.92)";
+            ctx.shadowBlur = 8;
+            ctx.fillStyle = "rgba(231,253,255,0.96)";
+            ctx.beginPath();
+            ctx.moveTo(cx, 4);
+            ctx.lineTo(cx + 4, cy - 3);
+            ctx.lineTo(w - 4, cy);
+            ctx.lineTo(cx + 4, cy + 3);
+            ctx.lineTo(cx, h - 4);
+            ctx.lineTo(cx - 4, cy + 3);
+            ctx.lineTo(4, cy);
+            ctx.lineTo(cx - 4, cy - 3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        });
+    }
+
+    function createPrecisionBurstTexture() {
+        return makeTexture(184, 144, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 70);
+            glow.addColorStop(0, "rgba(248,255,255,0.78)");
+            glow.addColorStop(0.18, "rgba(144,237,255,0.46)");
+            glow.addColorStop(0.52, "rgba(42,167,255,0.16)");
+            glow.addColorStop(1, "rgba(32,125,255,0)");
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.shadowColor = "rgba(99,221,255,0.86)";
+            ctx.shadowBlur = 13;
+            const ring = ctx.createLinearGradient(16, cy, w - 16, cy);
+            ring.addColorStop(0, "rgba(70,194,255,0)");
+            ring.addColorStop(0.22, "rgba(119,228,255,0.78)");
+            ring.addColorStop(0.50, "rgba(245,255,255,0.98)");
+            ring.addColorStop(0.78, "rgba(119,228,255,0.78)");
+            ring.addColorStop(1, "rgba(70,194,255,0)");
+            ctx.strokeStyle = ring;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 68, 34, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 47, 22, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "rgba(240,254,255,0.92)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(cx - 61, cy);
+            ctx.lineTo(cx + 61, cy);
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
 
     function createPhoenixChargeTexture() {
         return makeTexture(180, 150, (ctx, w, h) => {
@@ -843,6 +973,9 @@
     const TEXTURE_FACTORIES = Object.freeze({
         flame: createFlameTexture,
         charge: createChargeTexture,
+        precisionCharge: createPrecisionChargeTexture,
+        precisionSpark: createPrecisionSparkTexture,
+        precisionBurst: createPrecisionBurstTexture,
         phoenixCharge: createPhoenixChargeTexture,
         phoenixChargeBurst: createPhoenixChargeBurstTexture,
         phoenixFlameWave: createPhoenixFlameWaveTexture,
@@ -855,6 +988,8 @@
 
     const COMPONENT_TEXTURE_REQUIREMENTS = Object.freeze({
         flameGather: Object.freeze(["flame", "charge"]),
+        precisionGather: Object.freeze(["precisionCharge", "precisionSpark"]),
+        precisionBurst: Object.freeze(["precisionBurst"]),
         groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
         ultimatePulse: Object.freeze(["ultimatePulse"]),
         phoenixCharge: Object.freeze(["phoenixCharge"]),
@@ -1125,6 +1260,29 @@
         entry.sprite.alpha = 0;
         const loop = {
             componentId,
+            config,
+            sprite: entry.sprite,
+            age: 0,
+            stopped: false,
+            fadeAge: 0,
+            particleIndex: 0
+        };
+        sequence.loops.set(componentId, loop);
+        sequence.loopVisualEntries.set(componentId, entry);
+    }
+
+    function startPrecisionGather(scene, sequence, componentId, config) {
+        if (sequence.loops.has(componentId)) return;
+        const source = anchorPoint(sequence, "source");
+        const offsetX = finite(config.offsetX, 24) * sequence.direction;
+        const offsetY = finite(config.offsetY, -72);
+        const entry = addSprite(scene, sequence, textures().precisionCharge,
+            source.x + offsetX, source.y + offsetY, "precisionGatherLoop", 9999, config);
+        if (!entry) return;
+        entry.sprite.alpha = 0;
+        const loop = {
+            componentId,
+            kind: "precisionGather",
             config,
             sprite: entry.sprite,
             age: 0,
@@ -1454,6 +1612,8 @@
         if (!config) return;
         if (event.action === "start" && config.type === "flameGather") {
             startFlameGather(scene, sequence, event.component, config);
+        } else if (event.action === "start" && config.type === "precisionGather") {
+            startPrecisionGather(scene, sequence, event.component, config);
         } else if (event.action === "stop") {
             stopFlameGather(sequence, event.component);
         } else if (event.action === "play") {
@@ -1461,6 +1621,7 @@
             else if (config.type === "spriteSheet") playSpriteSheet(scene, sequence, config);
             else if (config.type === "groundBurst") playGroundBurst(scene, sequence, config);
             else if (config.type === "ultimatePulse") playUltimatePulse(scene, sequence, config);
+            else if (config.type === "precisionBurst") playPrecisionBurst(scene, sequence, config);
             else if (config.type === "phoenixCharge") playPhoenixCharge(scene, sequence, config);
             else if (config.type === "phoenixChargeBurst") playPhoenixChargeBurst(scene, sequence, config);
             else if (config.type === "phoenixFlameWave") playPhoenixFlameWave(scene, sequence, config);
@@ -1469,6 +1630,26 @@
             else if (config.type === "screenFlash") playScreenFlash(scene, sequence, config);
         }
         sequence.eventsFired++;
+    }
+
+    function playPrecisionBurst(scene, sequence, config) {
+        const source = anchorPoint(sequence, "source");
+        const direction = sequence.direction < 0 ? -1 : 1;
+        const offsetX = finite(config.offsetX, 24);
+        const offsetY = finite(config.offsetY, -72);
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 15)));
+        const entry = addSprite(scene, sequence, textures().precisionBurst,
+            source.x + offsetX * direction, source.y + offsetY,
+            "precisionBurst", duration, config);
+        if (!entry) return;
+        entry.direction = direction;
+        entry.offsetX = offsetX;
+        entry.offsetY = offsetY;
+        entry.baseScaleX = clamp(finite(config.scaleX, 0.88), 0.1, 3);
+        entry.baseScaleY = clamp(finite(config.scaleY, 0.72), 0.1, 3);
+        entry.opacity = clamp(finite(config.opacity, 0.76), 0.05, 1);
+        entry.fadeInTicks = Math.max(0, Math.floor(finite(config.fadeInTicks, 1)));
+        entry.fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 11)));
     }
 
     function updateLoops(scene, sequence) {
@@ -1483,16 +1664,30 @@
             const emitInterval = Math.max(1, Math.floor(finite(config.emitEveryTicks, 4)));
             if (!loop.stopped && loop.age % emitInterval === 0) {
                 const index = loop.particleIndex++;
-                const back = 18 + (index % 5) * 8;
-                const rise = 28 + (index % 4) * 10;
-                const x = point.x - sequence.direction * back;
-                const y = point.y - rise;
-                const vx = sequence.direction * (0.48 + (index % 3) * 0.18);
-                const vy = -0.64 - (index % 4) * 0.12;
-                addParticle(scene, sequence, x, y, vx, vy,
-                    finite(config.particleLifeTicks, 30),
-                    finite(config.particleScale, 0.28),
-                    sequence.direction * -0.18);
+                if (loop.kind === "precisionGather") {
+                    const angle = index * 2.399963229728653;
+                    const radiusX = 24 + (index % 3) * 5;
+                    const radiusY = 15 + (index % 2) * 5;
+                    const x = point.x + offsetX + Math.cos(angle) * radiusX;
+                    const y = point.y + offsetY + Math.sin(angle) * radiusY;
+                    const vx = -Math.cos(angle) * 0.68 - Math.sin(angle) * 0.18;
+                    const vy = -Math.sin(angle) * 0.52 + Math.cos(angle) * 0.16;
+                    addParticle(scene, sequence, x, y, vx, vy,
+                        finite(config.particleLifeTicks, 20),
+                        finite(config.particleScale, 0.13), angle, 0.82,
+                        textures().precisionSpark, "precision", 0, 0);
+                } else {
+                    const back = 18 + (index % 5) * 8;
+                    const rise = 28 + (index % 4) * 10;
+                    const x = point.x - sequence.direction * back;
+                    const y = point.y - rise;
+                    const vx = sequence.direction * (0.48 + (index % 3) * 0.18);
+                    const vy = -0.64 - (index % 4) * 0.12;
+                    addParticle(scene, sequence, x, y, vx, vy,
+                        finite(config.particleLifeTicks, 30),
+                        finite(config.particleScale, 0.28),
+                        sequence.direction * -0.18);
+                }
             }
             if (loop.stopped) {
                 loop.fadeAge++;
@@ -1508,6 +1703,15 @@
                     }
                     sequence.loopVisualEntries.delete(componentId);
                 }
+            } else if (loop.kind === "precisionGather") {
+                const build = clamp(loop.age / 27, 0, 1);
+                const pulse = 0.98 + Math.sin(loop.age * 0.30) * 0.035;
+                const scale = finite(config.scale, 0.92) *
+                    (0.68 + 0.36 * build) * pulse;
+                loop.sprite.alpha = 0.34 + 0.24 * build;
+                loop.sprite.scale.set(scale * sequence.direction, scale * 0.92);
+                loop.sprite.rotation = sequence.direction *
+                    (-0.025 + Math.sin(loop.age * 0.16) * 0.012);
             } else {
                 const pulse = 0.92 + Math.sin(loop.age * 0.28) * 0.07;
                 loop.sprite.alpha = 148 / 255;
@@ -1685,6 +1889,21 @@
                     ? clamp((entry.duration - entry.age + 1) / entry.fadeOutTicks, 0, 1)
                     : 1;
                 sprite.alpha = entry.opacity * Math.min(fadeIn, fadeOut);
+            } else if (entry.kind === "precisionBurst") {
+                const source = unitPoint(sequence.unit);
+                const direction = entry.direction < 0 ? -1 : 1;
+                if (Number.isFinite(source.x) && Number.isFinite(source.y)) {
+                    sprite.x = source.x + entry.offsetX * direction;
+                    sprite.y = source.y + entry.offsetY;
+                }
+                const fadeIn = entry.fadeInTicks > 0
+                    ? smoothStep01(entry.age / entry.fadeInTicks) : 1;
+                const fadeOut = entry.fadeOutTicks > 0
+                    ? smoothStep01((entry.duration - entry.age) / entry.fadeOutTicks) : 1;
+                const expansion = 0.56 + 0.58 * progress;
+                sprite.alpha = entry.opacity * fadeIn * fadeOut;
+                sprite.scale.set(entry.baseScaleX * expansion * direction,
+                    entry.baseScaleY * expansion);
             } else if (entry.kind === "ultimatePulse") {
                 const source = unitPoint(sequence.unit);
                 const direction = entry.direction < 0 ? -1 : 1;
