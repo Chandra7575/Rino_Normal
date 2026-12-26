@@ -17,7 +17,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.3 | Shared formula / variance / preview; optional missing-HP ATK coefficient scaling; MZ pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.12 | Emits generic completed attack / skill frame callbacks while preserving selective projectile release callbacks; syntax PASS, MZ recheck pending |
-| #10 | `CC_ArrowProjectile.js` | 0.3.20 | Preserves projectile behavior and carries formula context through every delayed impact; source syntax PASS, MZ playtest pending |
+| #10 | `CC_ArrowProjectile.js` | 0.3.21 | Preserves formula context; adds a short red flight trail only to Break Arrow; syntax PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.5 | Includes Sword of Phoenix in WARRIOR skill-level progression; MZ pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.4 | Registers Elegant Air / Skill 165 and Sword of Phoenix / Skill 166 adapter mappings |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
@@ -876,3 +876,8 @@ No Actor Note, Skill definition or per-Actor preset assignment is required. The 
 Current examples: Rino / Actor 1 / Arrow Rain (Skill 163) and Saren / Actor 2 / Sword of Phoenix (Skill 166). Future Actors automatically receive it when a Slot 3 Ultimate is assigned and successfully activated. Slots 1 and 2 are unaffected.
 
 The cue consists of a soft pale ring around the casting Actor (0.22 opacity / 22 ticks), a darker black battlefield tint (0.40 peak opacity), and no full-screen white flash; the cue relies on the low-contrast dim and caster-attached pulse. The dim uses a 12-tick smooth fade-in, a 12-tick hold, then a smooth fade-out over 60 ticks (1 second); total dim duration is 84 ticks. The battlefield gently darkens and then returns to normal brightness. Saren's existing custom charge, cleave and shockwave remain. Replace both `js/plugins/CC_BattleVFX.js` with v0.8.3 and `data/CC_BattleVFXPresets.json` with the matching preset. Actual MZ 1.8.0 visual comfort / layering testing is required before treating the change as accepted.
+
+
+## Break Arrow red projectile trail — v0.3.21
+
+Replace optional plugin #10 `CC_ArrowProjectile.js` with v0.3.21 from the active branch. Keep the existing `arrow_steel_blue.png` asset and Plugin Manager position unchanged. Only Break Arrow / Actor 1 / Skill 161 enables the short red trailing effect; normal Archer attacks and Arrow Rain remain unchanged. The trail follows the arrow behind its sprite, fades over about 0.18 seconds, and is cleaned up with the projectile. Actual MZ 1.8.0 visual / regression testing is required.
