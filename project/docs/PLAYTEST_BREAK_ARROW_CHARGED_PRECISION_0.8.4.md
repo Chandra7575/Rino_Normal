@@ -4,7 +4,7 @@
 **Resolution:** 1280×720  
 **Plugin:** #20 — `CC_BattleVFX.js` v0.8.4  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
-**Status:** PENDING — the original VFX load has been confirmed in-game; enlarged scale revision awaits retest.
+**Status:** PENDING — the VFX load was confirmed in-game; resized effects and red projectile trail await retest.
 
 ## Installation
 
@@ -55,3 +55,13 @@ Record any mismatch with the skill animation frame, effect position relative to 
 - [ ] Confirm the release ring is clearly visible but remains near the bow (scale 1.35× / 1.05×; opacity 0.90).
 - [ ] Confirm the larger effects do not cover the target, battlefield UI or damage popups.
 - [ ] Confirm frame timing, effect offsets, projectile launch and all combat behavior remain unchanged.
+
+
+## Red projectile trail (CC_ArrowProjectile.js v0.3.21)
+
+- [ ] Confirm a red energy trail appears immediately behind Break Arrow after its frame-15 release.
+- [ ] Confirm the trail follows the arrow's straight path without bending toward other targets.
+- [ ] Confirm the trail remains visible while the arrow continues after its original target dies.
+- [ ] Confirm the trail stays behind the arrow sprite, fades quickly, and is removed cleanly on impact / battlefield exit / battle cleanup.
+- [ ] Confirm normal Archer attacks and Arrow Rain do not show the red trail.
+- [ ] Confirm arrow size, release frame, damage, popup, critical, Skill Chain, Mana, cooldown and targeting are unchanged.
