@@ -1,3 +1,11 @@
+CURRENT DESIGN DIRECTION — CUSTOM ENEMY ART REPLACEMENT (2026-12-26)
+
+- Correction to Enemy Roster Audit v1: Goblin, Gnome, Crow, Treant and Hi_monster are temporary placeholder database / visual identities, not the intended production enemy art.
+- Production direction is original custom enemies while retaining the useful runtime behavior profiles: Regular, Scout, Brute / lane attacker and Boss. Support is a later role paired with explicit custom-battle healing / buff behavior.
+- Recommended first custom-art batch: four distinct designs (Regular, Scout, Brute and Boss). Existing default battler names should be replaced through the RPG Maker Enemy database / DatabaseBridge mapping after art approval.
+- The branch does not currently track enemy battler binaries under `project/img/`; custom art integration remains future work.
+- See `ENEMY_ROSTER_COMBAT_ROLE_AUDIT_V1.md` for the corrected roster and integration order.
+
 CURRENT DESIGN AUDIT — ENEMY ROSTER & COMBAT ROLES V1 (2026-12-25)
 
 - Audited RPG Maker Enemy records #1–#5, their native action Skill IDs, custom-battle enemy templates and DatabaseBridge visual mappings.
