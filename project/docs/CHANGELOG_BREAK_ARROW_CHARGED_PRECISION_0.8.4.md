@@ -4,6 +4,7 @@
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Presentation plugin:** `CC_BattleVFX.js` v0.8.4  
+**Projectile plugin:** `CC_ArrowProjectile.js` v0.3.21 (Break Arrow trail only)  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** Source checks PASS; in-engine visual playtest pending.
 
@@ -35,6 +36,15 @@ Give Rino's Break Arrow a clear charge-up presentation without changing any othe
 - Kept the charge and release offsets, frame 5 / 14 / 15 event timing, fade durations, component types and cyan-white palette unchanged.
 - This is a preset-only visibility adjustment; no plugin JavaScript, actor animation atlas, projectile or gameplay behavior changed.
 
+## Visibility and red trail refinement (2026-12-26)
+
+- Reduced the charge texture scale from 1.25× to 0.95× and particle scale from 0.22× to 0.17×.
+- Reduced the release ring from 1.35× / 1.05× to 0.98× / 0.78× and opacity from 0.90 to 0.84.
+- Added a short red energy trail behind the moving Break Arrow projectile. The trail is drawn behind the arrow, tapers / fades over about 0.18 seconds, and continues with the existing straight flight if the original target dies.
+- The trail is enabled only for Actor 1 / Skill 161 / Slot 1. Normal Archer attacks and Arrow Rain do not receive it.
+- Preserved frame 5 / 14 / 15 VFX events, effect offsets, projectile release timing, 1.30× arrow scale, straight trajectory, target-death continuation, impact / damage / popup / critical / Skill Chain, Mana and cooldown behavior.
+- `CC_ArrowProjectile.js` is updated to v0.3.21; `CC_BattleVFX.js` remains v0.8.4. No new image assets or plugin positions are required.
+
 ## Preserved Break Arrow behavior
 
 - Projectile still launches after the completed 15th frame of Slot 1's skill clip.
@@ -48,7 +58,7 @@ Give Rino's Break Arrow a clear charge-up presentation without changing any othe
 - Preset and skill-definition JSON parsing: **PASS**.
 - Preset event order validation: **PASS** — frame 5 start, frame 14 stop, frame 15 release.
 - Skill binding check: **PASS** — Skill 161 references the new preset; Skills 162 and 163 do not.
-- Actual RPG Maker MZ 1.8.0 visual / regression playtest of the enlarged effects: **PENDING**.
+- Actual RPG Maker MZ 1.8.0 visual / regression playtest of the resized effects and red projectile trail: **PENDING**.
 
 ## Installation
 
