@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.5 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.6 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.5
+ * CC_BattleVFX.js v0.8.6
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.5";
+    const VERSION = "0.8.6";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -1222,6 +1222,20 @@
     function actorGroundPoint(unit) {
         const source = unitPoint(unit);
         const animation = unit && unit._ccActorAnimation;
+        const art = animation && animation.art;
+
+        // CC_ActorAnimation positions its visible crop with anchor (0.5, 1.0).
+        // Therefore art.x / art.y are the exact rendered bottom-center point.
+        // Use that live point instead of reconstructing it from the actor card:
+        // profile offsets alone omit the compact atlas frame's crop alignment.
+        if (art && Number.isFinite(Number(art.x)) &&
+            Number.isFinite(Number(art.y))) {
+            return {
+                x: Number(art.x),
+                y: Number(art.y)
+            };
+        }
+
         const profile = animation && animation.profile;
         if (!profile) {
             const fallbackHeight = Number(unit && unit.sprite && unit.sprite.height) || 0;
@@ -1231,20 +1245,13 @@
             };
         }
 
-        const artOffset = profile.artOffset || {};
-        const offsetX = Number.isFinite(Number(profile.artOffsetX))
-            ? Number(profile.artOffsetX) : finite(artOffset.x, 0);
-        const offsetBottom = Number.isFinite(Number(profile.artBottomOffset))
-            ? Number(profile.artBottomOffset) : finite(artOffset.bottom, 0);
-        const frameIndex = Array.isArray(animation.frames)
-            ? animation.frames[animation.frame] : animation.frame;
-        const offsetsByState = profile.frameArtOffsetYByState || {};
-        const stateOffsets = offsetsByState[animation.state] || {};
-        const frameOffsetY = Number.isFinite(Number(stateOffsets[frameIndex]))
-            ? Number(stateOffsets[frameIndex]) : 0;
+        const artOffsetX = Number.isFinite(Number(profile.artOffsetX))
+            ? Number(profile.artOffsetX) : 0;
+        const artBottomOffset = Number.isFinite(Number(profile.artBottomOffset))
+            ? Number(profile.artBottomOffset) : 0;
         return {
-            x: source.x + offsetX,
-            y: source.y + offsetBottom + frameOffsetY
+            x: source.x + artOffsetX,
+            y: source.y + artBottomOffset
         };
     }
 
