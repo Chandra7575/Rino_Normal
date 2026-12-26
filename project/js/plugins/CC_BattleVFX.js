@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.6 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.7 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.6
+ * CC_BattleVFX.js v0.8.7
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.6";
+    const VERSION = "0.8.7";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -83,6 +83,7 @@
     const warnedPresets = new Set();
     let lastActivation = null;
     let lastAnimationFrame = null;
+    let lastGroundAura = null;
 
     const COMPONENT_TYPES = ["flameGather", "precisionGather", "precisionBurst", "slashArc",
         "groundBurst", "spriteSheet", "ultimatePulse", "phoenixCharge",
@@ -1401,6 +1402,42 @@
             fadeAge: 0,
             particleIndex: 0
         };
+        const art = sequence.unit && sequence.unit._ccActorAnimation &&
+            sequence.unit._ccActorAnimation.art;
+        const layer = scene && scene._ccBattleVfxLayer;
+        const host = scene && scene._ccBattleVfxHost;
+        lastGroundAura = {
+            sequenceId: sequence.id,
+            skillId: sequence.skillId,
+            unitName: String(sequence.unit && sequence.unit.name || ""),
+            status: groundEntry ? "created" : "create-failed",
+            ageTicks: 0,
+            actorRoot: { x: finite(sequence.unit && sequence.unit.x, NaN),
+                y: finite(sequence.unit && sequence.unit.y, NaN) },
+            actorArtBottom: {
+                x: art ? finite(art.x, NaN) : null,
+                y: art ? finite(art.y, NaN) : null
+            },
+            groundAnchor: { x: ground.x, y: ground.y },
+            groundSprite: groundEntry ? {
+                x: groundEntry.sprite.x,
+                y: groundEntry.sprite.y,
+                alpha: groundEntry.sprite.alpha,
+                scaleX: groundEntry.sprite.scale.x,
+                scaleY: groundEntry.sprite.scale.y,
+                textureWidth: finite(groundEntry.sprite.texture && groundEntry.sprite.texture.width, 0),
+                textureHeight: finite(groundEntry.sprite.texture && groundEntry.sprite.texture.height, 0),
+                parented: !!groundEntry.sprite.parent,
+                parentIsVfxLayer: groundEntry.sprite.parent === layer
+            } : null,
+            vfxLayer: layer ? {
+                parentIsDamagePopupLayer: !!(host && host === scene._ccDamagePopupLayer),
+                x: finite(layer.x, 0),
+                y: finite(layer.y, 0),
+                visible: layer.visible !== false,
+                alpha: finite(layer.alpha, 1)
+            } : null
+        };
         sequence.loops.set(componentId, loop);
         sequence.loopVisualEntries.set(componentId, entry);
     }
@@ -1779,6 +1816,34 @@
                 loop.groundSprite.x = ground.x + finite(config.groundOffsetX, 0);
                 loop.groundSprite.y = ground.y + finite(config.groundOffsetY, 0);
                 loop.groundSprite.scale.set(groundScale, groundScale);
+                const art = sequence.unit && sequence.unit._ccActorAnimation &&
+                    sequence.unit._ccActorAnimation.art;
+                if (lastGroundAura && lastGroundAura.sequenceId === sequence.id) {
+                    lastGroundAura = Object.assign({}, lastGroundAura, {
+                        status: loop.stopped ? "fading" : "visible",
+                        ageTicks: loop.age,
+                        actorRoot: {
+                            x: finite(sequence.unit && sequence.unit.x, NaN),
+                            y: finite(sequence.unit && sequence.unit.y, NaN)
+                        },
+                        actorArtBottom: {
+                            x: art ? finite(art.x, NaN) : null,
+                            y: art ? finite(art.y, NaN) : null
+                        },
+                        groundAnchor: { x: ground.x, y: ground.y },
+                        groundSprite: Object.assign({}, lastGroundAura.groundSprite || {}, {
+                            x: loop.groundSprite.x,
+                            y: loop.groundSprite.y,
+                            alpha: loop.groundSprite.alpha,
+                            scaleX: loop.groundSprite.scale.x,
+                            scaleY: loop.groundSprite.scale.y,
+                            textureWidth: finite(loop.groundSprite.texture && loop.groundSprite.texture.width, 0),
+                            textureHeight: finite(loop.groundSprite.texture && loop.groundSprite.texture.height, 0),
+                            parented: !!loop.groundSprite.parent,
+                            parentIsVfxLayer: loop.groundSprite.parent === scene._ccBattleVfxLayer
+                        })
+                    });
+                }
                 if (loop.stopped) {
                     const groundFadeTicks = Math.max(1,
                         Math.floor(finite(config.fadeTicks, 12)));
@@ -1840,6 +1905,16 @@
                 if (loop.fadeAge >= fadeTicks) {
                     removeSprite(loop.sprite);
                     removeSprite(loop.groundSprite);
+                    if (lastGroundAura && lastGroundAura.sequenceId === sequence.id) {
+                        lastGroundAura = Object.assign({}, lastGroundAura, {
+                            status: "removed",
+                            groundSprite: Object.assign({}, lastGroundAura.groundSprite || {}, {
+                                alpha: 0,
+                                parented: false,
+                                parentIsVfxLayer: false
+                            })
+                        });
+                    }
                     sequence.loops.delete(componentId);
                     const loopEntry = sequence.loopVisualEntries.get(componentId);
                     if (loopEntry) {
@@ -2536,6 +2611,7 @@
                 )),
                 lastActivation,
                 lastAnimationFrame,
+                lastGroundAura: lastGroundAura ? Object.freeze(Object.assign({}, lastGroundAura)) : null,
                 issueCount: loadIssues.length,
                 issues: Object.freeze(loadIssues.slice())
             });
