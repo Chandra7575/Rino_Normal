@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.8 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.9 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.8
+ * CC_BattleVFX.js v0.8.9
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.8";
+    const VERSION = "0.8.9";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -486,28 +486,27 @@
             ctx.translate(cx, cy);
             ctx.scale(1, 0.48);
 
-            // A broad soft pool makes the floor contact readable even on
-            // bright battlefield backgrounds, without using a flash.
+            // Crimson-red floor aura with a restrained warm-white center.
             const pool = ctx.createRadialGradient(0, 0, 8, 0, 0, 94);
-            pool.addColorStop(0, "rgba(115,225,255,0.40)");
-            pool.addColorStop(0.48, "rgba(65,186,255,0.24)");
-            pool.addColorStop(0.78, "rgba(35,140,255,0.10)");
-            pool.addColorStop(1, "rgba(25,115,255,0)");
+            pool.addColorStop(0, "rgba(255,104,110,0.42)");
+            pool.addColorStop(0.48, "rgba(235,45,58,0.28)");
+            pool.addColorStop(0.78, "rgba(180,18,35,0.13)");
+            pool.addColorStop(1, "rgba(125,8,22,0)");
             ctx.fillStyle = pool;
             ctx.beginPath();
             ctx.ellipse(0, 0, 94, 27, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Bright outer contact ring, with a second inner guide line.
+            // Bright red outer contact ring and a deeper inner guide.
             ctx.lineCap = "round";
-            ctx.shadowColor = "rgba(90,220,255,0.96)";
+            ctx.shadowColor = "rgba(255,55,70,0.98)";
             ctx.shadowBlur = 18;
             const outer = ctx.createLinearGradient(-92, 0, 92, 0);
-            outer.addColorStop(0, "rgba(70,185,255,0)");
-            outer.addColorStop(0.14, "rgba(102,218,255,0.84)");
-            outer.addColorStop(0.50, "rgba(245,255,255,1)");
-            outer.addColorStop(0.86, "rgba(102,218,255,0.84)");
-            outer.addColorStop(1, "rgba(70,185,255,0)");
+            outer.addColorStop(0, "rgba(180,20,38,0)");
+            outer.addColorStop(0.14, "rgba(255,72,82,0.92)");
+            outer.addColorStop(0.50, "rgba(255,242,230,1)");
+            outer.addColorStop(0.86, "rgba(255,72,82,0.92)");
+            outer.addColorStop(1, "rgba(180,20,38,0)");
             ctx.strokeStyle = outer;
             ctx.lineWidth = 7;
             ctx.beginPath();
@@ -515,20 +514,49 @@
             ctx.stroke();
 
             ctx.shadowBlur = 0;
-            ctx.strokeStyle = "rgba(95,215,255,0.92)";
+            ctx.strokeStyle = "rgba(255,48,64,0.94)";
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.ellipse(0, 0, 65, 13, 0, 0, Math.PI * 2);
             ctx.stroke();
 
-            // Small bright contact points keep the ellipse legible at a glance.
-            ctx.fillStyle = "rgba(235,253,255,0.96)";
+            // Small warm-white contact points keep the ring readable.
+            ctx.fillStyle = "rgba(255,238,230,0.98)";
             [-72, -36, 36, 72].forEach(x => {
                 ctx.beginPath();
                 ctx.ellipse(x, 0, 3.4, 2.4, 0, 0, Math.PI * 2);
                 ctx.fill();
             });
             ctx.restore();
+        });
+    }
+
+    function createPrecisionGroundSparkTexture() {
+        return makeTexture(42, 42, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 20);
+            glow.addColorStop(0, "rgba(255,248,240,1)");
+            glow.addColorStop(0.24, "rgba(255,130,135,0.96)");
+            glow.addColorStop(0.62, "rgba(235,35,55,0.52)");
+            glow.addColorStop(1, "rgba(160,12,30,0)");
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, w, h);
+            ctx.shadowColor = "rgba(255,45,65,0.98)";
+            ctx.shadowBlur = 9;
+            ctx.fillStyle = "rgba(255,236,228,0.98)";
+            ctx.beginPath();
+            ctx.moveTo(cx, 4);
+            ctx.lineTo(cx + 4, cy - 3);
+            ctx.lineTo(w - 4, cy);
+            ctx.lineTo(cx + 4, cy + 3);
+            ctx.lineTo(cx, h - 4);
+            ctx.lineTo(cx - 4, cy + 3);
+            ctx.lineTo(4, cy);
+            ctx.lineTo(cx - 4, cy - 3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
         });
     }
 
@@ -1034,6 +1062,7 @@
         precisionCharge: createPrecisionChargeTexture,
         precisionSpark: createPrecisionSparkTexture,
         precisionGround: createPrecisionGroundTexture,
+        precisionGroundSpark: createPrecisionGroundSparkTexture,
         precisionBurst: createPrecisionBurstTexture,
         phoenixCharge: createPhoenixChargeTexture,
         phoenixChargeBurst: createPhoenixChargeBurstTexture,
@@ -1047,7 +1076,7 @@
 
     const COMPONENT_TEXTURE_REQUIREMENTS = Object.freeze({
         flameGather: Object.freeze(["flame", "charge"]),
-        precisionGather: Object.freeze(["precisionCharge", "precisionSpark", "precisionGround"]),
+        precisionGather: Object.freeze(["precisionCharge", "precisionSpark", "precisionGround", "precisionGroundSpark"]),
         precisionBurst: Object.freeze(["precisionBurst"]),
         groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
         ultimatePulse: Object.freeze(["ultimatePulse"]),
@@ -1916,7 +1945,7 @@
                             -1.35 - (index % 2) * 0.18,
                             18,
                             finite(config.groundParticleScale, 0.14),
-                            0, 0.62, textures().precisionSpark, "precision", 0, 0);
+                            0, 0.62, textures().precisionGroundSpark, "precision", 0, 0);
                     }
                 } else {
                     const back = 18 + (index % 5) * 8;
