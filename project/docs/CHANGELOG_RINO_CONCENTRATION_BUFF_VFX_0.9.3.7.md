@@ -6,7 +6,7 @@
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Plugin:** #20 `CC_BattleVFX.js` v0.8.14  
 **Skill:** Actor 1 / Rino / Skill ID 162 / Slot 2 — Concentration  
-**Status:** JavaScript syntax and preset JSON checks PASS; actual MZ visual playtest pending.
+**Status:** JavaScript syntax and preset JSON checks PASS; user confirmed the local MZ plugin was replaced with v0.8.14. Full visual / cleanup acceptance remains pending.
 
 ## Request
 
@@ -36,6 +36,10 @@ Change the Concentration spirit spiral colour to red. Keep the approved motion, 
 - `CC_BattleVFX.js` v0.8.14 JavaScript syntax compilation: PASS.
 - Existing Concentration preset JSON and Skill ID 162 preset linkage: unchanged.
 - Actual RPG Maker MZ 1.8.0 red-tone readability, overlap, movement and cleanup test: PENDING.
+
+## Deployment confirmation
+
+The user confirmed that replacing the stale local `CC_BattleVFX.js` v0.8.13 copy with v0.8.14 resolved the reported version mismatch. This confirms the updated plugin is deployed in the local RPG Maker MZ project. It does not, by itself, close the separate red-effect readability, animation-follow, interruption, overlap or cleanup checks.
 
 ## Deployment
 
