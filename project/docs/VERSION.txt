@@ -1,3 +1,13 @@
+CURRENT VISUAL UPDATE — RED BREAK ARROW BODY PARTICLES (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.9 to v0.8.10.
+- Changed the Break Arrow charge's body-orbiting / inward particle texture from cyan-blue to crimson red with warm-white cores.
+- The texture is used by precisionGather, currently assigned only to Break Arrow's preset.
+- Ground ring and ground-origin motes remain red; bow-side glow and release ring remain cyan-white; arrow trail unchanged.
+- Particle motion, scale, timing, alignment, targeting, projectile and gameplay behavior unchanged.
+- JavaScript syntax check passes; actual RPG Maker MZ 1.8.0 visual retest remains pending.
+- See CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md and PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md.
+
 CURRENT VISUAL UPDATE — RED BREAK ARROW GROUND AURA (2026-12-26)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.8 to v0.8.9.
