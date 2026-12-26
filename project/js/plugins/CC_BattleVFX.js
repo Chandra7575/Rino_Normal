@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.10 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.11 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.10
+ * CC_BattleVFX.js v0.8.11
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.10";
+    const VERSION = "0.8.11";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -398,23 +398,25 @@
         return makeTexture(196, 126, (ctx, w, h) => {
             const cx = w * 0.68;
             const cy = h * 0.49;
+
+            // Red body aura: saturated crimson perimeter and warm-white core.
             const halo = ctx.createRadialGradient(cx, cy, 2, cx, cy, 76);
-            halo.addColorStop(0, "rgba(225,252,255,0.68)");
-            halo.addColorStop(0.22, "rgba(111,229,255,0.45)");
-            halo.addColorStop(0.58, "rgba(36,160,255,0.18)");
-            halo.addColorStop(1, "rgba(20,117,255,0)");
+            halo.addColorStop(0, "rgba(255,218,210,0.72)");
+            halo.addColorStop(0.22, "rgba(255,82,94,0.52)");
+            halo.addColorStop(0.58, "rgba(190,12,34,0.24)");
+            halo.addColorStop(1, "rgba(105,0,18,0)");
             ctx.fillStyle = halo;
             ctx.fillRect(0, 0, w, h);
 
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
             const ribbon = ctx.createLinearGradient(8, h * 0.76, w - 8, h * 0.20);
-            ribbon.addColorStop(0, "rgba(60,190,255,0)");
-            ribbon.addColorStop(0.28, "rgba(79,215,255,0.40)");
-            ribbon.addColorStop(0.68, "rgba(185,249,255,0.94)");
-            ribbon.addColorStop(1, "rgba(255,255,255,0.10)");
-            ctx.shadowColor = "rgba(73,206,255,0.88)";
-            ctx.shadowBlur = 15;
+            ribbon.addColorStop(0, "rgba(190,10,30,0)");
+            ribbon.addColorStop(0.28, "rgba(255,48,66,0.58)");
+            ribbon.addColorStop(0.68, "rgba(255,220,210,0.96)");
+            ribbon.addColorStop(1, "rgba(255,245,235,0.16)");
+            ctx.shadowColor = "rgba(255,36,58,0.94)";
+            ctx.shadowBlur = 17;
             ctx.strokeStyle = ribbon;
             ctx.lineWidth = 13;
             ctx.beginPath();
@@ -428,9 +430,9 @@
             ctx.stroke();
 
             const shaft = ctx.createLinearGradient(54, cy + 4, 178, cy - 3);
-            shaft.addColorStop(0, "rgba(83,204,255,0)");
-            shaft.addColorStop(0.42, "rgba(140,236,255,0.82)");
-            shaft.addColorStop(1, "rgba(255,255,255,0.98)");
+            shaft.addColorStop(0, "rgba(190,18,36,0)");
+            shaft.addColorStop(0.42, "rgba(255,104,112,0.90)");
+            shaft.addColorStop(1, "rgba(255,248,238,1)");
             ctx.strokeStyle = shaft;
             ctx.lineWidth = 3;
             ctx.beginPath();
@@ -438,7 +440,7 @@
             ctx.lineTo(174, cy - 3);
             ctx.stroke();
             ctx.shadowBlur = 0;
-            ctx.fillStyle = "rgba(244,255,255,0.96)";
+            ctx.fillStyle = "rgba(255,244,235,0.98)";
             ctx.beginPath();
             ctx.moveTo(184, cy - 3);
             ctx.lineTo(164, cy - 15);
