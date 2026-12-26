@@ -8,11 +8,12 @@
 
 ## Installation
 
-- [ ] Replace `CC_BattleVFX.js` with v0.8.4.
+- [ ] Install `CC_BattleVFX.js` v0.8.4 in `js/plugins/` and set it to **ON** in Plugin Manager.
+- [ ] Keep it at optional plugin position #20, immediately after `CC_LeaderSkill.js` (#19).
 - [ ] Update `CC_BattleVFXPresets.json`.
 - [ ] Update `CC_BattleSkillDefinitions.json`.
 - [ ] Keep plugin positions and all other plugin files unchanged.
-- [ ] Confirm the VFX preset loader reports `break_arrow_charged_precision` with no load issues.
+- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.4`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
 
 ## Break Arrow visual sequence
 
