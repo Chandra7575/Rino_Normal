@@ -207,6 +207,51 @@
         }
       }
     },
+    "rino_arrow_rain_charge": {
+      "events": [
+        {
+          "frame": 2,
+          "action": "start",
+          "component": "gather"
+        },
+        {
+          "frame": 10,
+          "action": "stop",
+          "component": "gather"
+        },
+        {
+          "frame": 11,
+          "action": "play",
+          "component": "release"
+        }
+      ],
+      "components": {
+        "gather": {
+          "type": "windGather",
+          "anchor": "source",
+          "offsetX": 34,
+          "offsetY": -66,
+          "scale": 0.88,
+          "emitEveryTicks": 2,
+          "particleScale": 0.13,
+          "particleLifeTicks": 16,
+          "fadeTicks": 6,
+          "opacity": 0.56
+        },
+        "release": {
+          "type": "precisionBurst",
+          "anchor": "source",
+          "offsetX": 38,
+          "offsetY": -68,
+          "durationTicks": 12,
+          "scaleX": 0.58,
+          "scaleY": 0.42,
+          "opacity": 0.62,
+          "fadeInTicks": 1,
+          "fadeOutTicks": 9
+        }
+      }
+    },
     "rino_concentration_blessing": {
       "events": [
         {
