@@ -181,10 +181,10 @@
           "type": "precisionGather",
           "anchor": "source",
           "offsetX": 28,
-          "offsetY": -78,
-          "scale": 0.95,
+          "offsetY": -54,
+          "scale": 1.15,
           "emitEveryTicks": 3,
-          "particleScale": 0.17,
+          "particleScale": 0.2,
           "particleLifeTicks": 20,
           "fadeTicks": 8
         },
