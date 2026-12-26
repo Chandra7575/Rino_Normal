@@ -1,3 +1,14 @@
+CURRENT VISUAL UPDATE — RINO ARROW RAIN VISIBLE CHARGE + SHARED SLOT 3 FADE (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.15 to v0.8.16.
+- Corrected the windGather loop lifecycle and strengthened the pale-cyan / white bow-side charge with a brighter core, wider ribbons, higher opacity and more visible motes.
+- Moved the charge start to after completed Slot 3 frame 1; it stops after frame 10 and fades over 6 scene ticks. The compact release flare remains after frame 11.
+- The shared ultimate_activation fade remains common to every successful Slot 3 skill, including Rino Arrow Rain and Saren Sword of Phoenix: black overlay at 0.40 peak, 12-tick fade-in, 12-tick hold, 60-tick fade-out; no white screen flash.
+- Added ultimateCuePresetId to lastActivation diagnostics to verify Slot 3 cue composition in MZ.
+- CC_ArrowProjectile.js remains v0.3.23; the pale-cyan Arrow Rain airborne trail and all projectile behavior are unchanged.
+- JavaScript syntax and JSON checks pass; actual RPG Maker MZ 1.8.0 charge visibility / fade / regression playtest remains pending.
+- See CHANGELOG_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.9.md and PLAYTEST_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.9.md.
+
 CURRENT SKILL PRESENTATION UPDATE — RINO ARROW RAIN WIND CHARGE + AIRFLOW TRAIL (2026-12-26)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.14 to v0.8.15 with a reusable pale-cyan / white windGather component.
