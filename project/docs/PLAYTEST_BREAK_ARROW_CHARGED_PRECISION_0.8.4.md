@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Plugin:** #20 — `CC_BattleVFX.js` v0.8.5  
+**Plugin:** #20 — `CC_BattleVFX.js` v0.8.6  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** PENDING — the VFX load was confirmed in-game; resized effects and red projectile trail await retest.
 
@@ -13,7 +13,7 @@
 - [ ] Update `CC_BattleVFXPresets.json`.
 - [ ] Update `CC_BattleSkillDefinitions.json`.
 - [ ] Keep plugin positions and all other plugin files unchanged.
-- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.5`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
+- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.6`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
 
 ## Break Arrow visual sequence
 
@@ -95,3 +95,11 @@ Record any mismatch with the skill animation frame, effect position relative to 
 - [ ] Confirm the ground ring and motes fade when the charge stops or is interrupted; no orphan sprites remain after battle cleanup.
 - [ ] Confirm the existing frame 5 start / frame 14 stop / frame 15 release timing, release ring, red projectile trail and all combat behavior remain unchanged.
 - [ ] Confirm Concentration, Arrow Rain, normal arrows and Saren's effects do not receive the grounded Break Arrow aura.
+
+
+## Ground anchor correction retest — v0.8.6
+
+- [ ] Confirm the ground ring is centered on Rino's actual visible foot-contact line, not the actor card center or the torso.
+- [ ] Confirm the ring remains under Rino through each frame of the Break Arrow skill clip and while Rino changes lane / position.
+- [ ] Confirm the ring fades after frame 14 and is removed on interruption / scene cleanup.
+- [ ] Confirm the bow-side charge, 2.0× glow, 0.5× inner particles, release ring and red projectile trail remain unchanged.
