@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.9 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.10 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.9
+ * CC_BattleVFX.js v0.8.10
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.9";
+    const VERSION = "0.8.10";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -454,15 +454,15 @@
             const cx = w * 0.5;
             const cy = h * 0.5;
             const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 20);
-            glow.addColorStop(0, "rgba(255,255,255,0.98)");
-            glow.addColorStop(0.24, "rgba(177,247,255,0.92)");
-            glow.addColorStop(0.62, "rgba(55,190,255,0.36)");
-            glow.addColorStop(1, "rgba(40,145,255,0)");
+            glow.addColorStop(0, "rgba(255,248,240,1)");
+            glow.addColorStop(0.24, "rgba(255,132,137,0.96)");
+            glow.addColorStop(0.62, "rgba(230,35,54,0.54)");
+            glow.addColorStop(1, "rgba(155,12,28,0)");
             ctx.fillStyle = glow;
             ctx.fillRect(0, 0, w, h);
-            ctx.shadowColor = "rgba(110,226,255,0.92)";
-            ctx.shadowBlur = 8;
-            ctx.fillStyle = "rgba(231,253,255,0.96)";
+            ctx.shadowColor = "rgba(255,42,62,0.98)";
+            ctx.shadowBlur = 9;
+            ctx.fillStyle = "rgba(255,238,230,0.98)";
             ctx.beginPath();
             ctx.moveTo(cx, 4);
             ctx.lineTo(cx + 4, cy - 3);
