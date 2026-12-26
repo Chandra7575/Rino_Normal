@@ -1,4 +1,4 @@
-CURRENT VISUAL UPDATE — RINO ARROW RAIN VISIBLE CHARGE + SHARED SLOT 3 FADE (2026-12-26)
+CURRENT VISUAL UPDATE — RINO ARROW RAIN VISIBLE CHARGE + SHARED SLOT 3 FADE (2026-12-27)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.15 to v0.8.16.
 - Corrected the windGather loop lifecycle and strengthened the pale-cyan / white bow-side charge with a brighter core, wider ribbons, higher opacity and more visible motes.
