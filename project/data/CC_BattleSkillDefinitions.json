@@ -106,7 +106,8 @@
         }
       },
       "presentation": {
-        "actionCue": "skill"
+        "actionCue": "skill",
+        "vfxPreset": "rino_concentration_blessing"
       }
     },
     "163": {
