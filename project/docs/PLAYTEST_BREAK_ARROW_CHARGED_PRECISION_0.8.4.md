@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Plugin:** #20 — `CC_BattleVFX.js` v0.8.4  
+**Plugin:** #20 — `CC_BattleVFX.js` v0.8.5  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** PENDING — the VFX load was confirmed in-game; resized effects and red projectile trail await retest.
 
@@ -13,7 +13,7 @@
 - [ ] Update `CC_BattleVFXPresets.json`.
 - [ ] Update `CC_BattleSkillDefinitions.json`.
 - [ ] Keep plugin positions and all other plugin files unchanged.
-- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.4`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
+- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.5`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
 
 ## Break Arrow visual sequence
 
@@ -83,3 +83,15 @@ Record any mismatch with the skill animation frame, effect position relative to 
 - [ ] Confirm the charge effect uses `offsetY: 0` and remains near the bow at 1280×720.
 - [ ] Confirm the release ring and red projectile trail remain unchanged.
 - [ ] Confirm frame 5 start, frame 14 stop and frame 15 release remain unchanged.
+
+
+## Grounded charge aura retest — v0.8.5
+
+- [ ] Confirm a thin cyan-white elliptical ring appears directly beneath Rino during the frame-5-to-14 charge.
+- [ ] Confirm the ring follows Rino's feet / ground pivot while he changes position or lane; it must not float at the torso or remain at the old position.
+- [ ] Confirm a few small motes rise from the ring toward the bow-side glow without becoming a dense particle cloud.
+- [ ] Confirm the ring is subtle (1.0× scale / 0.58 opacity) and does not obscure the actor, battlefield UI or target.
+- [ ] Confirm the main charge glow remains 2.0× with 0.5× inward particles and offsetY: 0.
+- [ ] Confirm the ground ring and motes fade when the charge stops or is interrupted; no orphan sprites remain after battle cleanup.
+- [ ] Confirm the existing frame 5 start / frame 14 stop / frame 15 release timing, release ring, red projectile trail and all combat behavior remain unchanged.
+- [ ] Confirm Concentration, Arrow Rain, normal arrows and Saren's effects do not receive the grounded Break Arrow aura.
