@@ -1,11 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.11 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.12 Shared actor skill VFX with frame-bound one-shot buff presentation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.11
+ * CC_BattleVFX.js v0.8.12
  * ---------------------------------------------------------------------------
+ * VERSION 0.8.12 - FRAME-BOUND CONCENTRATION BLESSING
+ * - Add a reusable upward light-curtain / rising-spark buff component.
+ * - Rino Concentration uses a one-shot preset whose 85-tick lifetime spans
+ *   completed Slot 2 frames 2 through 30 at 20 FPS.
+ * - Keep the effect independent of the 12-second ATK and 99-second Crit buffs.
+ * - Preserve all existing VFX components, presets, frame events and gameplay.
+ *
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
  * Preset data:
@@ -22,7 +29,7 @@
  * Supported reusable components in v0.8.4:
  *   flameGather, precisionGather, precisionBurst, slashArc, spriteSheet,
  *   groundBurst, ultimatePulse, phoenixCharge, phoenixChargeBurst,
- *   phoenixFlameWave, phoenixSpeedLines, sceneDim, screenFlash
+ *   phoenixFlameWave, phoenixSpeedLines, buffRise, sceneDim, screenFlash
  *
  * Preset events:
  *   start  - starts a persistent gather component (flameGather / precisionGather)
@@ -44,7 +51,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.11";
+    const VERSION = "0.8.12";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -88,7 +95,7 @@
     const COMPONENT_TYPES = ["flameGather", "precisionGather", "precisionBurst", "slashArc",
         "groundBurst", "spriteSheet", "ultimatePulse", "phoenixCharge",
         "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
-        "sceneDim", "screenFlash"];
+        "buffRise", "sceneDim", "screenFlash"];
     const ANCHORS = ["source", "target", "between"];
     const EVENT_ACTIONS = ["start", "stop", "play"];
 
@@ -152,7 +159,7 @@
                 " must use source, target, or between anchor.");
         }
         if (["ultimatePulse", "phoenixCharge", "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
-            "sceneDim", "screenFlash"].includes(component.type) && component.anchor !== "source") {
+            "buffRise", "sceneDim", "screenFlash"].includes(component.type) && component.anchor !== "source") {
             throw new Error(component.type + " component " + id + " must use source anchor.");
         }
         if (component.type === "spriteSheet" &&
@@ -601,6 +608,158 @@
             ctx.lineTo(cx + 61, cy);
             ctx.stroke();
             ctx.restore();
+        });
+    }
+
+
+    function createBuffRiseTexture() {
+        return makeTexture(220, 320, (ctx, w, h) => {
+            const cx = w * 0.5;
+
+            // A tapered vertical light curtain: no floor ring, circular sigil,
+            // orbit path or persistent character outline.
+            const curtain = ctx.createLinearGradient(0, h, 0, 0);
+            curtain.addColorStop(0, "rgba(255,190,68,0)");
+            curtain.addColorStop(0.16, "rgba(255,218,124,0.16)");
+            curtain.addColorStop(0.48, "rgba(255,250,219,0.28)");
+            curtain.addColorStop(0.76, "rgba(133,224,255,0.14)");
+            curtain.addColorStop(1, "rgba(133,224,255,0)");
+            ctx.fillStyle = curtain;
+            ctx.fillRect(cx - 54, 0, 108, h);
+
+            const streaks = [
+                [-76, 42, 312, 3, "gold"], [-57, 4, 282, 5, "cyan"],
+                [-39, 62, 316, 2, "gold"], [-22, 0, 300, 4, "white"],
+                [0, 0, 320, 5, "gold"], [20, 28, 310, 3, "white"],
+                [41, 12, 292, 4, "cyan"], [61, 70, 320, 2, "gold"],
+                [83, 38, 286, 3, "white"]
+            ];
+            for (const beam of streaks) {
+                const x = cx + beam[0];
+                const top = beam[1];
+                const bottom = beam[2];
+                const width = beam[3];
+                const color = beam[4];
+                const gradient = ctx.createLinearGradient(0, bottom, 0, top);
+                if (color === "cyan") {
+                    gradient.addColorStop(0, "rgba(94,213,255,0)");
+                    gradient.addColorStop(0.24, "rgba(139,231,255,0.26)");
+                    gradient.addColorStop(0.72, "rgba(205,248,255,0.72)");
+                    gradient.addColorStop(1, "rgba(205,248,255,0)");
+                } else if (color === "white") {
+                    gradient.addColorStop(0, "rgba(255,242,198,0)");
+                    gradient.addColorStop(0.22, "rgba(255,249,226,0.32)");
+                    gradient.addColorStop(0.72, "rgba(255,255,245,0.86)");
+                    gradient.addColorStop(1, "rgba(255,255,245,0)");
+                } else {
+                    gradient.addColorStop(0, "rgba(255,185,63,0)");
+                    gradient.addColorStop(0.22, "rgba(255,210,102,0.30)");
+                    gradient.addColorStop(0.72, "rgba(255,244,188,0.78)");
+                    gradient.addColorStop(1, "rgba(255,244,188,0)");
+                }
+                ctx.save();
+                ctx.shadowColor = color === "cyan"
+                    ? "rgba(100,220,255,0.66)" : "rgba(255,205,94,0.72)";
+                ctx.shadowBlur = width * 3.2;
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.moveTo(x - width * 0.45, bottom);
+                ctx.lineTo(x - width * 0.72, top + 18);
+                ctx.lineTo(x + width * 0.24, top);
+                ctx.lineTo(x + width * 0.66, bottom);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // A narrow rising arrow communicates increased power.
+            ctx.save();
+            ctx.translate(cx, h * 0.48);
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            const arrow = ctx.createLinearGradient(0, 105, 0, -115);
+            arrow.addColorStop(0, "rgba(255,187,66,0)");
+            arrow.addColorStop(0.26, "rgba(255,225,137,0.62)");
+            arrow.addColorStop(0.66, "rgba(255,255,242,0.96)");
+            arrow.addColorStop(1, "rgba(164,238,255,0)");
+            ctx.strokeStyle = arrow;
+            ctx.shadowColor = "rgba(255,223,139,0.82)";
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(0, 102);
+            ctx.lineTo(0, -77);
+            ctx.stroke();
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-30, -46);
+            ctx.lineTo(0, -91);
+            ctx.lineTo(30, -46);
+            ctx.stroke();
+
+            // Two short chevron echoes suggest upward acceleration.
+            ctx.shadowBlur = 7;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-18, 46);
+            ctx.lineTo(0, 64);
+            ctx.lineTo(18, 46);
+            ctx.moveTo(-13, 14);
+            ctx.lineTo(0, 27);
+            ctx.lineTo(13, 14);
+            ctx.stroke();
+            ctx.restore();
+
+            // Sparse four-point glints break up the straight beams.
+            const glints = [
+                [-76, 102, 5], [-45, 204, 4], [-12, 65, 4],
+                [35, 158, 5], [72, 84, 4], [66, 244, 3],
+                [-61, 268, 3], [12, 260, 3]
+            ];
+            for (let i = 0; i < glints.length; i++) {
+                const g = glints[i];
+                const x = cx + g[0];
+                const y = g[1];
+                const r = g[2];
+                ctx.save();
+                ctx.strokeStyle = i % 3 === 0
+                    ? "rgba(154,231,255,0.88)" : "rgba(255,246,205,0.90)";
+                ctx.lineWidth = 1.8;
+                ctx.shadowColor = i % 3 === 0
+                    ? "rgba(110,220,255,0.85)" : "rgba(255,216,113,0.90)";
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.moveTo(x, y - r);
+                ctx.lineTo(x, y + r);
+                ctx.moveTo(x - r, y);
+                ctx.lineTo(x + r, y);
+                ctx.stroke();
+                ctx.restore();
+            }
+        });
+    }
+
+    function createBuffSparkTexture() {
+        return makeTexture(28, 28, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 13);
+            glow.addColorStop(0, "rgba(255,255,248,1)");
+            glow.addColorStop(0.28, "rgba(255,231,155,0.92)");
+            glow.addColorStop(0.62, "rgba(128,222,255,0.42)");
+            glow.addColorStop(1, "rgba(128,222,255,0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.moveTo(cx, 1);
+            ctx.lineTo(cx + 2.2, cy - 2.2);
+            ctx.lineTo(w - 1, cy);
+            ctx.lineTo(cx + 2.2, cy + 2.2);
+            ctx.lineTo(cx, h - 1);
+            ctx.lineTo(cx - 2.2, cy + 2.2);
+            ctx.lineTo(1, cy);
+            ctx.lineTo(cx - 2.2, cy - 2.2);
+            ctx.closePath();
+            ctx.fill();
         });
     }
 
@@ -1066,6 +1225,8 @@
         precisionGround: createPrecisionGroundTexture,
         precisionGroundSpark: createPrecisionGroundSparkTexture,
         precisionBurst: createPrecisionBurstTexture,
+        buffRise: createBuffRiseTexture,
+        buffSpark: createBuffSparkTexture,
         phoenixCharge: createPhoenixChargeTexture,
         phoenixChargeBurst: createPhoenixChargeBurstTexture,
         phoenixFlameWave: createPhoenixFlameWaveTexture,
@@ -1080,6 +1241,7 @@
         flameGather: Object.freeze(["flame", "charge"]),
         precisionGather: Object.freeze(["precisionCharge", "precisionSpark", "precisionGround", "precisionGroundSpark"]),
         precisionBurst: Object.freeze(["precisionBurst"]),
+        buffRise: Object.freeze(["buffRise", "buffSpark"]),
         groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
         ultimatePulse: Object.freeze(["ultimatePulse"]),
         phoenixCharge: Object.freeze(["phoenixCharge"]),
@@ -1789,6 +1951,50 @@
         playScreenOverlay(scene, sequence, config, "screenFlash", 0xfff4d8);
     }
 
+
+    function playBuffRise(scene, sequence, config) {
+        const source = anchorPoint(sequence, "source");
+        const direction = sequence.direction < 0 ? -1 : 1;
+        const offsetX = finite(config.offsetX, 0);
+        const offsetY = finite(config.offsetY, -62);
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 85)));
+        const entry = addSprite(scene, sequence, textures().buffRise,
+            source.x + offsetX * direction, source.y + offsetY,
+            "buffRise", duration, config);
+        if (!entry) return;
+
+        entry.direction = direction;
+        entry.offsetX = offsetX;
+        entry.offsetY = offsetY;
+        entry.baseScaleX = clamp(finite(config.scaleX, 0.78), 0.1, 3);
+        entry.baseScaleY = clamp(finite(config.scaleY, 0.82), 0.1, 3);
+        entry.opacity = clamp(finite(config.opacity, 0.68), 0.05, 1);
+        entry.fadeInTicks = Math.max(0, Math.floor(finite(config.fadeInTicks, 4)));
+        entry.fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 12)));
+
+        // Stagger upward sparks across the clip. Every particle is capped to
+        // the remaining one-shot lifetime so none can outlast the final frame.
+        const count = Math.max(0, Math.min(32, Math.floor(finite(config.particleCount, 18))));
+        const requestedLife = Math.max(1, Math.floor(finite(config.particleLifeTicks, 44)));
+        const maxDelay = Math.max(0, duration - requestedLife - 2);
+        const particleScale = clamp(finite(config.particleScale, 0.18), 0.05, 1);
+        for (let i = 0; i < count; i++) {
+            const progress = count > 1 ? i / (count - 1) : 0;
+            const lane = (i % 6) - 2.5;
+            const band = Math.floor(i / 6);
+            const x = source.x + offsetX * direction + lane * 22 + (band % 2 ? 7 : -5);
+            const y = source.y + offsetY + 112 + band * 28 + (i % 3) * 6;
+            const delay = Math.floor(progress * maxDelay);
+            const life = Math.max(1, Math.min(requestedLife, duration - delay - 2));
+            const vx = lane * 0.025 + (i % 2 === 0 ? -0.035 : 0.035);
+            const vy = -0.88 - (i % 4) * 0.14;
+            addParticle(scene, sequence, x, y, vx, vy, life,
+                particleScale * (0.88 + (i % 3) * 0.10),
+                (i % 2 === 0 ? -1 : 1) * 0.12,
+                0.82, textures().buffSpark, "buffSpark", -0.012, delay);
+        }
+    }
+
     function fireEvent(scene, sequence, event) {
         const config = sequence.preset.components[event.component];
         if (!config) return;
@@ -1808,6 +2014,7 @@
             else if (config.type === "phoenixChargeBurst") playPhoenixChargeBurst(scene, sequence, config);
             else if (config.type === "phoenixFlameWave") playPhoenixFlameWave(scene, sequence, config);
             else if (config.type === "phoenixSpeedLines") playPhoenixSpeedLines(scene, sequence, config);
+            else if (config.type === "buffRise") playBuffRise(scene, sequence, config);
             else if (config.type === "sceneDim") playSceneDim(scene, sequence, config);
             else if (config.type === "screenFlash") playScreenFlash(scene, sequence, config);
         }
@@ -2019,7 +2226,23 @@
                 sequence.visuals.splice(i, 1);
                 continue;
             }
-            if (entry.kind === "spriteSheet") {
+            if (entry.kind === "buffRise") {
+                const source = unitPoint(sequence.unit);
+                const config = entry.config || {};
+                if (Number.isFinite(source.x) && Number.isFinite(source.y)) {
+                    sprite.x = source.x + entry.offsetX * entry.direction;
+                    sprite.y = source.y + entry.offsetY - Math.min(10, entry.age * 0.12);
+                }
+                const fadeIn = entry.fadeInTicks > 0
+                    ? smoothStep01(entry.age / entry.fadeInTicks) : 1;
+                const fadeOut = entry.fadeOutTicks > 0
+                    ? smoothStep01((entry.duration - entry.age) / entry.fadeOutTicks) : 1;
+                const lift = 0.94 + 0.10 * progress;
+                const shimmer = 0.98 + Math.sin(entry.age * 0.19) * 0.025;
+                sprite.alpha = entry.opacity * fadeIn * fadeOut;
+                sprite.scale.set(entry.baseScaleX * lift * shimmer,
+                    entry.baseScaleY * lift);
+            } else if (entry.kind === "spriteSheet") {
                 const sheet = entry.sheet;
                 if (sheet && typeof sprite.setFrame === "function") {
                     // Map every atlas cell to the configured duration in scene ticks.
