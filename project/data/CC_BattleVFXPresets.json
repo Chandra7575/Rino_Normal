@@ -206,6 +206,32 @@
           "fadeOutTicks": 11
         }
       }
+    },
+    "rino_concentration_blessing": {
+      "events": [
+        {
+          "frame": 2,
+          "action": "play",
+          "component": "rise"
+        }
+      ],
+      "components": {
+        "rise": {
+          "type": "buffRise",
+          "anchor": "source",
+          "offsetX": 0,
+          "offsetY": -62,
+          "durationTicks": 85,
+          "scaleX": 0.78,
+          "scaleY": 0.82,
+          "opacity": 0.68,
+          "fadeInTicks": 4,
+          "fadeOutTicks": 12,
+          "particleCount": 18,
+          "particleScale": 0.18,
+          "particleLifeTicks": 44
+        }
+      }
     }
   }
 }
