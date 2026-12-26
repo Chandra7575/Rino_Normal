@@ -5,7 +5,7 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-## Current branch install state — 2026-12-25
+## Current branch install state — 2026-12-26
 
 Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](VERSION.txt) as the source of truth. The current runtime candidates relevant to the latest work are:
 
@@ -17,15 +17,33 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.5 | Shared formula / variance / preview; Rino Concentration VFX removed from persistent buff layer; MZ pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.12 | Emits generic completed attack / skill frame callbacks while preserving selective projectile release callbacks; syntax PASS, MZ recheck pending |
-| #10 | `CC_ArrowProjectile.js` | 0.3.21 | Preserves formula context; adds a short red flight trail only to Break Arrow; syntax PASS, MZ playtest pending |
+| #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.5 | Includes Sword of Phoenix in WARRIOR skill-level progression; MZ pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.4 | Registers Elegant Air / Skill 165 and Sword of Phoenix / Skill 166 adapter mappings |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.6 | Resolves Fire Slash / Sword of Phoenix AoE; Skill 166 damage and popup align to visible `skill2` frame 29 |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.12 | Adds Rino Concentration one-shot light-curtain cue; requires matching VFX presets; MZ visual playtest pending |
+| #20 | `CC_BattleVFX.js` | 0.8.15 | Adds red Concentration spiral and Rino Arrow Rain windGather charge; requires matching VFX presets; MZ visual playtest pending |
 
-The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow's new charge effect uses procedural textures and needs no new image asset.
+The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow and Arrow Rain charge effects use procedural textures and need no new image asset.
+
+
+## Installing Rino Arrow Rain charge and airflow trail v0.9.3.8
+
+Update these four files in the deployed RPG Maker MZ project:
+
+| Destination | Source file |
+|---|---|
+| `js/plugins/CC_BattleVFX.js` | v0.8.15 |
+| `js/plugins/CC_ArrowProjectile.js` | v0.3.23 |
+| `data/CC_BattleVFXPresets.json` | Includes `rino_arrow_rain_charge` |
+| `data/CC_BattleSkillDefinitions.json` | Skill 163 references `rino_arrow_rain_charge` |
+
+Keep optional plugin #10 immediately after `CC_ActorAnimation.js` (#9), and optional plugin #20 immediately after `CC_LeaderSkill.js` (#19). Do not change other plugin positions. Both plugins must be enabled in Plugin Manager. No new image assets are required.
+
+After restarting the playtest, run `CC_BattleVFX.diagnostics(SceneManager._scene)` in the developer console. Confirm VFX version `0.8.15`, `presetState: "ready"`, and `rino_arrow_rain_charge` in `presetIds`. Then cast Arrow Rain and verify the short charge / release flare and airborne trail. The existing 3 / 3 / 4 launch, arc, landing, damage, Mana and cooldown behavior must remain unchanged.
+
+Actual RPG Maker MZ 1.8.0 visual and regression testing is required before accepting the update. See [the Arrow Rain charge / trail changelog](CHANGELOG_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md) and [playtest checklist](PLAYTEST_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.8.md).
 
 ## Installing Rino Break Arrow charged-precision presentation v0.8.4
 
