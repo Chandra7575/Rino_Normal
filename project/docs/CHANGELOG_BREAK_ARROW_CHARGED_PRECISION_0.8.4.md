@@ -26,7 +26,7 @@ Give Rino's Break Arrow a clear charge-up presentation without changing any othe
 - Attached that preset only to Skill ID 161 in `CC_BattleSkillDefinitions.json`.
 - Kept the skill's existing action cue, damage definition, targeting, Mana cost, cooldown, progression behavior and skill-slot identity unchanged.
 - Kept `CC_ActorAnimation.js`, `CC_AnimationProfiles.json`, the Rino skill atlas, `CC_ArrowProjectile.js` and `CC_Prototype.js` unchanged.
-- No plugin order or asset replacement is required.
+- Keep positions #1–#19 unchanged and ensure optional plugin #20 `CC_BattleVFX.js` is enabled immediately after `CC_LeaderSkill.js` (#19). No new image assets are required.
 
 ## Preserved Break Arrow behavior
 
@@ -45,7 +45,7 @@ Give Rino's Break Arrow a clear charge-up presentation without changing any othe
 
 ## Installation
 
-Update these three files on the active branch:
+Update these three files on the active branch, then enable `CC_BattleVFX.js` in RPG Maker's Plugin Manager at position #20:
 
 1. `project/js/plugins/CC_BattleVFX.js`
 2. `project/data/CC_BattleVFXPresets.json`
