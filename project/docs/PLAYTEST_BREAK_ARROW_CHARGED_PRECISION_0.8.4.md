@@ -74,3 +74,12 @@ Record any mismatch with the skill animation frame, effect position relative to 
 - [ ] Confirm the charge remains near the bow and does not obscure Rino's body or UI.
 - [ ] Confirm the separate release ring is unchanged (`offsetY: -78`, scale 0.98× / 0.78×, opacity 0.84).
 - [ ] Confirm frame 5 start, frame 14 stop, frame 15 release and the red projectile trail remain unchanged.
+
+
+## 2.0× charge glow / zero vertical offset retest
+
+- [ ] Confirm the charge glow uses 2.0× scale.
+- [ ] Confirm inward particles use 0.5× scale.
+- [ ] Confirm the charge effect uses `offsetY: 0` and remains near the bow at 1280×720.
+- [ ] Confirm the release ring and red projectile trail remain unchanged.
+- [ ] Confirm frame 5 start, frame 14 stop and frame 15 release remain unchanged.
