@@ -1,4 +1,4 @@
-# Enemy Roster & Combat Role Audit v1
+# Enemy Roster & Custom Enemy Replacement Audit v1
 
 **Repository:** `Chandra7575/Rino_Normal`  
 **Branch:** `feature/rpgmaker-class-role-integration`  
@@ -8,14 +8,16 @@
 
 ## Executive summary
 
-The project already has enough distinct database battler identities to support a small, readable initial enemy roster without commissioning new art. The custom battle currently exposes four runtime combat profiles and the DatabaseBridge maps those profiles to four of the five configured RPG Maker Enemy records:
+**Direction correction:** the existing Goblin, Gnome, Crow, Treant and Hi_monster battlers are temporary database / visual placeholders. The intended production roster uses original custom enemy designs and artwork. Do not treat the stock RPG Maker battlers as the final visual direction.
+
+The current branch still exposes four runtime combat profiles and maps those profiles to four of the five configured RPG Maker Enemy records:
 
 - Regular melee → Goblin (Enemy #1)
 - Scout / ranged → Gnome (Enemy #2)
 - Brute / lane attacker → Crow (Enemy #3)
 - Boss → Hi_monster (Enemy #5)
 
-Treant (Enemy #4) is not selected by the default runtime-role mapping. Its RPG Maker action list contains Heal I, making it a plausible future support-enemy visual, but that native action is not executed by the current custom battle engine.
+Treant (Enemy #4) is not selected by the default runtime-role mapping. Its database Heal I action is only a placeholder reference for a possible future support behavior; the custom support role must be implemented explicitly.
 
 The main integration issue is that **RPG Maker Enemy parameter arrays and native Enemy action lists are not the live source of custom-battle combat stats or attacks**. The battle simulation creates its own runtime HP, damage, speed, range, interval and attack-pattern values. DatabaseBridge currently imports enemy name, battler name and hue, then applies only explicit `CCBattle...` note-tag overrides. The five current Enemy Notes are empty, so those overrides are not active.
 
@@ -74,9 +76,9 @@ Boss combat values are selected by the configured footprint profile, not by the 
 
 All of these boss footprints use the default Boss database binding, Enemy #5 / Hi_monster, unless the DatabaseBridge Plugin Manager mapping is changed. Boss attack pattern remains configurable separately by the encounter settings.
 
-## 3. Runtime-to-art mapping
+## 3. Current placeholder mapping (not the production art direction)
 
-DatabaseBridge defaults in `CC_DatabaseBridge.js` are:
+DatabaseBridge defaults in `CC_DatabaseBridge.js` currently map runtime profiles to these existing database placeholders:
 
 | Runtime condition | Database role | Default Enemy ID | Default battler |
 |---|---|---:|---|
@@ -89,7 +91,7 @@ The Enemy ID mappings are Plugin Manager parameters, so they can be reassigned w
 
 With DatabaseBridge enabled (the default), the runtime display name is also replaced with the mapped database Enemy name. Thus SLIME / RAIDER / WOLF currently display as Goblin when using the default binding; they are not visually or mechanically distinct Goblin variants.
 
-### Artwork files in the repository
+### Current artwork availability
 
 The tracked `project/img/` directory currently contains:
 
@@ -126,36 +128,39 @@ All five current `Enemies.json` Note fields are empty. Therefore, the live value
 
 This is important for future balancing: changing Goblin's database HP from 200 to 250 will not by itself raise a regular enemy's custom-battle HP from 42. Use the custom runtime template or a supported note override.
 
-## 5. Recommended roster using existing art only
+## 5. Required custom enemy roster
 
-This is the proposed design baseline, not an implementation change.
+This is the recommended original-art production roster. The existing database battlers listed above are temporary placeholders and should be replaced as custom artwork becomes available. Keep runtime behavior profiles separate from visual identity so art replacement does not require rewriting movement / targeting logic.
 
-| Roster role | Reuse existing battler | Intended battlefield job | Recommendation |
+| Custom roster role | Required custom visual identity | Intended battlefield job | Priority |
 |---|---|---|---|
-| Frontliner / regular | Goblin | Reliable melee pressure; baseline enemy for time-to-defeat and time-to-base measurements | Keep as the standard reference |
-| Scout / ranged | Gnome | Fragile backline attacker that pressures allies from range | Keep distinct through range and firing behavior |
-| Brute / lane attacker | Crow | Slower, tougher enemy that threatens a whole lane | Keep as the primary formation-disruption enemy |
-| Support (future) | Treant | Heals or reinforces nearby enemies, encouraging the player to remove support units | Reserve as the next new behavior profile; its database already defines Heal I, but custom healing must be implemented explicitly |
-| Boss | Hi_monster | Large-footprint encounter with configurable patterns and AoE | Keep as the boss visual; vary encounter profiles before adding new boss art |
+| Regular melee | Original grunt / infantry enemy | Reliable melee pressure; baseline for time-to-defeat and time-to-base measurements | Must-have |
+| Scout / ranged | Original light / ranged enemy | Fragile backline attacker that pressures allies from range | Must-have |
+| Brute / lane attacker | Original heavy / lane-breaker enemy | Slower, tougher enemy that threatens a whole lane | Must-have |
+| Support | Original healer / buffer enemy | Heals or reinforces nearby enemies, encouraging the player to remove support units | Later; requires a new custom-battle support action |
+| Boss | Original large / elite enemy design | Large-footprint encounter with configurable patterns and AoE | Must-have for boss content |
 
-### Variants that do not require new sprites
+**Minimum first production batch:** four custom designs (Regular, Scout, Brute, Boss). Add the Support design when its healing / buff behavior is ready. This avoids spending art effort on a role that cannot yet execute its intended mechanic.
 
-After the existing roles are balanced, use controlled runtime stat variants:
+### Variants after the custom base roster exists
 
-1. **Quick regular:** lower HP, higher movement speed, same regular visual.
-2. **Guard regular:** higher HP, lower speed, same regular visual or the current Brute visual if it is reassigned deliberately.
+After each custom base role has a distinct visual, use controlled runtime stat variants:
+
+1. **Quick regular:** lower HP, higher movement speed; same custom regular design is acceptable for a first stat variant.
+2. **Guard regular:** higher HP, lower speed; use a clearly marked armor / palette variation only after the underlying custom base art is approved.
 3. **Veteran Scout:** slightly tougher or faster ranged unit, keeping the Scout's range and line-of-fire rules.
 4. **Brute variant:** adjust HP, damage or attack interval without changing its lane-attack role.
 
-Avoid silently creating too many enemies that share one sprite and have no visible distinction. Use clear enemy name / role labels or a restrained existing UI marker for elite variants. Do not rely on unverified hue changes until the deployed images are inspected in MZ.
+Avoid silently creating too many enemies that share one sprite and have no visible distinction. Reusing one custom base sprite for early stat variants is acceptable temporarily, but named elite variants should eventually receive a readable silhouette, armor, color or UI identity. Do not rely on hue changes as the only distinction until verified in MZ.
 
 ## 6. Recommended order of work
 
-1. **Verify deployed battler files.** Confirm `Goblin.png`, `Gnome.png`, `Crow.png`, `Treant.png` and `Hi_monster.png` exist in the actual game's `img/enemies/` directory. Review them at 1280×720.
-2. **Lock the initial four active roles.** Keep Regular, Scout, Brute and Boss as the baseline. Do not add a fifth runtime behavior just because an Enemy database record exists.
-3. **Balance the current templates.** Measure time to defeat, time to reach the base, damage received per ally and how often the Brute lane pattern forces repositioning. Change one archetype at a time.
-4. **Decide whether Treant becomes Support.** If accepted, add an explicit support role mapping and custom-battle healing behavior. Do not assume its native Heal I action runs automatically.
-5. **Add no new art-dependent role until the existing roster has clear jobs.** Only commission / create new enemy sprites when a required gameplay distinction cannot be communicated by the existing battlers and UI.
+1. **Lock the custom enemy art brief.** Approve the four must-have custom designs: Regular, Scout, Brute and Boss. Define silhouette, equipment, palette, scale, facing and animation expectations before producing final sprites.
+2. **Confirm the deployed image pipeline.** Check the project's actual `img/enemies/` resources and the way DatabaseBridge loads `battlerName`. The Git branch currently does not track enemy battler binaries under `project/img/`.
+3. **Create and integrate custom battlers by database ID.** Keep the current runtime role mapping initially; replace each Enemy record's `battlerName` and display name with the matching custom identity after assets are approved. Avoid changing combat stats in the same commit as art integration.
+4. **Balance the four runtime profiles.** Measure time to defeat, time to reach the base, damage received per ally and how often the Brute lane pattern forces repositioning. Change one archetype at a time.
+5. **Design the Support behavior and its custom art together.** Treant's Heal I database record is not a live custom-battle action. Add the support profile / explicit healing behavior only after its rules and tests are specified.
+6. **Create stat variants only after base visuals are readable.** Use database / runtime stat tuning first; commission additional variant art only when its gameplay distinction needs a stronger visual signal.
 
 ## 7. Validation status
 
@@ -164,6 +169,7 @@ Avoid silently creating too many enemies that share one sprite and have no visib
 - Runtime enemy templates and boss footprint profiles inspected: PASS.
 - DatabaseBridge default visual-role mappings inspected: PASS.
 - Enemy image binaries available in this Git branch: NOT PRESENT under `project/img/`; deployed MZ `img/enemies/` availability remains unverified.
+- Production custom enemy artwork: NOT YET PROVIDED / TRACKED. The four-role custom art set is a future asset task, not an implementation completed by this audit.
 - Runtime implementation changes: NONE.
 - RPG Maker MZ in-game playtest: NOT REQUIRED for this source-only audit; future behavior or balancing changes will require separate playtests.
 
