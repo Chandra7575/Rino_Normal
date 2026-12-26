@@ -33,6 +33,7 @@
 - [ ] In the developer console, inspect `CC_BattleVFX.diagnostics(SceneManager._scene).lastActivation` after Arrow Rain. Confirm `automaticUltimateCue: true`, `ultimateCuePresetId: "ultimate_activation"` and `cueApplied: true`.
 - [ ] Cast Saren's Sword of Phoenix and confirm its existing charge, cleave and shockwave still render with the same shared fade.
 - [ ] Confirm the shared dim is not visibly doubled / darker on custom Slot 3 presets.
+- [ ] Confirm a custom Slot 3 preset's own `sceneDim` does not stack or override the shared 0.40 / 12 / 12 / 60 fade timing.
 - [ ] Confirm future Slot 3 skills without a custom preset still receive the shared cue.
 - [ ] Confirm Slot 1 and Slot 2 skills do not trigger the Ultimate fade.
 
