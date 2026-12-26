@@ -18,11 +18,12 @@
 ## Break Arrow visual sequence
 
 - [ ] Activate Break Arrow and confirm the existing Rino Slot 1 actor animation still plays.
-- [ ] Confirm the cyan-white charge effect appears after frame 5.
+- [ ] Confirm the crimson-red body charge aura appears after frame 5.
 - [ ] Confirm the charge glow gradually intensifies through frames 5–14.
-- [ ] Confirm the small particles spiral inward rather than drifting away like fire.
+- [ ] Confirm the smaller crimson-red particles with warm-white centers spiral inward rather than drifting away like fire.
 - [ ] Confirm the charge effect fades after frame 14.
-- [ ] Confirm the compact release ring appears on completion of frame 15.
+- [ ] Confirm the crimson-red ground ring and its subtle upward red motes remain aligned with Rino's feet.
+- [ ] Confirm the separate cyan-white release ring appears on completion of frame 15.
 - [ ] Confirm the release effect stays around Rino's bow / arrow area and does not cover the target.
 - [ ] Confirm the effect is visible but does not obscure Rino's sprite or battlefield UI.
 - [ ] Confirm there is no full-screen white flash or scene dim.
