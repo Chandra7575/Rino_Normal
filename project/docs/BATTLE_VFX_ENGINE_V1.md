@@ -46,7 +46,8 @@ Current and retained component renderers are:
 
 | Type | Purpose | Event use |
 |---|---|---|
-| windGather | Short source-attached pale-cyan / white wind charge with inward motes | start / stop |\n| flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
+| windGather | Short source-attached pale-cyan / white wind charge with inward motes | start / stop |
+| flameGather | Persistent source-attached flame / ribbon with ember emission | start / stop |
 | slashArc | Legacy procedural slash renderer retained for older / future presets | play |
 | spriteSheet | Preloaded, frame-cropped image atlas animation attached to a source / target / between anchor | play |
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
