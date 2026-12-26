@@ -1,3 +1,12 @@
+CURRENT VISUAL UPDATE — RED BREAK ARROW GROUND AURA (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.8 to v0.8.9.
+- Changed only the Break Arrow ground ring and ground-origin motes from cyan / blue to crimson red with warm-white highlights.
+- Bow-side charge glow / inward particles and separate release ring remain cyan-white; existing red projectile trail is unchanged.
+- Ground geometry, live actor-art bottom anchor, 1.15× scale, 0.95 opacity, event timing, targeting, projectile and gameplay behavior are unchanged.
+- JavaScript syntax check passes; actual RPG Maker MZ 1.8.0 visual retest remains pending.
+- See CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md and PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md.
+
 CURRENT VISUAL REFINEMENT — BREAK ARROW GROUND AURA (2026-12-26)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.7 to v0.8.8.
