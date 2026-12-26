@@ -38,7 +38,7 @@ The current shared cue remains:
 - Caster-attached pale pulse remains at 0.22 opacity for 22 ticks.
 - No full-screen white flash.
 
-The cue is merged into custom Slot 3 presets (including Rino's Arrow Rain and Saren's Sword of Phoenix). A skill without its own VFX preset receives the shared cue directly. Existing custom dim / flash components are not duplicated. `lastActivation` now also reports `ultimateCuePresetId` so an MZ runtime check can confirm the shared cue route.
+The cue is merged into custom Slot 3 presets (including Rino's Arrow Rain and Saren's Sword of Phoenix). A skill-authored `sceneDim` is replaced by the canonical shared dim, so every Ultimate uses identical fade timing without stacking overlays. A custom full-screen flash remains skill-authored; the shared preset itself has no flash. A skill without its own VFX preset receives the shared cue directly. `lastActivation` now also reports `ultimateCuePresetId` so an MZ runtime check can confirm the shared cue route.
 
 This is a shared rule for current and future successful Slot 3 skills, independent of Actor ID, Skill ID, Class or tactical role. Slots 1 and 2 are unaffected.
 
