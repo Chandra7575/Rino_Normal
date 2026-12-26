@@ -170,8 +170,7 @@
         }
       },
       "presentation": {
-        "actionCue": "skill",
-        "vfxPreset": "rino_arrow_rain_charge"
+        "actionCue": "skill"
       },
       "impactArea": {
         "mode": "damageArea",

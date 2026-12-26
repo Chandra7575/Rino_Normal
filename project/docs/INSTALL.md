@@ -25,7 +25,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.8.17 | windGather validator fix; complete VFX preset library and Rino / Saren skill effects user-confirmed restored in MZ 1.8.0 on 2026-12-27 |
 
-The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow and Arrow Rain charge effects use procedural textures and need no new image asset.
+The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
 
 ## Installing the Arrow Rain VFX preset-load fix v0.9.3.10
@@ -45,6 +45,21 @@ After casting Rino's Arrow Rain, expect `lastActivation.outcome: "sequence-creat
 The failure was caused by the schema validator omitting `windGather` from its persistent gather event allow-list. Since loading is all-or-nothing, that single invalid event prevented every preset from becoming ready. The fix changes only the validator; it does not change preset data, actor animations, projectile behavior, skill timing, damage, Mana or cooldown. MZ retesting is still required. See [the v0.9.3.10 changelog](CHANGELOG_RINO_ARROW_RAIN_PRESET_LOAD_FIX_0.9.3.10.md) and [MZ playtest checklist](PLAYTEST_RINO_ARROW_RAIN_PRESET_LOAD_FIX_0.9.3.10.md).
 
 **MZ confirmation — 2026-12-27:** The user confirmed that the Rino and Saren skill effects are working again after installing `CC_BattleVFX.js` v0.8.17. Runtime diagnostics showed `version: "0.8.17"`, `presetState: "ready"`, all six preset IDs, `issueCount: 0`, `textureReady: true`, and both spritesheets ready. The dedicated [v0.9.3.10 playtest record](PLAYTEST_RINO_ARROW_RAIN_PRESET_LOAD_FIX_0.9.3.10.md) records the confirmed restoration; detailed interruption / cleanup and performance checks remain separate.
+
+## Installing the Path of Exile-inspired Arrow Rain area-volley presentation v0.9.3.11
+
+Update these two data files in the deployed RPG Maker MZ project:
+
+| Destination | Source |
+|---|---|
+| `data/CC_BattleSkillDefinitions.json` | Skill 163 keeps `actionCue: "skill"` but no longer references a custom VFX preset |
+| `data/CC_BattleVFXPresets.json` | Remove the obsolete `rino_arrow_rain_charge` preset; retain the other five presets |
+
+No JavaScript plugin replacement is needed. Keep `CC_BattleVFX.js` v0.8.17 and `CC_ArrowProjectile.js` v0.3.23 unchanged and enabled at their existing Plugin Manager positions. The orange enemy-side scatter circles, natural curved arrows, 3 / 3 / 4 release waves and pale-cyan projectile trails are existing Arrow Projectile behavior and remain unchanged. The shared `ultimate_activation` cue still applies to every successful Slot 3 skill when Skill 163 has no custom VFX preset.
+
+After copying the data files, restart the MZ playtest. Confirm the preset library is ready with five preset IDs and no `rino_arrow_rain_charge`. Activate Arrow Rain and inspect `CC_BattleVFX.diagnostics(SceneManager._scene)`: expect `requestedPresetId: ""`, `presetId: "ultimate_activation"`, `automaticUltimateCue: true`, `presetAvailable: true`, `cueApplied: true` and `outcome: "sequence-created"`. Visually confirm there is no bow-side charge or release flare, while the enemy-side orange area markers and ten arcing arrow projectiles remain visible. Test Break Arrow to confirm its crimson charge is unchanged.
+
+The old v0.9.3.9 bow-side Arrow Rain charge instructions below are historical and are superseded by this v0.9.3.11 data update. See [the changelog](CHANGELOG_RINO_ARROW_RAIN_IMPACT_ZONE_STYLE_0.9.3.11.md) and [MZ playtest checklist](PLAYTEST_RINO_ARROW_RAIN_IMPACT_ZONE_STYLE_0.9.3.11.md).
 
 
 ## Installing Rino Arrow Rain visible charge and shared Ultimate fade v0.9.3.9

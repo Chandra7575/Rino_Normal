@@ -375,9 +375,9 @@ This preset intentionally has no vertical light curtain, arrow, floor sigil, gro
 Source validation for v0.8.14 passes JavaScript syntax compilation and preset JSON parsing. The user confirmed that replacing the stale local v0.8.13 plugin with v0.8.14 resolved the reported version mismatch. Actual RPG Maker MZ 1.8.0 red-tone readability, visual placement, movement, interruption, overlap and cleanup testing remains pending. See `CHANGELOG_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md` and `PLAYTEST_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md`.
 
 
-## Rino Arrow Rain visible wind charge — v0.8.16
+## Historical: Rino Arrow Rain visible wind charge — v0.8.16 (superseded by v0.9.3.11)
 
-Rino's Arrow Rain / Skill ID 163 references the data preset `rino_arrow_rain_charge`. The v0.8.16 `windGather` renderer draws a brighter, larger pale-cyan / white airflow ribbon with a distinct white-cyan core near the arrowhead and stronger inward-moving motes. The charge is attached to Rino's live source position, mirrors with her facing direction and does not create a floor ring. The renderer uses the managed charge-loop lifecycle and reads its opacity from the preset.
+At v0.8.16, Rino's Arrow Rain / Skill ID 163 referenced the data preset `rino_arrow_rain_charge`. That bow-side charge / release presentation was later removed from the current Skill 163 assignment in checkpoint v0.9.3.11, because it looked too similar to Rino's Break Arrow. The remainder of this subsection documents the historical implementation only. The v0.8.16 `windGather` renderer draws a brighter, larger pale-cyan / white airflow ribbon with a distinct white-cyan core near the arrowhead and stronger inward-moving motes. The charge is attached to Rino's live source position, mirrors with her facing direction and does not create a floor ring. The renderer uses the managed charge-loop lifecycle and reads its opacity from the preset.
 
 The charge starts after completed Slot 3 frame 1, stops after completed frame 10 and fades over 6 scene ticks. The existing `precisionBurst` renderer is reused for a brighter compact cyan-white bow-side flare after completed frame 11, aligned with the first Arrow Rain release wave. The shared `ultimate_activation` cue is also composed onto this preset automatically.
 
@@ -397,3 +397,18 @@ The validator now uses a shared `PERSISTENT_GATHER_TYPES` allow-list containing 
 Before v0.8.17, the `rino_arrow_rain_charge` preset failed validation at its frame-1 `start` event. Preset installation is all-or-nothing, so the loader rejected the entire `CC_BattleVFXPresets.json` library and kept `presetState` out of `ready`. As a result, Saren's `saren_sword_of_phoenix`, other custom VFX presets and `ultimate_activation` were all unavailable too. The actor's underlying skill animation clip / frame callbacks were not changed by this validator failure.
 
 The v0.8.17 correction is validator-only. Existing preset records, visual tuning, Actor Animation profiles, projectile code, skill definitions and combat values remain unchanged. Source syntax and exact-source validation of every preset pass. The user confirmed the restored Rino / Saren skill effects in MZ 1.8.0 on 2026-12-27; see the v0.9.3.10 playtest record. Detailed interruption / cleanup and performance checks remain separate.
+
+
+## Current Arrow Rain area-volley presentation — v0.9.3.11
+
+The current Skill 163 presentation takes its visual direction from Path of Exile's Rain of Arrows: translucent enemy-side impact zones are marked first, followed by a staggered volley of arrows descending into those areas. This uses the project's already-existing impact markers and real projectiles rather than layering another bow-side charge over Rino.
+
+- Removed `presentation.vfxPreset: "rino_arrow_rain_charge"` from Skill 163 while retaining `presentation.actionCue: "skill"`.
+- Removed the now-unused `rino_arrow_rain_charge` record from `CC_BattleVFXPresets.json`; the remaining five reusable presets are retained.
+- No custom bow-side `windGather` charge or frame-11 `precisionBurst` bow flare plays for Arrow Rain.
+- The existing orange scatter circles remain attached to valid assigned enemies and clipped to the enemy battlefield. They are the marked impact zones for the volley.
+- The ten real projectiles still release 3 / 3 / 4 after completed animation frames 11 / 12 / 13, follow their existing natural arcs, retain the pale-cyan 0.16-second airborne trail, and preserve hit / miss cleanup.
+- Because Slot 3 receives the shared cue even when no skill-specific preset is assigned, `ultimate_activation` still supplies the common 0.40 battlefield dim and caster pulse to Arrow Rain. No change to the shared cue or Saren's custom preset is required.
+- Break Arrow's red precision charge, Concentration's red spirit wisps, Saren's effects, projectile logic, targeting, damage, Mana and cooldown values are unchanged.
+
+Source checks confirm Skill 163 has no custom preset reference, the removed preset is absent, the five remaining presets validate, and the Slot 3 no-custom-preset fallback still selects `ultimate_activation`. Actual MZ visual confirmation of the revised look is pending.
