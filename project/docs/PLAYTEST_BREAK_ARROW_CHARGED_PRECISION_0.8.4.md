@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Plugin:** #20 — `CC_BattleVFX.js` v0.8.7  
+**Plugin:** #20 — `CC_BattleVFX.js` v0.8.8  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** PENDING — the VFX load was confirmed in-game; resized effects and red projectile trail await retest.
 
@@ -13,7 +13,7 @@
 - [ ] Update `CC_BattleVFXPresets.json`.
 - [ ] Update `CC_BattleSkillDefinitions.json`.
 - [ ] Keep plugin positions and all other plugin files unchanged.
-- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.7`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
+- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.8`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
 
 ## Break Arrow visual sequence
 
@@ -122,3 +122,12 @@ console.log(JSON.stringify(CC_BattleVFX.diagnostics(SceneManager._scene).lastGro
 - [ ] Check `vfxLayer.visible`, `vfxLayer.alpha`, and `vfxLayer.parentIsDamagePopupLayer`.
 
 The snapshot persists after the skill ends, so the console command does not need to be run during the short animation.
+
+
+## Ground ring visibility retest — v0.8.8
+
+- [ ] Confirm the ground ring is visibly broader and brighter than v0.8.7 (208×74 texture, 1.15× scale, 0.95 opacity).
+- [ ] Confirm the ellipse is centered on the actual actor-art foot anchor and touches the floor at Rino's feet (`groundOffsetY: 0`).
+- [ ] Confirm the ring is cyan-white with a soft pool, bright outline, inner guide and four small contact highlights; no flashing / scene dim is added.
+- [ ] After the cast ends, run `CC_BattleVFX.diagnostics(SceneManager._scene).lastGroundAura` and confirm `maxObservedAlpha` is greater than 0, `groundSprite.parented` was true while active in the saved snapshot, and `hostLayer.visible` is true.
+- [ ] Confirm the main bow glow, release, projectile trail, event timing and all combat behavior remain unchanged.
