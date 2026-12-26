@@ -23,9 +23,31 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.6 | Resolves Fire Slash / Sword of Phoenix AoE; Skill 166 damage and popup align to visible `skill2` frame 29 |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.3 | Reduced-intensity Slot 3 dim with symmetric smooth fade-in / fade-out; texture preloading / cache improvements retained; MZ visual playtest pending |
+| #20 | `CC_BattleVFX.js` | 0.8.4 | Adds the isolated Rino / Skill 161 charged-precision presentation; MZ visual playtest pending |
 
-The remaining plugins are listed in the README manifest. Preserve existing plugin positions #1–#19; the shared VFX engine occupies optional plugin position #20 after #19. Copy `data/CC_BattleVFXPresets.json` into the deployed project's data folder and both `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` into the matching deployed image folder. Sword of Phoenix uses the uploaded `fire_cleave` spritesheet plus the shared ground-shockwave renderer.
+The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow's new charge effect uses procedural textures and needs no new image asset.
+
+## Installing Rino Break Arrow charged-precision presentation v0.8.4
+
+Update these files in the deployed project:
+
+| Destination | Source file |
+|---|---|
+| `js/plugins/CC_BattleVFX.js` | v0.8.4 |
+| `data/CC_BattleVFXPresets.json` | Includes `break_arrow_charged_precision` |
+| `data/CC_BattleSkillDefinitions.json` | Skill 161 references the new preset |
+
+In Plugin Manager, add / enable `CC_BattleVFX.js` as optional plugin #20 immediately after `CC_LeaderSkill.js` (#19). Keep plugin positions #1–#19 unchanged. Restart the playtest after making the Plugin Manager change.
+
+The effect is deliberately tied only to Actor 1 / Skill 161 / Slot 1. If the plugin is not loaded, no custom VFX preset can render. To verify the runtime installation, open the MZ developer console (F8) during playtest and run:
+
+```js
+CC_BattleVFX.diagnostics(SceneManager._scene)
+```
+
+Expected: version `0.8.4`, `presetState: "ready"`, and `break_arrow_charged_precision` in `presetIds`. After using Break Arrow, `lastActivation` should identify Skill 161 and `presetId: "break_arrow_charged_precision"`.
+
+The existing frame-15 projectile release, trajectory, projectile size and combat rules are not changed. Concentration, Arrow Rain and Saren's VFX presets are not assigned this effect. See the [Break Arrow charged-precision changelog](CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md) and [playtest checklist](PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md).
 
 ## Installing Saren Auto target retention v0.9.9.113
 
