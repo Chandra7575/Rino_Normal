@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.16 Improves Rino Arrow Rain charge visibility; keeps shared Ultimate fade (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.17 Fixes persistent windGather preset event validation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.16
+ * CC_BattleVFX.js v0.8.17
  * ---------------------------------------------------------------------------
- * VERSION 0.8.16 - VISIBLE ARROW RAIN CHARGE + SHARED SLOT 3 FADE
+ * VERSION 0.8.17 - WIND GATHER PRESET VALIDATION FIX
  * - Strengthen Rino's pale-cyan bow charge with a brighter core, larger ribbon,
  *   stronger opacity and clearer inward motes; render it as a managed charge loop.
  * - Begin after completed Slot 3 frame 1 and fade it after frame 10; retain the
@@ -15,6 +15,8 @@
  *   Slot 3 activation, including custom presets and skills without a custom VFX.
  * - Preserve the same 0.40 peak dim, 12-tick fade-in, 12-tick hold and 60-tick
  *   fade-out used by Saren's Sword of Phoenix. Do not add duplicate overlays.
+ * - Allow windGather to use persistent start / stop events so the complete
+ *   Arrow Rain preset library loads instead of rejecting every VFX preset.
  * - Preserve the red Concentration spiral, Break Arrow effects and gameplay.
  *
  * OPTIONAL SHARED PRESENTATION ENGINE.
@@ -55,7 +57,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.16";
+    const VERSION = "0.8.17";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -102,6 +104,7 @@
         "buffRise", "sceneDim", "screenFlash"];
     const ANCHORS = ["source", "target", "between"];
     const EVENT_ACTIONS = ["start", "stop", "play"];
+    const PERSISTENT_GATHER_TYPES = Object.freeze(["flameGather", "windGather", "precisionGather"]);
 
     function clamp(value, minimum, maximum) {
         return Math.max(minimum, Math.min(maximum, value));
@@ -243,12 +246,12 @@
             }
             const type = preset.components[event.component].type;
             if ((event.action === "start" || event.action === "stop") &&
-                !["flameGather", "precisionGather"].includes(type)) {
+                !PERSISTENT_GATHER_TYPES.includes(type)) {
                 throw new Error("Preset " + presetId +
                     " start / stop events may only target persistent gather components.");
             }
             if (event.action === "play" &&
-                ["flameGather", "precisionGather"].includes(type)) {
+                PERSISTENT_GATHER_TYPES.includes(type)) {
                 throw new Error("Preset " + presetId +
                     " must use start / stop for persistent gather components.");
             }

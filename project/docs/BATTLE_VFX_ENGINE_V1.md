@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.16, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.17, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** Existing Fire Slash / Ultimate presets remain unchanged. Concentration uses the red spirit-wisp renderer from v0.8.14. v0.8.16 strengthens Rino's pale-cyan / white `windGather` charge and corrects its managed-loop lifecycle. The shared 0.40 Slot 3 fade remains common to all successful Ultimates. Source syntax and preset JSON checks pass; actual MZ visual acceptance remains pending.
+**Status:** v0.8.17 fixes a schema-validator omission that rejected `windGather` start / stop events and prevented the entire preset library from becoming ready. This caused Rino's charge, Saren's custom VFX and the shared Slot 3 fade to disappear together. The fix enables the existing event lifecycle; preset data, actor animation, projectiles and combat values are unchanged. Source syntax and exact-source preset validation pass; actual MZ visual acceptance remains pending.
 
 ## Ownership
 
@@ -384,3 +384,16 @@ The charge starts after completed Slot 3 frame 1, stops after completed frame 10
 The one-shot charge is presentation-only. The actor clip remains 30 frames at 20 FPS and Arrow Rain continues to release 3 / 3 / 4 arrows after completed frames 11 / 12 / 13. The separate `CC_ArrowProjectile.js` v0.3.23 update adds a 0.16-second airflow trail to Arrow Rain projectiles while they follow their existing curved flight. The trail is removed at touchdown and is not retained under grounded misses.
 
 JavaScript syntax, preset JSON parsing, Skill ID 163 linkage and shared Slot 3 cue routing are source-checked. Actual RPG Maker MZ 1.8.0 charge visibility, fade transition, Saren regression, ten-arrow trail overlap, touchdown cleanup, interruption and performance testing remains pending. See `CHANGELOG_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.9.md` and `PLAYTEST_RINO_ARROW_RAIN_CHARGE_TRAIL_0.9.3.9.md`.
+
+
+## Persistent wind-gather event validator fix — v0.8.17
+
+The validator now uses a shared `PERSISTENT_GATHER_TYPES` allow-list containing `flameGather`, `windGather` and `precisionGather` for both event rules.
+
+- `start` and `stop` are valid for all three persistent gather component types.
+- `play` remains invalid for persistent gather types; they must use their managed start / stop lifecycle.
+- The event runner already had a dedicated `startWindGather` handler. The existing stop routine stops a loop by component ID, independent of its specific gather type.
+
+Before v0.8.17, the `rino_arrow_rain_charge` preset failed validation at its frame-1 `start` event. Preset installation is all-or-nothing, so the loader rejected the entire `CC_BattleVFXPresets.json` library and kept `presetState` out of `ready`. As a result, Saren's `saren_sword_of_phoenix`, other custom VFX presets and `ultimate_activation` were all unavailable too. The actor's underlying skill animation clip / frame callbacks were not changed by this validator failure.
+
+The v0.8.17 correction is validator-only. Existing preset records, visual tuning, Actor Animation profiles, projectile code, skill definitions and combat values remain unchanged. Source syntax and exact-source validation of every preset pass; restart the MZ project and confirm the runtime library reaches `presetState: "ready"` before visual acceptance.
