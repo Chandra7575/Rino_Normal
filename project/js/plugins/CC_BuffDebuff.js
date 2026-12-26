@@ -1092,12 +1092,12 @@
 
         if (visual.atkLabel) {
             visual.atkLabel.visible = atkActive;
-            visual.atkLabel.x = badgeX + side * 25;
+            visual.atkLabel.x = badgeX + side * 32;
             visual.atkLabel.y = badgeY;
         }
         if (visual.critLabel) {
             visual.critLabel.visible = critActive;
-            visual.critLabel.x = badgeX + side * 25;
+            visual.critLabel.x = badgeX + side * 32;
             visual.critLabel.y = badgeY + 32;
         }
         visual.age++;
