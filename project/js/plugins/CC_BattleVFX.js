@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.13 Shared actor skill VFX with frame-bound one-shot buff presentation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.14 Shared actor skill VFX with frame-bound one-shot buff presentation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.13
+ * CC_BattleVFX.js v0.8.14
  * ---------------------------------------------------------------------------
- * VERSION 0.8.13 - CONCENTRATION SPIRIT SPIRAL
+ * VERSION 0.8.14 - RED CONCENTRATION SPIRIT SPIRAL
  * - Add a reusable upward light-curtain / rising-spark buff component.
  * - Rino Concentration uses a one-shot preset whose 85-tick lifetime spans
  *   completed Slot 2 frames 2 through 30 at 20 FPS.
@@ -51,7 +51,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.13";
+    const VERSION = "0.8.14";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -624,15 +624,15 @@
             ctx.lineJoin = "round";
 
             const ribbon = ctx.createLinearGradient(cx, h - 4, cx, 4);
-            ribbon.addColorStop(0, "rgba(255,184,65,0)");
-            ribbon.addColorStop(0.16, "rgba(255,196,83,0.38)");
-            ribbon.addColorStop(0.36, "rgba(255,224,132,0.78)");
-            ribbon.addColorStop(0.58, "rgba(255,255,244,0.94)");
-            ribbon.addColorStop(0.78, "rgba(170,239,255,0.66)");
-            ribbon.addColorStop(1, "rgba(133,220,255,0)");
+            ribbon.addColorStop(0, "rgba(105,0,18,0)");
+            ribbon.addColorStop(0.16, "rgba(165,0,28,0.46)");
+            ribbon.addColorStop(0.36, "rgba(220,18,45,0.82)");
+            ribbon.addColorStop(0.58, "rgba(255,130,148,0.98)");
+            ribbon.addColorStop(0.78, "rgba(210,12,42,0.72)");
+            ribbon.addColorStop(1, "rgba(105,0,18,0)");
 
             ctx.strokeStyle = ribbon;
-            ctx.shadowColor = "rgba(255,218,135,0.88)";
+            ctx.shadowColor = "rgba(255,24,58,0.92)";
             ctx.shadowBlur = 22;
             ctx.lineWidth = 22;
             ctx.beginPath();
@@ -644,13 +644,13 @@
             ctx.stroke();
 
             const core = ctx.createLinearGradient(cx, h - 6, cx, 5);
-            core.addColorStop(0, "rgba(255,238,184,0)");
-            core.addColorStop(0.28, "rgba(255,242,190,0.62)");
-            core.addColorStop(0.58, "rgba(255,255,250,0.96)");
-            core.addColorStop(0.84, "rgba(204,248,255,0.70)");
-            core.addColorStop(1, "rgba(204,248,255,0)");
+            core.addColorStop(0, "rgba(145,0,24,0)");
+            core.addColorStop(0.28, "rgba(235,54,78,0.72)");
+            core.addColorStop(0.58, "rgba(255,236,240,0.98)");
+            core.addColorStop(0.84, "rgba(255,105,128,0.78)");
+            core.addColorStop(1, "rgba(145,0,24,0)");
             ctx.strokeStyle = core;
-            ctx.shadowColor = "rgba(197,246,255,0.85)";
+            ctx.shadowColor = "rgba(255,92,119,0.92)";
             ctx.shadowBlur = 10;
             ctx.lineWidth = 5;
             ctx.beginPath();
@@ -662,8 +662,8 @@
             ctx.stroke();
 
             ctx.globalAlpha = 0.62;
-            ctx.strokeStyle = "rgba(255,219,139,0.72)";
-            ctx.shadowColor = "rgba(255,211,119,0.72)";
+            ctx.strokeStyle = "rgba(255,66,91,0.82)";
+            ctx.shadowColor = "rgba(255,28,62,0.88)";
             ctx.shadowBlur = 9;
             ctx.lineWidth = 7;
             ctx.beginPath();
@@ -680,10 +680,10 @@
             const cx = w * 0.5;
             const cy = h * 0.5;
             const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 13);
-            glow.addColorStop(0, "rgba(255,255,248,1)");
-            glow.addColorStop(0.28, "rgba(255,231,155,0.92)");
-            glow.addColorStop(0.62, "rgba(128,222,255,0.42)");
-            glow.addColorStop(1, "rgba(128,222,255,0)");
+            glow.addColorStop(0, "rgba(255,246,248,1)");
+            glow.addColorStop(0.28, "rgba(255,92,118,0.96)");
+            glow.addColorStop(0.62, "rgba(190,0,34,0.50)");
+            glow.addColorStop(1, "rgba(120,0,20,0)");
             ctx.fillStyle = glow;
             ctx.beginPath();
             ctx.moveTo(cx, 1);
