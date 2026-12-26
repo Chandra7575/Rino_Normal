@@ -1,3 +1,12 @@
+CURRENT SOURCE UPDATE — BREAK ARROW GROUNDED CHARGE AURA (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.4 to v0.8.5.
+- Added a cyan-white ground ring under Rino, aligned using the Actor Animation profile ground offset / frame correction, plus a few subtle upward motes toward the bow glow.
+- Preserved charge glow 2.0×, original inward particle scale 0.5×, charge offsetY 0 px / offsetX +28 px, and existing release ring.
+- Updated only CC_BattleVFX.js and the Break Arrow charge preset values. No other skills, actor animation data, projectile or combat behavior changed.
+- Source syntax and preset JSON checks pass; actual RPG Maker MZ 1.8.0 visual / regression playtest remains pending.
+- See CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md and PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md.
+
 CURRENT PRESET UPDATE — BREAK ARROW CHARGE 2.0× / 0.5× / 0 PX (2026-12-26)
 
 - Set Break Arrow charge glow scale to 2.0×.
