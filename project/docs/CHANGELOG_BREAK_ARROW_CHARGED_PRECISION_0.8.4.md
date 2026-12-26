@@ -75,3 +75,12 @@ Keep the existing plugin order and all other files unchanged.
 - [CC_BattleVFX.js](https://github.com/Chandra7575/Rino_Normal/blob/feature/rpgmaker-class-role-integration/project/js/plugins/CC_BattleVFX.js)
 - [CC_BattleVFXPresets.json](https://github.com/Chandra7575/Rino_Normal/blob/feature/rpgmaker-class-role-integration/project/data/CC_BattleVFXPresets.json)
 - [CC_BattleSkillDefinitions.json](https://github.com/Chandra7575/Rino_Normal/blob/feature/rpgmaker-class-role-integration/project/data/CC_BattleSkillDefinitions.json)
+
+
+## Charge size and position refinement (2026-12-26)
+
+- Enlarged the charge-only glow from 0.95× to 1.15× and its inward particles from 0.17× to 0.20×.
+- Moved the charge effect 24 px lower by changing its source-relative `offsetY` from −78 px to −54 px.
+- The release ring keeps its existing size, opacity and position; its `offsetY` remains −78 px.
+- The red projectile trail (CC_ArrowProjectile.js v0.3.21), frame 5 / 14 / 15 event timing, projectile release and all combat behavior are unchanged.
+- This is a preset-only adjustment; no JavaScript plugin or plugin position changed.
