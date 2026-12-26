@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.7 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.8 Shared actor skill VFX with reusable precision-archer charge effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.7
+ * CC_BattleVFX.js v0.8.8
  * ---------------------------------------------------------------------------
  * OPTIONAL SHARED PRESENTATION ENGINE.
  *
@@ -44,7 +44,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.7";
+    const VERSION = "0.8.8";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
@@ -479,51 +479,54 @@
     }
 
     function createPrecisionGroundTexture() {
-        return makeTexture(176, 58, (ctx, w, h) => {
+        return makeTexture(208, 74, (ctx, w, h) => {
             const cx = w * 0.5;
             const cy = h * 0.5;
             ctx.save();
             ctx.translate(cx, cy);
-            ctx.scale(1, 0.46);
+            ctx.scale(1, 0.48);
 
-            const pool = ctx.createRadialGradient(0, 0, 4, 0, 0, 76);
-            pool.addColorStop(0, "rgba(125,226,255,0.26)");
-            pool.addColorStop(0.48, "rgba(54,176,255,0.15)");
-            pool.addColorStop(1, "rgba(31,125,255,0)");
+            // A broad soft pool makes the floor contact readable even on
+            // bright battlefield backgrounds, without using a flash.
+            const pool = ctx.createRadialGradient(0, 0, 8, 0, 0, 94);
+            pool.addColorStop(0, "rgba(115,225,255,0.40)");
+            pool.addColorStop(0.48, "rgba(65,186,255,0.24)");
+            pool.addColorStop(0.78, "rgba(35,140,255,0.10)");
+            pool.addColorStop(1, "rgba(25,115,255,0)");
             ctx.fillStyle = pool;
             ctx.beginPath();
-            ctx.ellipse(0, 0, 76, 25, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, 94, 27, 0, 0, Math.PI * 2);
             ctx.fill();
 
+            // Bright outer contact ring, with a second inner guide line.
             ctx.lineCap = "round";
-            ctx.shadowColor = "rgba(90,215,255,0.72)";
-            ctx.shadowBlur = 10;
-            const outer = ctx.createLinearGradient(-74, 0, 74, 0);
-            outer.addColorStop(0, "rgba(80,196,255,0)");
-            outer.addColorStop(0.18, "rgba(118,226,255,0.62)");
-            outer.addColorStop(0.50, "rgba(238,254,255,0.96)");
-            outer.addColorStop(0.82, "rgba(118,226,255,0.62)");
-            outer.addColorStop(1, "rgba(80,196,255,0)");
+            ctx.shadowColor = "rgba(90,220,255,0.96)";
+            ctx.shadowBlur = 18;
+            const outer = ctx.createLinearGradient(-92, 0, 92, 0);
+            outer.addColorStop(0, "rgba(70,185,255,0)");
+            outer.addColorStop(0.14, "rgba(102,218,255,0.84)");
+            outer.addColorStop(0.50, "rgba(245,255,255,1)");
+            outer.addColorStop(0.86, "rgba(102,218,255,0.84)");
+            outer.addColorStop(1, "rgba(70,185,255,0)");
             ctx.strokeStyle = outer;
-            ctx.lineWidth = 3.2;
+            ctx.lineWidth = 7;
             ctx.beginPath();
-            ctx.ellipse(0, 0, 68, 17, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, 86, 20, 0, 0, Math.PI * 2);
             ctx.stroke();
 
             ctx.shadowBlur = 0;
-            ctx.strokeStyle = "rgba(88,204,255,0.68)";
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "rgba(95,215,255,0.92)";
+            ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.ellipse(0, 0, 48, 10, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, 65, 13, 0, 0, Math.PI * 2);
             ctx.stroke();
 
-            ctx.strokeStyle = "rgba(223,250,255,0.70)";
-            ctx.lineWidth = 1.5;
-            [-55, -28, 28, 55].forEach(x => {
+            // Small bright contact points keep the ellipse legible at a glance.
+            ctx.fillStyle = "rgba(235,253,255,0.96)";
+            [-72, -36, 36, 72].forEach(x => {
                 ctx.beginPath();
-                ctx.moveTo(x, -3);
-                ctx.lineTo(x * 0.94, 3);
-                ctx.stroke();
+                ctx.ellipse(x, 0, 3.4, 2.4, 0, 0, Math.PI * 2);
+                ctx.fill();
             });
             ctx.restore();
         });
@@ -1835,8 +1838,11 @@
                             x: loop.groundSprite.x,
                             y: loop.groundSprite.y,
                             alpha: loop.groundSprite.alpha,
+                            assignedAlpha: loop.groundSprite.alpha,
                             scaleX: loop.groundSprite.scale.x,
                             scaleY: loop.groundSprite.scale.y,
+                            visible: loop.groundSprite.visible !== false,
+                            renderable: loop.groundSprite.renderable !== false,
                             textureWidth: finite(loop.groundSprite.texture && loop.groundSprite.texture.width, 0),
                             textureHeight: finite(loop.groundSprite.texture && loop.groundSprite.texture.height, 0),
                             parented: !!loop.groundSprite.parent,
@@ -1851,8 +1857,35 @@
                         (1 - clamp(loop.fadeAge / groundFadeTicks, 0, 1));
                 } else {
                     const groundBuild = clamp(loop.age / 7, 0, 1);
-                    loop.groundSprite.alpha = finite(config.groundOpacity, 0.58) *
+                    loop.groundSprite.alpha = finite(config.groundOpacity, 0.95) *
                         groundBuild * (0.94 + Math.sin(loop.age * 0.20) * 0.06);
+                }
+                if (lastGroundAura && lastGroundAura.sequenceId === sequence.id) {
+                    const alpha = finite(loop.groundSprite.alpha, 0);
+                    lastGroundAura = Object.assign({}, lastGroundAura, {
+                        status: loop.stopped ? "fading" : "visible",
+                        maxObservedAlpha: Math.max(
+                            finite(lastGroundAura.maxObservedAlpha, 0), alpha
+                        ),
+                        groundSprite: Object.assign({}, lastGroundAura.groundSprite || {}, {
+                            alpha,
+                            assignedAlpha: alpha,
+                            visible: loop.groundSprite.visible !== false,
+                            renderable: loop.groundSprite.renderable !== false,
+                            parented: !!loop.groundSprite.parent,
+                            parentIsVfxLayer: loop.groundSprite.parent === scene._ccBattleVfxLayer
+                        }),
+                        hostLayer: {
+                            visible: scene._ccDamagePopupLayer
+                                ? scene._ccDamagePopupLayer.visible !== false : null,
+                            alpha: scene._ccDamagePopupLayer
+                                ? finite(scene._ccDamagePopupLayer.alpha, 1) : null,
+                            x: scene._ccDamagePopupLayer
+                                ? finite(scene._ccDamagePopupLayer.x, 0) : null,
+                            y: scene._ccDamagePopupLayer
+                                ? finite(scene._ccDamagePopupLayer.y, 0) : null
+                        }
+                    });
                 }
             }
             const emitInterval = Math.max(1, Math.floor(finite(config.emitEveryTicks, 4)));
