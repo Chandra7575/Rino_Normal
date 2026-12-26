@@ -2,7 +2,7 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Plugin:** #20 — `CC_BattleVFX.js` v0.8.10  
+**Plugin:** #20 — `CC_BattleVFX.js` v0.8.11  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** PENDING — the VFX load was confirmed in-game; resized effects and red projectile trail await retest.
 
@@ -13,7 +13,7 @@
 - [ ] Update `CC_BattleVFXPresets.json`.
 - [ ] Update `CC_BattleSkillDefinitions.json`.
 - [ ] Keep plugin positions and all other plugin files unchanged.
-- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.10`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
+- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.11`, preset state `ready`, and includes `break_arrow_charged_precision` in `presetIds` with no load issues.
 
 ## Break Arrow visual sequence
 
@@ -149,3 +149,12 @@ The snapshot persists after the skill ends, so the console command does not need
 - [ ] Confirm the ground ring and ground-origin motes remain red.
 - [ ] Confirm the bow-side charge glow and release ring remain cyan-white.
 - [ ] Confirm the moving arrow's red trail, event frames, targeting and all combat behavior remain unchanged.
+
+
+## Red body aura retest — v0.8.11
+
+- [ ] Confirm the larger body-attached `precisionCharge` aura / ribbon is now crimson red with warm-white highlights, not cyan, blue or green.
+- [ ] Confirm the smaller body-orbiting particles remain red.
+- [ ] Confirm the ground ring and ground-origin motes remain red.
+- [ ] Confirm the separate release ring remains cyan-white and the moving projectile trail remains red.
+- [ ] Confirm effect placement, scale, particle movement, frame timing, targeting and all combat behavior remain unchanged.
