@@ -3,7 +3,7 @@
 **Engine:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
-**Presentation plugin:** `CC_BattleVFX.js` v0.8.8  
+**Presentation plugin:** `CC_BattleVFX.js` v0.8.9  
 **Projectile plugin:** `CC_ArrowProjectile.js` v0.3.21 (Break Arrow trail only)  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
 **Status:** Source checks PASS; in-engine visual playtest pending.
@@ -131,3 +131,12 @@ Keep the existing plugin order and all other files unchanged.
 - Kept the bow-side glow at 2.0×, existing inward particles at 0.5×, ground-link motes at 0.14×, release ring, animation event frames, red projectile trail and all gameplay unchanged.
 - Updated only `CC_BattleVFX.js` and the Break Arrow VFX preset. The renderer preset is still exclusive to Actor 1 / Skill 161 / Slot 1.
 - JavaScript syntax and preset JSON checks pass; actual MZ 1.8.0 visual confirmation remains pending.
+
+
+## Ground aura color change — red (v0.8.9, 2026-12-26)
+
+- Changed the Break Arrow ground-contact aura from cyan / blue to crimson red with a warm-white center highlight.
+- Changed only the small motes rising from the ground ring to use a matching red spark texture.
+- The bow-side charge glow / inward bow particles and separate release ring retain their existing cyan-white palette. The moving projectile's existing red trail is unchanged.
+- Ground ring geometry, 1.15× scale, 0.95 opacity, exact actor-art bottom anchor, offsets, event timing and all combat behavior remain unchanged.
+- The red ground aura remains limited to the `break_arrow_charged_precision` preset. JavaScript syntax check passes; actual MZ 1.8.0 color / layering retest remains pending.
