@@ -4,7 +4,7 @@
 **Resolution:** 1280×720  
 **Plugin:** #20 — `CC_BattleVFX.js` v0.8.4  
 **Skill:** Actor 1 / Skill ID 161 / Slot 1 — Break Arrow  
-**Status:** PENDING — source checks pass; user runtime test not yet recorded.
+**Status:** PENDING — the original VFX load has been confirmed in-game; enlarged scale revision awaits retest.
 
 ## Installation
 
@@ -46,3 +46,12 @@
 - [ ] Confirm no visible frame-time or particle-load regression in a multi-enemy encounter.
 
 Record any mismatch with the skill animation frame, effect position relative to Rino's bow, and whether the issue occurs during charge, release or cleanup.
+
+
+## Visibility refinement retest
+
+- [ ] Confirm the charge effect is clearly visible at 1280×720 without obscuring Rino's body or the bow.
+- [ ] Confirm inward particles are distinct and visible (charge scale 1.25×; particle scale 0.22×).
+- [ ] Confirm the release ring is clearly visible but remains near the bow (scale 1.35× / 1.05×; opacity 0.90).
+- [ ] Confirm the larger effects do not cover the target, battlefield UI or damage popups.
+- [ ] Confirm frame timing, effect offsets, projectile launch and all combat behavior remain unchanged.
