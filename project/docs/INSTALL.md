@@ -59,6 +59,8 @@ No JavaScript plugin replacement is needed. Keep `CC_BattleVFX.js` v0.8.17 and `
 
 After copying the data files, restart the MZ playtest. Confirm the preset library is ready with five preset IDs and no `rino_arrow_rain_charge`. Activate Arrow Rain and inspect `CC_BattleVFX.diagnostics(SceneManager._scene)`: expect `requestedPresetId: ""`, `presetId: "ultimate_activation"`, `automaticUltimateCue: true`, `presetAvailable: true`, `cueApplied: true` and `outcome: "sequence-created"`. Visually confirm there is no bow-side charge or release flare, while the enemy-side orange area markers and ten arcing arrow projectiles remain visible. Test Break Arrow to confirm its crimson charge is unchanged.
 
+**MZ visual confirmation — 2026-12-27:** The user confirmed the revised Path of Exile-inspired Arrow Rain presentation works in RPG Maker MZ 1.8.0 after replacing the two data files. This confirms acceptance of the new presentation direction. The exact post-cast diagnostic fields, interruption / cleanup and broader regression checks remain open.
+
 The old v0.9.3.9 bow-side Arrow Rain charge instructions below are historical and are superseded by this v0.9.3.11 data update. See [the changelog](CHANGELOG_RINO_ARROW_RAIN_IMPACT_ZONE_STYLE_0.9.3.11.md) and [MZ playtest checklist](PLAYTEST_RINO_ARROW_RAIN_IMPACT_ZONE_STYLE_0.9.3.11.md).
 
 

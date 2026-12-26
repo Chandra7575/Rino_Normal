@@ -6,7 +6,7 @@
 **Resolution baseline:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Skill:** Actor 1 / Rino / Skill ID 163 / Slot 3 — Arrow Rain  
-**Status:** JSON / preset / fallback source checks PASS; actual MZ visual playtest pending.
+**Status:** JSON / preset / fallback source checks PASS; revised Arrow Rain visuals user-confirmed working in RPG Maker MZ 1.8.0 on 2026-12-27. Detailed post-cast diagnostics, interruption / cleanup and broader regressions remain open.
 
 ## Design direction
 
@@ -53,3 +53,10 @@ No JavaScript plugin file, Actor Animation clip, projectile implementation, imag
 - Actual RPG Maker MZ 1.8.0 visual acceptance of the revised look: PENDING.
 
 Source validation is not a substitute for the MZ playtest.
+
+
+## RPG Maker MZ visual confirmation — 2026-12-27
+
+After installing the updated `CC_BattleSkillDefinitions.json` and `CC_BattleVFXPresets.json`, the user confirmed: **“yes it works.”** This confirms the revised Path of Exile-inspired Arrow Rain presentation is working in the user's RPG Maker MZ 1.8.0 project and the bow-side charge / flare removal plus area-volley direction are accepted.
+
+The confirmation applies to the requested revised visual presentation. It does not by itself verify every detailed diagnostic field, interruption timing, battle-end cleanup, performance or unrelated regression item; those remain open in the dedicated playtest checklist.

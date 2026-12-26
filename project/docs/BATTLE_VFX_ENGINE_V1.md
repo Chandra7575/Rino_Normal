@@ -411,4 +411,4 @@ The current Skill 163 presentation takes its visual direction from Path of Exile
 - Because Slot 3 receives the shared cue even when no skill-specific preset is assigned, `ultimate_activation` still supplies the common 0.40 battlefield dim and caster pulse to Arrow Rain. No change to the shared cue or Saren's custom preset is required.
 - Break Arrow's red precision charge, Concentration's red spirit wisps, Saren's effects, projectile logic, targeting, damage, Mana and cooldown values are unchanged.
 
-Source checks confirm Skill 163 has no custom preset reference, the removed preset is absent, the five remaining presets validate, and the Slot 3 no-custom-preset fallback still selects `ultimate_activation`. Actual MZ visual confirmation of the revised look is pending.
+Source checks confirm Skill 163 has no custom preset reference, the removed preset is absent, the five remaining presets validate, and the Slot 3 no-custom-preset fallback still selects `ultimate_activation`. The user confirmed on 2026-12-27 that the revised presentation works in RPG Maker MZ 1.8.0. Detailed diagnostic, interruption / cleanup and broader regression checks remain open.

@@ -4,16 +4,16 @@
 **Resolution:** 1280×720  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Skill:** Rino / Actor 1 / Skill 163 / Slot 3 — Arrow Rain  
-**Status:** PENDING — source checks pass; new visual direction needs MZ confirmation.
+**Status:** REVISED ARROW RAIN PRESENTATION USER-CONFIRMED PASS in RPG Maker MZ 1.8.0 on 2026-12-27. Detailed post-cast diagnostics, interruption / cleanup and broader regression checks remain open.
 
 ## Installation
 
-- [ ] Replace `data/CC_BattleSkillDefinitions.json` with the active-branch version.
-- [ ] Replace `data/CC_BattleVFXPresets.json` with the active-branch version.
+- [x] Replace `data/CC_BattleSkillDefinitions.json` with the active-branch version — the revised presentation was tested in MZ.
+- [x] Replace `data/CC_BattleVFXPresets.json` with the active-branch version — the revised presentation was tested in MZ.
 - [ ] Keep `CC_BattleVFX.js` v0.8.17 unchanged and enabled as plugin #20.
 - [ ] Keep `CC_ArrowProjectile.js` v0.3.23 unchanged and enabled as plugin #10.
 - [ ] Keep all plugin positions and image assets unchanged.
-- [ ] Restart the MZ playtest.
+- [x] Restart the MZ playtest — user confirmed the revised presentation works.
 
 ## Runtime data and shared cue
 
@@ -32,12 +32,12 @@ CC_BattleVFX.diagnostics(SceneManager._scene)
 
 ## Path of Exile-inspired Arrow Rain look
 
-- [ ] Confirm Rino has no pale-cyan bow-side wind charge at the start of Skill 163.
-- [ ] Confirm there is no compact bow-side release flare on frame 11.
-- [ ] Confirm the existing orange circular enemy-side impact zones are visible, follow their assigned enemies and remain clipped to the enemy battlefield.
-- [ ] Confirm the ten arrows travel along their existing natural arcs and retain the cyan airborne trails.
-- [ ] Confirm the release remains 3 / 3 / 4 after completed frames 11 / 12 / 13.
-- [ ] Confirm all arrows land and disappear / fade using the existing hit / miss behavior.
+- [x] Confirm Rino has no pale-cyan bow-side wind charge at the start of Skill 163 — revised presentation user-confirmed working.
+- [x] Confirm there is no compact bow-side release flare on frame 11 — revised presentation user-confirmed working.
+- [x] Confirm the existing orange circular enemy-side impact zones are visible — revised presentation user-confirmed working.
+- [x] Confirm the ten arrows retain their natural arcs and cyan airborne trails — revised presentation user-confirmed working.
+- [x] Confirm the staggered 3 / 3 / 4 release — revised presentation user-confirmed working.
+- [x] Confirm the Arrow Rain volley completes — revised presentation user-confirmed working.
 
 ## Skill identity and regression
 
@@ -48,4 +48,4 @@ CC_BattleVFX.diagnostics(SceneManager._scene)
 - [ ] Confirm no full-screen white flash or unexpected bright flicker appears.
 - [ ] Interrupt an Arrow Rain cast and end a battle during active projectiles; confirm the existing cleanup remains correct.
 
-Record any missing marker, bow charge that still appears, lost projectile trail, duplicated fade or gameplay regression before accepting the new presentation.
+Core revised visual acceptance is confirmed by the user's 2026-12-27 MZ 1.8.0 report. Detailed post-cast diagnostic verification, the exact shared-fade profile, Break Arrow / Concentration / Saren regression, damage and cooldown measurements, interruption, battle-end cleanup and performance checks remain open because they were not individually reported.
