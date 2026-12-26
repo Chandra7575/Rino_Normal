@@ -2778,7 +2778,15 @@
             !isObject(cuePreset.components)) return preset;
 
         const components = Object.assign({}, preset.components);
-        const events = preset.events.slice();
+        // Slot 3 uses one canonical battlefield fade across every Actor and
+        // custom preset. Replace a skill-authored sceneDim instead of stacking
+        // two overlays or allowing a future preset to silently use other timing.
+        const replacedSceneDimIds = new Set(Object.entries(components)
+            .filter(([, component]) => component && component.type === "sceneDim")
+            .map(([id]) => id));
+        for (const componentId of replacedSceneDimIds) delete components[componentId];
+        const events = preset.events.filter(event =>
+            !replacedSceneDimIds.has(event.component));
         const existingTypes = new Set(Object.values(components).map(component =>
             component && component.type
         ));
@@ -2791,7 +2799,6 @@
         for (const cueEvent of cuePreset.events) {
             const cueComponent = cuePreset.components[cueEvent.component];
             if (!cueComponent) continue;
-            if (cueComponent.type === "sceneDim" && existingTypes.has("sceneDim")) continue;
             if (cueComponent.type === "screenFlash" && existingTypes.has("screenFlash")) continue;
             if (cueComponent.type === "ultimatePulse" && existingTypes.has("ultimatePulse")) continue;
 
