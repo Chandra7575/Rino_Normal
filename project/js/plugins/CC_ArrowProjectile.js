@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.21 Carries formula context and adds a red flight trail to Break Arrow (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.22 Uses enemy-body swept collision for Break Arrow continuation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.21
+ * CC_ArrowProjectile.js v0.3.22
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -22,7 +22,7 @@
  *   and larger straight projectile. It leaves a short red energy trail while
  *   moving; the trail is limited to Break Arrow and fades behind the arrow.
  *   If its original target dies in flight, the arrow continues on the same ray,
- *   hitting the first valid enemy intersected by its swept path. It is removed
+ *   hitting the first valid enemy whose body footprint intersects its swept path. It is removed
  *   after that hit or after its full sprite clears the battlefield.
  * - Arrow Rain (Actor 1 / Skill 163 / Slot 3) releases 10 arrows in three waves:
  *   3 after frame 11, 3 after frame 12, and 4 after frame 13.
@@ -58,7 +58,7 @@
  *   frame-15 release reacquires the nearest remaining valid in-range enemy.
  * - If the original target dies after release, the arrow keeps its original
  *   straight trajectory and can hit only the first valid enemy physically
- *   intersecting that path. It never redirects toward an off-path enemy; if
+ *   whose core body footprint intersects that path. It never redirects toward an off-path enemy; if
  *   nothing intersects, it flies straight until its full sprite clears the
  *   battlefield edge.
  * - Delayed projectile impacts refresh the boss HP HUD before checking battle
@@ -72,7 +72,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ArrowProjectile";
-    const VERSION = "0.3.21";
+    const VERSION = "0.3.22";
     const IMAGE_FOLDER = "img/projectiles/";
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
@@ -729,15 +729,65 @@
         return Math.max(14, Math.min(32, Math.min(width, height) * 0.20));
     }
 
+    // Break Arrow continuation uses the same canonical enemy body dimensions
+    // as the core battle collision system. The smaller hit radius used by normal
+    // homing arrows is intentionally not reused here: it can miss a body that
+    // the straight continuation visibly crosses.
+    function enemyProjectileBodyHalfExtents(scene, enemy) {
+        let halfWidth = scene && typeof scene.enemyBodyHalfWidth === "function"
+            ? Number(scene.enemyBodyHalfWidth(enemy)) : NaN;
+        let halfHeight = scene && typeof scene.enemyBodyHalfHeight === "function"
+            ? Number(scene.enemyBodyHalfHeight(enemy)) : NaN;
+
+        // Compatibility fallback for an older core without the body helpers.
+        if (!Number.isFinite(halfWidth) || halfWidth <= 0) {
+            const width = scene && typeof scene.enemyWidthPx === "function"
+                ? Number(scene.enemyWidthPx(enemy)) : 112;
+            halfWidth = Math.max(1, Number.isFinite(width) && width > 0 ? width : 112) * 0.44;
+        }
+        if (!Number.isFinite(halfHeight) || halfHeight <= 0) {
+            const height = scene && typeof scene.enemyHeightPx === "function"
+                ? Number(scene.enemyHeightPx(enemy)) : 74;
+            halfHeight = Math.max(1, Number.isFinite(height) && height > 0 ? height : 74) * 0.40;
+        }
+        return { halfWidth, halfHeight };
+    }
+
+    // Segment-vs-AABB slab test. Returns the first entry fraction in [0, 1],
+    // including zero when the segment begins inside the enemy body.
+    function segmentBodyEntryT(startX, startY, endX, endY,
+        centerX, centerY, halfWidth, halfHeight) {
+        const dx = endX - startX;
+        const dy = endY - startY;
+        let entryT = 0;
+        let exitT = 1;
+        const axes = [
+            { origin: startX, delta: dx, min: centerX - halfWidth, max: centerX + halfWidth },
+            { origin: startY, delta: dy, min: centerY - halfHeight, max: centerY + halfHeight }
+        ];
+
+        for (const axis of axes) {
+            if (Math.abs(axis.delta) < 0.000001) {
+                if (axis.origin < axis.min || axis.origin > axis.max) return null;
+                continue;
+            }
+            const first = (axis.min - axis.origin) / axis.delta;
+            const second = (axis.max - axis.origin) / axis.delta;
+            const near = Math.min(first, second);
+            const far = Math.max(first, second);
+            entryT = Math.max(entryT, near);
+            exitT = Math.min(exitT, far);
+            if (entryT > exitT) return null;
+        }
+        return entryT <= 1 && exitT >= 0 ? Math.max(0, entryT) : null;
+    }
+
     // Swept collision is used only after Break Arrow's original target dies.
-    // Resolve the first circle-entry point along this frame's movement segment,
-    // so fast motion cannot tunnel and large enemies are hit at their near edge.
+    // Check each live enemy's canonical body rectangle and select the earliest
+    // body entry along this frame's movement segment, preventing fast tunnelling.
     function firstEnemyHitOnSegment(scene, startX, startY, endX, endY) {
         const enemies = Array.isArray(scene && scene._enemies)
             ? scene._enemies : [];
-        const dx = endX - startX;
-        const dy = endY - startY;
-        const lengthSquared = dx * dx + dy * dy;
         let best = null;
         let bestT = Infinity;
 
@@ -747,48 +797,23 @@
             const enemyY = Number(enemy.y);
             if (!Number.isFinite(enemyX) || !Number.isFinite(enemyY)) continue;
 
-            const radius = enemyHitRadius(scene, enemy);
-            const radiusSquared = radius * radius;
-            let entryT = 0;
+            const bounds = enemyProjectileBodyHalfExtents(scene, enemy);
+            const entryT = segmentBodyEntryT(
+                startX, startY, endX, endY,
+                enemyX, enemyY, bounds.halfWidth, bounds.halfHeight
+            );
+            if (entryT === null || entryT >= bestT) continue;
 
-            if (lengthSquared > 0) {
-                const projection = (
-                    (enemyX - startX) * dx + (enemyY - startY) * dy
-                ) / lengthSquared;
-                const lineX = startX + dx * projection;
-                const lineY = startY + dy * projection;
-                const offsetX = enemyX - lineX;
-                const offsetY = enemyY - lineY;
-                const perpendicularSquared =
-                    offsetX * offsetX + offsetY * offsetY;
-                if (perpendicularSquared > radiusSquared) continue;
-
-                const halfChordT = Math.sqrt(
-                    Math.max(0, radiusSquared - perpendicularSquared) /
-                    lengthSquared
-                );
-                const rawEntryT = projection - halfChordT;
-                const rawExitT = projection + halfChordT;
-                if (rawExitT < 0 || rawEntryT > 1) continue;
-                entryT = Math.max(0, rawEntryT);
-            } else {
-                const offsetX = enemyX - startX;
-                const offsetY = enemyY - startY;
-                if (offsetX * offsetX + offsetY * offsetY > radiusSquared) continue;
-            }
-
-            if (entryT >= bestT) continue;
             bestT = entryT;
             best = {
                 enemy,
-                x: startX + dx * entryT,
-                y: startY + dy * entryT,
+                x: startX + (endX - startX) * entryT,
+                y: startY + (endY - startY) * entryT,
                 t: entryT
             };
         }
         return best;
     }
-
     // When Break Arrow's original target is already dead at frame-15 release,
     // keep the committed shot useful by reacquiring the nearest currently
     // valid enemy in the Actor's normal strike range. This does not change the
