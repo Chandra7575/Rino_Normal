@@ -1,3 +1,13 @@
+CURRENT VISUAL UPDATE — RINO CONCENTRATION RED SPIRIT SPIRAL (2026-12-26)
+
+- Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.13 to v0.8.14.
+- Recolored the three upward-weaving Concentration spirit wisps and all 24 sparkle motes to a crimson / scarlet / rose-red palette; no gold / cyan remains in this effect.
+- Preserved the 0 / 7 / 14 tick stagger, 96-tick individual wisp lifetime, 110-tick total sequence, 248px rise, 1.05 spiral turns and frame-2 trigger.
+- Skill ID 162's preset, animation timing, gameplay buffs, Mana, cooldown and all other skill presets are unchanged.
+- User confirmed that replacing the stale local v0.8.13 plugin with v0.8.14 resolved the version mismatch in the RPG Maker MZ project.
+- JavaScript syntax and preset JSON checks pass; detailed MZ visual readability / movement / interruption / cleanup acceptance remains pending.
+- See CHANGELOG_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md and PLAYTEST_RINO_CONCENTRATION_BUFF_VFX_0.9.3.7.md.
+
 CURRENT VISUAL UPDATE — RINO CONCENTRATION FRAME-BOUND BUFF EFFECT (2026-12-26)
 
 - Upgraded optional plugin #20 CC_BattleVFX.js from v0.8.11 to v0.8.12.
