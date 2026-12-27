@@ -3,7 +3,7 @@
 **Status:** Actor integration and Ground Pivot Guides are confirmed in RPG Maker MZ 1.8.0 Playtest. The user has also tested add-on v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone after LRU atlas eviction was removed. This confirms the reported stutter fix in the current setup; broader quality-preset / device stress testing and the generic enemy adapter remain future work.  
 **Current implementation branch:** `feature/rpgmaker-class-role-integration`  
 **Latest user-confirmed core behavior baseline:** `CC_Prototype.js` v0.9.9.72. The M4C2 skill-execution handoff in v0.9.9.73 is a separate source candidate and remains MZ-pending.  
-**Current Actor animation add-on:** `CC_ActorAnimation.js` v0.9.1.12  
+**Current Actor animation add-on:** `CC_ActorAnimation.js` v0.9.1.13  
 **Target:** RPG Maker MZ 1.8.0, 1280×720, Windows and Android
 
 This document defines the common animation format and runtime architecture for future actors and enemies. Actor profile configuration is now data-driven through `project/data/CC_AnimationProfiles.json`. The runtime validates the manifest, resolves profiles from RPG Maker database Actor IDs using configurable IDs supplied by `CC_DatabaseBridge`, and uses stable profile IDs for scale and alignment caches. Rino and Saren use one generic fixed-pivot renderer. Per-state grounding and visual offsets live in profile data, not character-specific JavaScript branches. Animated enemy adapters and enemy mappings remain future work.
@@ -31,14 +31,15 @@ To avoid changing several things at once, Animation Standard v1 initially keeps 
 | Property | v1 standard |
 |---|---|
 | File format | Transparent PNG |
-| Cell size | 540 × 640 pixels |
+| Default cell size | 540 × 640 pixels |
 | Atlas layout | 6 columns × 5 rows |
+| Per-sheet override | Optional `sheetCellWidths` profile map; height remains 640 px in v1 |
 | Maximum cells per atlas | 30 |
 | Frame indices | Zero-based, 0–29 |
 | Default project canvas | 1280 × 720 |
 | Runtime texture quality | Low / Medium / High, subject to device testing |
 
-The 6×5 atlas is a container format, not a requirement that every action contain 30 frames. A clip may reference only the frames it needs; unused cells remain empty. The runtime must know the clip's frame list and must not play unused cells automatically.
+The 6×5 atlas is a container format, not a requirement that every action contain 30 frames. A clip may reference only the frames it needs; unused cells remain empty. The runtime must know the clip's frame list and must not play unused cells automatically. The default source cell is 540×640, but a profile may declare a wider individual sheet in `sheetCellWidths` when all six columns use that alternate width. Frame height and six-column / five-row indexing remain unchanged.
 
 Do not redesign Rino's or Saren's sheet dimensions as the first task. First implement and test the common metadata and pivot rules with their existing artwork. A different atlas packing or image format can be evaluated later, after measuring actual Windows and Android performance.
 
@@ -128,7 +129,7 @@ Do not share a clip solely because two units have the same combat class. Reuse i
 
 ## 6. Data-driven profile manifest
 
-The actor-only implementation is `project/data/CC_AnimationProfiles.json`. Its `actorMappings` map default RPG Maker Actor IDs and battle roles to stable profile IDs. At runtime, a positive ID configured in `CC_DatabaseBridge.actorIds` overrides the manifest's `defaultDatabaseId`, so changing an Actor ID in Plugin Manager does not require editing JavaScript. Adding a supported actor requires artwork and a profile/mapping entry, not a character-specific code branch. Enemy mappings are reserved for the later enemy-adapter phase.
+The actor-only implementation is `project/data/CC_AnimationProfiles.json`. Its `actorMappings` map default RPG Maker Actor IDs and battle roles to stable profile IDs. At runtime, a positive ID configured in `CC_DatabaseBridge.actorIds` overrides the manifest's `defaultDatabaseId`, so changing an Actor ID in Plugin Manager does not require editing JavaScript. Optional `sheetCellWidths` maps a declared sheet basename to its source cell width; omitted sheets use 540px. Adding a supported actor requires artwork and a profile/mapping entry, not a character-specific code branch. Enemy mappings are reserved for the later enemy-adapter phase.
 
 A conceptual example:
 
@@ -206,7 +207,7 @@ An event's frame number refers to the clip's playback sequence. The event must f
 
 ### Generic visual frame callback and shared VFX
 
-CC_ActorAnimation.js v0.9.1.12 emits every completed attack / skill frame through Scene_CCPrototype.onActorAnimationFrame(unit, state, frameNumber, skillSlot). The callback runs after the frame's full visible duration. Frame numbers are one-based; skill slots are zero-based. Consumers can use this generic callback to dispatch frame-synchronized visual events without adding Actor-specific frame conditions.
+CC_ActorAnimation.js v0.9.1.13 emits every completed attack / skill frame through Scene_CCPrototype.onActorAnimationFrame(unit, state, frameNumber, skillSlot). The callback runs after the frame's full visible duration. Frame numbers are one-based; skill slots are zero-based. Consumers can use this generic callback to dispatch frame-synchronized visual events without adding Actor-specific frame conditions.
 
 The existing onActorAnimationFrameComplete callback remains selective: normal-attack frame 20, Break Arrow skill frame 15, and Arrow Rain skill frames 11 / 12 / 13 continue to release projectiles exactly as before. The generic callback is for reusable visual timing; it does not replace gameplay release events.
 
