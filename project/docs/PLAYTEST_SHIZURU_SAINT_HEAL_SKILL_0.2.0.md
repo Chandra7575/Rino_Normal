@@ -18,7 +18,7 @@
 
 ## Database / diagnostics
 
-- [ ] Confirm Skill ID 169 is named `Saint Heal` and its description says it automatically selects the living ally with the lowest HP percentage.
+- [ ] Confirm Skill ID 169 is named `Saint Heal` and its description says it automatically selects the living ally with the lowest current HP value.
 - [ ] Confirm Skill 169 Note remains `<CCBattleSkill:knightSaintHeal>`.
 - [ ] Confirm Shizuru / Actor 3 still has `<CCBattleSkillSlot1:169>` and keeps her existing `<CCBattleAttackRange:42>` note.
 - [ ] Confirm Actor Skill Kit resolves Skill 169 to Shizuru Slot 1.
@@ -30,10 +30,10 @@
 
 - [ ] Click only Shizuru's Slot 1 button. Do not click an ally or enemy after it.
 - [ ] Confirm the queued skill does not open manual ally-target mode and does not wait for a manual battlefield click.
-- [ ] Prepare allies with different max HP values so the lowest raw HP is not the same as the lowest HP percentage; confirm the lowest percentage is chosen.
-- [ ] Confirm Shizuru herself is eligible when she has the lowest HP percentage.
+- [ ] Prepare allies with different max HP values so the lowest raw HP is not the same as the lowest current HP value; confirm the lowest current HP value is chosen.
+- [ ] Confirm Shizuru herself is eligible when she has the lowest current HP value.
 - [ ] Confirm defeated and entering allies are excluded.
-- [ ] Confirm equal HP percentages preserve deployed-party order.
+- [ ] Confirm equal current HP values preserve deployed-party order.
 - [ ] Queue Saint Heal while another ally's HP is lower, then change ally HP while the command is waiting; confirm the recipient is recalculated before activation.
 - [ ] Confirm existing enemy-target and manual-selected-ally skills retain their previous behavior.
 
@@ -58,7 +58,7 @@
 
 ## Result
 
-- [ ] Lowest HP percentage recipient / party-order tie behavior PASS.
+- [ ] Lowest current-HP recipient / party-order tie behavior PASS.
 - [ ] No manual target click required PASS.
 - [ ] Recipient vertical bloom / rising motes PASS.
 - [ ] Shizuru caster mote readability / frame-25 stop PASS.
