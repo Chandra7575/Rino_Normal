@@ -1,16 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.22 Adds ground-up recipient healing build and ascending Shizuru motes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.23 Slows and stages the recipient healing animation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.22
+ * CC_BattleVFX.js v0.8.23
  * ---------------------------------------------------------------------------
- * VERSION 0.8.22 - SAINT HEAL GROUND-UP ASCENSION
- * - Build the recipient healing column upward from the live ground anchor instead of revealing it all at once.
- * - Add a brief foot-level bloom and staggered motes rising from the recipient's feet through the body.
- * - Emit larger Shizuru healing motes from her live ground point and send them upward past her body.
- * - Preserve event timing, target following, automatic cleanup and every non-healing preset.
+ * VERSION 0.8.23 - SLOWER, STAGED RECIPIENT HEALING
+ * - Lengthen the recipient's ground-up column build and overall fade so the heal reads clearly.
+ * - Hold a soft foot bloom during the early rise, then delay the upper-body glow until the column is established.
+ * - Reduce recipient mote speed, stagger releases for longer, and soften the final fade.
+ * - Preserve Shizuru's approved caster particle emitter and every non-healing preset.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.20 - SHIZURU SAINT HEAL CASTING PARTICLES
  * - Add the source-anchored healGather emitter to Shizuru's Saint Heal preset.
@@ -70,7 +70,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.22";
+    const VERSION = "0.8.23";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -319,6 +319,9 @@
             trailEmitEveryTicks: [1, 60], trailParticleScale: [0.05, 1],
             trailParticleLifeTicks: [1, 180],
             startOffsetY: [-200, 250], riseDistance: [80, 500],
+            particleStaggerTicks: [0, 60], footDurationTicks: [1, 120],
+            footGrowTicks: [1, 120], upperGlowDelayTicks: [0, 120],
+            upperGlowFadeInTicks: [1, 120],
             spiralWidth: [0, 100], spiralTurns: [0.25, 2],
             initialScaleX: [0.05, 4], initialScaleY: [0.05, 4],
             finalScaleX: [0.05, 5], finalScaleY: [0.05, 5],
@@ -2373,9 +2376,10 @@
 
         // A diffuse foot bloom marks the recipient's ground contact first.
         // It is a soft pool of light, not a hard-edged persistent floor ring.
+        const footDuration = Math.max(1, Math.floor(finite(config.footDurationTicks, 48)));
         const foot = addSprite(scene, sequence, textures().healGlow,
             target.x + offsetX, target.y - 4, "healFootGlow",
-            Math.min(duration, 24), config);
+            Math.min(duration, footDuration), config);
         if (foot) {
             foot.offsetX = offsetX;
             foot.groundOffsetY = -4;
@@ -2384,7 +2388,7 @@
             foot.opacity = opacity * 0.54;
             foot.fadeInTicks = fadeInTicks;
             foot.fadeOutTicks = Math.min(12, fadeOutTicks);
-            foot.growTicks = 8;
+            foot.growTicks = Math.max(1, Math.floor(finite(config.footGrowTicks, 14)));
             foot.sprite.alpha = 0;
         }
 
@@ -2397,7 +2401,7 @@
             beam.startOffsetY = startOffsetY;
             beam.riseDistance = riseDistance;
             beam.growTicks = riseTicks;
-            beam.baseScaleX = clamp(finite(config.scaleX, 0.94), 0.1, 3);
+            beam.baseScaleX = clamp(finite(config.scaleX, 0.78), 0.1, 3);
             beam.baseScaleY = clamp(finite(config.scaleY, 0.92), 0.1, 3);
             beam.opacity = opacity * 0.78;
             beam.fadeInTicks = fadeInTicks;
@@ -2415,7 +2419,8 @@
             glow.baseScaleX = clamp(finite(config.scaleX, 0.94) * 0.92, 0.1, 3);
             glow.baseScaleY = clamp(finite(config.scaleY, 0.92) * 0.68, 0.1, 3);
             glow.opacity = opacity * 0.58;
-            glow.fadeInTicks = fadeInTicks + 3;
+            glow.fadeInTicks = Math.max(1, Math.floor(finite(config.upperGlowFadeInTicks, 26)));
+            glow.startDelayTicks = Math.max(0, Math.floor(finite(config.upperGlowDelayTicks, 24)));
             glow.fadeOutTicks = fadeOutTicks;
             glow.sprite.alpha = 0;
         }
@@ -2424,7 +2429,9 @@
         // with staggered starts and a mild outward drift for depth.
         const count = Math.max(0, Math.min(24, Math.floor(finite(config.particleCount, 20))));
         const requestedLife = Math.max(1, Math.floor(finite(config.particleLifeTicks, 34)));
-        const maxDelay = Math.max(0, Math.min(12, duration - requestedLife - 2));
+        const maxDelay = Math.max(0, Math.min(
+            Math.floor(finite(config.particleStaggerTicks, 30)),
+            duration - requestedLife - 2));
         const particleScale = clamp(finite(config.particleScale, 0.31), 0.05, 1);
         for (let i = 0; i < count; i++) {
             const angle = i * 2.399963229728653;
@@ -2433,11 +2440,11 @@
             const x = target.x + offsetX + Math.sin(angle) * (16 + (i % 4) * 6);
             const y = target.y - 3 + (i % 3) * 2;
             const vx = Math.cos(angle) * 0.18 + (i % 2 === 0 ? -0.045 : 0.045);
-            const vy = -2.05 - (i % 4) * 0.24;
+            const vy = -1.10 - (i % 4) * 0.12;
             addParticle(scene, sequence, x, y, vx, vy, life,
                 particleScale * (0.92 + (i % 3) * 0.10),
                 (i % 2 === 0 ? -1 : 1) * 0.10, 0.96,
-                textures().healSpark, "healSpark", -0.004, delay);
+                textures().healSpark, "healRecipient", 0.003, delay);
         }
     }
 
@@ -2779,6 +2786,11 @@
                     entry.baseScaleY * verticalBuild);
                 sprite.rotation = 0;
             } else if (entry.kind === "healGlow") {
+                const glowAge = entry.age - Math.max(0, finite(entry.startDelayTicks, 0));
+                if (glowAge <= 0) {
+                    sprite.alpha = 0;
+                    continue;
+                }
                 const target = sequence.target
                     ? actorGroundPoint(sequence.target) : { x: sequence.targetX, y: sequence.targetY };
                 if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
@@ -2786,7 +2798,7 @@
                     sprite.y = target.y + entry.offsetY;
                 }
                 const fadeIn = entry.fadeInTicks > 0
-                    ? smoothStep01(entry.age / entry.fadeInTicks) : 1;
+                    ? smoothStep01(glowAge / entry.fadeInTicks) : 1;
                 const fadeOut = entry.fadeOutTicks > 0
                     ? smoothStep01((entry.duration - entry.age) / entry.fadeOutTicks) : 1;
                 const breathe = 0.94 + Math.sin(entry.age * 0.22) * 0.06;
@@ -3046,7 +3058,14 @@
             const progress = clamp(activeAge / particle.life, 0, 1);
             sprite.x += particle.vx;
             sprite.y += particle.vy;
-            if (particle.kind === "debris") {
+            if (particle.kind === "healRecipient") {
+                particle.vy -= finite(particle.gravity, 0.003);
+                sprite.rotation += particle.rotationSpeed * 0.45;
+                sprite.alpha = finite(particle.baseAlpha, 0.96) *
+                    Math.pow(1 - progress, 1.08);
+                const size = particle.baseScale * (1 - 0.18 * progress);
+                sprite.scale.set(size, size);
+            } else if (particle.kind === "debris") {
                 particle.vy += finite(particle.gravity, 0.045);
                 sprite.rotation += particle.rotationSpeed;
                 sprite.alpha = finite(particle.baseAlpha, 0.98) *
