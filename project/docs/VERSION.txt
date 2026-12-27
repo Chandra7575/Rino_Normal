@@ -1,3 +1,12 @@
+CURRENT SHIZURU PROTECTION VFX 0.1.0 — GOLDEN CASTER MOTES + RECIPIENT SHIELD (SOURCE CANDIDATE)
+- Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.29; Skill 168 references the new `shizuru_protection` preset.
+- Shizuru's caster-side effect reuses the Saint Heal `healGather` particles, tinted warm gold (`0xFFD76A`), with the same ground-to-head drift, 0.62 scale, 2-tick cadence and 38-tick particle lifetime.
+- Event timing follows completed-frame callbacks: start after completed `skill1` frame 11 (visible from frame 12), stop after completed frame 24, then play recipient effects after completed frame 25.
+- Each ally that actually received Shizuru's active physical barrier gets a brief translucent golden shell, sparse geometric facets, a soft foot ring and four low-opacity rising motes. The shell follows that ally's live art-ground point and fades after 72 scene ticks; it is a one-shot confirmation, not a persistent 12-second overlay.
+- Saint Heal's green caster particles and receiver preset remain unchanged. No Protection gameplay values, barrier duration, targeting, Mana or cooldown changed.
+- User reported the underlying Protection skill works without runtime errors in MZ 1.8.0; this is a basic smoke test only. Protection VFX visual acceptance remains pending.
+- See CHANGELOG_SHIZURU_PROTECTION_VFX_0.1.0.md and PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md.
+
 CURRENT SHIZURU PROTECTION SKILL 168 — ACTOR-OWNED PHYSICAL BARRIER (SOURCE CANDIDATE)
 - Skill 168 = Protection; Shizuru / Actor 3 has Slot 1 = 167 Saint Heal and Slot 2 = 168 Protection. Skill 169 remains null.
 - Mana 1; cooldown 12s; radius 150 tactical pixels; barrier duration 12s.
