@@ -21,7 +21,8 @@ Shizuru's Slot 1 Saint Heal and Slot 2 Protection presets both use the shared `h
 
 - Full plugin source compiled with V8 `new Function(source)`: PASS.
 - Source assertions confirmed the Shizuru profile branch, caster-particle anchor change, version update and retained non-Shizuru art-ground fallback: PASS.
-- RPG Maker MZ 1.8.0 visual playtest: PENDING. The change is a source candidate until the checklist is exercised in the deployed game.
+- RPG Maker MZ 1.8.0 visual playtest: PASS — user-confirmed on 2026-12-28. The user reported all tested behavior works as intended after installing v0.8.37 and confirmed the positioning correction. The runtime diagnostics showed version 0.8.37, ready preset state, all eight expected presets, installed=true, issueCount=0 and textureReady=true.
+- The full dedicated playtest checklist is marked complete based on the user's confirmation.
 
 ## Deployment
 
