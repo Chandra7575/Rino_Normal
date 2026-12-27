@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.4 Adds Shizuru Protection barrier progression descriptions (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.5 Updates Shizuru Protection's 8% base barrier capacity display (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param CommandName
@@ -11,6 +11,10 @@
  *
  * @help
  * CC_ProgressionMenu.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.7.5 - PROTECTION 8% BASE BARRIER DISPLAY
+ * - Update Protection's base capacity from 2% to 8% of Shizuru's Max HP.
+ * - Preserve +10% relative barrier potency per skill level and all other ranks.
  * ---------------------------------------------------------------------------
  * VERSION 0.7.3 - REMOVE RETIRED GUARD / ARCANE NOVA SKILL DESCRIPTIONS
  * - Keep the progression menu aligned with the active Actor-owned skill set.
@@ -54,7 +58,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionMenu";
-    const VERSION = "0.7.4";
+    const VERSION = "0.7.5";
     const params = window.PluginManager ? window.PluginManager.parameters(PLUGIN_NAME) || {} : {};
     const COMMAND_NAME = String(params.CommandName || "Progression").trim() || "Progression";
     const PROGRESSION = window.CC_SkillProgression;
@@ -71,6 +75,7 @@
     const TREE_HEADER_HEIGHT = 40;
     // Keep the first node row below the fixed header and its bottom divider.
     const TREE_TOP_CENTER = 64;
+    const PROTECTION_BASE_PERCENT = 8;
 
     function versionAtLeast(actual, minimum) {
         const parse = value => String(value || "").split(".").map(part => {
@@ -161,7 +166,7 @@
     }
 
     const skillDescriptions = {
-        knightProtection: "Grants living allies within 150 tactical pixels a physical barrier equal to 2% of Shizuru's Max HP at Level 1. Each level adds 10% relative barrier potency. Reapplication refreshes rather than stacks; magical hits and status ticks bypass it.",
+        knightProtection: `Grants living allies within 150 tactical pixels a physical barrier for 12 seconds. Capacity starts at ${PROTECTION_BASE_PERCENT}% of Shizuru's Max HP and grows by 10% relative per level (11.2% at Level 5). Reapplication refreshes rather than stacks; magical hits and status ticks bypass it.`,
         warriorPowerSlash: "Direct melee attack. Each skill level adds 10% of its configured base damage.",
         archerVolley: "Self-buff: raises Physical ATK and Physical Crit Rate. Each skill level increases both buff magnitudes by 10% of their base values.",
         archerArrowStorm: "Break Arrow: damages one enemy in front. Skill levels increase configured base damage.",
@@ -315,7 +320,7 @@
                 return "Lv " + rank + ": " + guard + "% Guard reduction";
             }
             if (e.kind === "barrier") {
-                const capacityPercent = 2 * (1 + (rank - 1) * 0.10);
+                const capacityPercent = PROTECTION_BASE_PERCENT * (1 + (rank - 1) * 0.10);
                 return "Lv " + rank + ": " + capacityPercent.toFixed(2) +
                     "% of Shizuru MHP as barrier";
             }
@@ -341,7 +346,7 @@
             }
             if (e.kind === "barrier") {
                 return selectedRank <= 1
-                    ? "BASE BARRIER · 2% SHIZURU MHP"
+                    ? "BASE BARRIER · " + PROTECTION_BASE_PERCENT + "% SHIZURU MHP"
                     : "+10% RELATIVE BARRIER POTENCY";
             }
             if (e.kind === "buff") {

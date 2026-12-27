@@ -418,7 +418,7 @@
           "durationSeconds": 12,
           "barrier": {
             "mode": "sourceMaxHpPercent",
-            "basePercent": 2,
+            "basePercent": 8,
             "skillLevelBonusPercent": 10
           }
         }

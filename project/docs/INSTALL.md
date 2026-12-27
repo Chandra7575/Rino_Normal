@@ -21,7 +21,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.7 | Adds Actor-owned Knight Protection barrier ranks; passive progression retained |
 | #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency in Character Info |
-| #13 | `CC_ProgressionMenu.js` | 0.7.4 | Adds Protection rank descriptions and capacity values |
+| #13 | `CC_ProgressionMenu.js` | 0.7.5 | Shows Protection's 8% base barrier and level-scaled capacity values |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.7 | Maps eight active skills; `knightSaintHeal` / HEAL maps 167 and `knightProtection` / WARD maps 168 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.2 | Validates `allAlliesWithinRange` physical barrier protection and `lowestHpAlly` targeting |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.8 | Executes Actor-owned finite-capacity physical barriers and Saint Heal's visual-only preview |

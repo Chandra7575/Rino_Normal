@@ -5608,7 +5608,7 @@
       "type": 0,
       "variance": 0
     },
-    "description": "Grants living allies within 150 tactical pixels a physical-damage barrier for 12 seconds. Barrier capacity is 2% of Shizuru's Max HP at Skill Level 1, with +10% relative barrier potency per skill level.",
+    "description": "Grants living allies within 150 tactical pixels a physical-damage barrier for 12 seconds. Barrier capacity is 8% of Shizuru's Max HP at Skill Level 1, with +10% relative barrier potency per skill level.",
     "effects": [],
     "hitType": 0,
     "iconIndex": 79,
