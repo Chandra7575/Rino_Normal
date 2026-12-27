@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.13 Actor-ID profiles with per-sheet atlas cell sizes (MZ 1.8.0).
+ * @plugindesc v0.9.1.14 Shizuru fixed-cell idle alignment test (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -10,6 +10,12 @@
  *
  * @help
  * CC_ActorAnimation.js v0.9.1.13
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.14 - SHIZURU FIXED-CELL IDLE ALIGNMENT TEST
+ * - Bypass per-frame alpha trimming for Shizuru's idle atlas only.
+ * - Draw each original 540x640 source cell intact at one shared scale.
+ * - Use one constant profile-pivot offset across all idle frames.
+ * - Keep the original compact/cropped renderer for every other clip.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.1.13 - PER-SHEET ATLAS CELL WIDTHS
  * - Support optional profile sheetCellWidths for non-standard 6x5 source atlases.
@@ -163,6 +169,9 @@
     const FRAME_WIDTH = 540;
     const FRAME_HEIGHT = 640;
     const FRAME_COUNT = FRAME_COLUMNS * FRAME_ROWS;
+    // Temporary A/B diagnostic: only Shizuru's idle sheet uses fixed source cells.
+    // Remove this profile gate after the in-engine comparison is complete.
+    const FIXED_CELL_IDLE_TEST_PROFILE = "shizuru";
     // Source PNGs contain large transparent margins. Frames are alpha-trimmed
     // before drawing, then the visible character is fitted into this larger box.
     // Shared positioning origin for the transparent backdrop and sprite anchor.
@@ -715,6 +724,10 @@
     function buildCompactAtlas(source, bitmapName, quality, profile) {
         const frameWidth = atlasCellWidth(profile, bitmapName);
         const frameBounds = getAtlasFrameBounds(source, frameWidth, FRAME_HEIGHT);
+        const fixedCellIdleTest = !!(profile &&
+            profile.profileId === FIXED_CELL_IDLE_TEST_PROFILE &&
+            profile.animations && profile.animations.idle &&
+            bitmapName === profile.animations.idle.base);
         let maxFrameWidth = 0;
         let maxFrameHeight = 0;
 
@@ -758,6 +771,13 @@
         );
         compact.smooth = true;
         const anchors = new Array(FRAME_COUNT);
+        const fixedCellPivot = fixedCellIdleTest ? profile.pivot : null;
+        const fixedCellAnchor = fixedCellIdleTest ? {
+            centerX: (frameWidth * 0.5 - fixedCellPivot.x) *
+                (cellWidth / frameWidth / qualityMultiplier),
+            bottomY: (FRAME_HEIGHT - fixedCellPivot.y) *
+                (cellHeight / FRAME_HEIGHT / qualityMultiplier)
+        } : null;
 
         try {
             const sourceCanvas = source.canvas || source._canvas;
@@ -770,6 +790,20 @@
                 const bounds = frameBounds[frameIndex];
                 const col = frameIndex % FRAME_COLUMNS;
                 const row = Math.floor(frameIndex / FRAME_COLUMNS);
+
+                // A/B test path: preserve the authored source-cell coordinates.
+                // No alpha crop or per-frame center/bottom compensation is used.
+                if (fixedCellIdleTest) {
+                    anchors[frameIndex] = fixedCellAnchor;
+                    if (!bounds.empty) {
+                        compactContext.drawImage(
+                            sourceCanvas,
+                            bounds.cellX, bounds.cellY, frameWidth, FRAME_HEIGHT,
+                            col * cellWidth, row * cellHeight, cellWidth, cellHeight
+                        );
+                    }
+                    continue;
+                }
 
                 if (bounds.empty) {
                     anchors[frameIndex] = { centerX: 0, bottomY: 0 };
