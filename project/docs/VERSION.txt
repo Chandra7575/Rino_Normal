@@ -1,3 +1,11 @@
+CURRENT SHIZURU SAINT HEAL LIGHTFALL VISIBILITY REFINEMENT 0.7.0 (2026-12-27)
+- Increased Saint Heal receiver visibility after the v0.6.0 playtest showed only three small lights. `CC_BattleVFX.js` v0.8.26 uses five larger elongated green-white falling streaks instead of three compact droplets.
+- The five streaks converge at the recipient's torso and trigger an expanding chest halo, a brighter central restoration flash and eight outward sparkles.
+- Every active streak, halo, flash and sparkle follows the recipient's live Actor Animation art-ground point during movement. The receiver sequence lasts 84 scene ticks.
+- Shizuru's approved caster-side `healGather` emitter is unchanged: frame 11–25 window, source ground anchor, 0.62 particle scale, 2-tick interval, 38-tick lifetime and 0.98 opacity.
+- No HP restoration, Mana, cooldown, targeting, skill timing or other skill VFX changes. Actual MZ 1.8.0 visual / movement retest is required.
+- See `CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.7.0.md` and `PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.7.0.md`.
+
 CURRENT SHIZURU SAINT HEAL LIGHTFALL & RESTORATION PULSE 0.6.0 (2026-12-27)
 - Replaced the rejected 0.5.0 orbiting ribbon / petal receiver effect with three compact green-white lights that descend toward the recipient's torso and converge into a single soft pulse.
 - Each descending light and the final pulse recomputes from the target's current Actor Animation art-ground point every update, including walking, pursuit, attacks, facing changes and Auto Battle repositioning.

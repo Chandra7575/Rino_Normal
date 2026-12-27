@@ -1,18 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.25 Adds a restrained target-following lightfall and restoration pulse (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.26 Strengthens Saint Heal lightfall streaks and convergence burst (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.25
+ * CC_BattleVFX.js v0.8.26
  * ---------------------------------------------------------------------------
- * VERSION 0.8.25 - LIGHTFALL & RESTORATION PULSE RECIPIENT HEALING
- * - Replace the receiver's orbiting ribbons and petals with three small lights
- *   descending from above and converging at the recipient's upper torso.
- * - Recalculate every light's start / destination position from the recipient's
- *   live Actor Animation art-ground point on every scene update.
- * - Add one compact, soft chest pulse at convergence; no floor ring, orbit,
- *   rising column or persistent particles.
+ * VERSION 0.8.26 - STRONGER LIGHTFALL & RESTORATION BURST
+ * - Make the descending lights larger and visibly elongated, with five streaks
+ *   arriving in a staggered sequence instead of three tiny dots.
+ * - Add an expanding chest halo, a brighter central restoration flash and a
+ *   short outward sparkle burst at convergence.
+ * - Keep all receiver visuals attached to the recipient's live art-ground point.
  * - Preserve Shizuru's approved caster particle emitter and all other presets.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.20 - SHIZURU SAINT HEAL CASTING PARTICLES
@@ -73,7 +72,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.25";
+    const VERSION = "0.8.26";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -331,7 +330,12 @@
             dropOpacity: [0, 1], dropFadeOutTicks: [1, 60],
             pulseDelayTicks: [0, 120], pulseFadeInTicks: [0, 120],
             pulseFadeOutTicks: [0, 120], pulseScale: [0.1, 3],
-            pulseOpacity: [0.05, 1],
+            pulseOpacity: [0.05, 1], pulseStartScale: [0.05, 2],
+            pulseGrowTicks: [1, 60], haloScaleX: [0.1, 3],
+            haloScaleY: [0.1, 3], haloOpacity: [0.05, 1],
+            haloStartScale: [0.05, 2], haloGrowTicks: [1, 60],
+            burstCount: [0, 16], burstLifeTicks: [1, 60],
+            burstScale: [0.05, 1], burstSpeed: [0.1, 5],
             initialScaleX: [0.05, 4], initialScaleY: [0.05, 4],
             finalScaleX: [0.05, 5], finalScaleY: [0.05, 5],
             fadeTicks: [1, 120],
@@ -1028,83 +1032,126 @@
     }
 
     function createHealDropTexture() {
-        return makeTexture(42, 54, (ctx, w, h) => {
+        return makeTexture(56, 132, (ctx, w, h) => {
             const cx = w * 0.5;
-            const cy = h * 0.5;
-            const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, 25);
-            halo.addColorStop(0, "rgba(255,255,249,0.98)");
-            halo.addColorStop(0.28, "rgba(235,255,232,0.86)");
-            halo.addColorStop(0.66, "rgba(159,239,181,0.34)");
-            halo.addColorStop(1, "rgba(133,222,159,0)");
-            ctx.fillStyle = halo;
-            ctx.fillRect(0, 0, w, h);
-
-            const body = ctx.createLinearGradient(cx, cy - 18, cx, cy + 18);
-            body.addColorStop(0, "rgba(255,255,249,0.96)");
-            body.addColorStop(0.34, "rgba(239,255,235,0.98)");
-            body.addColorStop(0.72, "rgba(164,240,185,0.94)");
-            body.addColorStop(1, "rgba(127,220,157,0.16)");
-            ctx.shadowColor = "rgba(185,255,202,0.72)";
-            ctx.shadowBlur = 8;
-            ctx.fillStyle = body;
+            // A visible comet-like streak: long feathered tail above a brighter
+            // pointed head. Its elongated silhouette remains readable in motion.
+            const tail = ctx.createLinearGradient(cx, 4, cx, h - 8);
+            tail.addColorStop(0, "rgba(129,223,155,0)");
+            tail.addColorStop(0.18, "rgba(159,239,178,0.16)");
+            tail.addColorStop(0.46, "rgba(210,255,219,0.56)");
+            tail.addColorStop(0.78, "rgba(247,255,239,0.82)");
+            tail.addColorStop(1, "rgba(255,255,250,0.12)");
+            ctx.shadowColor = "rgba(170,255,192,0.82)";
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = tail;
             ctx.beginPath();
-            ctx.moveTo(cx, 5);
-            ctx.bezierCurveTo(cx + 5, 13, cx + 13, 20, cx + 12, 29);
-            ctx.bezierCurveTo(cx + 11, 42, cx + 3, 48, cx, 49);
-            ctx.bezierCurveTo(cx - 3, 48, cx - 11, 42, cx - 12, 29);
-            ctx.bezierCurveTo(cx - 13, 20, cx - 5, 13, cx, 5);
+            ctx.moveTo(cx, 3);
+            ctx.bezierCurveTo(cx + 5, 24, cx + 8, 46, cx + 8, 72);
+            ctx.bezierCurveTo(cx + 8, 93, cx + 3, 116, cx, 127);
+            ctx.bezierCurveTo(cx - 3, 116, cx - 8, 93, cx - 8, 72);
+            ctx.bezierCurveTo(cx - 8, 46, cx - 5, 24, cx, 3);
             ctx.closePath();
             ctx.fill();
-            ctx.shadowBlur = 0;
-            ctx.strokeStyle = "rgba(255,255,250,0.84)";
-            ctx.lineWidth = 1.5;
+
+            const core = ctx.createLinearGradient(cx, 36, cx, 119);
+            core.addColorStop(0, "rgba(255,255,250,0)");
+            core.addColorStop(0.42, "rgba(246,255,241,0.84)");
+            core.addColorStop(0.72, "rgba(255,255,252,1)");
+            core.addColorStop(1, "rgba(199,255,215,0.16)");
+            ctx.shadowColor = "rgba(235,255,237,0.95)";
+            ctx.shadowBlur = 9;
+            ctx.fillStyle = core;
             ctx.beginPath();
-            ctx.moveTo(cx, 12);
-            ctx.quadraticCurveTo(cx + 5, 24, cx + 4, 34);
-            ctx.stroke();
+            ctx.ellipse(cx, 94, 7.5, 23, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            const head = ctx.createRadialGradient(cx, 93, 1, cx, 93, 22);
+            head.addColorStop(0, "rgba(255,255,255,1)");
+            head.addColorStop(0.36, "rgba(244,255,239,0.96)");
+            head.addColorStop(0.72, "rgba(165,244,185,0.42)");
+            head.addColorStop(1, "rgba(143,230,169,0)");
+            ctx.fillStyle = head;
+            ctx.beginPath();
+            ctx.arc(cx, 93, 22, 0, Math.PI * 2);
+            ctx.fill();
         });
     }
 
     function createHealPulseTexture() {
-        return makeTexture(116, 116, (ctx, w, h) => {
+        return makeTexture(164, 164, (ctx, w, h) => {
             const cx = w * 0.5;
             const cy = h * 0.5;
-            const halo = ctx.createRadialGradient(cx, cy, 2, cx, cy, 56);
-            halo.addColorStop(0, "rgba(255,255,247,0.88)");
-            halo.addColorStop(0.22, "rgba(238,255,234,0.56)");
-            halo.addColorStop(0.56, "rgba(167,243,187,0.22)");
+            const halo = ctx.createRadialGradient(cx, cy, 2, cx, cy, 78);
+            halo.addColorStop(0, "rgba(255,255,252,0.98)");
+            halo.addColorStop(0.18, "rgba(247,255,242,0.88)");
+            halo.addColorStop(0.48, "rgba(205,255,216,0.48)");
+            halo.addColorStop(0.76, "rgba(151,235,176,0.18)");
             halo.addColorStop(1, "rgba(134,226,160,0)");
             ctx.fillStyle = halo;
             ctx.fillRect(0, 0, w, h);
 
             ctx.save();
             ctx.translate(cx, cy);
-            const rays = ctx.createLinearGradient(0, -39, 0, 39);
-            rays.addColorStop(0, "rgba(255,255,247,0)");
-            rays.addColorStop(0.38, "rgba(255,255,246,0.92)");
-            rays.addColorStop(0.62, "rgba(211,255,220,0.72)");
-            rays.addColorStop(1, "rgba(255,255,247,0)");
-            ctx.fillStyle = rays;
-            ctx.shadowColor = "rgba(206,255,218,0.66)";
-            ctx.shadowBlur = 9;
-            ctx.beginPath();
-            ctx.moveTo(0, -40);
-            ctx.quadraticCurveTo(5, -8, 28, 0);
-            ctx.quadraticCurveTo(5, 8, 0, 40);
-            ctx.quadraticCurveTo(-5, 8, -28, 0);
-            ctx.quadraticCurveTo(-5, -8, 0, -40);
-            ctx.closePath();
-            ctx.fill();
+            ctx.shadowColor = "rgba(218,255,225,0.88)";
+            ctx.shadowBlur = 15;
+            for (let i = 0; i < 8; i++) {
+                ctx.save();
+                ctx.rotate(i * Math.PI / 4);
+                const ray = ctx.createLinearGradient(0, -70, 0, 70);
+                ray.addColorStop(0, "rgba(255,255,246,0)");
+                ray.addColorStop(0.42, "rgba(255,255,251,0.88)");
+                ray.addColorStop(0.58, "rgba(217,255,225,0.92)");
+                ray.addColorStop(1, "rgba(255,255,246,0)");
+                ctx.fillStyle = ray;
+                ctx.beginPath();
+                ctx.moveTo(0, -72);
+                ctx.quadraticCurveTo(8, -18, 0, 0);
+                ctx.quadraticCurveTo(-8, -18, 0, -72);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
             ctx.restore();
 
-            const core = ctx.createRadialGradient(cx, cy, 1, cx, cy, 18);
-            core.addColorStop(0, "rgba(255,255,252,0.98)");
-            core.addColorStop(0.45, "rgba(231,255,234,0.78)");
-            core.addColorStop(1, "rgba(163,241,184,0)");
+            const core = ctx.createRadialGradient(cx, cy, 1, cx, cy, 26);
+            core.addColorStop(0, "rgba(255,255,255,1)");
+            core.addColorStop(0.45, "rgba(242,255,242,0.98)");
+            core.addColorStop(1, "rgba(174,247,193,0)");
             ctx.fillStyle = core;
             ctx.beginPath();
-            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 26, 0, Math.PI * 2);
             ctx.fill();
+        });
+    }
+
+    function createHealHaloTexture() {
+        return makeTexture(208, 132, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const haze = ctx.createRadialGradient(cx, cy, 12, cx, cy, 96);
+            haze.addColorStop(0, "rgba(244,255,239,0.48)");
+            haze.addColorStop(0.55, "rgba(177,245,194,0.22)");
+            haze.addColorStop(1, "rgba(142,227,165,0)");
+            ctx.fillStyle = haze;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.save();
+            ctx.lineWidth = 8;
+            ctx.shadowColor = "rgba(195,255,209,0.88)";
+            ctx.shadowBlur = 14;
+            const ring = ctx.createLinearGradient(0, cy, w, cy);
+            ring.addColorStop(0, "rgba(176,241,190,0)");
+            ring.addColorStop(0.18, "rgba(214,255,220,0.68)");
+            ring.addColorStop(0.50, "rgba(255,255,250,0.98)");
+            ring.addColorStop(0.82, "rgba(214,255,220,0.68)");
+            ring.addColorStop(1, "rgba(176,241,190,0)");
+            ctx.strokeStyle = ring;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 84, 36, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
         });
     }
 
@@ -1599,6 +1646,7 @@
         healSpark: createHealSparkTexture,
         healDrop: createHealDropTexture,
         healPulse: createHealPulseTexture,
+        healHalo: createHealHaloTexture,
         healGlow: createHealGlowTexture,
         phoenixCharge: createPhoenixChargeTexture,
         phoenixChargeBurst: createPhoenixChargeBurstTexture,
@@ -1616,7 +1664,7 @@
         precisionGather: Object.freeze(["precisionCharge", "precisionSpark", "precisionGround", "precisionGroundSpark"]),
         precisionBurst: Object.freeze(["precisionBurst"]),
         buffRise: Object.freeze(["buffRise", "buffSpark"]),
-        healRise: Object.freeze(["healDrop", "healPulse"]),
+        healRise: Object.freeze(["healDrop", "healPulse", "healHalo", "healSpark"]),
         healGather: Object.freeze(["healSpark"]),
         groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
         ultimatePulse: Object.freeze(["ultimatePulse"]),
@@ -2458,27 +2506,34 @@
             ? actorGroundPoint(sequence.target) : null;
         if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
 
-        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 72)));
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 84)));
         const offsetX = finite(config.offsetX, 0);
         const chestOffsetY = finite(config.offsetY, -76);
-        const startHeight = clamp(finite(config.dropStartHeight, 150), 80, 250);
-        const dropDuration = Math.max(1, Math.floor(finite(config.dropDurationTicks, 30)));
-        const dropStagger = Math.max(0, Math.floor(finite(config.dropStaggerTicks, 5)));
-        const dropScale = clamp(finite(config.dropScale, 0.42), 0.05, 1);
-        const dropOpacity = clamp(finite(config.dropOpacity, 0.92), 0, 1);
-        const dropFadeOut = Math.max(1, Math.floor(finite(config.dropFadeOutTicks, 8)));
+        const startHeight = clamp(finite(config.dropStartHeight, 168), 80, 250);
+        const dropDuration = Math.max(1,
+            Math.floor(finite(config.dropDurationTicks, 36)));
+        const dropStagger = Math.max(0,
+            Math.floor(finite(config.dropStaggerTicks, 3)));
+        const dropScale = clamp(finite(config.dropScale, 0.76), 0.05, 1);
+        const dropOpacity = clamp(finite(config.dropOpacity, 1), 0, 1);
+        const dropFadeOut = Math.max(1,
+            Math.floor(finite(config.dropFadeOutTicks, 7)));
 
-        // Three compact lights descend toward closely grouped torso-relative
-        // destinations. Their positions are refreshed from the live target anchor.
+        // Five larger falling light streaks create a readable staged descent.
+        // They converge close together rather than stopping at separate points.
         const starts = [
-            { x: -34, y: -10 },
-            { x: 0, y: 8 },
-            { x: 34, y: -2 }
+            { x: -52, y: -8 },
+            { x: -26, y: -20 },
+            { x: 0, y: -2 },
+            { x: 26, y: -20 },
+            { x: 52, y: -8 }
         ];
         const ends = [
-            { x: -10, y: 0 },
-            { x: 0, y: -5 },
-            { x: 10, y: 0 }
+            { x: -16, y: 0 },
+            { x: -8, y: -4 },
+            { x: 0, y: -8 },
+            { x: 8, y: -4 },
+            { x: 16, y: 0 }
         ];
         for (let i = 0; i < starts.length; i++) {
             const delay = i * dropStagger;
@@ -2489,7 +2544,6 @@
             if (!entry) continue;
             entry.offsetX = offsetX;
             entry.chestOffsetY = chestOffsetY;
-            entry.startHeight = startHeight;
             entry.startX = starts[i].x;
             entry.startY = -startHeight + starts[i].y;
             entry.endX = ends[i].x;
@@ -2498,26 +2552,75 @@
             entry.dropDurationTicks = dropDuration;
             entry.dropFadeOutTicks = dropFadeOut;
             entry.opacity = dropOpacity;
-            entry.baseScale = dropScale * (i === 1 ? 1.05 : 0.90);
+            entry.baseScale = dropScale * (i === 2 ? 1.08 : (i === 1 || i === 3 ? 0.96 : 0.90));
             entry.sprite.alpha = 0;
             entry.sprite.scale.set(entry.baseScale, entry.baseScale);
         }
 
-        // One compact chest-level pulse marks the convergence; it does not loop.
+        // The last light reaches the torso at this point. The expanding oval
+        // halo and bright center flare make convergence visible as a heal event.
+        const convergenceDelay = dropDuration + dropStagger * (starts.length - 1) - 2;
+        const halo = addSprite(scene, sequence, textures().healHalo,
+            target.x + offsetX, target.y + chestOffsetY,
+            "healGlow", duration, config);
+        if (halo) {
+            halo.offsetX = offsetX;
+            halo.offsetY = chestOffsetY;
+            halo.baseScaleX = clamp(finite(config.haloScaleX, 1.12), 0.1, 3);
+            halo.baseScaleY = clamp(finite(config.haloScaleY, 0.78), 0.1, 3);
+            halo.opacity = clamp(finite(config.haloOpacity, 0.82), 0.05, 1);
+            halo.fadeInTicks = Math.max(0, Math.floor(finite(config.pulseFadeInTicks, 3)));
+            halo.startDelayTicks = Math.max(0, Math.floor(finite(config.pulseDelayTicks, convergenceDelay)));
+            halo.fadeOutTicks = Math.max(0, Math.floor(finite(config.pulseFadeOutTicks, 22)));
+            halo.expandFrom = clamp(finite(config.haloStartScale, 0.22), 0.05, 2);
+            halo.expandTo = 1.0;
+            halo.expandTicks = Math.max(1, Math.floor(finite(config.haloGrowTicks, 14)));
+            halo.sprite.alpha = 0;
+        }
+
         const pulse = addSprite(scene, sequence, textures().healPulse,
             target.x + offsetX, target.y + chestOffsetY,
             "healGlow", duration, config);
         if (pulse) {
             pulse.offsetX = offsetX;
             pulse.offsetY = chestOffsetY;
-            pulse.baseScaleX = clamp(finite(config.pulseScale, 0.58), 0.1, 3);
+            pulse.baseScaleX = clamp(finite(config.pulseScale, 0.92), 0.1, 3);
             pulse.baseScaleY = pulse.baseScaleX;
-            pulse.opacity = clamp(finite(config.pulseOpacity, 0.62), 0.05, 1);
-            pulse.fadeInTicks = Math.max(0, Math.floor(finite(config.pulseFadeInTicks, 6)));
-            pulse.startDelayTicks = Math.max(0, Math.floor(finite(config.pulseDelayTicks, 27)));
-            pulse.fadeOutTicks = Math.max(0, Math.floor(finite(config.pulseFadeOutTicks, 24)));
+            pulse.opacity = clamp(finite(config.pulseOpacity, 0.96), 0.05, 1);
+            pulse.fadeInTicks = Math.max(0, Math.floor(finite(config.pulseFadeInTicks, 3)));
+            pulse.startDelayTicks = Math.max(0, Math.floor(finite(config.pulseDelayTicks, convergenceDelay)));
+            pulse.fadeOutTicks = Math.max(0, Math.floor(finite(config.pulseFadeOutTicks, 22)));
+            pulse.expandFrom = clamp(finite(config.pulseStartScale, 0.18), 0.05, 2);
+            pulse.expandTo = 1.12;
+            pulse.expandTicks = Math.max(1, Math.floor(finite(config.pulseGrowTicks, 12)));
             pulse.sprite.alpha = 0;
-            pulse.sprite.scale.set(pulse.baseScaleX * 0.68, pulse.baseScaleY * 0.68);
+        }
+
+        // A brief burst of eight small sparkles radiates from the convergence
+        // point. Their origin follows the moving recipient throughout the burst.
+        const burstCount = Math.max(0, Math.min(16,
+            Math.floor(finite(config.burstCount, 8))));
+        const burstLife = Math.max(1,
+            Math.floor(finite(config.burstLifeTicks, 26)));
+        const burstScale = clamp(finite(config.burstScale, 0.28), 0.05, 1);
+        const burstSpeed = clamp(finite(config.burstSpeed, 1.55), 0.1, 5);
+        for (let i = 0; i < burstCount; i++) {
+            const angle = (Math.PI * 2 * i) / Math.max(1, burstCount) + Math.PI / 8;
+            const particle = addParticle(
+                scene, sequence,
+                target.x + offsetX, target.y + chestOffsetY,
+                Math.cos(angle) * burstSpeed,
+                Math.sin(angle) * burstSpeed * 0.68,
+                burstLife, burstScale * (i % 3 === 0 ? 1.15 : 0.92),
+                angle, 0.92, textures().healSpark, "healBurst", 0,
+                convergenceDelay
+            );
+            if (particle) {
+                particle.followAnchor = {
+                    offsetX,
+                    offsetY: chestOffsetY
+                };
+            }
         }
     }
 
@@ -2858,10 +2961,11 @@
                         entry.startY + (entry.endY - entry.startY) * eased;
                 }
                 const fadeIn = smoothStep01(activeAge / 3);
-                const fadeOut = travel > 0.72
-                    ? smoothStep01((1 - travel) / 0.28) : 1;
-                const shimmer = 0.96 + Math.sin(activeAge * 0.34 + entry.startX) * 0.04;
-                const size = entry.baseScale * (0.88 + 0.12 * Math.sin(Math.PI * travel));
+                const remainingTicks = Math.max(0, entry.dropDurationTicks - activeAge);
+                const fadeOut = remainingTicks < entry.dropFadeOutTicks
+                    ? smoothStep01(remainingTicks / Math.max(1, entry.dropFadeOutTicks)) : 1;
+                const shimmer = 0.98 + Math.sin(activeAge * 0.34 + entry.startX) * 0.02;
+                const size = entry.baseScale * (0.92 + 0.08 * Math.sin(Math.PI * travel));
                 sprite.alpha = entry.opacity * fadeIn * fadeOut * shimmer;
                 sprite.scale.set(size, size);
                 sprite.rotation = 0;
@@ -2882,7 +2986,12 @@
                 const fadeOut = entry.fadeOutTicks > 0
                     ? smoothStep01((entry.duration - entry.age) / entry.fadeOutTicks) : 1;
                 const breathe = 0.94 + Math.sin(entry.age * 0.22) * 0.06;
-                const expansion = 0.90 + 0.16 * progress;
+                const expandTicks = Math.max(1, Math.floor(finite(entry.expandTicks, 1)));
+                const expandProgress = smoothStep01(glowAge / expandTicks);
+                const expansion = entry.expandFrom !== undefined && entry.expandTo !== undefined
+                    ? finite(entry.expandFrom, 0.2) +
+                        (finite(entry.expandTo, 1.0) - finite(entry.expandFrom, 0.2)) * expandProgress
+                    : 0.90 + 0.16 * progress;
                 sprite.alpha = entry.opacity * fadeIn * fadeOut * breathe;
                 sprite.scale.set(entry.baseScaleX * expansion,
                     entry.baseScaleY * expansion);
@@ -3138,7 +3247,21 @@
             const progress = clamp(activeAge / particle.life, 0, 1);
             sprite.x += particle.vx;
             sprite.y += particle.vy;
-            if (particle.kind === "healRecipient") {
+            if (particle.kind === "healBurst" && particle.followAnchor) {
+                const target = sequence.target
+                    ? actorGroundPoint(sequence.target)
+                    : { x: sequence.targetX, y: sequence.targetY };
+                if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
+                    sprite.x = target.x + particle.followAnchor.offsetX +
+                        particle.vx * activeAge;
+                    sprite.y = target.y + particle.followAnchor.offsetY +
+                        particle.vy * activeAge;
+                }
+                sprite.rotation += particle.rotationSpeed;
+                sprite.alpha = finite(particle.baseAlpha, 0.92) *
+                    Math.pow(1 - progress, 1.12);
+                const size = particle.baseScale * (1 - 0.24 * progress);
+                sprite.scale.set(size, size);
             } else if (particle.kind === "healRecipient") {
                 particle.vy -= finite(particle.gravity, 0.003);
                 sprite.rotation += particle.rotationSpeed * 0.45;
