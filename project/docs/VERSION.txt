@@ -1,10 +1,11 @@
-CURRENT SHIZURU SELF-SKILL VFX GROUND ANCHOR 0.8.37 (MZ VISUAL PLAYTEST PENDING)
+CURRENT SHIZURU SELF-SKILL VFX GROUND ANCHOR 0.8.37 (MZ VISUAL PLAYTEST COMPLETE)
 - `CC_BattleVFX.js` v0.8.37 routes Shizuru's Slot 1 / Slot 2 caster motes through the stable profile-based battlefield ground pivot.
 - Saint Heal uses that same Shizuru-only pivot when she is the recipient; other Actors retain the existing art-ground anchor.
 - Preset JSON, offsets, particle tuning, event frames, effect lifetime, popup timing, skill behavior and Protection shell logic are unchanged.
 - No preset JSON, animation profile, asset, database, Plugin Manager parameter or plugin-order change is required. Replace only optional plugin #20 `CC_BattleVFX.js`.
 - Plugin header and runtime diagnostic version are synchronized at 0.8.37; the prior internal-version mismatch is corrected.
-- V8 syntax and focused source assertions pass. RPG Maker MZ 1.8.0 visual verification remains pending.
+- V8 syntax and focused source assertions pass. The user confirmed the visual behavior works as intended in RPG Maker MZ 1.8.0 on 2026-12-28. Diagnostics showed all eight presets ready, installed=true, issueCount=0 and textureReady=true.
+- The dedicated 17-item MZ playtest checklist is complete based on the user's confirmation.
 - See CHANGELOG_SHIZURU_SELF_VFX_GROUND_ANCHOR_0.8.37.md and PLAYTEST_SHIZURU_SELF_VFX_GROUND_ANCHOR_0.8.37.md.
 
 CURRENT SHIZURU KNIGHT AUTO PURSUIT FALLBACK 0.9.9.128 (PARTIAL MZ IMPROVEMENT CONFIRMED)
