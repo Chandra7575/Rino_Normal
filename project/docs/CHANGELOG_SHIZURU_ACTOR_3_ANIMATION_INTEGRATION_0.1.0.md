@@ -13,6 +13,7 @@
 - Added per-sheet source cell-width support to `CC_ActorAnimation.js` v0.9.1.13. Standard profiles still default to 540×640.
 - Declared `actor_03_skill2` as 965px wide per source cell, matching its 5790×3200 six-column / five-row atlas. The other eight Shizuru sheets use 540×640 cells.
 - Preserved all original PNG files without editing, resizing or cropping them.
+- Left Actor 3's existing `faceName` and `characterName` database graphics unchanged because no face portrait or MZ character-sheet graphic was included in the battle animation upload.
 - Added Shizuru asset notes, updated install instructions, animation standard, project roster and version history.
 
 ## Not changed
