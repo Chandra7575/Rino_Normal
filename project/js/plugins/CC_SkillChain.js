@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.2 Consecutive skill chain with final damage flooring (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.3 Actor-skill chain multipliers without class-derived Guard activation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param ChainWindow
@@ -39,17 +39,13 @@
  * @default 1.6
  * @desc Damage multiplier for the fourth and later skills in the same chain.
  *
- * @param GuardDurationStep
- * @text Guard Duration per Chain Step (seconds)
- * @type number
- * @decimals 1
- * @min 0
- * @max 3
- * @default 0.5
- * @desc Extra Guard duration added for each chain step after the first. Guard strength remains 50%.
- *
  * @help
  * CC_SkillChain.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.5.3 - REMOVE CLASS-DERIVED GUARD CHAIN ACTIVATION
+ * - Every successful Actor-owned skill advances the chain normally.
+ * - Protection barrier capacity and duration remain definition-owned.
+ * - Saint Heal no longer triggers Guard merely because Shizuru is KNIGHT.
  * ---------------------------------------------------------------------------
  * VERSION 0.5.2 - DAMAGE FORMULA V1 FINAL ROUNDING
  * - Apply the chain multiplier and floor every direct damage packet once at
@@ -71,9 +67,9 @@
  * - Failed skill attempts (no mana, cooldown, no valid target) do not advance
  *   the chain and do not refresh its timer.
  * - Offensive skill damage is multiplied. Basic attacks are NOT multiplied.
- * - ROOK's Guard counts as a chain link. Its damage reduction remains 50%; its
- *   duration gains +0.5 sec per chain step after the first (default: 5.0,
- *   5.5, 6.0, 6.5 sec). This avoids making Guard's mitigation too strong.
+ * - Every successful Actor-owned skill, including Protection and support
+ *   skills, counts as one chain link. Chain multipliers affect direct damage;
+ *   Protection barrier capacity and duration remain definition-owned.
  * - Universal mana cost, skill cooldowns, Auto Battle strategy, Auto Skill
  *   toggles, target selection, movement, and AoE behavior remain unchanged.
  * - Auto Skill activations count toward chains automatically because they use
@@ -109,8 +105,7 @@
         3: clampNumber(params.Chain3Multiplier, 1, 3, 1.4),
         4: clampNumber(params.Chain4Multiplier, 1, 3, 1.6)
     };
-    const GUARD_DURATION_STEP = clampNumber(params.GuardDurationStep, 0, 3, 0.5);
-    const MAX_CHAIN = 4;
+        const MAX_CHAIN = 4;
 
     const SceneClass = window.Scene_CCPrototype;
     if (!SceneClass || !SceneClass.prototype) {
@@ -280,11 +275,6 @@
         const skillConfig = typeof this.getSkillSlotConfig === "function"
             ? this.getSkillSlotConfig(unit, skillSlot)
             : (typeof this.skillConfig === "function" ? this.skillConfig(unit.className) : null);
-        const isGuard = unit.className === "KNIGHT";
-        const guardTargets = isGuard
-            ? this._players.filter(player => player.alive && player.lane === unit.lane)
-            : [];
-
         this._ccChainDamageActive = true;
         this._ccChainDamageMultiplier = multiplier;
         let success = false;
@@ -310,20 +300,7 @@
         this._ccChainLastSkillName = skillConfig ? skillConfig.name : String(unit.className || "SKILL");
         this._ccChainLastMultiplier = multiplier;
 
-        if (isGuard) {
-            // Guard's strength remains 50%. A chain modestly extends its duration
-            // instead of multiplying mitigation into an overly strong reduction.
-            const guardDuration = 5 + Math.max(0, chainStep - 1) * GUARD_DURATION_STEP;
-            for (const ally of guardTargets) {
-                ally.guardTimer = Math.max(ally.guardTimer || 0, guardDuration);
-                if (typeof this.refreshUnitSprite === "function" && ally.alive) {
-                    this.refreshUnitSprite(ally, true);
-                }
-            }
-            this.showStatusMessage(`CHAIN ${chainStep}  ·  GUARD LINK ${guardDuration.toFixed(1)}s  ·  NEXT x${this.skillChainMultiplierForStep(Math.min(MAX_CHAIN, chainStep + 1)).toFixed(2)}`);
-        } else {
-            this.showStatusMessage(`CHAIN ${chainStep}  ·  ${this._ccChainLastSkillName} x${multiplier.toFixed(2)}`);
-        }
+        this.showStatusMessage(`CHAIN ${chainStep}  ·  ${this._ccChainLastSkillName} x${multiplier.toFixed(2)}`);
         this._lastHudText = "";
         if (typeof this.refreshHud === "function") this.refreshHud();
         this._ccChainHudSignature = "";
@@ -341,5 +318,5 @@
         return originalShowResult.call(this, title, message);
     };
 
-    console.info(`[${PLUGIN_NAME}] v0.5.2 installed. Window=${CHAIN_WINDOW}s, multipliers=${JSON.stringify(CHAIN_MULTIPLIERS)}; final damage flooring enabled.`);
+    console.info(`[${PLUGIN_NAME}] v0.5.3 installed. Window=${CHAIN_WINDOW}s, multipliers=${JSON.stringify(CHAIN_MULTIPLIERS)}; final damage flooring enabled.`);
 })();
