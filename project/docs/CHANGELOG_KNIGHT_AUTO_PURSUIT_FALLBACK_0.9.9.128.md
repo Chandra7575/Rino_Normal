@@ -13,6 +13,7 @@ During Auto Battle, Saren / WARRIOR and Shizuru / KNIGHT can be assigned to the 
 
 - Add progress tracking for KNIGHT Auto Battle pursuit. It is evaluated only while the unit is eligible for automatic movement.
 - Treat a route that returns the current position while the enemy remains out of strike range as a blocked pursuit. Also detect a longer no-movement stall when a waypoint exists but the Actor still makes no progress.
+- Treat an in-range KNIGHT whose basic attack is prevented by the existing ally-body overlap gate as a blocked engagement, rather than considering strike range alone sufficient progress.
 - After 0.80 seconds on an explicitly blocked route, or 1.50 seconds without movement progress, search for another reachable regular enemy.
 - Prefer unclaimed enemies and prefer an enemy other than Saren's current target. If Shizuru is blocked on the same enemy as Saren, that shared target is not selected as her alternative.
 - Validate the candidate's approach point and waypoint segment through the existing obstacle-aware route solver. In the player formation area, reject a destination that overlaps another living ally's current footprint.
