@@ -35,10 +35,10 @@ Reviewed the relevant call paths in `CC_Prototype.js`:
 ## Validation status
 
 - Source edits were applied to the active feature branch.
-- Focused source-path review completed; in-engine behavior is not yet confirmed.
+- Focused source-path review completed. The user confirmed the Shizuru / ally collision issue is fixed in the RPG Maker MZ 1.8.0 playtest on 2026-12-27.
 - The complete 532 KB plugin source compiles successfully in a V8 JavaScript parser.
 - Focused tests executed against the extracted production methods: divider boundary (left / exact / right), clearing enemy-field pursuit offsets, preserving formation-side offsets, retaining formation collision separation, skipping enemy-field pair separation, and ignoring enemy-field allies in overlap gates. All passed.
-- These source-level tests do not replace RPG Maker MZ 1.8.0 in-engine verification. Do not treat them as an in-game pass.
+- User playtest confirmation: the reported Shizuru movement / attacking issue is resolved in RPG Maker MZ 1.8.0 on 2026-12-27. The full regression matrix below remains open; the confirmation applies to the reported behavior, not every unchecked scenario.
 - Use the accompanying playtest checklist before considering the fix confirmed.
 
 ## Files
