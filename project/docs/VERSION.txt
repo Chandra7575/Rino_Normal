@@ -1,11 +1,11 @@
-CURRENT SHIZURU KNIGHT FALLBACK STABILITY 0.9.9.131 (SOURCE PASS; MZ PLAYTEST PENDING)
+CURRENT SHIZURU KNIGHT FALLBACK STABILITY 0.9.9.131 (VIBRATION FIX CONFIRMED IN MZ; REMAINING REGRESSION PENDING)
 - `CC_Prototype.js` v0.9.9.131 preserves the complete vertical ally-collision displacement in Shizuru's regular melee pursuit offset. The prior 81px cap could be smaller than the 110px clearance required by two animated Actors, causing Shizuru to move back into the same collision after being pushed clear.
 - The pursuit target remains clamped to legal battlefield bounds; only the recorded collision offset cap changes.
 - Automatic fallback now considers the active boss through the existing `assignBossMeleePursuit()` collision-safe slot planner. Candidate probing restores temporary Actor state and rejects the boss when no safe approach slot is available.
 - Reachable ordinary enemies rank ahead of the boss. The boss is selected as a last resort and can be shared with Saren when a distinct safe slot exists.
 - Boss fallback retains the planned approach row, side and horizontal offset, and triggers an immediate Auto Battle replan. Existing fallback retry / target-suppression behavior remains.
 - Only plugin #1 `CC_Prototype.js` is replaced. Plugins #2–#20, plugin order / parameters, database records, skills, animation profiles, assets and save data are unchanged.
-- Full core source passes V8 syntax compilation. Extracted boss-slot probing and temporary-state restoration pass; a no-safe-slot probe returns no candidate; extracted target selection prefers a regular enemy and then permits the boss as a last resort. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+- Full core source passes V8 syntax compilation. Extracted boss-slot probing and temporary-state restoration pass; a no-safe-slot probe returns no candidate; extracted target selection prefers a regular enemy and then permits the boss as a last resort. The user confirmed in RPG Maker MZ 1.8.0 on 2026-12-28 that the up/down fallback vibration is fixed. Boss fallback selection and broader regression playtests remain pending.
 - See CHANGELOG_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md and PLAYTEST_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md.
 
 CURRENT BOSS MELEE EDGE-SPACING FIX 0.9.9.130 (SOURCE PASS; MZ PLAYTEST PENDING)
