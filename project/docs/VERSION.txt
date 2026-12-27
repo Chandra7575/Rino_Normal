@@ -1,3 +1,12 @@
+CURRENT SHIZURU SAINT HEAL SKILL 169 HP-RATIO TARGET AND GROUND-UP VFX 0.3.0 (2026-12-27)
+- Skill 169 `lowestHpAlly` compares each eligible ally's current HP / maximum HP ratio. Shizuru is included; entering / defeated units are ignored; equal ratios preserve deployed-party order. The queue recalculates the recipient while waiting to activate.
+- `CC_Prototype.js` v0.9.9.119 restores lowest-HP-percentage selection. Native Skill 169 description states current HP divided by maximum HP.
+- `CC_BattleVFX.js` v0.8.22 upgrades `healRise`: a diffuse foot bloom appears first, then a vertical column grows upward from the recipient's live ground point; staggered motes rise from feet through the body.
+- Shizuru's `healGather` emits larger green-white particles from her ground point and sends them upward past her body. Emission still runs from completed `skill0` frame 11 through frame 25.
+- Saint Heal remains visual-only; HP restoration is not implemented. Actual RPG Maker MZ 1.8.0 visual playtest remains required.
+- Design references: Unity VFX Graph healing tutorial (https://www.youtube.com/watch?v=ZCtEQrEOx_M), Healing Spell FX staged ground-to-particle sequence (https://realtimevfxstore.com/products/healing-spell-fx), RealtimeVFX foot-aura-to-upward-particle discussion (https://realtimevfx.com/t/anton-lindgren-sketch-25-heal/9704), and Verdant Sanctuary motion guidance (https://2vfx.online/effects/healing-aura).
+- See `CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.3.0.md` and `PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.3.0.md`.
+
 CURRENT SHIZURU SAINT HEAL SKILL 169 AUTO-TARGET AND VFX REVISION 0.2.0 (2026-12-27)
 - Skill 169 Saint Heal selects the living deployed ally with the lowest current HP value using `lowestHpAlly`. Shizuru is included; entering / defeated units are ignored; equal current-HP values preserve party order. The queue recalculates the recipient while waiting to activate, so no manual ally click is required.
 - `CC_Prototype.js` v0.9.9.118 implements automatic targeting and queue routing. `CC_BattleSkillDefinitions.js` v0.3.1 validates `lowestHpAlly`; `CC_ActorSkillExecution.js` v0.5.7 accepts the automatic target mode while preserving the preview-only effect.
