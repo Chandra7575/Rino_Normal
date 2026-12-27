@@ -70,6 +70,11 @@ The runtime may trim transparent pixels to reduce texture work, but trimming mus
 
 No actor-specific attack-reference list or character-name branch is used. Manifest schema v2 provides grounding.defaultMode and optional grounding.states overrides. Modes are perFrame (preserve each frame's authored position relative to the fixed pivot) and idleReference (reuse the first visible idle crop reference for compatibility normalization). New profile art offsets default to neutral (0, 0).
 
+### 3.4 Attack-only visual advance
+
+A profile may set `attackAdvanceX` to move its visible artwork toward the currently assigned enemy during the normal `attack` state. The value is a non-negative screen-pixel distance (0–80px); the runtime determines left / right direction from the target's world X relative to the Actor's world X. The value is applied to the animation-art sprite only and is removed automatically when the action state changes. It does not move the Actor's logical battlefield root, change collision / pursuit geometry, alter target selection, or change the frame that applies attack damage. It is separate from the persistent profile `artOffset` and can therefore tune weapon reach without shifting idle, movement, skills, damage or result poses.
+
+
 ## Shizuru fixed-cell idle exception
 
 Shizuru's `actor_03_idle` atlas is rendered using intact 540×640 source cells rather than per-frame alpha trimming. Each frame uses the same profile-pivot offset. This is a narrowly-scoped asset/rendering exception confirmed in RPG Maker MZ 1.8.0: external playback preserved the source sheet's alignment, while per-frame crop compensation in the compact-atlas path introduced visible horizontal body slide. Do not apply the full-cell path globally; Rino, Saren, and Shizuru's other clips retain the compact renderer.
