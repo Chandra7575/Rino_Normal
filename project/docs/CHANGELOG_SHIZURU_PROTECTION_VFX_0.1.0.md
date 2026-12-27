@@ -63,3 +63,18 @@ See `PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md` for in-game checks.
 - Diagnostics now report the number of active persistent Protection shells.
 
 Validation: V8 syntax parsing and the preset / skill-definition JSON checks pass. Actual RPG Maker MZ 1.8.0 rendering, depletion / expiry / replacement timing and scene cleanup remain pending user playtest.
+
+
+## 0.1.2 — Dedicated persistent-shell updater (2026-12-27)
+
+**Renderer:** `CC_BattleVFX.js` v0.8.32  
+**Status:** Source-integrated candidate; MZ visual / lifecycle playtest pending
+
+- Replaced the persistent shell's use of the generic animation visual updater with a dedicated `updateProtectionShells(scene)` loop.
+- The shell's age, live anchor, exact barrier-object identity, fade-in, breathing and dismissal fade are now updated in one explicit lifecycle path.
+- The shell stays at its last valid ground position if a recipient is removed, then fades out rather than remaining stuck.
+- Shells remain in a scene-owned collection separate from the transient skill VFX list / active sequence cap.
+- Added `lastProtectionShell` diagnostics including recipient count, shell creation count and active shell count, plus the existing active shell total. This makes missed frame-25 events distinguishable from recipient/sprite creation failures.
+- Frame timing, four short-lived golden motes, Protection gameplay and Saint Heal remain unchanged.
+
+Source syntax / JSON checks pass. Actual MZ validation is still required; inspect `CC_BattleVFX.diagnostics(scene).lastProtectionShell` and `activeProtectionShellCount` during / after Protection to verify runtime creation and persistence.
