@@ -46,3 +46,16 @@
 - [ ] Visual readability / placement PASS.
 - [ ] Interruption and scene cleanup PASS.
 - [ ] Existing Rino / Saren VFX regression PASS.
+
+
+## Casting-cue follow-up — v0.8.20
+
+- [ ] Replace `CC_BattleVFX.js` with v0.8.20 and copy the matching preset JSON.
+- [ ] Confirm the existing target-only healing effect still begins after completed `skill0` frame 10 and stays on the selected ally.
+- [ ] Confirm Shizuru emits small green-white motes after completed frame 11.
+- [ ] Confirm the emitter stops after completed frame 25 while already emitted particles fade naturally.
+- [ ] Confirm the particles remain around Shizuru rather than following the selected ally.
+- [ ] Confirm animation interruption, battle result and scene termination remove all motes and the invisible emitter handle.
+- [ ] Regression-test the existing Rino / Saren VFX presets.
+
+Actual MZ 1.8.0 visual verification remains pending. The follow-up is also tracked in [CHANGELOG_SHIZURU_SAINT_HEAL_CAST_CUE_0.1.0.md](CHANGELOG_SHIZURU_SAINT_HEAL_CAST_CUE_0.1.0.md) and [PLAYTEST_SHIZURU_SAINT_HEAL_CAST_CUE_0.1.0.md](PLAYTEST_SHIZURU_SAINT_HEAL_CAST_CUE_0.1.0.md).
