@@ -1,31 +1,35 @@
-# Changelog — Shizuru fixed-cell idle renderer test 0.1.0
+# Changelog — Shizuru fixed-cell idle alignment 0.1.1
 
 **Date:** 2026-12-27  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
-**Status:** Diagnostic build; in-engine comparison pending.
+**Status:** Confirmed in-engine by user.
 
-## Purpose
+## Confirmed cause
 
-Compare the current compact/cropped atlas renderer against a fixed-cell path for Shizuru's idle animation. The user reports that the same source sheet remains aligned when played through an online spritesheet-to-animation tool, so the source PNG is not being edited for this test.
+The same `actor_03_idle.png` sheet played with stable alignment in an external spritesheet-to-animation converter, but slid horizontally in the game's compact-atlas renderer. Source-cell artwork was therefore not modified.
 
-## Change
+The isolated fixed-cell comparison removed the slide. This confirms the issue was in the interaction between Shizuru's idle sheet and per-frame alpha trimming / crop-anchor compensation, not the authored idle frames.
 
-- Updated `CC_ActorAnimation.js` to v0.9.1.14.
-- Only the `shizuru` profile's idle sheet (`actor_03_idle`) bypasses per-frame alpha trimming.
-- Each original 540×640 cell is copied intact into the runtime atlas at the same calibrated display scale.
-- Every idle frame receives the same center/bottom offset derived from Shizuru's declared profile pivot.
-- All other actors and all other animation states continue using the existing compact/cropped atlas renderer.
-- No changes to `CC_AnimationProfiles.json`, source PNGs, combat logic, damage timing, facing, or animation FPS.
+## Permanent change
 
-## What the comparison tells us
+- Updated `CC_ActorAnimation.js` to v0.9.1.15.
+- Shizuru's idle atlas (`actor_03_idle`) now preserves every original 540×640 source cell intact.
+- All idle frames use the same offset derived from Shizuru's declared profile pivot.
+- Per-frame alpha cropping and per-frame center/bottom anchor compensation are bypassed for this one profile / clip.
+- The existing calibrated display scale is retained.
+- Rino, Saren, and Shizuru's run, attack, skill, damage, death and result clips continue to use the existing compact/cropped renderer.
+- The implementation uses a narrowly-scoped profile gate; no changes were made to the source PNG or `CC_AnimationProfiles.json`.
 
-- If the left/right body slide is reduced or disappears, the problem is in the compact crop / per-frame anchor-compensation path or its interaction with Shizuru's atlas.
-- If the slide remains, the visible motion is already present in the original cell coordinates relative to the declared pivot, or is caused by a later display stage. We should then inspect the source-cell registration and renderer transform separately.
-- This is a diagnostic build, not yet a general renderer replacement. Do not apply it to Rino, Saren, or Shizuru's other clips without a separate test.
+## User verification
 
-## Validation
+The user tested the fixed-cell build in RPG Maker MZ and reported: **"wow its perfect now."** The Shizuru idle body slide is therefore confirmed fixed in the user's current playtest environment.
 
-- Source patch is limited to the Shizuru idle atlas path.
-- In-engine RPG Maker MZ 1.8.0 visual comparison is pending.
-- Do not mark the alignment issue fixed until the idle loop is visually checked.
+## Regression scope
+
+The patch changes only the Shizuru idle atlas renderer. The existing profile pivot, facing, 10 FPS idle playback, frame-14 normal-attack damage timing, battle logic and other actor animation paths are unchanged.
+
+## Files
+
+- `project/js/plugins/CC_ActorAnimation.js` — v0.9.1.15
+- `project/docs/PLAYTEST_SHIZURU_IDLE_FIXED_CELL_RENDER_TEST_0.1.0.md` — updated with confirmed result
