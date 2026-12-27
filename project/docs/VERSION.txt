@@ -1,5 +1,15 @@
+CURRENT SHIZURU PROTECTION SKILL 168 — ACTOR-OWNED PHYSICAL BARRIER (SOURCE CANDIDATE)
+- Skill 168 = Protection; Shizuru / Actor 3 has Slot 1 = 167 Saint Heal and Slot 2 = 168 Protection. Skill 169 remains null.
+- Mana 1; cooldown 12s; radius 150 tactical pixels; barrier duration 12s.
+- Each living ally within range (including Shizuru) receives an individual barrier equal to 2% of Shizuru's Max HP at Skill Level 1; potency rises by 10% relative per level to 2.8% at Level 5.
+- Reapplication replaces / refreshes capacity; it does not stack. Physical direct hits consume capacity after DEF / DMG RES; magical hits and Poison / Burn ticks bypass it.
+- Updated: CC_Prototype.js v0.9.9.121; CC_ActorSkillExecution.js v0.5.8; CC_BattleSkillDefinitions.js v0.3.2; CC_SkillProgression.js v0.3.7; CC_ProgressionUI.js v0.2.2; CC_ProgressionMenu.js v0.7.4; CC_SkillDatabaseAdapter.js v0.1.7; CC_SkillChain.js v0.5.3; CC_BuffDebuff.js v0.9.3.7.
+- Skill Chain advances normally and no longer triggers Guard merely because an Actor is KNIGHT.
+- Source checks are not an MZ playtest; RPG Maker MZ 1.8.0 acceptance remains PENDING.
+- See CHANGELOG_SHIZURU_PROTECTION_SKILL_0.1.0.md and PLAYTEST_SHIZURU_PROTECTION_SKILL_0.1.0.md.
+
 CURRENT SKILL ID MIGRATION — SAINT HEAL 167 / REMOVE ARCANE NOVA 167 + GUARD 168 (2026-12-27)
-- Native Skill 167 now contains Saint Heal, with the former Skill 169 record copied to ID 167. Skill 168 and 169 array entries are null placeholders; later Skill IDs retain their original indexes.
+- Native Skill 167 now contains Saint Heal, with the former Skill 169 record copied to ID 167. Skill 168 and 169 were null placeholders at the time of the accepted migration; the later Protection candidate uses Skill 168 and Skill 169 remains null.
 - Shizuru / Actor 3 Note now assigns `<CCBattleSkillSlot1:167>`. Michelle / Actor 4's former Slot 1 / 167 note assignment is cleared.
 - Tactical definition `knightSaintHeal` moved from definition key 169 to 167. Former Arcane Nova / 167 and Guard / 168 definitions are removed; seven current definitions remain (161–167).
 - Updated `CC_Prototype.js` v0.9.9.120, `CC_StatusEffects.js` v0.7.5, `CC_BuffDebuff.js` v0.9.3.6, `CC_SkillProgression.js` v0.3.6, `CC_ProgressionMenu.js` v0.7.3 and `CC_SkillDatabaseAdapter.js` v0.1.6.
