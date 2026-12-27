@@ -70,6 +70,10 @@ The runtime may trim transparent pixels to reduce texture work, but trimming mus
 
 No actor-specific attack-reference list or character-name branch is used. Manifest schema v2 provides grounding.defaultMode and optional grounding.states overrides. Modes are perFrame (preserve each frame's authored position relative to the fixed pivot) and idleReference (reuse the first visible idle crop reference for compatibility normalization). New profile art offsets default to neutral (0, 0).
 
+## Shizuru fixed-cell idle exception
+
+Shizuru's `actor_03_idle` atlas is rendered using intact 540×640 source cells rather than per-frame alpha trimming. Each frame uses the same profile-pivot offset. This is a narrowly-scoped asset/rendering exception confirmed in RPG Maker MZ 1.8.0: external playback preserved the source sheet's alignment, while per-frame crop compensation in the compact-atlas path introduced visible horizontal body slide. Do not apply the full-cell path globally; Rino, Saren, and Shizuru's other clips retain the compact renderer.
+
 ## 4. Action and clip vocabulary
 
 The common action names are:
