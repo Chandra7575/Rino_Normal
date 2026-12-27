@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.28 Fixes Saint Heal receiver anchor shift after skill-facing changes (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.29 Adds Shizuru Protection golden caster and recipient barrier VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.28
+ * CC_BattleVFX.js v0.8.29
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.29 - SHIZURU PROTECTION GOLDEN BARRIER VFX
+ * - Reuse Saint Heal gathering particles with a preset-controlled golden tint.
+ * - Add a translucent target-following shield shell for allies that received
+ *   Shizuru Skill 168 barriers, with a restrained foot ring and rising motes.
+ * - Trigger caster motes during visible skill1 frames 12-24 and recipient
+ *   barriers after completed frame 25; preserve Saint Heal unchanged.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.28 - STABLE SAINT HEAL RECEIVER ANCHOR
  * - Keep receiver VFX horizontal placement on the target's stable battlefield
@@ -84,7 +91,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.28";
+    const VERSION = "0.8.29";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -129,7 +136,7 @@
     const COMPONENT_TYPES = ["flameGather", "windGather", "precisionGather", "precisionBurst", "slashArc",
         "groundBurst", "spriteSheet", "ultimatePulse", "phoenixCharge",
         "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
-        "buffRise", "healRise", "healGather", "sceneDim", "screenFlash"];
+        "buffRise", "healRise", "healGather", "protectionShell", "sceneDim", "screenFlash"];
     const ANCHORS = ["source", "target", "between"];
     const EVENT_ACTIONS = ["start", "stop", "play"];
     const PERSISTENT_GATHER_TYPES = Object.freeze(["flameGather", "windGather", "precisionGather", "healGather"]);
@@ -303,6 +310,9 @@
         if (component.type === "healRise" && component.anchor !== "target") {
             throw new Error("healRise component " + id + " must use target anchor.");
         }
+        if (component.type === "protectionShell" && component.anchor !== "target") {
+            throw new Error("protectionShell component " + id + " must use target anchor.");
+        }
         if (component.type === "spriteSheet" &&
             (typeof component.asset !== "string" ||
                 !Object.prototype.hasOwnProperty.call(SPRITE_SHEET_ASSETS, component.asset))) {
@@ -325,7 +335,7 @@
             groundParticleScale: [0.05, 1],
             minDistanceScale: [0.1, 2], maxDistanceScale: [0.1, 2],
             referenceDistancePx: [10, 2000],
-            scaleX: [0.1, 3], opacity: [0.05, 1], glowIntensity: [0, 2],
+            scaleX: [0.1, 3], opacity: [0.05, 1], tint: [0, 16777215], glowIntensity: [0, 2],
             trailOpacity: [0, 1],
             upperTipBend: [0, 1], lowerTipBend: [0, 1], tipClosure: [0, 0.8],
             sweepAngleDeg: [-35, 35], sweepDistanceScale: [0.1, 1.5],
@@ -362,7 +372,7 @@
             const value = Number(component[key]);
             const range = numericRanges[key];
             if (!Number.isFinite(value) || value < range[0] || value > range[1] ||
-                (key.endsWith("Ticks") || key === "particleCount" || key === "emitEveryTicks" || key === "debrisCount"
+                (key.endsWith("Ticks") || key === "particleCount" || key === "emitEveryTicks" || key === "debrisCount" || key === "tint"
                     ? !Number.isSafeInteger(Number(component[key])) : false)) {
                 throw new Error("Preset " + presetId + " component " + id +
                     " has an invalid " + key + ".");
@@ -1626,6 +1636,112 @@
         });
     }
 
+    function createProtectionShellTexture() {
+        return makeTexture(180, 190, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = 88;
+            const rx = 66;
+            const ry = 78;
+
+            // A light, translucent enclosure keeps the recipient clearly visible.
+            const fill = ctx.createLinearGradient(18, cy, w - 18, cy);
+            fill.addColorStop(0, "rgba(255,220,135,0.025)");
+            fill.addColorStop(0.24, "rgba(255,219,132,0.09)");
+            fill.addColorStop(0.50, "rgba(255,241,190,0.12)");
+            fill.addColorStop(0.76, "rgba(255,219,132,0.09)");
+            fill.addColorStop(1, "rgba(255,220,135,0.025)");
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fillStyle = fill;
+            ctx.fill();
+
+            const edge = ctx.createLinearGradient(18, 18, 162, 166);
+            edge.addColorStop(0, "rgba(255,239,177,0.40)");
+            edge.addColorStop(0.25, "rgba(255,210,104,0.94)");
+            edge.addColorStop(0.52, "rgba(255,246,204,0.84)");
+            edge.addColorStop(0.78, "rgba(242,185,72,0.84)");
+            edge.addColorStop(1, "rgba(255,224,135,0.28)");
+            ctx.save();
+            ctx.lineWidth = 2.8;
+            ctx.strokeStyle = edge;
+            ctx.shadowColor = "rgba(255,211,112,0.46)";
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // A finer inner contour gives the shield a layered glass-like edge.
+            ctx.save();
+            ctx.lineWidth = 1.1;
+            ctx.strokeStyle = "rgba(255,245,207,0.36)";
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx - 7, ry - 8, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Sparse geometric facets suggest a ward without forming a dense grid.
+            const drawHex = (x, y, radius, alpha) => {
+                ctx.globalAlpha = alpha;
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const angle = Math.PI / 3 * i - Math.PI / 6;
+                    const px = x + Math.cos(angle) * radius;
+                    const py = y + Math.sin(angle) * radius;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.lineWidth = 1.1;
+                ctx.strokeStyle = "rgba(255,237,176,0.76)";
+                ctx.stroke();
+            };
+            drawHex(43, 77, 8, 0.68);
+            drawHex(137, 77, 8, 0.68);
+            drawHex(90, 116, 10, 0.48);
+            ctx.restore();
+
+            // Two restrained side glints travel upward along the shell edges.
+            ctx.save();
+            ctx.lineCap = "round";
+            const side = ctx.createLinearGradient(0, 28, 0, 158);
+            side.addColorStop(0, "rgba(255,230,158,0)");
+            side.addColorStop(0.42, "rgba(255,231,159,0.46)");
+            side.addColorStop(0.78, "rgba(255,246,211,0.20)");
+            side.addColorStop(1, "rgba(255,230,158,0)");
+            ctx.strokeStyle = side;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(34, 150);
+            ctx.bezierCurveTo(20, 104, 47, 56, 55, 34);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(146, 150);
+            ctx.bezierCurveTo(160, 104, 133, 56, 125, 34);
+            ctx.stroke();
+            ctx.restore();
+
+            // A soft elliptical seal sits at the feet, not under the whole party.
+            const ringGlow = ctx.createRadialGradient(cx, 174, 2, cx, 174, 58);
+            ringGlow.addColorStop(0, "rgba(255,224,139,0.16)");
+            ringGlow.addColorStop(0.58, "rgba(255,207,101,0.10)");
+            ringGlow.addColorStop(1, "rgba(255,194,83,0)");
+            ctx.fillStyle = ringGlow;
+            ctx.beginPath();
+            ctx.ellipse(cx, 174, 58, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "rgba(255,226,145,0.82)";
+            ctx.shadowColor = "rgba(255,205,91,0.42)";
+            ctx.shadowBlur = 7;
+            ctx.beginPath();
+            ctx.ellipse(cx, 174, 48, 8, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
+
     function createDustTexture() {
         return makeTexture(150, 92, (ctx, w, h) => {
             const puffs = [[0.27, 0.63, 34], [0.48, 0.42, 40], [0.69, 0.59, 36], [0.85, 0.70, 23]];
@@ -1661,6 +1777,7 @@
         healPulse: createHealPulseTexture,
         healHalo: createHealHaloTexture,
         healGlow: createHealGlowTexture,
+        protectionShell: createProtectionShellTexture,
         phoenixCharge: createPhoenixChargeTexture,
         phoenixChargeBurst: createPhoenixChargeBurstTexture,
         phoenixFlameWave: createPhoenixFlameWaveTexture,
@@ -1679,6 +1796,7 @@
         buffRise: Object.freeze(["buffRise", "buffSpark"]),
         healRise: Object.freeze(["healDrop", "healPulse", "healHalo", "healSpark"]),
         healGather: Object.freeze(["healSpark"]),
+        protectionShell: Object.freeze(["protectionShell", "healSpark"]),
         groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
         ultimatePulse: Object.freeze(["ultimatePulse"]),
         phoenixCharge: Object.freeze(["phoenixCharge"]),
@@ -2655,6 +2773,77 @@
         }
     }
 
+    function playProtectionShell(scene, sequence, config) {
+        const sourceActorId = Math.max(0,
+            Math.floor(Number(sequence.unit && sequence.unit.databaseActorId) || 0));
+        if (!scene || sourceActorId <= 0 || !Array.isArray(scene._players)) return;
+
+        // Use the barriers actually granted by this cast, rather than a fresh
+        // radius search at frame 25. This keeps the visuals aligned with gameplay.
+        const recipients = scene._players.filter(ally => {
+            const barrier = ally && ally._ccPhysicalBarrier;
+            return validUnit(ally) && barrier &&
+                Number(barrier.sourceActorId) === sourceActorId &&
+                Number(barrier.remaining) > 0 && Number(barrier.amount) > 0;
+        });
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 72)));
+        const offsetX = finite(config.offsetX, 0);
+        const offsetY = finite(config.offsetY, -85);
+        const baseScaleX = clamp(finite(config.scaleX, 1), 0.1, 3);
+        const baseScaleY = clamp(finite(config.scaleY, 1), 0.1, 3);
+        const initialScaleX = clamp(finite(config.initialScaleX, 0.68), 0.05, 4);
+        const initialScaleY = clamp(finite(config.initialScaleY, 0.72), 0.05, 4);
+        const finalScaleX = clamp(finite(config.finalScaleX, 1), 0.05, 5);
+        const finalScaleY = clamp(finite(config.finalScaleY, 1), 0.05, 5);
+        const opacity = clamp(finite(config.opacity, 0.56), 0.05, 1);
+        const fadeInTicks = Math.max(0, Math.floor(finite(config.fadeInTicks, 8)));
+        const fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 22)));
+        const growTicks = Math.max(1, Math.floor(finite(config.growTicks, 16)));
+
+        for (const ally of recipients) {
+            const ground = healTargetGroundPoint(ally);
+            if (!ground || !Number.isFinite(ground.x) || !Number.isFinite(ground.y)) continue;
+            const entry = addSprite(scene, sequence, textures().protectionShell,
+                ground.x + offsetX, ground.y + offsetY,
+                "protectionShell", duration, config);
+            if (!entry) continue;
+            entry.targetUnit = ally;
+            entry.offsetX = offsetX;
+            entry.offsetY = offsetY;
+            entry.baseScaleX = baseScaleX;
+            entry.baseScaleY = baseScaleY;
+            entry.initialScaleX = initialScaleX;
+            entry.initialScaleY = initialScaleY;
+            entry.finalScaleX = finalScaleX;
+            entry.finalScaleY = finalScaleY;
+            entry.opacity = opacity;
+            entry.fadeInTicks = fadeInTicks;
+            entry.fadeOutTicks = fadeOutTicks;
+            entry.growTicks = growTicks;
+            entry.sprite.scale.set(baseScaleX * initialScaleX, baseScaleY * initialScaleY);
+            entry.sprite.alpha = 0;
+
+            // A few low-opacity sparks drift upward beside the shell.
+            for (let i = 0; i < 4; i++) {
+                const side = i % 2 === 0 ? -1 : 1;
+                const spread = 37 + (i % 2) * 12;
+                const riseOffset = -26 - Math.floor(i / 2) * 47;
+                const particle = addParticle(scene, sequence,
+                    ground.x + side * spread, ground.y + riseOffset,
+                    side * (0.035 + (i % 2) * 0.025),
+                    -0.34 - (i % 2) * 0.10,
+                    34, 0.12 + (i % 2) * 0.025, 0, 0.40,
+                    textures().healSpark, "protectionMote", 0, i * 2);
+                if (particle) {
+                    particle.sprite.tint = 0xffdf92;
+                    particle.followUnit = ally;
+                    particle.followOffsetX = side * spread;
+                    particle.followOffsetY = riseOffset;
+                }
+            }
+        }
+    }
+
     function fireEvent(scene, sequence, event) {
         const config = sequence.preset.components[event.component];
         if (!config) return;
@@ -2680,6 +2869,7 @@
             else if (config.type === "phoenixSpeedLines") playPhoenixSpeedLines(scene, sequence, config);
             else if (config.type === "buffRise") playBuffRise(scene, sequence, config);
             else if (config.type === "healRise") playHealRise(scene, sequence, config);
+            else if (config.type === "protectionShell") playProtectionShell(scene, sequence, config);
             else if (config.type === "sceneDim") playSceneDim(scene, sequence, config);
             else if (config.type === "screenFlash") playScreenFlash(scene, sequence, config);
         }
@@ -2803,11 +2993,15 @@
                     const vx = Math.sin(index * 1.73) * 0.22 +
                         (index % 2 === 0 ? -0.06 : 0.06);
                     const vy = -2.20 - (index % 3) * 0.28;
-                    addParticle(scene, sequence, x, y, vx, vy,
+                    const particle = addParticle(scene, sequence, x, y, vx, vy,
                         finite(config.particleLifeTicks, 38),
                         finite(config.particleScale, 0.62) * (0.94 + (index % 3) * 0.10),
                         angle * 0.18, finite(config.opacity, 0.98),
                         textures().healSpark, "heal", -0.012, 0);
+                    const tint = Number(config.tint);
+                    if (particle && Number.isSafeInteger(tint) && tint >= 0 && tint <= 0xffffff) {
+                        particle.sprite.tint = tint;
+                    }
                 } else if (loop.kind === "precisionGather") {
                     const angle = index * 2.399963229728653;
                     const radiusX = 24 + (index % 3) * 5;
@@ -2970,6 +3164,28 @@
                     sprite.rotation = entry.direction *
                         (0.04 + Math.cos(angle) * 0.18);
                 }
+            } else if (entry.kind === "protectionShell") {
+                const targetUnit = validUnit(entry.targetUnit) ? entry.targetUnit : null;
+                const target = targetUnit ? healTargetGroundPoint(targetUnit) : null;
+                if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) {
+                    sprite.alpha = 0;
+                    continue;
+                }
+                sprite.x = target.x + entry.offsetX;
+                sprite.y = target.y + entry.offsetY;
+                const fadeIn = entry.fadeInTicks > 0
+                    ? smoothStep01(entry.age / entry.fadeInTicks) : 1;
+                const fadeOut = entry.fadeOutTicks > 0
+                    ? smoothStep01((entry.duration - entry.age) / entry.fadeOutTicks) : 1;
+                const grow = smoothStep01(entry.age / entry.growTicks);
+                const breathe = 0.985 + Math.sin(entry.age * 0.13) * 0.015;
+                const scaleX = entry.initialScaleX +
+                    (entry.finalScaleX - entry.initialScaleX) * grow;
+                const scaleY = entry.initialScaleY +
+                    (entry.finalScaleY - entry.initialScaleY) * grow;
+                sprite.alpha = entry.opacity * fadeIn * fadeOut * breathe;
+                sprite.scale.set(entry.baseScaleX * scaleX, entry.baseScaleY * scaleY);
+                sprite.rotation = 0;
             } else if (entry.kind === "healConverge") {
                 const target = validUnit(sequence.target)
                     ? healTargetGroundPoint(sequence.target)
@@ -3278,9 +3494,27 @@
             }
             const activeAge = particle.age - particle.delayTicks;
             const progress = clamp(activeAge / particle.life, 0, 1);
-            sprite.x += particle.vx;
-            sprite.y += particle.vy;
-            if (particle.kind === "healBurst" && particle.followAnchor) {
+            if (particle.kind === "protectionMote" && particle.followUnit) {
+                const target = validUnit(particle.followUnit)
+                    ? healTargetGroundPoint(particle.followUnit) : null;
+                if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) {
+                    sprite.alpha = 0;
+                    continue;
+                }
+                sprite.x = target.x + particle.followOffsetX + particle.vx * activeAge;
+                sprite.y = target.y + particle.followOffsetY + particle.vy * activeAge;
+                sprite.rotation += particle.rotationSpeed * 0.35;
+                sprite.alpha = finite(particle.baseAlpha, 0.40) *
+                    Math.pow(1 - progress, 1.15);
+                const size = particle.baseScale * (1 - 0.20 * progress);
+                sprite.scale.set(size, size);
+            } else {
+                sprite.x += particle.vx;
+                sprite.y += particle.vy;
+            }
+            if (particle.kind === "protectionMote" && particle.followUnit) {
+                // Position / fade were updated above from the recipient's live ground point.
+            } else if (particle.kind === "healBurst" && particle.followAnchor) {
                 const target = validUnit(sequence.target)
                     ? healTargetGroundPoint(sequence.target)
                     : { x: sequence.targetX, y: sequence.targetY };
