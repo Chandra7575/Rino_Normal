@@ -88,7 +88,8 @@
  *   per-target chance semantics.
  *
  * VERSION 0.7.3 - REMOVE LEGACY CONCENTRATION POISON
- * - Burn remains explicitly eligible only for mageNova / Arcane Nova.
+ * - Historical v0.7.3 rule: Burn was eligible for mageNova / Arcane Nova; this
+ *   legacy skill was retired in v0.7.5 and the wrapper no longer exists.
  * - Concentration is now a self-buff and is no longer Poison-eligible.
  * - No Archer skill inherits Poison from its Class or legacy key.
  *
