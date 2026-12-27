@@ -1,10 +1,10 @@
 CURRENT SHIZURU BASIC-ATTACK SWORD REACH ADJUSTMENT (2026-12-27)
 
-- Set Shizuru / Actor 3 / KNIGHT `attackAdvanceX: 18` in CC_AnimationProfiles.json so her normal-attack artwork advances 18px toward the assigned enemy.
+- Set Shizuru / Actor 3 / KNIGHT `attackAdvanceX: 25` in CC_AnimationProfiles.json so her normal-attack artwork advances 25px toward the assigned enemy.
 - The existing renderer applies the offset only during the normal attack state and selects direction from the enemy's position relative to Shizuru.
 - Her logical battlefield root, pursuit / collision geometry, target selection, strike range, attack cadence and `attackHitFrame: 14` are unchanged.
 - Idle, run, skills, damage, death and result states are unchanged; Rino and Saren profiles are unchanged.
-- JSON validation and tests against the actual renderer position-sync method pass for left / right target direction and idle-state isolation. RPG Maker MZ 1.8.0 visual retest remains pending.
+- JSON validation and tests against the actual renderer position-sync method pass for left / right target direction and idle-state isolation. RPG Maker MZ 1.8.0 visual retest of the selected 25px setting remains pending.
 - See CHANGELOG_SHIZURU_ATTACK_ART_ADVANCE_0.1.0.md and PLAYTEST_SHIZURU_ATTACK_ART_ADVANCE_0.1.0.md.
 
 USER PLAYTEST CONFIRMATION — ALLY COLLISION BOUNDARY / SHIZURU PURSUIT (2026-12-27)
