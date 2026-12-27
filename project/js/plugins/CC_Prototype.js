@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.126 Lowers the delayed Saint Heal popup closer to the receiver's upper body (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.127 Anchors delayed Saint Heal popup to the current visible animation frame (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,12 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.127 - CURRENT FRAME VISIBLE ART POPUP ANCHOR
+ * - Position the HEAL popup from the current frame's alpha-cropped visible bounds.
+ * - Use CC_ActorAnimation's scene-space bounds, including scale and facing flip.
+ * - Keep the 28px inset from the actual visible top edge.
+ * - Preserve tick-72 timing, VFX, healing, and the delayed fallback.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.126 - SAINT HEAL POPUP VERTICAL OFFSET REFINEMENT
  * - Move the receiver-art popup anchor 28px inside the visible artwork's top bound.
@@ -4020,6 +4026,19 @@
         }
 
         healPopupPointFor(player) {
+            const animationApi = window.CC_ActorAnimation;
+            if (animationApi && typeof animationApi.visibleArtBoundsForUnit === "function") {
+                const visibleBounds = animationApi.visibleArtBoundsForUnit(player);
+                const left = Number(visibleBounds && visibleBounds.x);
+                const top = Number(visibleBounds && visibleBounds.y);
+                const width = Number(visibleBounds && visibleBounds.width);
+                const height = Number(visibleBounds && visibleBounds.height);
+                const x = left + width * 0.5;
+                const y = top + 28;
+                if ([x, y, width, height].every(Number.isFinite) &&
+                    width > 0 && height > 0) return { x, y };
+            }
+
             const animation = player && player._ccActorAnimation;
             const art = animation && animation.art;
             if (art && art.visible !== false) {

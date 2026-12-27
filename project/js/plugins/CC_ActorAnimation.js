@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.16 Shizuru all-clip fixed-cell renderer test (MZ 1.8.0).
+ * @plugindesc v0.9.1.17 Exposes live visible bounds for the current animation frame (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,13 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.16
+ * CC_ActorAnimation.js v0.9.1.17
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.17 - CURRENT FRAME VISIBLE ART BOUNDS
+ * - Retain each frame's alpha-cropped visible rectangle in compact-atlas metadata.
+ * - Expose scene-space bounds that account for scale and facing flip.
+ * - Support Shizuru's fixed-cell renderer without changing its authored pivots.
+ * - Keep animation rendering, timing, movement and combat behavior unchanged.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.1.16 - SHIZURU ALL-CLIP FIXED-CELL TEST
  * - Extend fixed-cell source rendering to every Shizuru action sheet.
@@ -775,6 +781,7 @@
         );
         compact.smooth = true;
         const anchors = new Array(FRAME_COUNT);
+        const visibleBounds = new Array(FRAME_COUNT);
         const fixedCellPivot = fixedCellShizuruTest ? profile.pivot : null;
         // Use normalized pivot coordinates so the wider 965px Skill 3 cells
         // retain the same relative anchor as the standard 540px-wide sheets.
@@ -802,17 +809,28 @@
                 if (fixedCellShizuruTest) {
                     anchors[frameIndex] = fixedCellAnchor;
                     if (!bounds.empty) {
+                        // Shizuru retains the full source cell; map its alpha
+                        // bounds into the compact cell for accurate visual anchors.
+                        visibleBounds[frameIndex] = {
+                            x: bounds.x * (cellWidth / frameWidth),
+                            y: bounds.y * (cellHeight / FRAME_HEIGHT),
+                            width: bounds.width * (cellWidth / frameWidth),
+                            height: bounds.height * (cellHeight / FRAME_HEIGHT)
+                        };
                         compactContext.drawImage(
                             sourceCanvas,
                             bounds.cellX, bounds.cellY, frameWidth, FRAME_HEIGHT,
                             col * cellWidth, row * cellHeight, cellWidth, cellHeight
                         );
+                    } else {
+                        visibleBounds[frameIndex] = null;
                     }
                     continue;
                 }
 
                 if (bounds.empty) {
                     anchors[frameIndex] = { centerX: 0, bottomY: 0 };
+                    visibleBounds[frameIndex] = null;
                     continue;
                 }
 
@@ -842,6 +860,13 @@
                 // original source-cell center-bottom anchor when positioning.
                 const dx = col * cellWidth + Math.round((cellWidth - drawWidth) / 2);
                 const dy = row * cellHeight + cellHeight - drawHeight;
+                // Record the exact destination rectangle of the cropped pose.
+                visibleBounds[frameIndex] = {
+                    x: dx - col * cellWidth,
+                    y: dy - row * cellHeight,
+                    width: drawWidth,
+                    height: drawHeight
+                };
                 anchors[frameIndex] = {
                     centerX: cropPivotOffsetX,
                     bottomY: cropPivotOffsetY
@@ -886,6 +911,7 @@
             return {
                 bitmap: compact,
                 anchors,
+                visibleBounds,
                 cellWidth,
                 cellHeight,
                 scale: displayScale,
@@ -1205,6 +1231,9 @@
             lastCardOpacity: null,
             lastAliveState: null,
             currentFrameAnchor: null,
+            currentFrameVisibleBounds: null,
+            currentFrameCellWidth: 0,
+            currentFrameCellHeight: 0,
             currentAtlasKey: "",
             lastSyncedFrameAnchor: null,
             lastSyncedFacingFlip: null,
@@ -1391,6 +1420,10 @@
             animation.art.bitmap = compactEntry.bitmap;
         }
         animation.currentFrameAnchor = compactEntry.anchors[frameIndex] || null;
+        animation.currentFrameVisibleBounds = compactEntry.visibleBounds
+            ? (compactEntry.visibleBounds[frameIndex] || null) : null;
+        animation.currentFrameCellWidth = compactEntry.cellWidth;
+        animation.currentFrameCellHeight = compactEntry.cellHeight;
         if (typeof animation.art.setFrame === "function") {
             const col = frameIndex % FRAME_COLUMNS;
             const row = Math.floor(frameIndex / FRAME_COLUMNS);
@@ -1806,7 +1839,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.13",
+        version: "0.9.1.17",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1833,6 +1866,73 @@
         get allyDefaultFacingFlipped() { return !!(ACTOR_PROFILES.ARCHER && ACTOR_PROFILES.ARCHER.defaultFacingFlip); },
         get allyDefaultFacing() { return ACTOR_PROFILES.ARCHER ? ACTOR_PROFILES.ARCHER.defaultFacing : "left"; },
         supportsUnit(unit) { return ENABLED && !!actorProfileForUnit(unit); },
+        visibleArtBoundsForUnit(unit) {
+            const animation = unit && unit._ccActorAnimation;
+            const art = animation && animation.art;
+            const bounds = animation && animation.currentFrameVisibleBounds;
+            const cellWidth = Number(animation && animation.currentFrameCellWidth);
+            const cellHeight = Number(animation && animation.currentFrameCellHeight);
+            if (!art || art.visible === false || !bounds ||
+                ![bounds.x, bounds.y, bounds.width, bounds.height, cellWidth, cellHeight]
+                    .every(value => Number.isFinite(Number(value))) ||
+                Number(bounds.width) <= 0 || Number(bounds.height) <= 0 ||
+                cellWidth <= 0 || cellHeight <= 0) return null;
+
+            const anchor = art.anchor || {};
+            const rawAnchorX = Number(anchor.x);
+            const rawAnchorY = Number(anchor.y);
+            const anchorX = Number.isFinite(rawAnchorX) ? rawAnchorX : 0.5;
+            const anchorY = Number.isFinite(rawAnchorY) ? rawAnchorY : 1;
+            const left = Number(bounds.x) - cellWidth * anchorX;
+            const top = Number(bounds.y) - cellHeight * anchorY;
+            const right = left + Number(bounds.width);
+            const bottom = top + Number(bounds.height);
+            const localCorners = [
+                { x: left, y: top },
+                { x: right, y: top },
+                { x: right, y: bottom },
+                { x: left, y: bottom }
+            ];
+            let worldCorners = null;
+
+            // PIXI's transform includes scale, facing flip and the live parent chain.
+            if (typeof art.toGlobal === "function" &&
+                typeof PIXI !== "undefined" && typeof PIXI.Point === "function") {
+                try {
+                    worldCorners = localCorners.map(point => {
+                        const world = art.toGlobal(new PIXI.Point(point.x, point.y));
+                        return { x: Number(world && world.x), y: Number(world && world.y) };
+                    });
+                } catch (error) {
+                    worldCorners = null;
+                }
+            }
+
+            // Lightweight fallback for test scenes without PIXI.Point.
+            if (!worldCorners || !worldCorners.every(point =>
+                Number.isFinite(point.x) && Number.isFinite(point.y))) {
+                const scale = art.scale || {};
+                const scaleX = Number.isFinite(Number(scale.x)) ? Number(scale.x) : 1;
+                const scaleY = Number.isFinite(Number(scale.y)) ? Number(scale.y) : 1;
+                const artX = Number(art.x);
+                const artY = Number(art.y);
+                if (![scaleX, scaleY, artX, artY].every(Number.isFinite)) return null;
+                worldCorners = localCorners.map(point => ({
+                    x: artX + point.x * scaleX,
+                    y: artY + point.y * scaleY
+                }));
+            }
+
+            const xs = worldCorners.map(point => point.x);
+            const ys = worldCorners.map(point => point.y);
+            const minX = Math.min(...xs);
+            const minY = Math.min(...ys);
+            const maxX = Math.max(...xs);
+            const maxY = Math.max(...ys);
+            if (![minX, minY, maxX, maxY].every(Number.isFinite) ||
+                maxX <= minX || maxY <= minY) return null;
+            return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+        },
         containsPoint(unit, x, y) {
             const animation = unit && unit._ccActorAnimation;
             const art = animation && animation.art;
@@ -1897,6 +1997,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.13. Per-sheet atlas cell widths are supported; generic and selective animation-frame callbacks remain unchanged.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.17. Current-frame visible-art bounds are available; animation behavior is unchanged.");
     loadAnimationManifest();
 })();

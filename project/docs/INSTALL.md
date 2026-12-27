@@ -5,20 +5,20 @@
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-## Current branch install state — 2026-12-27
+## Current branch install state — 2026-12-28
 
 Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](VERSION.txt) as the source of truth. The current runtime candidates relevant to the latest work are:
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.125 | Anchors delayed HEAL popup to live receiver artwork; retains recovery / preview / diagnostics. |
+| #1 | `CC_Prototype.js` | 0.9.9.127 | Anchors delayed HEAL popup to the current frame's actual visible artwork. |
 | #4 | `CC_DamagePopup.js` | 0.7.4 | Adds a subdued green HEAL popup showing actual HP restored. |
 | #3 | `CC_SkillChain.js` | 0.5.3 | Advances successful Actor-owned skills without class-derived Guard activation; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.5 | Removes the retired Arcane Nova class Burn wrapper; generic Poison / Burn API retained |
 | #7 | `CC_DatabaseBridge.js` | 0.8.19 | Shizuru / Actor 3 assigned to KNIGHT; `<CCBattleAttackRange:...>` can tune WARRIOR / KNIGHT basic strike range |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.8 | Exposes shared live Effective ATK for Saint Heal; preserves Protection damage-type handling |
-| #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet atlas cell widths and Shizuru / Actor 3 profile; MZ visual recheck pending |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.17 | Exposes current-frame alpha-cropped visible-art bounds in scene coordinates. |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.7 | Adds Actor-owned Knight Protection barrier ranks; passive progression retained |
 | #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency in Character Info |
@@ -38,20 +38,21 @@ Replace these plugin files at their existing positions and the two data files be
 
 | Position | File | Required version / data |
 |---:|---|---|
-| #1 | `CC_Prototype.js` | v0.9.9.126 — recovery API, expected-heal preview, failure diagnostics and receiver-art anchored HEAL popup |
+| #1 | `CC_Prototype.js` | v0.9.9.127 — recovery API, expected-heal preview, failure diagnostics and current-frame visible-art HEAL popup anchor |
 | #4 | `CC_DamagePopup.js` | v0.7.4 — green HEAL popup |
 | #8 | `CC_BuffDebuff.js` | v0.9.3.8 — shared Effective ATK read API |
+| #9 | `CC_ActorAnimation.js` | v0.9.1.17 — current-frame visible-art bounds API |
 | #17 | `CC_BattleSkillDefinitions.js` | v0.3.3 — validated `heal` effect |
 | #18 | `CC_ActorSkillExecution.js` | v0.5.9 — Actor-owned recovery execution |
-| #20 | `CC_BattleVFX.js` | v0.8.36 — positions HEAL popup over receiver art and releases after convergence sparkles |
+| #20 | `CC_BattleVFX.js` | v0.8.36 — releases the HEAL popup after receiver convergence sparkles |
 | Data | `data/Skills.json` | Updated Skill 167 description; native MP / TP remain zero |
 | Data | `data/CC_BattleSkillDefinitions.json` | Skill 167: Mana 1, cooldown 10s, lowest-HP target, Effective-ATK heal |
 
 Saint Heal restores `floor(Effective ATK × [1 + 0.10 × (Skill Level − 1)])` HP. Effective ATK uses Shizuru's live MZ Actor ATK, including equipped weapon / armor, ATK passive ranks and active ATK buffs. It does not use enemy DEF, damage variance, Critical or Skill Chain. With the current level-1 loadout (Knight base ATK 18 + Cestus +5 = 23 Effective ATK), expected healing at Skill Levels 1–5 is **23 / 25 / 27 / 29 / 32 HP**.
 
-Saint Heal selects the living deployed ally with the lowest HP percentage, including Shizuru. Party-order tie-breaking and queued-target re-evaluation remain unchanged; no target range is added. Recovery caps at the target's Max HP, cannot revive defeated allies, and a full-HP target fails before Mana / cooldown commit. The skill preview shows the expected capped heal; a full-HP target shows `NO ALLY NEEDS HEALING`, while missing recovery dependencies show `SAINT HEAL NOT READY`. Auto Skill remains disabled. The existing `shizuru_saint_heal` caster / recipient VFX, anchor, frame timings, 84-tick lifetime and subdued brightness are unchanged. The actual recovery still occurs on activation; only the popup is deferred. `CC_Prototype.js` v0.9.9.126 and `CC_BattleVFX.js` v0.8.36 anchor the popup to the receiver's visible custom-art bounds, with its point 28px inside the top of the visible artwork rather than above the character. It appears at tick 72 of the 84-tick receiver effect, immediately after the convergence sparkles fade (six ticks earlier than v0.8.35). If the VFX event cannot claim the popup, a 120-tick delayed fallback uses the same receiver-art anchor. Install and enable optional plugin #20 for the VFX-synchronized timing.
+Saint Heal selects the living deployed ally with the lowest HP percentage, including Shizuru. Party-order tie-breaking and queued-target re-evaluation remain unchanged; no target range is added. Recovery caps at the target's Max HP, cannot revive defeated allies, and a full-HP target fails before Mana / cooldown commit. The skill preview shows the expected capped heal; a full-HP target shows `NO ALLY NEEDS HEALING`, while missing recovery dependencies show `SAINT HEAL NOT READY`. Auto Skill remains disabled. The existing `shizuru_saint_heal` caster / recipient VFX, anchor, frame timings, 84-tick lifetime and subdued brightness are unchanged. The actual recovery still occurs on activation; only the popup is deferred. `CC_Prototype.js` v0.9.9.127 and `CC_ActorAnimation.js` v0.9.1.17 anchor the popup to the current frame's alpha-cropped visible artwork, including Shizuru's fixed-cell renderer. The popup point is 28px inside that visible top edge. `CC_BattleVFX.js` v0.8.36 still releases it at tick 72 of the 84-tick receiver effect, immediately after the convergence sparkles fade. If the VFX event cannot claim the popup, a 120-tick delayed fallback uses the same current-frame bounds helper when available. Install and enable optional plugin #20 for the VFX-synchronized timing.
 
-Replace all listed files, restart MZ and follow [the Saint Heal 0.8.1 diagnostic playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md) and [the popup vertical-position checklist](PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.4.md). Source validation is not an MZ visual playtest pass.
+Replace all listed files, restart MZ and follow [the Saint Heal 0.8.1 diagnostic playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md) and [the current-frame popup-bounds checklist](PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md). Source validation is not an MZ visual playtest pass.
 
 ## Installing Shizuru Protection — Skill 168 / Slot 2
 

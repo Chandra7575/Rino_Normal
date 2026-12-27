@@ -1,3 +1,11 @@
+CURRENT SHIZURU SAINT HEAL POPUP POSITION 0.8.5 (SOURCE CANDIDATE)
+- `CC_ActorAnimation.js` v0.9.1.17 retains each animation frame's alpha-cropped visible rectangle and exposes its transformed scene-space bounds.
+- The metadata covers both cropped Rino / Saren frames and Shizuru's fixed-cell renderer.
+- `CC_Prototype.js` v0.9.9.127 anchors the HEAL popup 28px inside the current frame's actual visible top edge.
+- `CC_BattleVFX.js` v0.8.36 tick-72 timing, 84-tick receiver VFX, 120-tick fallback, recovery, resources and popup styling remain unchanged.
+- Both modified JavaScript plugins pass V8 syntax compilation; actual RPG Maker MZ visual retest remains pending.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md and PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md.
+
 CURRENT SHIZURU SAINT HEAL POPUP VERTICAL POSITION 0.8.4 (SOURCE CANDIDATE)
 - `CC_Prototype.js` v0.9.9.126 moves the delayed HEAL popup anchor from 8px above the receiver artwork's top bound to 28px inside it (36px down).
 - The point is calculated from the receiving Actor's live custom-art bounds; the same offset is used in the sprite-local fallback.
