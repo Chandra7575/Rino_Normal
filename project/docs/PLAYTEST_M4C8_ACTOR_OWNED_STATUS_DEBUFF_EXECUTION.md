@@ -1,5 +1,7 @@
 # M4C8 Playtest — Actor-Owned Ordered Status and Debuff Execution
 
+> **Historical / superseded as of 2026-12-27:** this checklist predates the Skill ID migration. Skill 167 is now Saint Heal, and Skills 168 / 169 are empty. Do not run the old Arcane Nova / Guard ID checks against the current database. Use [the current Shizuru Skill ID migration checklist](PLAYTEST_SHIZURU_SKILL_ID_MIGRATION_0.1.0.md) for the active branch.
+
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720 (16:9)  
 **Branch:** `feature/rpgmaker-class-role-integration`  
@@ -83,4 +85,4 @@ Send:
 4. Whether the current Actor counts / slot mappings in diagnostics match the current project without adding a Mage.
 5. Any console errors or regressions.
 
-Passing the Power Slash and existing-Actor regression checks validates only the currently playable buff / compatibility paths; it does not accept M4C8 status / debuff migration. Keep M4C8 open until a Mage Actor is introduced and Arcane Nova / Burn / SPD DOWN can be tested in actual RPG Maker MZ 1.8.0.
+Passing the Power Slash and existing-Actor regression checks validates only the historical playable buff / compatibility paths; it does not accept M4C8 status / debuff migration. Keep M4C8 open for a future Mage skill with a newly approved Skill ID. Arcane Nova / Skill 167 is no longer present in current data.
