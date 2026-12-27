@@ -108,7 +108,7 @@ The agreed architecture separates four independent dimensions:
 - **Combat Archetype:** WARRIOR, KNIGHT, ARCHER, MAGE; controls battlefield behavior, movement, strike range and positioning.
 - **Individual Skill Kit:** each Actor owns three active Skill ID slots and an optional battle-start passive.
 
-The Actor owns their skill kit. RPG Maker Class supplies the Combat Archetype, not a shared class-owned skill kit. New roster Actors remain deferred until the reusable execution path and all current-Actor regression gates pass.
+The Actor owns their skill kit. RPG Maker Class supplies the Combat Archetype, not a shared class-owned skill kit. Shizuru / Actor 3 has now been added to the KNIGHT slot and animation-profile manifest; her three approved skill effects remain pending implementation.
 
 ## Current configured Actor skills
 
@@ -116,11 +116,12 @@ The Actor owns their skill kit. RPG Maker Class supplies the Combat Archetype, n
 |---|---|---|---|---|
 | Rino / Actor 1 | ARCHER | Break Arrow (161) | Concentration (162) | Arrow Rain (163) |
 | Saren / Actor 2 | WARRIOR / BOOSTER | Fire Slash (164) | Elegant Air (165) | Sword of Phoenix (166) |
+| Shizuru / Actor 3 | KNIGHT / TANK | Saint Heal (planned) | Protection (planned) | Sacred Punish (planned) |
 
 Actor 2's native name and strategic role resolve as **Saren / WARRIOR / BOOSTER**. His three active slots are now assigned: Fire Slash (164), Elegant Air (165), and Sword of Phoenix (166). Slot 3 uses the existing `actor_02_skill2.png` animation sheet.
 
 
-Michelle / Actor 4 and Arcane Nova / Skill ID 167 are present in the branch database definitions but are **not part of the current playable roster**; do not use them as current MZ regression targets. They remain reserved for the future Mage rollout. Guard / Skill ID 168 remains defined but unassigned while the KNIGHT prototype has no configured database Actor.
+Michelle / Actor 4 and Arcane Nova / Skill ID 167 are present in the branch database definitions but are **not part of the current playable roster**; do not use them as current MZ regression targets. They remain reserved for the future Mage rollout. Guard / Skill ID 168 remains defined but unassigned; Shizuru's approved skill kit is being integrated separately.
 
 ## Saren Fire Slash — Slot 1 Normal Skill
 
@@ -148,9 +149,9 @@ Stable positions #1–#8 and existing optional positions #9–#19 remain unchang
 | #4 | `CC_DamagePopup.js` | 0.7.3 | Preserves the newest final-hit popup above the VICTORY panel; defeat still clears stale popups; mock runtime check passed, MZ Playtest pending |
 | #5 | `CC_Critical.js` | 0.7.2 | Includes temporary Physical Crit Rate buffs; syntax checked, MZ Playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn execution avoids duplicate legacy application; legacy non-Actor-owned path retained; source syntax / M4C8 harness PASS, MZ pending |
-| #7 | `CC_DatabaseBridge.js` | 0.8.17 | Registry integration confirmed in MZ 1.8.0 |
+| #7 | `CC_DatabaseBridge.js` | 0.8.18 | Shizuru / Actor 3 mapped to KNIGHT; MZ recheck pending |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.5 | Shared formula / buff system; persistent Rino aura / badges removed; rectangular status-duration chips retained; MZ visual playtest pending |
-| #9 | `CC_ActorAnimation.js` | 0.9.1.12 | Adds generic completed attack / skill frame callbacks; existing selective projectile callbacks remain intact; syntax PASS, MZ recheck pending |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet cell width support and Shizuru / Actor 3 animation profile; MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Retains the user-confirmed Break Arrow continuation fix; adds Arrow Rain-only 0.16s pale-cyan airborne trail; MZ visual / regression test pending |
 | #11 | `CC_SkillProgression.js` | 0.3.5 | Adds Sword of Phoenix to WARRIOR skill-level progression; MZ validation pending |
 | #12 | `CC_ProgressionUI.js` | 0.2.1 | Distinguishes buff potency from damage upgrades; MZ validation pending |
@@ -164,7 +165,7 @@ Stable positions #1–#8 and existing optional positions #9–#19 remain unchang
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill party effects user-confirmed; integrated top-HUD display source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.8.17 | windGather validator fix; complete VFX preset library and Rino / Saren skill effects user-confirmed restored in MZ 1.8.0 on 2026-12-27 |
 
-The v0.9.1.12 Actor Animation candidate exposes every completed attack / skill frame through the generic onActorAnimationFrame callback after its full visible duration. The existing selective onActorAnimationFrameComplete callback still reports normal-attack frame 20, Break Arrow skill frame 15 and Arrow Rain frames 11 / 12 / 13, releasing the established projectile waves without changing their timing. The v0.3.14 projectile add-on retains v0.3.8's ten-arrow, 1.0-cell circular scatter, continuous tangent-aligned ground arc, 39px battlefield-edge clearance, final-known target positions and 26px per-impact collision radius. Successful hits disappear immediately; missed arrows stop at the landing point and remain for the existing 1.0-second hold and 0.7-second fade with a dark-tinted copy of the actual arrow sprite, offset slightly as its ground shadow. The shadow uses the same texture, anchor and rotation as the arrow, stays behind it, fades in sync and releases its shared bitmap reference during projectile cleanup. Critical context, captured Skill Chain multiplier / link step, 3 / 3 / 4 release, Break Arrow and basic Archer arrows remain unchanged. JavaScript syntax and focused hit/miss / shadow lifecycle tests pass; v0.3.8 was user-confirmed in MZ, while v0.3.15 arrow-tip placement is user-confirmed in MZ 1.8.0; broader regression checks remain unrecorded. See the [v0.3.14 changelog](docs/CHANGELOG_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.14.md) and [playtest checklist](docs/PLAYTEST_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.13.md).
+The v0.9.1.13 Actor Animation integration preserves generic completed-frame callbacks and adds per-sheet cell-width support for Shizuru's wider Slot 3 atlas. The existing selective onActorAnimationFrameComplete callback still reports normal-attack frame 20, Break Arrow skill frame 15 and Arrow Rain frames 11 / 12 / 13, releasing the established projectile waves without changing their timing. The v0.3.14 projectile add-on retains v0.3.8's ten-arrow, 1.0-cell circular scatter, continuous tangent-aligned ground arc, 39px battlefield-edge clearance, final-known target positions and 26px per-impact collision radius. Successful hits disappear immediately; missed arrows stop at the landing point and remain for the existing 1.0-second hold and 0.7-second fade with a dark-tinted copy of the actual arrow sprite, offset slightly as its ground shadow. The shadow uses the same texture, anchor and rotation as the arrow, stays behind it, fades in sync and releases its shared bitmap reference during projectile cleanup. Critical context, captured Skill Chain multiplier / link step, 3 / 3 / 4 release, Break Arrow and basic Archer arrows remain unchanged. JavaScript syntax and focused hit/miss / shadow lifecycle tests pass; v0.3.8 was user-confirmed in MZ, while v0.3.15 arrow-tip placement is user-confirmed in MZ 1.8.0; broader regression checks remain unrecorded. See the [v0.3.14 changelog](docs/CHANGELOG_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.14.md) and [playtest checklist](docs/PLAYTEST_ARROW_RAIN_GROUNDED_MISS_SHADOW_0.3.13.md).
 
 `CC_DamagePopup.js` v0.7.3 retains a still-visible final-hit popup above the result panel as a fallback. `CC_Prototype.js` v0.9.9.93 keeps the default 1.20-second victory delay, allowing the last damage popup to fade on the battlefield before VICTORY appears. DEFEAT remains immediate. Arrow Rain projectiles continue updating during result state; successful hits disappear immediately, while missed arrows use the 1.0-second ground hold and 0.7-second fade with a matching subtle ground shadow. This visual lifecycle does not depend on the victory delay. See the [victory popup fix changelog](docs/CHANGELOG_DAMAGE_POPUP_VICTORY_RETENTION_0.7.3.md) and [victory delay changelog](docs/CHANGELOG_VICTORY_RESULT_DELAY_0.9.9.91.md).
 
@@ -238,11 +239,11 @@ The Database Bridge defaults on this branch are:
 | Battle role | Database Actor ID |
 |---|---:|
 | WARRIOR — Saren | 2 |
-| KNIGHT — reserved for a future defensive actor | 0 (unassigned) |
+| KNIGHT — Shizuru | 3 |
 | ARCHER — Rino | 1 |
 | MAGE — reserved future Actor, not currently playable | 4 (reserved) |
 
-RPG Maker may retain previously saved Plugin Manager parameters. The active playable mappings are `ArcherActorId = 1`, `WarriorActorId = 2`, and `KnightActorId = 0`. The branch retains `MageActorId = 4` as a reserved future mapping only; Actor 4 / Michelle is not currently part of the playable roster and must not be added just to satisfy this mapping. Saved Plugin Manager values are not automatically replaced by new source defaults. Actor names and face portraits continue to come from the local MZ database.
+RPG Maker may retain previously saved Plugin Manager parameters. The active playable mappings are `ArcherActorId = 1`, `WarriorActorId = 2`, and `KnightActorId = 3` (Shizuru). The branch retains `MageActorId = 4` as a reserved future mapping only; Actor 4 / Michelle is not currently part of the playable roster and must not be added just to satisfy this mapping. Saved Plugin Manager values are not automatically replaced by new source defaults. Actor names and face portraits continue to come from the local MZ database.
 
 ## Rino's three skills
 
