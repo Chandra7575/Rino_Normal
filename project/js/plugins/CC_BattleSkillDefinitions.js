@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.0 Validates selected-ally targeting and visual-only skill previews (MZ 1.8.0).
+ * @plugindesc v0.3.1 Validates automatic lowest-HP ally targeting and visual-only previews (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.3.0
+ * CC_BattleSkillDefinitions.js v0.3.1
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
@@ -41,11 +41,11 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.3.0";
+    const VERSION = "0.3.1";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
-    const PRIMARY_TARGET_MODES = ["source", "nearestValidInActorStrikeRange", "frontmostValidInActorStrikeRange", "selectedAlly"];
+    const PRIMARY_TARGET_MODES = ["source", "nearestValidInActorStrikeRange", "frontmostValidInActorStrikeRange", "selectedAlly", "lowestHpAlly"];
     const EFFECT_TARGET_MODES = [
         "primaryTarget", "allValidInActorStrikeRange",
         "areaAroundPrimary", "allAlliesInSameLane"
@@ -171,12 +171,13 @@
             issue("error", "self-primary-target-invalid",
                 "Self-targeting skills must use the source as their primary target.",
                 skillId, "targeting.primaryTarget");
-        } else if (targeting.type === "singleAlly" && primary.mode !== "selectedAlly") {
+        } else if (targeting.type === "singleAlly" &&
+            !["selectedAlly", "lowestHpAlly"].includes(primary.mode)) {
             issue("error", "single-ally-primary-target-invalid",
-                "singleAlly skills must use the selectedAlly primary target mode.",
+                "singleAlly skills must use selectedAlly or lowestHpAlly primary targeting.",
                 skillId, "targeting.primaryTarget");
         } else if (targeting.type !== "self" && targeting.type !== "singleAlly" &&
-            (primary.mode === "source" || primary.mode === "selectedAlly")) {
+            ["source", "selectedAlly", "lowestHpAlly"].includes(primary.mode)) {
             issue("error", "enemy-primary-target-invalid",
                 "Enemy-targeting skills must acquire a valid primary enemy.",
                 skillId, "targeting.primaryTarget");
