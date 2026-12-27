@@ -1,10 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.37 Anchors Shizuru's self VFX to her stable animation ground pivot (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.38 Shows Protection shield durability through color saturation and brightness (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.37
+ * CC_BattleVFX.js v0.8.38
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.38 - PROTECTION SHIELD DURABILITY COLOR
+ * - Gradually reduce the golden Protection shell's saturation and brightness
+ *   as its exact barrier loses capacity; full capacity keeps the original look.
+ * - Preserve shell alpha, scale, position, particles, timing and all gameplay.
+ * - Keep the existing shell fade when a barrier expires, breaks or is replaced.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.37 - SHIZURU SELF-VFX GROUND-PIVOT ANCHOR
  * - Route Shizuru's Saint Heal / Protection caster motes through the stable
@@ -127,7 +133,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.37";
+    const VERSION = "0.8.38";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -3766,10 +3772,23 @@
         sequence.particles.length = 0;
     }
 
+    function destroyProtectionShellDurabilityFilter(entry) {
+        const filter = entry && entry.durabilityFilter;
+        if (!filter) return;
+        const sprite = entry.sprite;
+        if (sprite && Array.isArray(sprite.filters)) {
+            const remainingFilters = sprite.filters.filter(candidate => candidate !== filter);
+            sprite.filters = remainingFilters.length > 0 ? remainingFilters : null;
+        }
+        if (typeof filter.destroy === "function") filter.destroy();
+        entry.durabilityFilter = null;
+    }
+
     function clearProtectionShells(scene) {
         const shells = scene && scene._ccBattleVfxProtectionShells;
         if (!Array.isArray(shells)) return;
         for (const entry of shells) {
+            destroyProtectionShellDurabilityFilter(entry);
             if (entry && entry.revealMask) {
                 if (entry.sprite) entry.sprite.mask = null;
                 removeSprite(entry.revealMask);
@@ -3879,6 +3898,69 @@
         }
     }
 
+    const PROTECTION_SHELL_MIN_SATURATION = 0.34;
+    const PROTECTION_SHELL_MIN_BRIGHTNESS = 0.76;
+
+    function updateProtectionShellDurability(entry, barrier) {
+        if (!entry || !entry.sprite || !barrier) return;
+
+        if (!entry.durabilityFilter && !entry.durabilityFilterUnavailable) {
+            const FilterClass = window.PIXI && PIXI.filters &&
+                PIXI.filters.ColorMatrixFilter;
+            if (typeof FilterClass === "function") {
+                try {
+                    const filter = new FilterClass();
+                    filter.reset();
+                    const existingFilters = Array.isArray(entry.sprite.filters)
+                        ? entry.sprite.filters.slice()
+                        : [];
+                    existingFilters.push(filter);
+                    entry.sprite.filters = existingFilters;
+                    entry.durabilityFilter = filter;
+                } catch (error) {
+                    entry.durabilityFilterUnavailable = true;
+                    reportIssue("protection-shell-color-filter-failed",
+                        "Could not create the Protection shell durability color filter: " +
+                        String(error && error.message || error));
+                }
+            } else {
+                entry.durabilityFilterUnavailable = true;
+                reportIssue("protection-shell-color-filter-unavailable",
+                    "PIXI.filters.ColorMatrixFilter is unavailable; shield durability color cannot be rendered.");
+            }
+        }
+
+        const filter = entry.durabilityFilter;
+        if (!filter || typeof filter.reset !== "function" ||
+            typeof filter.saturate !== "function" ||
+            typeof filter.brightness !== "function") return;
+
+        const maximum = Math.max(1,
+            finite(barrier.maxAmount, finite(barrier.amount, 1)));
+        const current = clamp(finite(barrier.amount, 0), 0, maximum);
+        const remainingRatio = clamp(current / maximum, 0, 1);
+        const ratioKey = Math.round(remainingRatio * 1000) / 1000;
+        if (entry.lastDurabilityRatio === ratioKey) return;
+
+        const saturation = PROTECTION_SHELL_MIN_SATURATION +
+            (1 - PROTECTION_SHELL_MIN_SATURATION) * remainingRatio;
+        const brightness = PROTECTION_SHELL_MIN_BRIGHTNESS +
+            (1 - PROTECTION_SHELL_MIN_BRIGHTNESS) * remainingRatio;
+
+        try {
+            filter.reset();
+            filter.saturate(saturation, false);
+            filter.brightness(brightness, true);
+            entry.lastDurabilityRatio = ratioKey;
+        } catch (error) {
+            destroyProtectionShellDurabilityFilter(entry);
+            entry.durabilityFilterUnavailable = true;
+            reportIssue("protection-shell-color-update-failed",
+                "Could not update Protection shell durability color: " +
+                String(error && error.message || error));
+        }
+    }
+
     function updateProtectionShells(scene) {
         const shells = scene && scene._ccBattleVfxProtectionShells;
         if (!Array.isArray(shells) || shells.length <= 0) return;
@@ -3887,6 +3969,7 @@
             const entry = shells[i];
             const sprite = entry && entry.sprite;
             if (!sprite) {
+                destroyProtectionShellDurabilityFilter(entry);
                 shells.splice(i, 1);
                 continue;
             }
@@ -3903,6 +3986,7 @@
             const barrierActive = !!(targetUnit && barrier &&
                 barrier === entry.barrierRef &&
                 Number(barrier.amount) > 0 && Number(barrier.remaining) > 0);
+            if (barrierActive) updateProtectionShellDurability(entry, barrier);
             if (!barrierActive && !entry.dismissed) {
                 // Only the exact barrier object that created this shell may
                 // keep it alive. A refresh creates a different object.
@@ -3932,6 +4016,7 @@
             sprite.rotation = 0;
 
             if (entry.dismissed && entry.dismissAge >= Math.max(1, entry.fadeOutTicks)) {
+                destroyProtectionShellDurabilityFilter(entry);
                 removeSprite(sprite);
                 shells.splice(i, 1);
             }
