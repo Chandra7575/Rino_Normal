@@ -2,7 +2,7 @@
 
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
 **Plugin:** `CC_Prototype.js` v0.9.9.116  
-**Status:** Source review complete; in-engine playtest pending.
+**Status:** Full-source V8 parse and focused production-method tests pass; RPG Maker MZ 1.8.0 in-engine playtest pending.
 
 ## Install
 
