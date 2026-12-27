@@ -2,7 +2,7 @@
 
 ## Current Shizuru Protection candidate — Skill 168
 
-Shizuru / Actor 3 now has Saint Heal (167) in Slot 1 and Protection (168) in Slot 2. Protection costs 1 Mana, has a 12-second cooldown, grants an individual physical-damage barrier to each living ally within 150 tactical pixels for 12 seconds, and scales from 2% of Shizuru's Max HP at Skill Level 1 to 2.8% at Level 5. Reapplication refreshes / replaces capacity instead of stacking. Magical attacks and Poison / Burn ticks bypass it. Source and data are committed; actual RPG Maker MZ 1.8.0 playtest remains pending. Skill 169 stays empty.
+Shizuru / Actor 3 now has Saint Heal (167) in Slot 1 and Protection (168) in Slot 2. Protection costs 1 Mana, has a 12-second cooldown, grants an individual physical-damage barrier to each living ally within 150 tactical pixels for 12 seconds, and scales from 2% of Shizuru's Max HP at Skill Level 1 to 2.8% at Level 5. Reapplication refreshes / replaces capacity instead of stacking. Magical attacks and Poison / Burn ticks bypass it. The user smoke-tested activation in RPG Maker MZ 1.8.0 and reported no runtime errors; the complete gameplay checklist remains pending. Skill 169 stays empty.
 
 ## Current project status
 
