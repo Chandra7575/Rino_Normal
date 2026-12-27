@@ -24,10 +24,25 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.6 | Resolves Fire Slash / Sword of Phoenix AoE; Skill 166 damage and popup align to visible `skill2` frame 29 |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.17 | windGather validator fix; complete VFX preset library and Rino / Saren skill effects user-confirmed restored in MZ 1.8.0 on 2026-12-27 |
+| #20 | `CC_BattleVFX.js` | 0.8.20 | Adds Shizuru Saint Heal caster motes on `skill0` frames 11–25 and preserves the target heal visual; MZ visual test pending |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
+
+## Installing Shizuru Saint Heal caster particles v0.8.20
+
+Replace these two files in the deployed RPG Maker MZ project:
+
+| Destination | Source |
+|---|---|
+| `js/plugins/CC_BattleVFX.js` | v0.8.20 |
+| `data/CC_BattleVFXPresets.json` | Matching branch preset library (seven presets) |
+
+Keep `CC_BattleVFX.js` enabled as optional plugin #20 immediately after `CC_LeaderSkill.js` (#19). No plugin position, animation sheet, skill definition, Actor Note, projectile, gameplay value or image asset changes are required.
+
+After restarting MZ, confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.20`, `presetState: "ready"`, seven preset IDs and zero issues. When Saint Heal is assigned to Shizuru Slot 1 in a later gameplay integration, confirm the target healing visual begins after completed `skill0` frame 10, small green motes emit around Shizuru after completed frame 11, and emission stops after completed frame 25. Existing particles may finish their short fade after the stop event.
+
+Source syntax, preset parsing and event schedule checks pass; actual RPG Maker MZ 1.8.0 visual / cleanup / performance checks remain pending. See [the cast-cue changelog](CHANGELOG_SHIZURU_SAINT_HEAL_CAST_CUE_0.1.0.md) and [playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_CAST_CUE_0.1.0.md).
 
 ## Installing the Arrow Rain VFX preset-load fix v0.9.3.10
 
