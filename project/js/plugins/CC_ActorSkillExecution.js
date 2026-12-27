@@ -1802,7 +1802,7 @@
                 sarenAoEPreviewHookInstalled,
                 hookTarget: "Scene_CCPrototype.getSkillSlotConfig",
                 executionHookTarget: "Scene_CCPrototype.executeActorOwnedSkillDefinition",
-                genericExecutionMode: "orderedFormulaDamageBuffStatusDebuffCooldownReduction",
+                genericExecutionMode: "orderedHealFormulaDamageBuffStatusDebuffProtectionCooldownReduction",
                 formulaPreviewHookInstalled: !!proto._ccActorSkillFormulaPreviewInstalled,
                 nativePresentationMode: "databaseSkillNameDescriptionIconAndAnimation",
                 configuredActorCount: dependenciesReady ? configuredKits.size : 0,

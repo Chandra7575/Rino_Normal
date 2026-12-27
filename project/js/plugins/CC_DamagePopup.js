@@ -513,13 +513,13 @@
     // A small public descriptor makes the typed damage API easy for future
     // critical/status plugins to discover without coupling to popup internals.
     window.CC_DamagePopup = Object.freeze({
-        version: "0.7.3",
-        types: Object.freeze(["normal", "critical", "skill", "chain", "status"]),
+        version: "0.7.4",
+        types: Object.freeze(["normal", "critical", "skill", "chain", "status", "heal"]),
         withType(scene, type, label, callback) {
             if (!scene || typeof scene.withDamagePopupType !== "function") return undefined;
             return scene.withDamagePopupType(type, label, callback);
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] v0.7.3 installed. Victory retains the final visible damage popup; defeat clears stale popups. Duration=${DURATION}s.`);
+    console.info(`[${PLUGIN_NAME}] v0.7.4 installed. Heal popup type and existing damage-popup behavior enabled. Duration=${DURATION}s.`);
 })();

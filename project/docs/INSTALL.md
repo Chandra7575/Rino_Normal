@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.122 | Adds capped HP recovery for Actor-owned healing skills; retains Protection barrier behavior; MZ playtest pending. |
+| #1 | `CC_Prototype.js` | 0.9.9.123 | Adds expected-heal preview and specific failure diagnostics; retains recovery / barrier behavior. |
 | #4 | `CC_DamagePopup.js` | 0.7.4 | Adds a subdued green HEAL popup showing actual HP restored. |
 | #3 | `CC_SkillChain.js` | 0.5.3 | Advances successful Actor-owned skills without class-derived Guard activation; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
@@ -38,7 +38,7 @@ Replace these plugin files at their existing positions and the two data files be
 
 | Position | File | Required version / data |
 |---:|---|---|
-| #1 | `CC_Prototype.js` | v0.9.9.122 — validated capped HP recovery API |
+| #1 | `CC_Prototype.js` | v0.9.9.123 — recovery API, expected-heal preview and failure diagnostics |
 | #4 | `CC_DamagePopup.js` | v0.7.4 — green HEAL popup |
 | #8 | `CC_BuffDebuff.js` | v0.9.3.8 — shared Effective ATK read API |
 | #17 | `CC_BattleSkillDefinitions.js` | v0.3.3 — validated `heal` effect |
@@ -48,9 +48,9 @@ Replace these plugin files at their existing positions and the two data files be
 
 Saint Heal restores `floor(Effective ATK × [1 + 0.10 × (Skill Level − 1)])` HP. Effective ATK uses Shizuru's live MZ Actor ATK, including equipped weapon / armor, ATK passive ranks and active ATK buffs. It does not use enemy DEF, damage variance, Critical or Skill Chain. With the current level-1 loadout (Knight base ATK 18 + Cestus +5 = 23 Effective ATK), expected healing at Skill Levels 1–5 is **23 / 25 / 27 / 29 / 32 HP**.
 
-Saint Heal selects the living deployed ally with the lowest HP percentage, including Shizuru. Party-order tie-breaking and queued-target re-evaluation remain unchanged; no target range is added. Recovery caps at the target's Max HP, cannot revive defeated allies, and a full-HP target fails before Mana / cooldown commit. Auto Skill remains disabled. The existing `shizuru_saint_heal` caster / recipient VFX, anchor, frame timings, lifetime and subdued brightness are unchanged.
+Saint Heal selects the living deployed ally with the lowest HP percentage, including Shizuru. Party-order tie-breaking and queued-target re-evaluation remain unchanged; no target range is added. Recovery caps at the target's Max HP, cannot revive defeated allies, and a full-HP target fails before Mana / cooldown commit. The skill preview shows the expected capped heal; a full-HP target shows `NO ALLY NEEDS HEALING`, while missing recovery dependencies show `SAINT HEAL NOT READY`. Auto Skill remains disabled. The existing `shizuru_saint_heal` caster / recipient VFX, anchor, frame timings, lifetime and subdued brightness are unchanged.
 
-Replace all listed files, restart MZ and follow [the Saint Heal 0.8.0 playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.0.md). Source validation is not an MZ gameplay pass.
+Replace all listed files, restart MZ and follow [the Saint Heal 0.8.1 diagnostic playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md). Source validation is not an MZ gameplay pass.
 
 ## Installing Shizuru Protection — Skill 168 / Slot 2
 

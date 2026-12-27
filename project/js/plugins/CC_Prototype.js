@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.122 Add validated HP recovery for Actor-owned healing skills (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.123 Adds Saint Heal expected-heal preview and runtime failure diagnostics (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,11 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.123 - SAINT HEAL PREVIEW + RUNTIME DIAGNOSTICS
+ * - Preview expected recovery from live Effective ATK and target missing HP.
+ * - Distinguish a full-HP no-op from missing healing runtime dependencies.
+ * - Preserve v0.9.9.122 recovery and resource behavior.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.122 - ACTOR-OWNED HP RECOVERY
  * - Add healPlayer() for validated recovery of living deployed allies.
@@ -3754,6 +3759,45 @@
             }
             if (config.targetType === "singleAlly") {
                 const target = this.currentSkillTarget(unit, config);
+                const healEffect = Array.isArray(config.effects)
+                    ? config.effects.find(effect => effect && effect.type === "heal") : null;
+                if (healEffect) {
+                    if (!target) return {
+                        description: config.description || "Restores HP to the living ally with the lowest HP percentage.",
+                        result: "NO LIVING ALLY", footer
+                    };
+                    const currentHp = Number(target.hp);
+                    const maximumHp = Number(target.maxHp);
+                    if (Number.isFinite(currentHp) && Number.isFinite(maximumHp) &&
+                        maximumHp > 0 && currentHp >= maximumHp) return {
+                        description: config.description || "Restores HP to the living ally with the lowest HP percentage.",
+                        result: "NO ALLY NEEDS HEALING", footer
+                    };
+                    const combatApi = window.CC_BuffDebuff;
+                    if (!combatApi || typeof combatApi.getEffectiveActorAttack !== "function") return {
+                        description: config.description || "Restores HP using the source Actor Effective ATK.",
+                        result: "HEAL API NOT READY · CHECK PLUGIN #8", footer
+                    };
+                    const power = healEffect.power || {};
+                    const effectiveAtk = Number(combatApi.getEffectiveActorAttack(unit));
+                    const level = Math.max(1, Math.min(5, Math.floor(Number(config.skillLevel) || 1)));
+                    const levelFactor = power.skillLevelScaling === false ? 1 : 1 + (level - 1) * 0.10;
+                    const atkMultiplier = Number(power.atkMultiplier);
+                    const flatPower = Number(power.flatPower);
+                    if (!Number.isFinite(effectiveAtk) || effectiveAtk < 0 ||
+                        !Number.isFinite(atkMultiplier) || atkMultiplier < 0 ||
+                        !Number.isFinite(flatPower) || flatPower < 0 ||
+                        !Number.isFinite(currentHp) || !Number.isFinite(maximumHp) || maximumHp <= 0) return {
+                        description: config.description || "Restores HP using the source Actor Effective ATK.",
+                        result: "HEAL FORMULA NOT READY · CHECK ATK DATA", footer
+                    };
+                    const expected = Math.max(1, Math.floor((effectiveAtk * atkMultiplier + flatPower) * levelFactor));
+                    const actual = Math.min(expected, Math.max(0, maximumHp - currentHp));
+                    return {
+                        description: config.description || "Restores HP to the living ally with the lowest HP percentage.",
+                        result: "EXPECTED HEAL: " + actual + " HP · " + String(target.name || "ALLY"), footer
+                    };
+                }
                 return {
                     description: config.description || "Automatically selects the living ally with the lowest HP percentage.",
                     result: target ? "LOWEST HP: " + target.name : "NO LIVING ALLY",
@@ -4407,14 +4451,35 @@
                     );
                     if (executionResult === true) return true;
                     if (!isBreakArrowFallback) {
-                        this.showStatusMessage(String(config.name || "SKILL") +
-                            ": UNSUPPORTED ACTOR-OWNED EFFECT · NO RESOURCE SPENT");
+                        const healEffect = Array.isArray(config.effects)
+                            ? config.effects.find(effect => effect && effect.type === "heal") : null;
+                        let failureMessage = String(config.name || "SKILL") +
+                            ": UNSUPPORTED ACTOR-OWNED EFFECT · NO RESOURCE SPENT";
+                        let healingDiagnostics = null;
+                        if (healEffect) {
+                            const targetHp = Number(primaryTarget && primaryTarget.hp);
+                            const targetMaxHp = Number(primaryTarget && primaryTarget.maxHp);
+                            const combatApi = window.CC_BuffDebuff;
+                            const effectiveAtk = combatApi && typeof combatApi.getEffectiveActorAttack === "function"
+                                ? Number(combatApi.getEffectiveActorAttack(unit)) : NaN;
+                            healingDiagnostics = {
+                                targetName: String(primaryTarget && primaryTarget.name || ""),
+                                targetHp, targetMaxHp, effectiveAtk,
+                                healPlayerAvailable: typeof this.healPlayer === "function",
+                                effectiveAtkApiAvailable: !!(combatApi && typeof combatApi.getEffectiveActorAttack === "function")
+                            };
+                            if (Number.isFinite(targetHp) && Number.isFinite(targetMaxHp) &&
+                                targetMaxHp > 0 && targetHp >= targetMaxHp) {
+                                failureMessage = "NO ALLY NEEDS HEALING";
+                            } else if (typeof this.healPlayer !== "function" || !Number.isFinite(effectiveAtk)) {
+                                failureMessage = "SAINT HEAL NOT READY · CHECK PLUGINS #1 AND #8";
+                            }
+                        }
+                        this.showStatusMessage(failureMessage);
                         console.error("[CC_Prototype] Actor-owned skill failed closed.", {
-                            actorId: databaseActorId,
-                            skillSlot,
-                            skillId: config.skillId || 0,
-                            effect: config.effect || "",
-                            executorResult: executionResult
+                            actorId: databaseActorId, skillSlot, skillId: config.skillId || 0,
+                            effect: config.effect || "", executorResult: executionResult,
+                            healing: healingDiagnostics
                         });
                         return false;
                     }

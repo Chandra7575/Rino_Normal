@@ -1,3 +1,12 @@
+CURRENT SAINT HEAL RUNTIME DIAGNOSTICS 0.8.1 (SOURCE CANDIDATE)
+- `CC_Prototype.js` v0.9.9.123 previews expected Effective-ATK healing, capped to the current lowest-HP ally's missing HP.
+- If all deployed allies are at Max HP, preview / activation reports NO ALLY NEEDS HEALING; Mana and cooldown remain untouched.
+- A missing recovery / Effective ATK API reports SAINT HEAL NOT READY and logs target HP / Max HP, Effective ATK and API availability.
+- `CC_DamagePopup.js` v0.7.4 public runtime metadata reports v0.7.4 and includes the heal popup type.
+- `CC_ActorSkillExecution.js` diagnostics explicitly list the ordered heal handler.
+- Exact-source executor harness: injured target receives 23 HP; Mana 5→4; cooldown 10s. Full-HP target: no recovery / no resource spend. V8 syntax passes; actual MZ 1.8.0 playtest pending.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md and PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md.
+
 CURRENT SHIZURU SAINT HEAL SKILL 167 — ATK-SCALED RECOVERY 0.8.0 (SOURCE CANDIDATE)
 - Skill 167 / Shizuru Slot 1 costs 1 Mana and has a 10-second cooldown.
 - Automatically selects the living deployed ally with the lowest HP percentage, including Shizuru; party-order tie-breaking and queued-target re-evaluation are retained.

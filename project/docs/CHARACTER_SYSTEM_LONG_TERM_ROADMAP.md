@@ -6,7 +6,7 @@ Shizuru / Actor 3 has Saint Heal (167) in Slot 1 and Protection (168) in Slot 2.
 
 **Protection:** Applies independent 12-second physical-damage barriers to living allies within 150 tactical pixels. It costs 1 Mana, has a 12-second cooldown, and scales from 8% of Shizuru Max HP at Skill Level 1 to 11.2% at Level 5. Auto Skill is disabled.
 
-The Saint Heal recovery implementation is source-integrated; actual MZ 1.8.0 gameplay playtest remains pending. Protection's broader gameplay / VFX regression also remains pending.
+The Saint Heal recovery implementation is source-integrated; core v0.9.9.123 also provides an expected-heal preview and specific runtime failure diagnostics. Actual MZ 1.8.0 gameplay playtest remains pending. Protection's broader gameplay / VFX regression also remains pending.
 
 # Character System — Long-Term Roadmap
 
