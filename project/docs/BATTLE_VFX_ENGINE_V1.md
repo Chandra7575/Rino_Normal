@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.22, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.23, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.22 upgrades `shizuru_saint_heal`: `healRise` begins with a short foot-level bloom and builds its vertical column upward from the target's live ground anchor, with staggered motes rising through the recipient. `healGather` emits larger green-white motes from Shizuru's live ground point and sends them upward past her body from completed `skill0` frames 11–25. The preset is linked to Saint Heal / Skill 169 / Shizuru Slot 1. MZ visual testing remains pending; the user-confirmed v0.8.17 skill-VFX restoration remains the baseline.
+**Status:** v0.8.23 refines only the recipient side of `shizuru_saint_heal`: its foot bloom holds while a narrow column grows upward over 48 ticks; the upper-body glow is delayed until the column is underway; 16 soft motes are staggered across 32 ticks and move more slowly. The effect lasts 116 ticks with a 30-tick fade. Shizuru's existing `healGather` caster emitter and its 0.62 particle scale / 2-tick emission / 38-tick lifetime are unchanged. The preset remains linked to Saint Heal / Skill 169 / Shizuru Slot 1. MZ visual testing remains pending; the user-confirmed v0.8.17 skill-VFX restoration remains the baseline.
 
 ## Ownership
 
@@ -56,7 +56,7 @@ Current and retained component renderers are:
 | healRise | Target-grounded foot bloom, upward-building vertical column and staggered rising green-white motes | play |
 | healGather | Larger source-attached green-white motes emitted at the caster's ground point and drifting upward during the casting-frame window | start / stop |
 
-`healRise` is target-only: its anchor must be `target`, and its sprites follow the selected target's live `CC_ActorAnimation` art-bottom point instead of the caster or the target's sprite center. `shizuru_saint_heal` is the first preset using it. After completed `skill0` frame 10, a diffuse foot-level bloom marks the recipient's ground contact; the vertical column then grows from the feet toward the head while its lower edge stays pinned to the live ground point. Staggered green-white motes rise from the same ground anchor through the recipient. A separate source-anchored `healGather` emitter starts after completed frame 11 and stops after completed frame 25, spawning larger particles at Shizuru's live ground point and sending them upward past her body; particles already emitted fade out naturally. The effect uses no persistent aura, screen-wide dim, flash or hard-edged floor ring. The preset is visual data only and does not apply HP restoration.
+`healRise` is target-only: its anchor must be `target`, and its sprites follow the selected target's live `CC_ActorAnimation` art-bottom point instead of the caster or the target's sprite center. `shizuru_saint_heal` is the first preset using it. After completed `skill0` frame 10, a diffuse foot-level bloom marks the recipient's ground contact. It holds during the opening phase while a narrow vertical column grows from the feet over 48 ticks, with its lower edge pinned to the live ground point. The upper-body glow is delayed 28 ticks and fades in over 30 ticks. Sixteen green-white motes are staggered across 32 ticks and drift upward more slowly; the total recipient effect lasts 116 ticks and fades over 30 ticks. The separate source-anchored `healGather` emitter starts after completed frame 11 and stops after completed frame 25, spawning larger particles at Shizuru's live ground point and sending them upward past her body; this caster-side presentation is unchanged by v0.8.23. The effect uses no persistent aura, screen-wide dim, flash or hard-edged floor ring. The preset is visual data only and does not apply HP restoration.
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
 
