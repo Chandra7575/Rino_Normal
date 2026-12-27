@@ -1,11 +1,11 @@
 # Playtest — Shizuru Saint Heal target visual 0.1.0
 
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
-**Status:** Source syntax / preset parsing / focused target-anchor harness PASS. In-engine visual test is pending. The preset is not yet attached to a live Saint Heal skill definition.
+**Status:** Skill 169 is assigned to Shizuru Slot 1 and references this preset. Source syntax / preset parsing / focused target-anchor harness PASS. In-engine visual test is pending; the current skill is visual-only and does not restore HP.
 
 ## Install
 
-- [ ] Replace `js/plugins/CC_BattleVFX.js` with v0.8.19.
+- [ ] Replace `js/plugins/CC_BattleVFX.js` with v0.8.20.
 - [ ] Replace `data/CC_BattleVFXPresets.json` with the matching branch version.
 - [ ] Keep `CC_BattleVFX.js` enabled as optional plugin #20, after `CC_LeaderSkill.js` #19.
 - [ ] Keep the existing VFX plugin order and all other plugin files unchanged.
@@ -13,13 +13,17 @@
 
 ## Saint Heal integration gate
 
-- [ ] After Saint Heal receives its native Skill ID and Actor 3 Slot 1 assignment, set its definition's `presentation.vfxPreset` to `shizuru_saint_heal`.
+- [ ] Confirm Skill ID 169 is assigned to Shizuru Slot 1 and its definition references `presentation.vfxPreset: "shizuru_saint_heal"`.
 - [ ] Confirm the activation uses Shizuru's Slot 1 animation sheet, `actor_03_skill0.png`.
-- [ ] Confirm the effect event is dispatched after completed `skill0` frame 10.
+- [ ] Click Shizuru Slot 1, select a living ally, and confirm the skill plays Shizuru's `skill0` clip.
+- [ ] Confirm the target effect event is dispatched after completed `skill0` frame 10.
 - [ ] Confirm the actual selected ally receives the effect, not Shizuru / the caster or an enemy.
 - [ ] Test different ally targets in different battlefield positions.
 
 ## Visual acceptance
+
+- [ ] Confirm the UI reports the preview-only state; HP must not change after activation.
+
 
 - [ ] A soft pale-green / white glow appears around the target Actor's body.
 - [ ] Three translucent green-white wisps rise through the target silhouette.
