@@ -25,7 +25,7 @@ Each living deployed ally within range, including Shizuru, receives an independe
 - `CC_Prototype.js` v0.9.9.121: barrier application, depletion, expiration, status marker and attack damage-type context.
 - `CC_ActorSkillExecution.js` v0.5.8: validates and executes the Actor-owned physical barrier.
 - `CC_BattleSkillDefinitions.js` v0.3.2: validates the Protection schema and range selector.
-- `CC_SkillProgression.js` v0.3.7: adds KNIGHT Protection rank progression and migrates a saved `knightGuard` rank when present.
+- `CC_SkillProgression.js` v0.3.7: adds KNIGHT Protection rank progression. A retired `knightGuard` rank is not transferred because its old reduction bonus is not equivalent to barrier capacity.
 - `CC_ProgressionUI.js` v0.2.2 / `CC_ProgressionMenu.js` v0.7.4: display barrier rank and capacity.
 - `CC_SkillDatabaseAdapter.js` v0.1.7: adds the `knightProtection` / WARD mapping.
 - `CC_SkillChain.js` v0.5.3: removes class-derived Guard activation so Saint Heal does not trigger Guard because Shizuru is KNIGHT.
