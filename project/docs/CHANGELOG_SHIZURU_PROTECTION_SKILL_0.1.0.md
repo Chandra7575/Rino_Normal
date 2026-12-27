@@ -2,7 +2,7 @@
 
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Engine target:** RPG Maker MZ 1.8.0  
-**Status:** Source candidate; actual MZ playtest pending
+**Status:** Basic MZ smoke test reported; full Protection acceptance pending
 
 ## Design
 
@@ -34,6 +34,10 @@ Each living deployed ally within range, including Shizuru, receives an independe
 - `Skills.json`: Skill 168 = Protection; Skill 169 remains null.
 - `CC_BattleSkillDefinitions.json`: adds the `knightProtection` definition at key 168.
 
+## User smoke-test note
+
+On 2026-12-27 the user reported that Protection activates and works without runtime errors in RPG Maker MZ 1.8.0. This is a basic smoke test only; it does not establish the complete range, capacity, damage-type, duration, reapplication or progression checks.
+
 ## Acceptance boundary
 
-Source syntax, schema/data validation, and focused physical barrier / range / expiry assertions are required before installation. This changelog does not record actual RPG Maker MZ visual or combat acceptance.
+Source syntax, schema/data validation, and focused physical barrier / range / expiry assertions are required before installation. Full RPG Maker MZ visual and combat acceptance remains pending the accompanying checklist.
