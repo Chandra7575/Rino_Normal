@@ -3,13 +3,17 @@
 **Date added:** 2026-12-28  
 **Target:** RPG Maker MZ 1.8.0  
 **Plugin:** optional #20 `CC_BattleVFX.js`  
-**Status:** SOURCE PASS — MZ visual playtest pending
+**Status:** MZ COLOR SMOKE TEST PASS — user-confirmed on 2026-12-28; extended regression pending
 
 ## Setup
 
 - [ ] Replace only optional plugin #20 with `CC_BattleVFX.js` v0.8.38 and restart the project.
 - [ ] Confirm diagnostics report version `0.8.38`, preset state `ready`, and no new issues.
 - [ ] Confirm Protection still creates one persistent shell for each ally who receives the barrier.
+
+## User-confirmed result
+
+- [x] User confirmed in RPG Maker MZ 1.8.0 that the v0.8.38 shield durability color behavior works as intended (2026-12-28).
 
 ## Durability color
 
@@ -36,4 +40,4 @@
 
 ## Result
 
-Record the MZ build and observed result here after testing. Do not mark this checklist complete based on source validation alone.
+**MZ smoke-test result:** User-confirmed PASS on 2026-12-28. The core shield durability color cue works in the user's RPG Maker MZ 1.8.0 project. This confirms the requested feature, but does not imply that every extended expiry / refresh / multi-shield / cleanup regression item above was individually tested. Keep those remaining checks open until explicitly exercised.
