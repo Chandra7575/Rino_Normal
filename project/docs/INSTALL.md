@@ -39,9 +39,9 @@ Replace only plugin #1 `js/plugins/CC_Prototype.js` with v0.9.9.131 from the cur
 - [v0.9.9.131 changelog](CHANGELOG_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md)
 - [v0.9.9.131 playtest checklist](PLAYTEST_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md)
 
-The update preserves Shizuru's full vertical collision sidestep so her pursuit target no longer pulls her back into the same ally. If her current target is blocked, she first considers reachable ordinary enemies; the active boss is considered only when the existing boss planner finds a collision-safe approach slot. A boss fallback retains its planned approach side, row and offset and triggers an immediate Auto Battle replan.
+The update preserves Shizuru's full vertical collision sidestep so her pursuit target no longer pulls her back into the same ally. The user confirmed this up/down vibration fix in RPG Maker MZ 1.8.0 on 2026-12-28. If her current target is blocked, she first considers reachable ordinary enemies; the active boss is considered only when the existing boss planner finds a collision-safe approach slot. Boss fallback and broader regression cases remain to be playtested. A boss fallback retains its planned approach side, row and offset and triggers an immediate Auto Battle replan.
 
-Keep plugins #2–#20, Plugin Manager order / parameters, database records, skills, animation profiles, assets and save data unchanged. No other file is required for installation. Source validation passes; RPG Maker MZ 1.8.0 playtest remains pending.
+Keep plugins #2–#20, Plugin Manager order / parameters, database records, skills, animation profiles, assets and save data unchanged. No other file is required for installation. Source validation passes; the user confirmed the Shizuru vibration fix in RPG Maker MZ 1.8.0 on 2026-12-28. Other fallback and regression cases remain pending.
 
 ## Installing Protection shield durability color — v0.8.38
 
