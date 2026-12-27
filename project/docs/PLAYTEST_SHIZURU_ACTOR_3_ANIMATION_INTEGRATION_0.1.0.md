@@ -7,7 +7,7 @@
 
 - [ ] Copy all files under `project/img/actor-animations/actor_03/` to `img/actor-animations/actor_03/`.
 - [ ] Replace `CC_ActorAnimation.js` with v0.9.1.13.
-- [ ] Replace `CC_DatabaseBridge.js` with v0.8.18.
+- [ ] Keep `CC_DatabaseBridge.js` at v0.8.19 (Shizuru / KNIGHT Actor mapping and attack range).
 - [ ] Replace `CC_AnimationProfiles.json`.
 - [ ] Replace `Actors.json`.
 - [ ] In Plugin Manager, set `KnightActorId = 3` and keep `CC_ActorAnimation` enabled after `CC_BuffDebuff` as optional plugin 9.
@@ -28,6 +28,7 @@
 - [ ] Idle loops at 10 FPS.
 - [ ] Run loops at 20 FPS and faces the direction of horizontal movement.
 - [ ] Normal attack plays once at 30 FPS.
+- [ ] Shizuru's normal-attack damage and damage popup occur on attack frame 14.
 - [ ] Slot 1 plays `actor_03_skill0` at 20 FPS.
 - [ ] Slot 2 plays `actor_03_skill1` at 20 FPS.
 - [ ] Slot 3 plays `actor_03_skill2` at 20 FPS.
