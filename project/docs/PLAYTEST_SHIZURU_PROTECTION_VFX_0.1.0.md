@@ -6,7 +6,7 @@
 
 ## Installation
 
-- [ ] Replace optional plugin #20 `CC_BattleVFX.js` with v0.8.31.
+- [ ] Replace optional plugin #20 `CC_BattleVFX.js` with v0.8.32.
 - [ ] Replace `data/CC_BattleVFXPresets.json` with the matching branch version.
 - [ ] Replace `data/CC_BattleSkillDefinitions.json` with the matching Skill 168 presentation reference.
 - [ ] Keep Plugin Manager position #20 enabled immediately after `CC_LeaderSkill.js` (#19).
@@ -49,6 +49,7 @@
 - [ ] Natural 12-second expiry removes the shell with a short, smooth fade-out.
 - [ ] Reapplying Protection replaces the barrier object; the old shell fades and the refreshed barrier receives its own shell after the new cast's frame 25.
 - [ ] The shell remains visible after the cast's temporary skill VFX sequence finishes and is not evicted by later skill casts.
+- [ ] `CC_BattleVFX.diagnostics(scene).lastProtectionShell` reports `status: created`, and `activeProtectionShellCount` matches the number of active recipients.
 - [ ] Battle result and scene termination clean up all remaining persistent shells.
 - [ ] Animation interruption does not prematurely remove a shell when its barrier is still active.
 - [ ] No additional VFX appears on Saint Heal, Rino, Saren or unrelated skills.
