@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.120 Align Saint Heal with Skill 167 and retire Guard / Arcane Nova skill fallbacks (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.121 Add timed physical barrier absorption for Actor-owned Protection (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,12 +15,10 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.120 - SAINT HEAL SKILL ID 167 / RETIRED SKILL FALLBACKS
- * - Align Shizuru's Actor-owned Slot 1 with native Skill 167 Saint Heal.
- * - Remove retired KNIGHT Guard / MAGE Arcane Nova fallback execution and Auto Skill paths.
- * - Resolve lowestHpAlly as the current target for previews and target checks.
- * - Keep single-ally support skills available during ally-body overlap.
- * - Preserve shared Guard mitigation infrastructure for future Protection.
+ * VERSION 0.9.9.121 - ACTOR-OWNED PHYSICAL BARRIER PROTECTION
+ * - Add finite-capacity physical barriers, depletion, expiry and a visible status indicator.
+ * - Physical enemy hits consume barrier after DEF / DMG RES; magical hits and status ticks bypass it.
+ * - Reapplication replaces / refreshes capacity and duration instead of stacking.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.119 - SAINT HEAL LOWEST-HP-PERCENTAGE TARGET
  * - Resolve lowestHpAlly from living deployed allies by current HP / maximum HP.
@@ -3544,6 +3542,10 @@
             if (effects.poison && effects.poison.remaining > 0) statuses.push({ color: "#b47ce2", label: "P" });
             if (effects.burn && effects.burn.remaining > 0) statuses.push({ color: "#ed985d", label: "B" });
             if (unit.guardTimer > 0) statuses.push({ color: "#e0bd69", label: "G" });
+            if (unit._ccPhysicalBarrier && Number(unit._ccPhysicalBarrier.remaining) > 0 &&
+                Number(unit._ccPhysicalBarrier.amount) > 0) {
+                statuses.push({ color: "#72cbe8", label: "S" });
+            }
             if (unit.damageBoostTimer > 0) statuses.push({ color: "#69aee0", label: "A" });
             if (unit.autoEvading) statuses.push({ color: "#d17b7b", label: "E" });
             const buffDebuffs = unit._ccBuffDebuffs || {};
@@ -3639,7 +3641,11 @@
                 const signature = !unit ? "EMPTY" : [
                     unit.name, unit.className, unit.alive, isSelected,
                     Math.ceil(unit.hp), Math.ceil(unit.maxHp),
-                    Number(unit.guardTimer || 0).toFixed(1), Number(unit.damageBoostTimer || 0).toFixed(1),
+                    Number(unit.guardTimer || 0).toFixed(1),
+                    unit._ccPhysicalBarrier
+                        ? Number(unit._ccPhysicalBarrier.amount || 0).toFixed(1) + ":" +
+                          Number(unit._ccPhysicalBarrier.remaining || 0).toFixed(1) : "",
+                    Number(unit.damageBoostTimer || 0).toFixed(1),
                     unit.autoEvading, skillSignature, cooldowns.join(","), this._mana, buffSignature,
                     effects.poison && effects.poison.remaining > 0 ? Math.ceil(effects.poison.remaining) : 0,
                     effects.burn && effects.burn.remaining > 0 ? Math.ceil(effects.burn.remaining) : 0
@@ -3863,9 +3869,18 @@
                 unit.skillCooldown = cooldowns[0];
                 const previousGuard = unit.guardTimer;
                 const previousBoost = unit.damageBoostTimer;
+                let barrierExpired = false;
                 unit.guardTimer = Math.max(0, unit.guardTimer - dt);
                 unit.damageBoostTimer = Math.max(0, unit.damageBoostTimer - dt);
-                if (cooldownExpired ||
+                const barrier = unit._ccPhysicalBarrier;
+                if (barrier) {
+                    barrier.remaining = Math.max(0, Number(barrier.remaining) - dt);
+                    if (barrier.remaining <= 0 || Number(barrier.amount) <= 0) {
+                        unit._ccPhysicalBarrier = null;
+                        barrierExpired = true;
+                    }
+                }
+                if (cooldownExpired || barrierExpired ||
                     (previousGuard > 0 && unit.guardTimer === 0) ||
                     (previousBoost > 0 && unit.damageBoostTimer === 0)) {
                     if (unit.alive && unit.sprite) this.refreshUnitSprite(unit, true);
@@ -8148,47 +8163,54 @@
             );
         }
 
+        applyPhysicalBarrier(player, amount, duration, source = null) {
+            if (!player || !Array.isArray(this._players) || !this._players.includes(player) ||
+                player.alive !== true || player.isEntering === true) return false;
+            const capacity = Math.floor(Number(amount));
+            const seconds = Number(duration);
+            if (!Number.isFinite(capacity) || capacity < 1 || !Number.isFinite(seconds) || seconds <= 0) return false;
+            player._ccPhysicalBarrier = {
+                amount: capacity, maxAmount: capacity, remaining: seconds, duration: seconds,
+                sourceActorId: Math.max(0, Math.floor(Number(source && source.databaseActorId) || 0))
+            };
+            if (typeof this.refreshUnitSprite === "function" && player.sprite) this.refreshUnitSprite(player, true);
+            return true;
+        }
+
         damagePlayer(player, amount, attackContext = null) {
             if (!player || !player.alive) return 0;
-            const incomingDamage = player.guardTimer > 0
-                ? Math.max(1, Math.ceil(amount * 0.5)) : amount;
+            const context = attackContext && typeof attackContext === "object" ? attackContext : {};
+            const popupType = this._ccDamagePopupContext && this._ccDamagePopupContext.type;
+            const damageType = String(context.damageType ||
+                (context.sourceEnemy && context.sourceEnemy.damageType) || "physical").trim().toLowerCase();
+            let incomingDamage = player.guardTimer > 0
+                ? Math.max(1, Math.ceil(amount * 0.5)) : Number(amount);
+            if (!Number.isFinite(incomingDamage) || incomingDamage < 0) incomingDamage = 0;
+            const barrier = player._ccPhysicalBarrier;
+            if (popupType !== "status" && damageType === "physical" && barrier &&
+                Number(barrier.remaining) > 0 && Number(barrier.amount) > 0 && incomingDamage > 0) {
+                const absorbed = Math.min(incomingDamage, Number(barrier.amount));
+                barrier.amount = Math.max(0, Number(barrier.amount) - absorbed);
+                incomingDamage = Math.max(0, incomingDamage - absorbed);
+                if (barrier.amount <= 0.000001) player._ccPhysicalBarrier = null;
+            }
             const before = player.hp;
             player.hp = Math.max(0, player.hp - incomingDamage);
             const damageDealt = before - player.hp;
-            const context = attackContext && typeof attackContext === "object"
-                ? attackContext : {};
             const rawControlEffects = context.controlEffects || context.effects || context;
             const controlEffects = normalizeEnemyControlEffects(rawControlEffects);
-            const controlDuration = Math.max(
-                controlEffects.stunDuration,
-                controlEffects.staggerDuration
-            );
-
-            // Ordinary damage is not a control effect. Keep HP loss / popup
-            // behavior, but do not interrupt movement or play a damage flinch.
-            // Explicit enemy stun / stagger effects retain both reactions.
-            player._ccSkipDamageAnimationOnce =
-                damageDealt > 0 && player.hp > 0 && controlDuration <= 0;
+            const controlDuration = Math.max(controlEffects.stunDuration, controlEffects.staggerDuration);
+            player._ccSkipDamageAnimationOnce = damageDealt > 0 && player.hp > 0 && controlDuration <= 0;
             if (damageDealt > 0 && player.hp > 0 && controlDuration > 0) {
-                player._ccHitStunTimer = Math.max(
-                    Number(player._ccHitStunTimer) || 0,
-                    controlDuration
-                );
+                player._ccHitStunTimer = Math.max(Number(player._ccHitStunTimer) || 0, controlDuration);
             }
             this.refreshUnitSprite(player, true);
             if (player.hp <= 0) {
                 player.alive = false;
-                // The optional Archer animation add-on may hold formation
-                // occupancy until its death sequence reaches the fade-out.
                 player.deathCellReserved = false;
-                if (player.sprite) {
-                    this.removeChild(player.sprite);
-                    player.sprite = null;
-                }
+                if (player.sprite) { this.removeChild(player.sprite); player.sprite = null; }
                 if (this._selectedPlayer === player) {
-                    this._selectedPlayer = null;
-                    this._dragStartCell = null;
-                    this._dragPreviewCell = null;
+                    this._selectedPlayer = null; this._dragStartCell = null; this._dragPreviewCell = null;
                 }
             }
             return before - player.hp;
@@ -8213,6 +8235,7 @@
             const attackContext = {
                 sourceEnemy: enemy,
                 sourceType: "attack",
+                damageType: String(pending.damageType || enemy.damageType || "physical").toLowerCase(),
                 actionId: pending.actionId || pending.pattern || "telegraph",
                 controlEffects
             };
@@ -8974,6 +8997,7 @@
                             this.damagePlayer(targetPlayer, enemy.damage, {
                                 sourceEnemy: enemy,
                                 sourceType: "attack",
+                                damageType: String(enemy.damageType || "physical").toLowerCase(),
                                 actionId: "basic",
                                 controlEffects: this.getEnemyAttackControlEffects(enemy, "basic")
                             });
