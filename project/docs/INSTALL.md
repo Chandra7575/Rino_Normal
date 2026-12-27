@@ -449,7 +449,9 @@ CC_ActorSkillExecution.getActorSlotConfig(4, 0)
 
 Historical M4C1.1 binding diagnostics (before the semantic slot reassignment): version `0.1.1`, `ready: true`, `dependenciesReady: true`, `sceneHookInstalled: true`, `hookTarget: "Scene_CCPrototype.getSkillSlotConfig"`, three configured Actors, five assigned slots, five resolved slots and `issues: []`. The historical M4C1.1 acceptance record used Actor 1 = 162 / 163 / 161. The new locked order requires the local Actor 1 Note to be updated to 162 / 161 / 163; Actor 2 = 164 and Actor 4 = 167 remain unchanged; their empty slots must return `null`. **Actual MZ result (2026-12-19):** the user confirmed all three configured Actors and five occupied slots resolved with `issues: []`, and reported the tested skill slots / battle behavior work perfectly. M4C1.1 is accepted. The completed [MZ Playtest record](PLAYTEST_ACTOR_SKILL_EXECUTION_0.1.1.md) documents the boundary: remaining generic effect dispatch and other Class-based runtime paths are still later M4 work. See [v0.1.1 changelog](CHANGELOG_ACTOR_SKILL_EXECUTION_0.1.1.md).
 
-## M4C2 — Generic single-target damage pilot (v0.2.0) — HISTORICAL / SUPERSEDED BY v0.9.9.78
+## M4C2 — Generic single-target damage pilot (historical implementation snapshot)
+
+> Historical note: the pilot's old regression list below predates the 2026-12-27 skill-ID migration. Arcane Nova / Skill 167 and Guard / Skill 168 are no longer current database skills; Skill 167 is Saint Heal. Use the current migration instructions at the top of this file for active skill IDs. (v0.2.0) — HISTORICAL / SUPERSEDED BY v0.9.9.78
 
 **Historical pilot:** this records the pre-reassignment behavior and versions. Do not install these older files or use the old slot/skill semantics for the current branch. The current mapping and playtest are documented above.
 
@@ -495,8 +497,8 @@ Expected v0.2.0 fields:
 2. Verify the damage matches the current progression-resolved value. The definition's base power is 52; the existing Skill Progression rank and passive ATK may increase it. Critical / chain multipliers may also change the final result.
 3. Verify the hit still uses existing Critical, Skill Chain, ATK / DEF scaling, actual-HP damage popup, enemy defeat, Mana-on-kill and battle-result handling.
 4. Verify an invalid / unavailable target does not spend Mana or start cooldown.
-5. Verify Concentration does not apply Poison. The legacy Archer Volley / Concentration Poison path is removed; Mage Nova Burn remains separate.
-6. Regression-test Reid's Concentration and Break Arrow, Priscilla's Fire Slash, and Michelle's Arcane Nova. These definitions must remain on the legacy executor for this slice.
+5. Historical pilot check: verify Concentration does not apply Poison. The legacy Archer Volley / Concentration Poison path was removed; the Mage Nova Burn wrapper was subsequently removed in Status Effects v0.7.5.
+6. Historical regression scope: Reid's Concentration / Break Arrow, Priscilla's Fire Slash and the then-reserved Michelle / Arcane Nova path. The latter definition was later removed and Skill 167 reassigned to Saint Heal.
 7. Test Arrow Rain through Auto Skill once its existing Archer execute threshold is met. The decision logic remains class-based; only the execution of the selected supported definition is generic.
 8. Check the F8 console for errors and complete at least one normal battle.
 
@@ -547,7 +549,7 @@ Expected M4C3 mode is `singleAndAreaFlatDamage`, with version `0.3.0`, readiness
 4. Verify dead, inactive, entering, distant and out-of-row enemies are excluded.
 5. Verify manual focus uses the focused primary target as the area center; automatic targeting uses the nearest valid in-range primary.
 6. Verify Arrow Rain still works through the M4C2 generic single-target path.
-7. Regression-test Concentration, Fire Slash, Arcane Nova and Guard through the legacy fallback.
+7. Historical regression scope included Concentration, Fire Slash, Arcane Nova and Guard through the legacy fallback; Arcane Nova and Guard are not current database skills.
 8. Test normal and boss battles, Auto Skill, movement locks, Saren's behavior and F8 console.
 
 Do not add another Actor or assign a cross-archetype skill during this pilot. M4C3 remains pending until the actual MZ Playtest passes. See [M4C3 changelog](CHANGELOG_M4C3_GENERIC_AREA_DAMAGE_PILOT.md) and [MZ Playtest checklist](PLAYTEST_M4C3_GENERIC_AREA_DAMAGE_PILOT.md).
@@ -841,12 +843,12 @@ The old v0.2.3 saved key `def` represented direct damage reduction. The new sche
 - 1 Skill Point for each new character level reached.
 - Skill levels remain Lv 1–5; each upgrade costs 1 point.
 - Direct-damage skills retain +10% configured base damage per skill level above Lv 1.
-- Guard retains 50% base reduction plus 5 percentage points per skill level above Lv 1, to 70% at Lv 5.
+- The previous Guard skill-level bonus (50% base plus 5 percentage points per rank above Lv 1) is retired with the Guard record; shared base Guard mitigation remains available for future Protection.
 - Party-wide Change EXP still mirrors only to mapped Database Bridge Actors outside the actual MZ party.
 - SPD affects basic-attack interval, not movement speed or animation playback.
 - There is still no refund / respec feature.
 
-The custom battle skills remain WARRIOR Power Slash; KNIGHT Guard; ARCHER Volley / Piercing Shot / Arrow Storm; and MAGE Arcane Nova. The optional `CC_SkillDatabaseAdapter.js` v0.1.0 maps native Skill IDs, names, icons and descriptions to these custom effects through Note tags. Native MZ skill-learning / learned-state integration remains a separate later step.
+Current active skills are Rino / ARCHER — Break Arrow (161), Concentration (162), Arrow Rain (163); Saren / WARRIOR — Fire Slash (164), Elegant Air (165), Sword of Phoenix (166); and Shizuru / KNIGHT — Saint Heal (167). Guard / 168 and the former Arcane Nova / 167 have been removed; Skill 169 is an empty placeholder. The active `CC_SkillDatabaseAdapter.js` v0.1.6 maps the seven current native skills to their legacy keys. Native MZ skill-learning / learned-state integration remains a separate later step.
 
 ### Test documentation
 
@@ -889,24 +891,25 @@ The detail panel displays:
 
 ## Optional: RPG Maker skill database metadata (plugin 14)
 
-Install `CC_SkillDatabaseAdapter.js` v0.1.0 after `CC_ProgressionMenu.js` as optional plugin #14. Keep plugin positions #1–#13 unchanged.
+This section's original v0.1.0 pilot is historical. The active adapter is `CC_SkillDatabaseAdapter.js` v0.1.6 at optional plugin #14; the current seven-skill mapping is listed below. Keep plugin positions unchanged.
 
 In Database → Skills, add exactly one matching tag to the Note field of each corresponding native Skill record:
 
-| Custom battle skill | Note tag |
-|---|---|
-| WARRIOR — Power Slash | `<CCBattleSkill:warriorPowerSlash>` |
-| KNIGHT — Guard | `<CCBattleSkill:knightGuard>` |
-| ARCHER — Volley | `<CCBattleSkill:archerVolley>` |
-| ARCHER — Piercing Shot | `<CCBattleSkill:archerPiercingShot>` |
-| ARCHER — Arrow Storm | `<CCBattleSkill:archerArrowStorm>` |
-| MAGE — Arcane Nova | `<CCBattleSkill:mageNova>` |
+| Actor / skill | Native ID | Note tag |
+|---|---:|---|
+| Rino / Break Arrow | 161 | `<CCBattleSkill:archerArrowStorm>` |
+| Rino / Concentration | 162 | `<CCBattleSkill:archerVolley>` |
+| Rino / Arrow Rain | 163 | `<CCBattleSkill:archerPiercingShot>` |
+| Saren / Fire Slash | 164 | `<CCBattleSkill:warriorPowerSlash>` |
+| Saren / Elegant Air | 165 | `<CCBattleSkill:warriorElegantAir>` |
+| Saren / Sword of Phoenix | 166 | `<CCBattleSkill:warriorSwordOfPhoenix>` |
+| Shizuru / Saint Heal | 167 | `<CCBattleSkill:knightSaintHeal>` |
 
 Each key must appear on only one Skill record. The adapter reads the mapped Skill ID, name, icon index and description. Full native names / descriptions appear in the long-press preview; the compact party-card skill buttons use short labels with the native icon to preserve the current layout.
 
 **Important:** this is read-only metadata integration. Existing custom battle settings remain authoritative for Mana, cooldown, damage, targeting, effect, skill progression and AI. MZ MP / TP costs, damage formulas, scopes, effects, occasions, weapon requirements and learned-skill state are ignored. Native Actor / Class learning integration is a separate later step.
 
-See [CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md](CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md) and [PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md](PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md). The repository snapshot does not contain the project's `Skills.json`; add tags in the actual MZ project's database.
+See [CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md](CHANGELOG_SKILL_DATABASE_ADAPTER_0.1.0.md) and [PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md](PLAYTEST_SKILL_DATABASE_ADAPTER_0.1.0.md). Native Skills 168 and 169 are empty placeholders; do not assign the retired Guard / Arcane Nova keys. Skill 167 is Shizuru's Saint Heal. See the current Skill ID migration instructions above.
 
 
 ## Optional: read-only Character Data Registry (plugin 15)
