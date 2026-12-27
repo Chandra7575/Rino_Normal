@@ -27,9 +27,17 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.3 | Validates ATK-scaled healing, physical barrier protection and `lowestHpAlly` targeting |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.9 | Executes ATK-scaled Saint Heal recovery, Protection barriers and ordered Actor-owned effects |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.37 | Uses Shizuru's stable profile-based ground pivot for Saint Heal / Protection caster motes and her own Saint Heal recipient VFX; retains tick-72 popup timing and Protection ring fix. |
+| #20 | `CC_BattleVFX.js` | 0.8.38 | Adds live Protection barrier durability color (saturation / brightness) while preserving the v0.8.37 stable anchors and existing shell alpha / fade behavior. |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
+
+## Installing Protection shield durability color — v0.8.38
+
+Replace only optional plugin #20 `js/plugins/CC_BattleVFX.js` with v0.8.38 from this branch. Keep it enabled immediately after `CC_LeaderSkill.js` (#19). Do not replace `CC_Prototype.js`, `data/CC_BattleVFXPresets.json`, `data/CC_AnimationProfiles.json`, skill definitions, assets or any other plugin.
+
+The existing golden Protection shell now reads the remaining capacity from its exact barrier object (`amount / maxAmount`). At full capacity it keeps its original saturation / brightness. As capacity falls, both are reduced linearly toward 34% saturation and 76% brightness near depletion. Its original hue / golden identity is retained. This is a color-only durability cue: the shell's existing alpha, spawn / dismissal fades, scale, position, foot ring, particles and timing are unchanged. Barrier damage, expiry, refresh, Mana, cooldown, skill targeting and physical-only absorption are unchanged. Debuff-removal and shield-break VFX are not part of this change.
+
+Source syntax and focused assertions pass. RPG Maker MZ 1.8.0 visual playtest is pending; complete the [v0.8.38 playtest checklist](PLAYTEST_SHIZURU_PROTECTION_DURABILITY_COLOR_0.8.38.md). See the [v0.8.38 changelog](CHANGELOG_SHIZURU_PROTECTION_DURABILITY_COLOR_0.8.38.md).
 
 ## Installing Shizuru self-skill VFX ground-anchor fix — v0.8.37
 
