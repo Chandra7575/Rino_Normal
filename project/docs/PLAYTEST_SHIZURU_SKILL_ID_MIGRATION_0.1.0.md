@@ -1,7 +1,7 @@
 # Playtest — Shizuru Skill ID migration 0.1.0
 
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
-**Status:** <badge color="success">USER-CONFIRMED PASS</badge> — migration completed successfully in RPG Maker MZ 1.8.0 on 2026-12-27.
+**Status: USER-CONFIRMED PASS** — migration completed successfully in RPG Maker MZ 1.8.0 on 2026-12-27.
 
 ## 1. Install the coordinated migration
 
