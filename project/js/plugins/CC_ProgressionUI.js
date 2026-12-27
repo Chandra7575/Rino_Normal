@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.2.1 Character Info panel for DEF, DMG RES and role-specific passives (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.2.2 Character Info panel with Knight Protection barrier progression (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -31,7 +31,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionUI";
-    const VERSION = "0.2.1";
+    const VERSION = "0.2.2";
     const PROGRESSION = window.CC_SkillProgression;
     const SceneClass = window.Scene_CCPrototype;
 
@@ -167,6 +167,9 @@
             if (skill.kind === "guard") {
                 const guardPercent = 50 + (skill.level - 1) * 5;
                 bitmap.drawText("GUARD " + guardPercent + "%", rowX + 137, y + 3, 76, 16, "center");
+            } else if (skill.kind === "barrier") {
+                bitmap.drawText("BARRIER +" + skill.bonusPercent + "%",
+                    rowX + 137, y + 3, 76, 16, "center");
             } else if (skill.kind === "buff") {
                 bitmap.drawText("BUFF +" + skill.bonusPercent + "%", rowX + 137, y + 3, 76, 16, "center");
             } else {
