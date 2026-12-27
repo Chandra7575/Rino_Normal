@@ -1,10 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.26 Strengthens Saint Heal lightfall streaks and convergence burst (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.27 Softens and lowers Saint Heal receiver VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.26
+ * CC_BattleVFX.js v0.8.27
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.27 - SOFTER, LOWER SAINT HEAL RECEIVER
+ * - Add preset-controlled burstOpacity so receiver sparkles can be toned down.
+ * - Keep the five falling streaks, halo and pulse independently adjustable.
+ * - No changes to target tracking, event timing, gameplay or caster particles.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.26 - STRONGER LIGHTFALL & RESTORATION BURST
  * - Make the descending lights larger and visibly elongated, with five streaks
@@ -72,7 +77,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.26";
+    const VERSION = "0.8.27";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -336,6 +341,7 @@
             haloStartScale: [0.05, 2], haloGrowTicks: [1, 60],
             burstCount: [0, 16], burstLifeTicks: [1, 60],
             burstScale: [0.05, 1], burstSpeed: [0.1, 5],
+            burstOpacity: [0.05, 1],
             initialScaleX: [0.05, 4], initialScaleY: [0.05, 4],
             finalScaleX: [0.05, 5], finalScaleY: [0.05, 5],
             fadeTicks: [1, 120],
@@ -2604,6 +2610,7 @@
             Math.floor(finite(config.burstLifeTicks, 26)));
         const burstScale = clamp(finite(config.burstScale, 0.28), 0.05, 1);
         const burstSpeed = clamp(finite(config.burstSpeed, 1.55), 0.1, 5);
+        const burstOpacity = clamp(finite(config.burstOpacity, 0.92), 0.05, 1);
         for (let i = 0; i < burstCount; i++) {
             const angle = (Math.PI * 2 * i) / Math.max(1, burstCount) + Math.PI / 8;
             const particle = addParticle(
@@ -2612,7 +2619,7 @@
                 Math.cos(angle) * burstSpeed,
                 Math.sin(angle) * burstSpeed * 0.68,
                 burstLife, burstScale * (i % 3 === 0 ? 1.15 : 0.92),
-                angle, 0.92, textures().healSpark, "healBurst", 0,
+                angle, burstOpacity, textures().healSpark, "healBurst", 0,
                 convergenceDelay
             );
             if (particle) {
