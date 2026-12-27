@@ -2,7 +2,7 @@
 
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution:** 1280×720  
-**Status:** PENDING USER PLAYTEST
+**Status:** BASIC SMOKE TEST PASS — FULL CHECKLIST PENDING USER VALIDATION
 
 ## Installation and data
 
@@ -45,6 +45,8 @@
 
 ## Results
 
+- [x] Basic activation smoke test: the user reported no runtime errors in RPG Maker MZ 1.8.0 on 2026-12-27.
+- [ ] Complete range / barrier / damage-type / duration / progression checklist.
 - RPG Maker MZ build / project revision:
 - Test date:
 - Tester notes:
