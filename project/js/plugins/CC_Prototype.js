@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.119 Select Saint Heal recipient by lowest HP percentage (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.120 Align Saint Heal with Skill 167 and retire Guard / Arcane Nova skill fallbacks (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,13 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.120 - SAINT HEAL SKILL ID 167 / RETIRED SKILL FALLBACKS
+ * - Align Shizuru's Actor-owned Slot 1 with native Skill 167 Saint Heal.
+ * - Remove retired KNIGHT Guard / MAGE Arcane Nova fallback execution and Auto Skill paths.
+ * - Resolve lowestHpAlly as the current target for previews and target checks.
+ * - Keep single-ally support skills available during ally-body overlap.
+ * - Preserve shared Guard mitigation infrastructure for future Protection.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.119 - SAINT HEAL LOWEST-HP-PERCENTAGE TARGET
  * - Resolve lowestHpAlly from living deployed allies by current HP / maximum HP.
@@ -744,7 +751,7 @@
  *   cells based on the boss's actual position and available range.
  * - AUTO BATTLE attempts to evacuate allies from marked AoE cells while
  *   preserving safe attack positions where possible. Manual movement override
- *   remains respected. AUTO SKILL can use ROOK's Guard against imminent AoE.
+ *   remains respected.
  *
  * MANA AND SKILLS (0.3.1)
  * - One UNIVERSAL mana pool is shared by all four characters.
@@ -753,7 +760,7 @@
  * - Activate skills by tapping/clicking their bottom-screen buttons or by
  *   pressing keyboard keys 1-4 (top number row) in player order.
  * - A button shows whether it is ready, needs mana, is cooling down, or has no
- *   enemy in range. Knight Guard is available without an enemy target.
+ *   enemy in range.
  *
  * AUTO CONTROLS (0.4.0)
  * - AUTO BATTLE and AUTO SKILL are two independent on-screen touch controls.
@@ -770,9 +777,9 @@
  * - Ranged units prefer a useful backline cell while a target is in range;
  *   when a target is too far away, they move toward the front-most legal cell
  *   to close the distance without entering enemy deployment.
- * - Auto skills use 2D threat distance for Guard and multi-enemy opportunities
- *   for Volley / Arcane Nova; Power Slash targets a weak or base-threatening
- *   enemy.
+ * - Auto skills refresh Concentration when its paired buffs expire and use
+ *   Arrow Rain for multi-enemy opportunities; Power Slash targets weak or
+ *   base-threatening enemies.
  * - Skill chains are supplied by the optional CC_SkillChain.js extension
  *   (project milestone 0.5.0). Reserves, full database integration, and
  *   production art remain future work.
@@ -3734,17 +3741,13 @@
                     footer: (config.slotType === "ultimate" ? "ULTIMATE · " : "NORMAL · ") + footer
                 };
             }
-            if (unit.className === "MAGE") {
-                const primary = this.currentSkillTarget(unit, config);
-                const targets = primary ? this._enemies.filter(enemy => enemy.active && enemy.alive &&
-                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125) : [];
-                return { description: config.description || "An area spell that damages clustered enemies.",
-                    result: targets.length ? `38 DAMAGE × ${targets.length} ENEMY(IES)` : "NO ENEMIES IN AREA", footer };
-            }
-            if (unit.className === "KNIGHT") {
-                const allies = this._players.filter(player => player.alive && player.lane === unit.lane);
-                return { description: config.description || "Protects allies in the Knight's current row.",
-                    result: `50% LESS DAMAGE · ${allies.length} ALLY/IES · 5s`, footer };
+            if (config.targetType === "singleAlly") {
+                const target = this.currentSkillTarget(unit, config);
+                return {
+                    description: config.description || "Automatically selects the living ally with the lowest HP percentage.",
+                    result: target ? "LOWEST HP: " + target.name : "NO LIVING ALLY",
+                    footer
+                };
             }
             return { description: config.description || "Skill effect preview.",
                 result: "TARGET-DEPENDENT", footer };
@@ -3810,13 +3813,7 @@
             const configs = {
                 WARRIOR: { name: "POWER SLASH", cost: 1, cooldown: 7, color: "#a94c56",
                     targetType: "singleEnemy", effect: "warriorPowerSlash",
-                    description: "A heavy strike against one enemy." },
-                KNIGHT: { name: "GUARD", cost: 1, cooldown: 12, color: "#a1844e",
-                    targetType: "self", effect: "knightGuard",
-                    description: "Reduces damage taken by allies in the Knight's row for 5 seconds." },
-                MAGE: { name: "ARCANE NOVA", cost: 1, cooldown: 10, color: "#76549c",
-                    targetType: "multipleEnemies", effect: "mageNova",
-                    description: "Damages enemies clustered around the primary target." }
+                    description: "A heavy strike against one enemy." }
             };
             const role = String(className || "").toUpperCase();
             return role === "ARCHER" ? ARCHER_SKILL_CONFIGS[0] : (configs[role] || null);
@@ -3998,9 +3995,9 @@
                 case "self": return unit;
                 case "singleEnemy":
                 case "multipleEnemies": return this.skillEnemyCandidates(unit)[0] || null;
-                // These target types are supported by the shared target model;
-                // no current prototype skill is configured to require them.
-                case "singleAlly": return null;
+                // Lowest-HP ally support targeting is resolved automatically.
+                case "singleAlly": return this.isLowestHpAllySkill(config)
+                    ? this.lowestHpAllyTarget() : null;
                 case "allAllies": return this._players.some(player => player.alive) ? this._players.filter(player => player.alive) : null;
                 default: return null;
             }
@@ -4220,9 +4217,10 @@
                 return false;
             }
             // Offensive skills also start one-shot clips and lock movement.
-            // Do not begin one while this actor's body is already overlapping
-            // another ally; defensive Knight Guard remains available.
-            if (unit.className !== "KNIGHT" && this.hasOverlappingAllyBody(unit)) return false;
+            // Offensive skills remain blocked during ally-body overlap.
+            // Self / single-ally support skills remain available.
+            if (config.targetType !== "self" && config.targetType !== "singleAlly" &&
+                this.hasOverlappingAllyBody(unit)) return false;
 
             const cooldown = this.skillCooldownRemaining(unit, skillSlot);
             if (cooldown > 0) {
@@ -4411,14 +4409,6 @@
                     affected = 1;
                     message = `${config.name}! ${target.name} -${damage} HP`;
                 }
-            } else if (config.effect === "knightGuard" || unit.className === "KNIGHT") {
-                const protectedUnits = this._players.filter(player => player.alive && player.lane === unit.lane);
-                for (const player of protectedUnits) {
-                    player.guardTimer = Math.max(player.guardTimer, 5);
-                    this.refreshUnitSprite(player, true);
-                }
-                affected = protectedUnits.length;
-                message = `GUARD! ROW ${unit.lane + 1} TAKES 50% LESS DAMAGE FOR 5s`;
             } else if (unit.className === "ARCHER") {
                 const targets = this.skillEffectTargets(unit, config, primaryTarget);
                 const damage = Math.max(0, Number(config.damage) || 0);
@@ -4431,12 +4421,6 @@
                 } else if (config.effect === "archerArrowStorm") {
                     message = `${config.name || "ARROW STORM"}! ${affected} ENEMY(IES) HIT`;
                 }
-            } else if (config.effect === "mageNova" || unit.className === "MAGE") {
-                const targets = this.skillEffectTargets(unit, config, primaryTarget);
-                const damage = Math.max(0, Number(config.damage) || 38);
-                for (const target of targets) this.damageEnemy(target, damage);
-                affected = targets.length;
-                message = `ARCANE NOVA! ${affected} ENEMY(IES) HIT`;
             }
 
             if (affected <= 0) {
@@ -5205,7 +5189,7 @@
 
         // WARRIOR and KNIGHT are both melee pursuers. Keep class-specific
         // front-side rules elsewhere so Saren can share safe navigation
-        // without converting her KNIGHT role or replacing her Guard skill.
+        // without converting her KNIGHT role or changing Actor-owned skill assignments.
         usesObstacleAwareMeleePursuit(unit) {
             return !!(unit && unit.role === "melee" &&
                 (unit.className === "WARRIOR" || unit.className === "KNIGHT"));
@@ -7868,44 +7852,6 @@
             const findPlayer = className => this._players.find(unit =>
                 unit.alive && unit.className === className && this.skillCooldownRemaining(unit, 0) <= 0
             );
-
-            // First priority: use Guard if an imminent telegraphed AoE will hit
-            // any unguarded ally in ROOK's current lane. This is independent of
-            // Auto Battle; Auto Skill can protect the current formation by itself.
-            const knight = findPlayer("KNIGHT");
-            if (knight) {
-                const rowAllies = this._players.filter(unit => unit.alive && unit.lane === knight.lane);
-                const threatenedAllies = rowAllies.filter(player => {
-                    const cell = this.playerGridCell(player);
-                    return this._enemies.some(enemy => enemy.active && enemy.alive && enemy.pendingAttack &&
-                        enemy.pendingAttack.cells.some(targetCell =>
-                            targetCell.row === cell.row && targetCell.col === cell.col));
-                });
-                const needsGuard = rowAllies.some(unit => unit.guardTimer <= 1.0);
-                const needsGuardForTelegraph = threatenedAllies.some(unit => unit.guardTimer <= 1.0);
-                if (threatenedAllies.length > 0 && needsGuardForTelegraph && this.activateSkill(knight)) return;
-
-                // Retain the existing close-range lane-threat Guard behavior.
-                const rowThreat = this._enemies.some(enemy => enemy.active && enemy.alive &&
-                    (enemy.isRangedEnemy
-                        ? this.enemyCanAttackPlayer(enemy, knight)
-                        : this.enemyDistanceToPlayer(enemy, knight) <= enemy.attackRange + 42));
-                if (rowAllies.length > 0 && needsGuard && rowThreat && this.activateSkill(knight)) return;
-            }
-
-            // Area skills are reserved for multiple enemies to avoid wasting mana.
-            const mage = findPlayer("MAGE");
-            if (mage) {
-                const inRange = this.enemiesInPlayerRange(mage);
-                if (inRange.length > 0) {
-                    const primary = inRange[0];
-                    const cluster = this._enemies.filter(enemy => enemy.active && enemy.alive &&
-                        this.enemyAreaDistance(enemy, primary) <= 125);
-                    const bossInRange = inRange.some(enemy => enemy.isBoss);
-                    const useMageSkill = cluster.length >= 2 || (aggressive && bossInRange);
-                    if (useMageSkill && this.activateSkill(mage)) return;
-                }
-            }
 
             const archer = this._players.find(unit =>
                 unit.alive && unit.className === "ARCHER");
