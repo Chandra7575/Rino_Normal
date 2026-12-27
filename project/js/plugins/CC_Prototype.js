@@ -6964,6 +6964,7 @@
             );
 
             if (currentGap <= strikeRange) {
+                if (!this.knightAutoPursuitPointClearOfAllies(unit, unit.x, unit.y)) return null;
                 const side = sides[0];
                 const y = this.meleePursuitTargetYForUnit(enemy, unit, 0);
                 return {
