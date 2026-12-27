@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.18 Shizuru / Actor 3 KNIGHT slot mapping and registry archetypes (MZ 1.8.0).
+ * @plugindesc v0.8.19 Apply CCbattle attack-range note overrides to KNIGHT as well as WARRIOR (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -77,6 +77,10 @@
  *
  * @help
  * CC_DatabaseBridge.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.19 - KNIGHT BASIC ATTACK RANGE OVERRIDE
+ * - Apply <CCBattleAttackRange:...> to KNIGHT and WARRIOR Actor notes.
+ * - Keep each role's default strike range in CC_Prototype and preserve its separate engagement range.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.18 - SHIZURU / KNIGHT ACTOR DEFAULT
  * - Assign RPG Maker Actor 3 (Shizuru) to the KNIGHT prototype slot by default.
@@ -383,7 +387,8 @@
         if (damage !== null) unit.damage = damage;
         if (interval !== null) unit.interval = interval;
         if (range !== null) unit.range = range;
-        if (attackRange !== null && unit.className === "WARRIOR") {
+        if (attackRange !== null &&
+            (unit.className === "WARRIOR" || unit.className === "KNIGHT")) {
             unit.basicAttackRange = attackRange;
         }
         if (rangeCells !== null) {
@@ -984,7 +989,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.18",
+        version: "0.8.19",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         actorSlotIds: ACTOR_IDS,
@@ -995,5 +1000,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.18. Actor slot IDs=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.19. Actor slot IDs=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();
