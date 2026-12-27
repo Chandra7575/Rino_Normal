@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-28  
 **Target:** RPG Maker MZ 1.8.0  
-**Status:** Source candidate; visual confirmation required.
+**Status:** User-confirmed: the reported Saint Heal popup-position issue is fixed in the user's MZ test. The confirmation covers the reported case only; the broader checks below remain pending unless individually completed.
+
+## User confirmation
+
+- [x] User confirmed that the Saint Heal popup now appears in the corrected position in RPG Maker MZ 1.8.0 (2026-12-28).
 
 ## Files
 
@@ -32,4 +36,4 @@
 
 ## Regression boundary
 
-Only current-frame visible-art bounds and the Saint Heal popup anchor changed. JavaScript syntax validation is not a substitute for an MZ visual check.
+Only current-frame visible-art bounds and the Saint Heal popup anchor changed. JavaScript syntax validation is not a substitute for the remaining MZ visual and regression checks.
