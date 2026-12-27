@@ -51,7 +51,7 @@ Primary target modes in schema v1:
 - frontmostValidInActorStrikeRange: current manual-focus target when valid; otherwise the eligible enemy furthest toward the allied base (greatest leading edge) inside the Actor's strike range. Equal forward progress is broken by Actor-to-enemy distance, then stable enemy-array order.
 - nearestValidInActorStrikeRange: legacy-compatible selector retained for older definitions; current automatic target acquisition uses the frontmost policy.
 - selectedAlly: waits for the player to click a living deployed ally; the queue locks that exact Actor and does not acquire an enemy or silently substitute another ally.
-- lowestHpAlly: automatically selects the living deployed ally with the lowest current HP percentage (`hp / maxHp`). The acting Actor is included in the candidate set. Equal percentages keep deployed-party order; defeated, entering, or invalid-HP units are ignored. The queue re-evaluates the recipient before activation, so HP changes while queued can change the selected ally.
+- lowestHpAlly: automatically selects the living deployed ally with the lowest current HP value (`hp`). The acting Actor is included in the candidate set. Equal current-HP values keep deployed-party order; defeated, entering, or invalid-HP units are ignored. The queue re-evaluates the recipient before activation, so HP changes while queued can change the selected ally.
 
 Manual focus and a locked queued command remain higher priority than automatic acquisition. Multi-target effects still receive the complete valid target set; only primary target and projectile assignment order change.
 
