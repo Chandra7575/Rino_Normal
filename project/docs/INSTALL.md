@@ -37,7 +37,7 @@ Replace only optional plugin #20 `js/plugins/CC_BattleVFX.js` with v0.8.38 from 
 
 The existing golden Protection shell now reads the remaining capacity from its exact barrier object (`amount / maxAmount`). At full capacity it keeps its original saturation / brightness. As capacity falls, both are reduced linearly toward 34% saturation and 76% brightness near depletion. Its original hue / golden identity is retained. This is a color-only durability cue: the shell's existing alpha, spawn / dismissal fades, scale, position, foot ring, particles and timing are unchanged. Barrier damage, expiry, refresh, Mana, cooldown, skill targeting and physical-only absorption are unchanged. Debuff-removal and shield-break VFX are not part of this change.
 
-Source syntax and focused assertions pass. RPG Maker MZ 1.8.0 visual playtest is pending; complete the [v0.8.38 playtest checklist](PLAYTEST_SHIZURU_PROTECTION_DURABILITY_COLOR_0.8.38.md). See the [v0.8.38 changelog](CHANGELOG_SHIZURU_PROTECTION_DURABILITY_COLOR_0.8.38.md).
+Source syntax and focused assertions pass. The user confirmed on 2026-12-28 that the shield durability color works in RPG Maker MZ 1.8.0. Extended expiry / refresh / multi-shield / cleanup regression remains open; see the [v0.8.38 playtest checklist](PLAYTEST_SHIZURU_PROTECTION_DURABILITY_COLOR_0.8.38.md). See the [v0.8.38 changelog](CHANGELOG_SHIZURU_PROTECTION_DURABILITY_COLOR_0.8.38.md).
 
 ## Installing Shizuru self-skill VFX ground-anchor fix — v0.8.37
 
