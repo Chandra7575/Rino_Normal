@@ -1,3 +1,11 @@
+CURRENT SHIZURU SAINT HEAL TARGET VISUAL PRESET (2026-12-27)
+- Upgraded optional plugin #20 CC_BattleVFX.js to v0.8.19 and added the target-only healRise component.
+- Added the shizuru_saint_heal preset: a soft green-white glow, three upward light wisps and 14 small motes, following the selected target Actor's live animation art-ground point.
+- The visual event is configured for completed Shizuru Slot 1 / skill0 frame 10. The preset is prepared but not yet linked to a native Saint Heal Skill ID or Actor 3 Slot 1 assignment.
+- Source syntax, preset JSON parsing, and focused target-anchor harness pass. Actual RPG Maker MZ 1.8.0 visual testing remains pending.
+- No healing values, Mana, cooldown, targeting, Actor kit assignments or existing skill gameplay changed.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_VFX_0.1.0.md and PLAYTEST_SHIZURU_SAINT_HEAL_VFX_0.1.0.md.
+
 CURRENT SHIZURU BASIC-ATTACK SWORD REACH ADJUSTMENT (2026-12-27)
 
 - Set Shizuru / Actor 3 / KNIGHT `attackAdvanceX: 25` in CC_AnimationProfiles.json so her normal-attack artwork advances 25px toward the assigned enemy.
