@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.115 Keep KNIGHT pursuit inside its close strike range and time Shizuru's hit on frame 14 (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.116 Keep allied combatants from displacing each other in the enemy field (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,13 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.116 - ALLY COLLISION ENDS AT THE ENEMY-FIELD DIVIDER
+ * - Resolve ally-to-ally body collision only while both allies remain in the player formation area.
+ * - Once either ally enters the enemy field, do not push or block either ally through ally-body collision.
+ * - Ignore enemy-field allies in skill/basic-attack overlap gates so visual overlap cannot hold combat actions.
+ * - Clear regular melee pursuit collision offsets on enemy-field entry so KNIGHT / Shizuru realigns to its assigned target.
+ * - Preserve player-grid collision, enemy collision, target assignment, strike ranges, and Saren's Warrior / boss-specific positioning.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.115 - KNIGHT PURSUIT STOPS INSIDE STRIKE RANGE
  * - Clamp the computed KNIGHT approach point so its projected body gap is at least 2px inside the configured basic strike limit.
@@ -5318,10 +5325,24 @@
                 ? automatic : null;
         }
 
+        isUnitInEnemyCombatZone(unit) {
+            return !!(unit && this._layout && Number.isFinite(unit.x) &&
+                Number.isFinite(this._layout.splitX) && unit.x < this._layout.splitX);
+        }
+
         regularMeleePursuitOffsets(unit, target = this.regularMeleePursuitTargetFor(unit)) {
             if (!unit) return { x: 0, y: 0 };
             if (!target || target.isBoss) {
                 unit._ccRegularPursuitOffsetTarget = null;
+                unit._ccRegularPursuitOffsetX = 0;
+                unit._ccRegularPursuitOffsetY = 0;
+                return { x: 0, y: 0 };
+            }
+            // Ally collision is a formation-space concern, not a combat-space
+            // constraint. Discard any sidestep accumulated before crossing the
+            // divider so the pursuit target can realign the actor in enemy space.
+            if (this.isUnitInEnemyCombatZone(unit)) {
+                unit._ccRegularPursuitOffsetTarget = target;
                 unit._ccRegularPursuitOffsetX = 0;
                 unit._ccRegularPursuitOffsetY = 0;
                 return { x: 0, y: 0 };
@@ -5874,11 +5895,13 @@
         }
 
         hasOverlappingAllyBody(unit) {
-            if (!unit || !Array.isArray(this._players)) return false;
+            if (!unit || !Array.isArray(this._players) ||
+                this.isUnitInEnemyCombatZone(unit)) return false;
             const halfWidth = this.playerCollisionHalfWidth(unit);
             const halfHeight = this.playerCollisionHalfHeight(unit);
             return this._players.some(other => {
-                if (!other || other === unit || !other.alive) return false;
+                if (!other || other === unit || !other.alive ||
+                    this.isUnitInEnemyCombatZone(other)) return false;
                 const requiredX = halfWidth + this.playerCollisionHalfWidth(other) + 2;
                 const requiredY = halfHeight + this.playerCollisionHalfHeight(other) + 2;
                 return Math.abs(unit.x - other.x) < requiredX &&
@@ -5919,7 +5942,8 @@
                     unit, { x: 0, y: 0 }
                 ]));
                 const recordRegularPursuitCorrection = (unit, dx, dy) => {
-                    if (!this.regularMeleePursuitTargetFor(unit)) return;
+                    if (this.isUnitInEnemyCombatZone(unit) ||
+                        !this.regularMeleePursuitTargetFor(unit)) return;
                     const correction = regularPursuitCorrections.get(unit);
                     correction.x += dx;
                     correction.y += dy;
@@ -5932,6 +5956,11 @@
                     for (let j = i + 1; j < units.length; j++) {
                         const b = units[j];
                         const pb = snapshot.get(b);
+                        // Keep ally separation inside the player formation only.
+                        // Once either unit crosses into the enemy field, the pair
+                        // must not shove, orbit, or action-lock one another.
+                        if (this.isUnitInEnemyCombatZone(a) ||
+                            this.isUnitInEnemyCombatZone(b)) continue;
                         const minX = halfWidth(a) + halfWidth(b) + 2;
                         const minY = halfHeight(a) + halfHeight(b) + 2;
                         const dx = pa.x - pb.x;
