@@ -491,3 +491,20 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Regression-test the red Concentration spiral, Fire Slash, Sword of Phoenix, Break Arrow, Arrow Rain and normal arrows.
 
 **Acceptance boundary:** do not mark the skill visual accepted until the preset is attached to the live skill definition and inspected in RPG Maker MZ 1.8.0 at 1280×720.
+
+
+## v0.8.20 — Shizuru Saint Heal caster casting particles
+
+**Status:** JavaScript syntax and preset event / component checks PASS. Actual RPG Maker MZ 1.8.0 visual testing remains pending; Saint Heal is not yet attached to a playable Skill ID / Actor 3 Slot 1.
+
+- [ ] Deploy `CC_BattleVFX.js` v0.8.20 at optional plugin #20 and the matching `CC_BattleVFXPresets.json`.
+- [ ] Confirm the preset library still loads seven presets with zero issues.
+- [ ] Once Saint Heal is assigned, confirm target healing glow / wisps begin after completed `skill0` frame 10 on the selected ally.
+- [ ] Confirm small pale-green / white particles begin around Shizuru after completed frame 11, remain restrained and do not obscure the caster artwork.
+- [ ] Confirm new motes stop emitting after completed frame 25; already emitted motes drift upward briefly and fade cleanly.
+- [ ] Interrupt the cast before frame 25 and confirm future motes stop while existing motes and the emitter handle clean up automatically.
+- [ ] Confirm no persistent aura, screen dim, screen flash or floor ring appears.
+- [ ] Regression-test Rino crimson Concentration wisps, Fire Slash, Sword of Phoenix, Break Arrow and all existing VFX presets.
+- [ ] Check frame pacing and allocations at 1280×720 on Windows and the intended Android device.
+
+**Acceptance boundary:** the completed-frame event schedule is source-checked. Do not mark visual acceptance complete until the preset is connected to a playable Saint Heal and inspected in RPG Maker MZ 1.8.0.
