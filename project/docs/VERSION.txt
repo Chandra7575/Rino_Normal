@@ -1,3 +1,13 @@
+CURRENT SAINT HEAL RECEIVER FACING-TRANSITION ANCHOR FIX 0.7.3 (2026-12-27)
+- Updated optional plugin #20 CC_BattleVFX.js to v0.8.28.
+- Root cause: the receiver followed animation.art.x, whose crop-center correction changes sign when Shizuru flips from skill-facing art to idle-facing art. That can move late convergence / sparkle visuals horizontally even when the tactical actor has not moved.
+- Added a receiver-only stable anchor: horizontal position follows the target's tactical unit.x plus the profile's fixed artOffsetX; vertical position still follows the live actor art-ground Y.
+- Applied the stable anchor consistently to falling streaks, halo, central pulse, foot-glow path and convergence sparkles. A genuinely moving recipient still moves the complete effect.
+- Retained opacity values 0.52 / 0.42 / 0.48 / 0.45, offsetY -38px, five streaks, eight sparkles and 84-tick lifetime.
+- Shizuru's caster-side healGather emitter, gameplay, target selection, Mana, cooldown and other VFX remain unchanged.
+- Exact-source syntax and a facing-flip / movement regression harness pass; actual RPG Maker MZ 1.8.0 visual confirmation remains pending.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.7.3.md and PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.7.3.md.
+
 CURRENT SHIZURU SAINT HEAL RECEIVER OPACITY REFINEMENT 0.7.2 (2026-12-27)
 - Preset-only change using the existing CC_BattleVFX.js v0.8.27 renderer; no JavaScript plugin update is required.
 - Further reduced receiver opacity: falling streaks 0.52, chest halo 0.42, central pulse 0.48 and eight convergence sparkles 0.45.

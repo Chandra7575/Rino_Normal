@@ -24,7 +24,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.1 | Validates `lowestHpAlly` primary targeting and the bounded `visualOnly` casting-preview effect |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.7 | Accepts the automatic lowest-HP ally mode for Saint Heal's visual preview; no HP restoration is applied |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.27 | Uses five further-softened descending streaks, halo / pulse and moving sparkles; receiver sits 38px lower; caster particles unchanged |
+| #20 | `CC_BattleVFX.js` | 0.8.28 | Keeps Saint Heal receiver on the target's stable battlefield X through the skill-to-idle facing flip; live movement tracking remains |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
@@ -43,7 +43,7 @@ Update the following data and plugins in the deployed RPG Maker MZ project:
 | `js/plugins/CC_SkillDatabaseAdapter.js` | v0.1.5 |
 | `js/plugins/CC_BattleSkillDefinitions.js` | v0.3.1 |
 | `js/plugins/CC_ActorSkillExecution.js` | v0.5.7 |
-| `js/plugins/CC_BattleVFX.js` | v0.8.26 |
+| `js/plugins/CC_BattleVFX.js` | v0.8.28 |
 
 Keep plugin positions unchanged: Prototype #1, Skill Database Adapter #14, Battle Skill Definitions #17 and Actor Skill Execution #18. Keep optional `CC_BattleVFX.js` #20 enabled after `CC_LeaderSkill.js` #19. No new image assets are required.
 

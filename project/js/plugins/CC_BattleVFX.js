@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.27 Softens and lowers Saint Heal receiver VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.28 Fixes Saint Heal receiver anchor shift after skill-facing changes (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.27
+ * CC_BattleVFX.js v0.8.28
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.28 - STABLE SAINT HEAL RECEIVER ANCHOR
+ * - Keep receiver VFX horizontal placement on the target's stable battlefield
+ *   pivot instead of the crop-adjusted animation sprite X position.
+ * - Prevent the skill-to-idle facing flip from shifting late healing particles
+ *   across the battlefield when the animation crop anchor changes.
+ * - Retain live movement tracking and the art-ground Y coordinate.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.27 - SOFTER, LOWER SAINT HEAL RECEIVER
  * - Add preset-controlled burstOpacity so receiver sparkles can be toned down.
@@ -77,7 +84,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.27";
+    const VERSION = "0.8.28";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -1884,6 +1891,23 @@
         };
     }
 
+    function healTargetGroundPoint(unit) {
+        const point = actorGroundPoint(unit);
+        const root = unitPoint(unit);
+        const animation = unit && unit._ccActorAnimation;
+        const profile = animation && animation.profile;
+        const artOffsetX = profile && Number.isFinite(Number(profile.artOffsetX))
+            ? Number(profile.artOffsetX) : 0;
+
+        // Unlike animation.art.x, the tactical actor X is not shifted by the
+        // compacted frame's crop center when the art flips between skill and idle.
+        // Keep the accurate live art-ground Y so vertical frame grounding is retained.
+        return {
+            x: Number.isFinite(root.x) ? root.x + artOffsetX : point.x,
+            y: point.y
+        };
+    }
+
     function resolvePresentation(config) {
         const configuredPresentation = config && isObject(config.presentation)
             ? config.presentation : null;
@@ -2509,7 +2533,7 @@
 
     function playHealRise(scene, sequence, config) {
         const target = validUnit(sequence.target)
-            ? actorGroundPoint(sequence.target) : null;
+            ? healTargetGroundPoint(sequence.target) : null;
         if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
 
         const duration = Math.max(1, Math.floor(finite(config.durationTicks, 84)));
@@ -2947,8 +2971,8 @@
                         (0.04 + Math.cos(angle) * 0.18);
                 }
             } else if (entry.kind === "healConverge") {
-                const target = sequence.target
-                    ? actorGroundPoint(sequence.target)
+                const target = validUnit(sequence.target)
+                    ? healTargetGroundPoint(sequence.target)
                     : { x: sequence.targetX, y: sequence.targetY };
                 const activeAge = entry.age - entry.startDelayTicks;
                 if (activeAge <= 0) {
@@ -2982,8 +3006,9 @@
                     sprite.alpha = 0;
                     continue;
                 }
-                const target = sequence.target
-                    ? actorGroundPoint(sequence.target) : { x: sequence.targetX, y: sequence.targetY };
+                const target = validUnit(sequence.target)
+                    ? healTargetGroundPoint(sequence.target)
+                    : { x: sequence.targetX, y: sequence.targetY };
                 if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
                     sprite.x = target.x + entry.offsetX;
                     sprite.y = target.y + entry.offsetY;
@@ -3003,8 +3028,9 @@
                 sprite.scale.set(entry.baseScaleX * expansion,
                     entry.baseScaleY * expansion);
             } else if (entry.kind === "healFootGlow") {
-                const target = sequence.target
-                    ? actorGroundPoint(sequence.target) : { x: sequence.targetX, y: sequence.targetY };
+                const target = validUnit(sequence.target)
+                    ? healTargetGroundPoint(sequence.target)
+                    : { x: sequence.targetX, y: sequence.targetY };
                 if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
                     sprite.x = target.x + entry.offsetX;
                     sprite.y = target.y + entry.groundOffsetY;
@@ -3255,8 +3281,8 @@
             sprite.x += particle.vx;
             sprite.y += particle.vy;
             if (particle.kind === "healBurst" && particle.followAnchor) {
-                const target = sequence.target
-                    ? actorGroundPoint(sequence.target)
+                const target = validUnit(sequence.target)
+                    ? healTargetGroundPoint(sequence.target)
                     : { x: sequence.targetX, y: sequence.targetY };
                 if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
                     sprite.x = target.x + particle.followAnchor.offsetX +
