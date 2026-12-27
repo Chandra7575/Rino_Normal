@@ -1,16 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.6 Role-gated passive and active-skill progression without retired Guard / Arcane Nova records (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.7 Adds Actor-owned Knight Protection barrier progression (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
  * ---------------------------------------------------------------------------
- * VERSION 0.3.6 - REMOVE RETIRED GUARD / ARCANE NOVA SKILL RANKS
- * - Remove class-owned KNIGHT Guard and MAGE Arcane Nova from active skill
- *   progression; current native records and Actor assignments no longer include them.
- * - Preserve Actor passive ranks, skill points, saved data and shared Guard
- *   mitigation infrastructure for the future Protection skill.
+ * VERSION 0.3.7 - KNIGHT PROTECTION SKILL RANKS
+ * - Add the Actor-owned KNIGHT Protection skill branch, scaling barrier potency by 10% relative per level.
+ * - Migrate a saved knightGuard rank to knightProtection once when present.
+ * - Preserve the Actor Skill Point economy and all existing non-Knight rank data.
  * ---------------------------------------------------------------------------
  * VERSION 0.3.5 - BUFF SKILL LEVEL PROGRESSION
  * - Critical specialization ranks only affect WARRIOR / ARCHER / MAGE.
@@ -40,7 +39,8 @@
  * CURRENT ACTIVE SKILL-LEVEL PROGRESSION
  * - WARRIOR: Power Slash, Sword of Phoenix.
  * - ARCHER: Concentration, Break Arrow, Arrow Rain.
- * - KNIGHT / MAGE: no active native skill ranks are assigned in the current roster.
+ * - KNIGHT: Protection (physical barrier capacity).
+ * - MAGE: no active native skill ranks are assigned in the current roster.
  *
  * SKILL UPGRADE EFFECT
  * - Direct-damage skills gain +10% of their base damage per skill level above 1.
@@ -84,7 +84,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.3.6";
+    const VERSION = "0.3.7";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -98,6 +98,9 @@
     const GameActor = window.Game_Actor;
 
     const SKILLS_BY_ROLE = Object.freeze({
+        KNIGHT: Object.freeze([
+            Object.freeze({ key: "knightProtection", name: "PROTECTION", kind: "barrier" })
+        ]),
         WARRIOR: Object.freeze([
             Object.freeze({ key: "warriorPowerSlash", name: "POWER SLASH", kind: "damage" }),
             Object.freeze({ key: "warriorSwordOfPhoenix", name: "SWORD OF PHOENIX", kind: "damage" })
@@ -188,6 +191,16 @@
             typeof actor._ccSkillProgressionSkillLevels !== "object") {
             actor._ccSkillProgressionSkillLevels = {};
         }
+        if (actor._ccSkillProgressionSkillLevels.knightProtection === undefined &&
+            actor._ccSkillProgressionSkillLevels.knightGuard !== undefined) {
+            const oldRank = Number(actor._ccSkillProgressionSkillLevels.knightGuard);
+            if (Number.isInteger(oldRank) && oldRank >= 1) {
+                actor._ccSkillProgressionSkillLevels.knightProtection =
+                    clamp(oldRank, 1, MAX_SKILL_LEVEL);
+            }
+            delete actor._ccSkillProgressionSkillLevels.knightGuard;
+        }
+
         for (const role of Object.keys(SKILLS_BY_ROLE)) {
             for (const skill of SKILLS_BY_ROLE[role]) {
                 const current = Number(actor._ccSkillProgressionSkillLevels[skill.key]);
@@ -356,14 +369,17 @@
                 level,
                 maxLevel: MAX_SKILL_LEVEL,
                 cost: SKILL_UPGRADE_COST,
-                bonusPercent: skill.kind === "damage" || skill.kind === "buff"
-                    ? Math.round((level - 1) * SKILL_DAMAGE_PER_LEVEL * 100)
-                    : Math.round((level - 1) * GUARD_REDUCTION_PER_LEVEL_PERCENT),
+                bonusPercent: skill.kind === "barrier"
+                    ? Math.round((level - 1) * 10)
+                    : (skill.kind === "damage" || skill.kind === "buff"
+                        ? Math.round((level - 1) * SKILL_DAMAGE_PER_LEVEL * 100)
+                        : Math.round((level - 1) * GUARD_REDUCTION_PER_LEVEL_PERCENT)),
                 bonusPerLevelPercent: Math.round(SKILL_DAMAGE_PER_LEVEL * 100),
                 guardBaseReductionPercent: GUARD_BASE_REDUCTION_PERCENT,
                 guardReductionPerLevelPercent: GUARD_REDUCTION_PER_LEVEL_PERCENT,
-                bonusLabel: skill.kind === "guard" ? "EXTRA GUARD" :
-                    (skill.kind === "buff" ? "BUFF POTENCY" : "DAMAGE")
+                bonusLabel: skill.kind === "barrier" ? "BARRIER POTENCY" :
+                    (skill.kind === "guard" ? "EXTRA GUARD" :
+                        (skill.kind === "buff" ? "BUFF POTENCY" : "DAMAGE"))
             };
         });
     }
@@ -682,11 +698,11 @@
     if (typeof sceneProto.damagePlayer === "function" &&
         !sceneProto._ccSkillProgressionDefenseInstalled) {
         const originalDamagePlayer = sceneProto.damagePlayer;
-        sceneProto.damagePlayer = function(player, amount) {
-            if (!player || !player.alive) return originalDamagePlayer.call(this, player, amount);
+        sceneProto.damagePlayer = function(player, amount, attackContext = null) {
+            if (!player || !player.alive) return originalDamagePlayer.call(this, player, amount, attackContext);
             let adjusted = Number(amount);
             if (!Number.isFinite(adjusted) || adjusted <= 0) {
-                return originalDamagePlayer.call(this, player, amount);
+                return originalDamagePlayer.call(this, player, amount, attackContext);
             }
 
             const popupType = this._ccDamagePopupContext && this._ccDamagePopupContext.type;
@@ -709,7 +725,7 @@
                 // before it so upgraded Guard resolves to the configured rate.
                 adjusted *= desiredDamageRate / 0.50;
             }
-            return originalDamagePlayer.call(this, player, adjusted);
+            return originalDamagePlayer.call(this, player, adjusted, attackContext);
         };
         Object.defineProperty(sceneProto, "_ccSkillProgressionDefenseInstalled", {
             value: true,
