@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.114 Give KNIGHT / Shizuru a Saren-style close basic-attack range (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.115 Keep KNIGHT pursuit inside its close strike range and time Shizuru's hit on frame 14 (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,11 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.115 - KNIGHT PURSUIT STOPS INSIDE STRIKE RANGE
+ * - Clamp the computed KNIGHT approach point so its projected body gap is at least 2px inside the configured basic strike limit.
+ * - Use the same enemy / Actor collision footprints as attack eligibility, including the vertical component and melee vertical-reach gate.
+ * - Keep the 42px default strike limit, 180px engagement / pursuit radius, side assignment, obstacle routing and WARRIOR behavior unchanged.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.114 - KNIGHT CLOSE-RANGE BASIC ATTACKS
  * - Give KNIGHT a separate 42px basic strike limit while preserving its 180px engagement / pursuit range.
@@ -4911,8 +4916,11 @@
             }
 
             const offsets = this.regularMeleePursuitOffsets(unit, enemy);
-            const targetX = this.meleePursuitTargetXForUnit(enemy, offsets.x, unit);
+            const desiredTargetX = this.meleePursuitTargetXForUnit(enemy, offsets.x, unit);
             const targetY = this.meleePursuitTargetYForUnit(enemy, unit, offsets.y);
+            const targetX = this.knightPursuitTargetXWithinStrikeRange(
+                unit, enemy, desiredTargetX, targetY
+            );
             const waypoint = this.warriorPursuitWaypoint(unit, enemy, targetX, targetY);
 
             // For KNIGHT / other obstacle-aware melee classes, a target with no
@@ -5626,13 +5634,57 @@
             return order;
         }
 
+        knightPursuitTargetXWithinStrikeRange(unit, enemy, targetX, targetY) {
+            if (!unit || unit.className !== "KNIGHT" || unit.role !== "melee" ||
+                !enemy || !Number.isFinite(Number(targetX)) ||
+                !Number.isFinite(Number(targetY))) return targetX;
+
+            const strikeRange = this.playerStrikeRangePx(unit);
+            if (!Number.isFinite(strikeRange) || strikeRange <= 0) return targetX;
+            const safeStrikeRange = Math.max(0, strikeRange - 2);
+            const verticalCenterGap = Math.abs(Number(enemy.y) - Number(targetY));
+            const enemyHalfHeight = this.enemyBodyHalfHeight(enemy);
+            const attackVerticalGap = Math.max(0, verticalCenterGap - enemyHalfHeight);
+            if (attackVerticalGap > this.meleeVerticalReachPx()) return targetX;
+
+            const verticalBodyGap = Math.max(0,
+                verticalCenterGap - enemyHalfHeight -
+                this.playerCollisionHalfHeight(unit)
+            );
+            if (verticalBodyGap > safeStrikeRange) return targetX;
+
+            const horizontalBodyGap = Math.max(0,
+                Math.abs(Number(targetX) - Number(enemy.x)) -
+                this.enemyBodyHalfWidth(enemy) -
+                this.playerCollisionHalfWidth(unit)
+            );
+            if (Math.hypot(horizontalBodyGap, verticalBodyGap) <= safeStrikeRange) {
+                return targetX;
+            }
+
+            const maxHorizontalBodyGap = Math.sqrt(Math.max(
+                0,
+                safeStrikeRange * safeStrikeRange - verticalBodyGap * verticalBodyGap
+            ));
+            const approachDirection = Number(targetX) >= Number(enemy.x) ? 1 : -1;
+            const bodyEdgeDistance = this.enemyBodyHalfWidth(enemy) +
+                this.playerCollisionHalfWidth(unit) + maxHorizontalBodyGap;
+            const strikeRangeTargetX = Number(enemy.x) +
+                approachDirection * bodyEdgeDistance;
+
+            // Preserve the assigned side and only move the stopping point closer.
+            return approachDirection > 0
+                ? Math.min(Number(targetX), strikeRangeTargetX)
+                : Math.max(Number(targetX), strikeRangeTargetX);
+        }
+
         warriorPursuitTargetPoint(unit, enemy, order = null) {
             const activeOrder = order && order.enemy === enemy
                 ? order : this.getWarriorPursuitOrder(unit);
             if (!unit || !enemy || !activeOrder || activeOrder.enemy !== enemy) return null;
 
             const offsets = this.regularMeleePursuitOffsets(unit, enemy);
-            const targetX = activeOrder.side === "rear"
+            const desiredTargetX = activeOrder.side === "rear"
                 ? this.meleePursuitRearTargetX(enemy, activeOrder.offset, unit) + offsets.x
                 : this.meleePursuitTargetXForUnit(enemy, activeOrder.offset, unit, offsets.x);
             const targetRow = this.nearestEnemyFootprintRow(enemy, unit.y);
@@ -5640,6 +5692,9 @@
             const targetY = enemy.isBoss
                 ? this.bossPursuitTargetY(unit, enemy, targetRow)
                 : this.meleePursuitTargetYForUnit(enemy, unit, offsets.y);
+            const targetX = this.knightPursuitTargetXWithinStrikeRange(
+                unit, enemy, desiredTargetX, targetY
+            );
 
             return { x: targetX, y: targetY, row: targetRow, side: activeOrder.side };
         }
