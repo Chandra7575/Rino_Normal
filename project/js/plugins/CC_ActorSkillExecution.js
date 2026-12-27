@@ -1,10 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.6 Actor-owned damage, effects and Ultimate cooldown support (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.6 Actor-owned effects, selected-ally previews and Ultimate cooldown support (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_ActorSkillExecution.js v0.5.6
+ * ---------------------------------------------------------------------------
+ * M4C12 - SELECTED-ALLY VISUAL-ONLY CASTING PREVIEW
+ * - Resolve singleAlly primary targets from the living Actor selected by the player.
+ * - Execute the schema-bounded visualOnly / castingPreview action without HP mutation.
+ * - Route native skill animation and shared VFX to the selected ally.
+ * - Keep unapproved healing amounts, Mana and cooldown values out of this preview.
  * ---------------------------------------------------------------------------
  * M4C11 - REFERENCE-TIMED SWORD OF PHOENIX IMPACT
  * - Align Saren / Skill 166 damage and popup with visible skill frame 29.
