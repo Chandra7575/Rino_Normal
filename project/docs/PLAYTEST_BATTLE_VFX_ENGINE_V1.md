@@ -476,3 +476,18 @@ Source boundary: plugin syntax, preset schema, Slot 3 routing, custom-preset mer
 - [ ] Confirm the caster-attached source pulse remains and Saren / Rino skill effects, damage, targeting, AoE, Mana and cooldown are unchanged.
 
 **Acceptance boundary:** preset values are source-checked; assess actual visibility, comfort and frame pacing in RPG Maker MZ 1.8.0 at 1280×720.
+
+
+## v0.8.19 — Shizuru Saint Heal target visual
+
+**Status:** Source syntax / preset parsing / target-anchor harness PASS. MZ visual test pending; Saint Heal definition and Actor 3 Slot 1 assignment are still unconfigured.
+
+- [ ] Deploy `CC_BattleVFX.js` v0.8.19 at optional plugin #20 and the matching `CC_BattleVFXPresets.json`.
+- [ ] Confirm the preset library loads seven presets with zero issues.
+- [ ] Once Saint Heal is assigned, link `presentation.vfxPreset: "shizuru_saint_heal"` and trigger it from Shizuru's Slot 1 / `skill0`.
+- [ ] Confirm the event starts after completed frame 10 and appears around the selected ally, not the caster.
+- [ ] Confirm the soft green-white glow, three rising wisps and small motes remain centered on the target's live animation ground point.
+- [ ] Confirm the effect fades cleanly with no floor ring, screen dim, white flash or persistent aura.
+- [ ] Regression-test the red Concentration spiral, Fire Slash, Sword of Phoenix, Break Arrow, Arrow Rain and normal arrows.
+
+**Acceptance boundary:** do not mark the skill visual accepted until the preset is attached to the live skill definition and inspected in RPG Maker MZ 1.8.0 at 1280×720.
