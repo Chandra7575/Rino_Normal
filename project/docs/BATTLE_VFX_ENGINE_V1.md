@@ -4,7 +4,7 @@
 **Branch:** feature/rpgmaker-class-role-integration  
 **Implementation:** CC_BattleVFX.js v0.8.27, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.27 refines only the receiving-Actor side of `shizuru_saint_heal`: five green-white streaks descend in a stagger and converge 38px closer to the battlefield ground anchor. Streak opacity is 0.70, chest halo opacity 0.58, central pulse opacity 0.66 and sparkle opacity 0.62. All receiver elements continue to recalculate from the recipient's live Actor Animation art-ground point each update. The 84-tick sequence, event timing and live movement tracking are unchanged. Shizuru's existing `healGather` caster emitter and its 0.62 particle scale / 2-tick emission / 38-tick lifetime are unchanged. The preset remains linked to Saint Heal / Skill 169 / Shizuru Slot 1. Actual RPG Maker MZ 1.8.0 visual retest is pending.
+**Status:** The current v0.8.27 renderer supports preset-controlled receiver brightness. The latest preset-only refinement retains the receiver's 38px-lower placement and further reduces the falling streak opacity to 0.52, chest halo to 0.42, central pulse to 0.48 and sparkles to 0.45. All receiver elements continue to recalculate from the recipient's live Actor Animation art-ground point each update. The 84-tick sequence, event timing and live movement tracking are unchanged. Shizuru's existing `healGather` caster emitter and its 0.62 particle scale / 2-tick emission / 38-tick lifetime are unchanged. The preset remains linked to Saint Heal / Skill 169 / Shizuru Slot 1. Actual RPG Maker MZ 1.8.0 visual retest is pending.
 
 ## Ownership
 
