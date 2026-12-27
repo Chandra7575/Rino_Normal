@@ -1,5 +1,7 @@
 # Changelog — Shizuru Saint Heal HP-ratio targeting and ground-up VFX 0.3.0
 
+**Recipient-VFX follow-up:** superseded for receiving-Actor presentation by [Saint Heal 0.4.0](CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.4.0.md). The caster-side Shizuru particle settings from 0.3.0 are retained unchanged.
+
 **Date:** 2026-12-27  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
