@@ -20,6 +20,21 @@
 - [ ] Confirm recovery caps at Max HP and cannot revive.
 - [ ] Confirm the existing Saint Heal caster / recipient VFX still plays at the existing frames and brightness.
 
+## Confirmed local MZ result — 2026-12-27
+
+**Core activation: PASS.** The user supplied before/after runtime console output from an RPG Maker MZ battle.
+
+- Before activation: Shizuru was alive at 117 / 130 HP; Mana was 2.
+- Loaded Skill 167 configuration: `actorOwnedDefinition: true`, `cost: 1`, `cooldown: 10`, `effects: ["heal"]`, target type `singleAlly`, primary target mode `lowestHpAlly`.
+- Runtime dependencies reported ready: Character Registry, Actor Skill Kit, Battle Skill Definitions, Actor Skill Execution, Effective ATK API, `healPlayer`, and heal popup type.
+- After activation: Shizuru reached 130 / 130 HP. The 13-HP recovery equals her missing HP and correctly caps the 27-HP formula result at Max HP.
+- Slot 1 cooldown was approximately 9.283 seconds at inspection, confirming activation had started the 10-second cooldown.
+- Mana remained at 2 at inspection, while the status message showed `MANA +1 (2/8)`; the net value is consistent with 1 Mana spent on the cast and 1 Mana regenerated afterward.
+- The skill queue was empty after activation. Shizuru was action-locked, consistent with the skill action still completing.
+- The next lowest-HP ally changed to Rino after Shizuru was fully healed.
+
+**Still not visually verified:** green HEAL popup appearance and the existing caster / recipient VFX. Full-HP no-op and defeated-target / no-revive edge cases also remain untested. Keep overall MZ acceptance open until these presentation and edge-case checks are completed.
+
 ## Runtime diagnostic if the cast still fails
 
 Run this in the RPG Maker MZ developer console during battle and copy the returned object:
