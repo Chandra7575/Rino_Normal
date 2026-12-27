@@ -42,6 +42,10 @@ The renderer keeps the normal 540×640 default for every other profile sheet. Th
 
 The initial pivot and neutral offset are source-based starting values. Confirm the visible foot contact, scale, facing and alignment in RPG Maker MZ 1.8.0 before tuning them.
 
+## Separate database portrait / walking graphic
+
+The uploaded folder contains battle animation atlases only; it does not include a face portrait or the small RPG Maker character-sheet graphic. Actor 3 therefore retains its existing database `faceName: Actor1` and `characterName: Actor1` settings for now. Replace those database graphics separately when Shizuru's portrait and map / party-card character sheet are ready. This does not affect the custom battlefield animation profile.
+
 ## Installation / Actor mapping
 
 1. Copy `actor_03/` into the game's `img/actor-animations/` folder.
