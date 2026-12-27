@@ -9,7 +9,7 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.13
+ * CC_ActorAnimation.js v0.9.1.14
  * ---------------------------------------------------------------------------
  * VERSION 0.9.1.14 - SHIZURU FIXED-CELL IDLE ALIGNMENT TEST
  * - Bypass per-frame alpha trimming for Shizuru's idle atlas only.
