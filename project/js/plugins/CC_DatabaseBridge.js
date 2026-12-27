@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.17 Registry-aware RPG Maker Class archetypes for CC_Prototype (MZ 1.8.0).
+ * @plugindesc v0.8.18 Shizuru / Actor 3 KNIGHT slot mapping and registry archetypes (MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableDatabaseBridge
@@ -18,8 +18,8 @@
  * @param KnightActorId
  * @text Knight Actor ID
  * @type actor
- * @default 0
- * @desc Actor assigned to the original KNIGHT prototype slot. Its RPG Maker Class selects the actual tactical role.
+ * @default 3
+ * @desc Actor assigned to the original KNIGHT prototype slot (Shizuru / Actor 3 by default).
  *
  * @param ArcherActorId
  * @text Archer Actor ID
@@ -78,6 +78,11 @@
  * @help
  * CC_DatabaseBridge.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.8.18 - SHIZURU / KNIGHT ACTOR DEFAULT
+ * - Assign RPG Maker Actor 3 (Shizuru) to the KNIGHT prototype slot by default.
+ * - Keep the selected Actor Class as the source of its tactical role.
+ * - Preserve explicit Plugin Manager overrides for existing projects.
+ * ---------------------------------------------------------------------------
  * VERSION 0.8.17 - CHARACTER REGISTRY ARCHETYPE INTEGRATION
  * - Prefer CC_CharacterRegistry's normalized Combat Archetype when plugin #15
  *   is enabled and ready.
@@ -121,7 +126,7 @@
  * DEFAULT ACTOR-SLOT MAPPING
  * - Original WARRIOR slot -> Actor 2 (Saren)
  * - Original ARCHER slot -> Actor 1 (Rino)
- * - Original KNIGHT slot -> no Actor assigned (0)
+ * - Original KNIGHT slot -> Actor 3 (Shizuru)
  * - Original MAGE slot -> Actor 4
  * These Actor IDs select database identities for the existing prototype slots.
  * The selected Actor's RPG Maker Class Note now determines its final tactical
@@ -239,7 +244,7 @@
     const ENABLED = boolParam(params.EnableDatabaseBridge, true);
     const ACTOR_IDS = Object.freeze({
         WARRIOR: idParam(params.WarriorActorId === undefined ? 2 : params.WarriorActorId),
-        KNIGHT: idParam(params.KnightActorId === undefined ? 0 : params.KnightActorId),
+        KNIGHT: idParam(params.KnightActorId === undefined ? 3 : params.KnightActorId),
         ARCHER: idParam(params.ArcherActorId === undefined ? 1 : params.ArcherActorId),
         MAGE: idParam(params.MageActorId === undefined ? 4 : params.MageActorId)
     });
@@ -413,8 +418,8 @@
         if (unit._ccKnightGraphicWarning === key) return;
         unit._ccKnightGraphicWarning = key;
         console.warn(
-            `[${PLUGIN_NAME}] Rook / KNIGHT has no visible database character graphic: ${key}. ` +
-            "Set KnightActorId to Rook's valid RPG Maker Actor ID and assign a Character Image " +
+            `[${PLUGIN_NAME}] Shizuru / KNIGHT has no visible database character graphic: ${key}. ` +
+            "Set KnightActorId to Shizuru's valid RPG Maker Actor ID and assign a Character Image " +
             "whose PNG exists in img/characters/."
         );
     }
@@ -979,7 +984,7 @@
     installDatabaseActorFacePortrait();
 
     window.CC_DatabaseBridge = Object.freeze({
-        version: "0.8.17",
+        version: "0.8.18",
         enabled: ENABLED,
         actorIds: ACTOR_IDS,
         actorSlotIds: ACTOR_IDS,
@@ -990,5 +995,5 @@
         getEnemyData(id) { return databaseEntry(window.$dataEnemies, Number(id)); }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.8.17. Actor slot IDs=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.8.18. Actor slot IDs=${JSON.stringify(ACTOR_IDS)}; Enemies=${JSON.stringify(ENEMY_IDS)}.`);
 })();
