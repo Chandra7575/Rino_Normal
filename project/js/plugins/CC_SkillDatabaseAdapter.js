@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.6 Maps the active RPG Maker skill set, including Saint Heal Skill 167, to custom battle metadata (MZ 1.8.0).
+ * @plugindesc v0.1.7 Maps Shizuru's Protection Skill 168 into custom battle metadata (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillDatabaseAdapter.js
  * ---------------------------------------------------------------------------
- * VERSION 0.1.6 - SAINT HEAL SKILL ID MIGRATION
+ * VERSION 0.1.7 - SHIZURU PROTECTION SKILL 168
  * - Map the unique knightSaintHeal key and compact HEAL label to native Skill 167.
  * - Retire native database adapter keys for the removed Guard / Arcane Nova records.
  * - Keep native Skill metadata read-only; tactical behavior remains owned by plugins #17 / #18.
@@ -19,6 +19,7 @@
  *   <CCBattleSkill:warriorPowerSlash>
  *   <CCBattleSkill:warriorSwordOfPhoenix>
  *   <CCBattleSkill:knightSaintHeal>
+ *   <CCBattleSkill:knightProtection>
  *   <CCBattleSkill:archerVolley>
  *   <CCBattleSkill:archerPiercingShot>
  *   <CCBattleSkill:archerArrowStorm>
@@ -61,7 +62,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillDatabaseAdapter";
-    const VERSION = "0.1.6";
+    const VERSION = "0.1.7";
     const PROGRESSION = window.CC_SkillProgression;
     const SCENE = window.Scene_CCPrototype;
 
@@ -70,6 +71,7 @@
         "warriorElegantAir",
         "warriorSwordOfPhoenix",
         "knightSaintHeal",
+        "knightProtection",
         "archerVolley",
         "archerPiercingShot",
         "archerArrowStorm"
@@ -82,6 +84,7 @@
         warriorElegantAir: "AIR",
         warriorSwordOfPhoenix: "PHOENIX",
         knightSaintHeal: "HEAL",
+        knightProtection: "WARD",
         archerVolley: "CONC",
         archerPiercingShot: "RAIN",
         archerArrowStorm: "BREAK"
