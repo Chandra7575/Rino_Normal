@@ -29,4 +29,4 @@
 - Source checks confirm the new style is selected only for Rino normal arrows when `isSkill !== true` and `Options > Basic Attack VFX` is ON.
 - OFF / absent VFX API does not create the trail graphics; the projectile launch path is unchanged.
 - The basic trail has its own shorter lifetime, sample spacing and point cap; the Break Arrow and Arrow Rain drawing branches remain intact.
-- RPG Maker MZ 1.8.0 visual / Options persistence playtesting remains required.
+- Follow-up v0.3.26 source checks confirm Actor 1 identity fallback and unconditional Rino normal-projectile trail selection. RPG Maker MZ 1.8.0 visual / Options persistence playtesting remains required.
