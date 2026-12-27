@@ -5639,7 +5639,7 @@
       "type": 0,
       "variance": 0
     },
-    "description": "Automatically selects the living ally with the lowest HP percentage for Saint Heal. The healing amount is not configured in this preview.",
+    "description": "Automatically selects the living ally with the lowest current HP for Saint Heal. The healing amount is not configured in this preview.",
     "effects": [],
     "hitType": 0,
     "iconIndex": 0,
