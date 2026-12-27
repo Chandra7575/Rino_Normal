@@ -23,7 +23,7 @@ Shizuru / Actor 3 now has Saint Heal (167) in Slot 1 and Protection (168) in Slo
 - **Target Priority v1:** `CC_Prototype.js` v0.9.9.97, `CC_BattleSkillDefinitions.js` v0.2.5 and `CC_ActorSkillExecution.js` v0.5.0 implement frontmost-enemy / frontline-ally selection while preserving manual focus, queue locks, boss invasion handling and Auto Strategy boundaries. Source syntax / focused harness checks pass; user-confirmed MZ 1.8.0 playtest PASS on 2026-12-23. See [spec](docs/TARGET_PRIORITY_V1.md) and [playtest record](docs/PLAYTEST_TARGET_PRIORITY_V1.md).
 - **Current skill architecture:** Slots 1–2 are Normal Skills; Slot 3 is the Ultimate; animation sheets map Slot 1 → `skill0`, Slot 2 → `skill1`, Slot 3 → `skill2`. The architecture is locked except for a documented engine-level emergency.
 - **Previous movement / collision baseline:** `CC_Prototype.js` v0.9.9.72, confirmed on 2026-12-18.
-- **Character-system milestone status:** M4C1.1 slot binding and M4C2 generic single-target damage are user-confirmed in MZ 1.8.0. M4C8 ordered status / debuff execution is source- and harness-complete, but its in-game status/debuff acceptance is deferred because the current playable roster has no Mage Actor. Power Slash / current-Actor regression can be tested now; do not mark M4C8 accepted from its historical Arcane Nova harness alone; a future Mage skill must be tested in MZ. Guard mitigation remains available for the planned Protection skill, and per-Actor Auto Skill evaluation remains subsequent roadmap work.
+- **Character-system milestone status:** M4C1.1 slot binding and M4C2 generic single-target damage are user-confirmed in MZ 1.8.0. M4C8 ordered status / debuff execution is source- and harness-complete, but its in-game status/debuff acceptance is deferred because the current playable roster has no Mage Actor. Power Slash / current-Actor regression can be tested now; do not mark M4C8 accepted from its historical Arcane Nova harness alone; a future Mage skill must be tested in MZ. Protection's physical barrier is now a data-owned source candidate; Shizuru no longer uses class-derived Guard activation. Per-Actor Auto Skill evaluation remains subsequent roadmap work.
 
 Use [VERSION.txt](docs/VERSION.txt) as the authoritative version / validation manifest, [INSTALL.md](docs/INSTALL.md) for file replacement instructions, and [CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md](docs/CHARACTER_SYSTEM_LONG_TERM_ROADMAP.md) for the migration sequence. The latest skill metadata / definition validation hardening is recorded in [CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md](docs/CHANGELOG_SKILL_PLUGIN_ALIGNMENT_0.2.1.md). Source syntax or mock-harness success is not equivalent to an actual MZ Playtest.
 
@@ -149,24 +149,24 @@ Stable positions #1–#8 and existing optional positions #9–#19 remain unchang
 
 | Position | Plugin | Version | Current validation |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.121 | Saint Heal Skill 167 uses lowest-HP-percentage targeting; retired Guard / Arcane Nova fallbacks removed; source syntax PASS, MZ test pending |
+| #1 | `CC_Prototype.js` | 0.9.9.121 | Adds timed physical barrier absorption / expiry for Protection; Saint Heal lowest-HP targeting retained; MZ test pending |
 | #2 | `CC_CharacterInfo.js` | 0.4.27 | Class / tactical-role display confirmed |
 | #3 | `CC_SkillChain.js` | 0.5.3 | Existing chain integration |
 | #4 | `CC_DamagePopup.js` | 0.7.3 | Preserves the newest final-hit popup above the VICTORY panel; defeat still clears stale popups; mock runtime check passed, MZ Playtest pending |
 | #5 | `CC_Critical.js` | 0.7.2 | Includes temporary Physical Crit Rate buffs; syntax checked, MZ Playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.5 | Removes retired Arcane Nova Burn wrapper; generic status API and Actor-owned status effects retained; syntax PASS, MZ pending |
 | #7 | `CC_DatabaseBridge.js` | 0.8.19 | `<CCBattleAttackRange:...>` now applies to WARRIOR and KNIGHT; Shizuru defaults to 42px |
-| #8 | `CC_BuffDebuff.js` | 0.9.3.7 | Removes retired Arcane Nova class SPD Down wrapper; generic debuffs, formulas, Concentration and Guard mitigation retained |
+| #8 | `CC_BuffDebuff.js` | 0.9.3.7 | Removes retired Mage SPD Down wrapper; preserves incoming damage type for Protection barriers |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet cell width support and Shizuru / Actor 3 animation profile; MZ recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Retains the user-confirmed Break Arrow continuation fix; adds Arrow Rain-only 0.16s pale-cyan airborne trail; MZ visual / regression test pending |
-| #11 | `CC_SkillProgression.js` | 0.3.7 | Removes retired Guard / Arcane Nova skill-rank entries; Actor passive progression and current Warrior / Archer skill ranks retained |
-| #12 | `CC_ProgressionUI.js` | 0.2.2 | Distinguishes buff potency from damage upgrades; MZ validation pending |
-| #13 | `CC_ProgressionMenu.js` | 0.7.4 | Removes retired Guard / Arcane Nova progression descriptions; passive tree retained |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.7 | Maps the seven active native skills; `knightSaintHeal` / HEAL now maps native Skill 167 |
+| #11 | `CC_SkillProgression.js` | 0.3.7 | Adds Knight Protection barrier ranks; Actor passive and Warrior / Archer skill ranks retained |
+| #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency; MZ validation pending |
+| #13 | `CC_ProgressionMenu.js` | 0.7.4 | Adds Protection rank descriptions and capacity values |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.7 | Maps eight active native skills, including `knightProtection` / WARD at Skill 168 |
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.3.2 | Adds `lowestHpAlly` targeting validation and retains the bounded `visualOnly / castingPreview` effect; schema remains v1 |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.8 | Accepts `lowestHpAlly` single-ally previews; Saint Heal remains visual-only with no HP restoration |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.3.2 | Validates `allAlliesWithinRange` physical barriers and `lowestHpAlly` targeting; schema remains v1 |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.8 | Executes Actor-owned physical barriers and `lowestHpAlly` previews; Saint Heal remains visual-only |
 
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill party effects user-confirmed; integrated top-HUD display source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.8.28 | Stable target-pivot X prevents Saint Heal receiver particles jumping on skill-to-idle facing flips; retains 38px-lower placement and reduced opacity |
