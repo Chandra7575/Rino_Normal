@@ -1,11 +1,11 @@
-CURRENT SHIZURU KNIGHT AUTO PURSUIT FALLBACK 0.9.9.128 (SOURCE CANDIDATE)
+CURRENT SHIZURU KNIGHT AUTO PURSUIT FALLBACK 0.9.9.128 (PARTIAL MZ IMPROVEMENT CONFIRMED)
 - `CC_Prototype.js` detects stalled KNIGHT / Shizuru Auto Battle pursuit and searches for another reachable regular enemy.
 - When Shizuru is blocked on the same target as Saren / WARRIOR, she prefers a different reachable enemy; unclaimed targets receive priority. An in-range attack blocked by ally-body overlap also counts as a stalled engagement.
 - The alternate target is retained to avoid oscillation. If it is defeated or invalid, the previous living target is restored for a retry.
 - If no alternate is reachable, the current target remains assigned and route search is retried periodically.
 - Manual focus, attack / skill locks, hit recovery, AoE evasion, drag control and manual movement overrides remain higher priority.
 - Saren's WARRIOR front-side rules and the existing boss melee spacing planner are unchanged. Bosses are not selected as alternate targets by this fallback.
-- Full core source passes V8 syntax compilation; actual RPG Maker MZ 1.8.0 validation is pending.
+- Full core source passes V8 syntax compilation. On 2026-12-28, the user reported that the updated behavior is better in MZ 1.8.0; the detailed playtest checklist remains open.
 - See CHANGELOG_KNIGHT_AUTO_PURSUIT_FALLBACK_0.9.9.128.md and PLAYTEST_KNIGHT_AUTO_PURSUIT_FALLBACK_0.9.9.128.md.
 
 CURRENT SHIZURU SAINT HEAL POPUP POSITION 0.8.5 (MZ PLAYTEST COMPLETE)
