@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.130 Keeps melee allies attack-ready when a boss constrains their approach spacing (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.131 Stabilizes Knight ally sidesteps and adds reachable boss fallback targeting (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,15 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.131 - KNIGHT FALLBACK ROUTE STABILITY
+ * - Preserve the full ally-collision sidestep in a Knight's regular melee pursuit offset;
+ *   do not clamp an animated ally's required separation back into the same overlap.
+ * - Keep reachable ordinary enemies ahead of bosses when Shizuru abandons a blocked
+ *   target, but allow a collision-safe active-boss approach as the final fallback.
+ * - Probe boss fallback availability with the same boss approach-slot planner used by
+ *   Auto Battle, without leaving temporary candidate state on the Actor.
+ * - Keep the fallback target committed across replans and retain the retry stack.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.130 - BOSS MELEE ATTACK-SPACING FALLBACK
  * - Search each melee ally's full legal vertical attack interval when separating
@@ -6519,7 +6528,14 @@
                         const target = this.regularMeleePursuitTargetFor(unit);
                         const offsets = this.regularMeleePursuitOffsets(unit, target);
                         const maxOffsetX = Math.max(72, this.playerCollisionHalfWidth(unit) * 1.5);
-                        const maxOffsetY = Math.max(60, this.playerCollisionHalfHeight(unit) * 1.5);
+                        // Keep the complete physical sidestep. Clipping this to
+                        // 1.5x the Actor half-height (81px for animated Actors)
+                        // can be smaller than the required two-Actor clearance;
+                        // the next movement frame then pulls the Actor back into
+                        // the same collision and produces a visible up/down loop.
+                        // Target-Y calculation still clamps the resulting point
+                        // to the legal battlefield bounds.
+                        const maxOffsetY = Math.max(60, this._layout.bottom - this._layout.top);
                         unit._ccRegularPursuitOffsetX = Math.max(-maxOffsetX,
                             Math.min(maxOffsetX, offsets.x + pursuitCorrection.x));
                         unit._ccRegularPursuitOffsetY = Math.max(-maxOffsetY,
@@ -7050,8 +7066,11 @@
 
         knightAutoPursuitRouteCandidate(unit, enemy) {
             if (!unit || unit.className !== "KNIGHT" || unit.role !== "melee" ||
-                !enemy || !enemy.active || !enemy.alive || enemy.isEntering || enemy.isBoss) {
+                !enemy || !enemy.active || !enemy.alive || enemy.isEntering) {
                 return null;
+            }
+            if (enemy.isBoss) {
+                return this.knightAutoBossPursuitRouteCandidate(unit, enemy);
             }
 
             const strikeRange = this.playerStrikeRangePx(unit);
@@ -7131,6 +7150,64 @@
             return best;
         }
 
+        knightAutoBossPursuitRouteCandidate(unit, boss) {
+            if (!unit || unit.className !== "KNIGHT" || unit.role !== "melee" ||
+                !boss || !boss.isBoss || !boss.active || !boss.alive || boss.isEntering ||
+                !this._layout || typeof this.assignBossMeleePursuit !== "function") {
+                return null;
+            }
+
+            // Probe the real boss-slot planner instead of estimating a boss
+            // target from distance alone. Other living allies remain fixed
+            // blockers during this probe, so Shizuru only considers a slot that
+            // is clear of their current / committed positions.
+            const living = (this._players || []).filter(other =>
+                other && other.alive
+            );
+            if (!living.includes(unit)) return null;
+            const fixed = living.filter(other => other !== unit);
+            const saved = {};
+            const fields = [
+                "autoPursuitEnemy",
+                "autoPursuitSide",
+                "autoPursuitOffset",
+                "autoPursuitRow",
+                "autoPursuitX",
+                "autoTargetRow",
+                "autoTargetCol",
+                "autoRangedTargetEnemy",
+                "_ccBossCollisionOffsetY"
+            ];
+            for (const field of fields) saved[field] = unit[field];
+
+            try {
+                const assigned = this.assignBossMeleePursuit(boss, living, fixed);
+                if (!assigned.has(unit) || unit.autoPursuitEnemy !== boss) return null;
+
+                const point = this.bossPursuitTargetPoint(unit, boss);
+                if (!point) return null;
+                const routeDistance = Math.hypot(
+                    point.x - unit.x,
+                    point.y - unit.y
+                );
+                const inStrikeRange = this.playerAttackDistanceToEnemy(boss, unit) <=
+                    this.playerStrikeRangePx(unit);
+                if (routeDistance <= 0.5 && !inStrikeRange) return null;
+
+                return {
+                    enemy: boss,
+                    side: unit.autoPursuitSide || "front",
+                    x: point.x,
+                    y: point.y,
+                    row: point.row,
+                    offset: Number(unit.autoPursuitOffset) || 0,
+                    routeDistance
+                };
+            } finally {
+                for (const field of fields) unit[field] = saved[field];
+            }
+        }
+
         findKnightAutoAlternateTarget(unit, currentTarget, state) {
             const blocked = new Set((state.blockedTargets || [])
                 .filter(entry => entry && entry.enemy && entry.enemy.active && entry.enemy.alive)
@@ -7151,8 +7228,11 @@
 
             for (const enemy of this._enemies || []) {
                 if (!enemy || enemy === currentTarget || !enemy.active || !enemy.alive ||
-                    enemy.isEntering || enemy.isBoss || blocked.has(enemy)) continue;
-                if (currentIsWarriorTarget && enemy === warriorTarget) continue;
+                    enemy.isEntering || blocked.has(enemy)) continue;
+                // Avoid taking an ordinary target away from Saren. A shared boss
+                // remains a valid last-resort fallback because boss approach
+                // spacing is explicitly planned for multiple melee attackers.
+                if (currentIsWarriorTarget && enemy === warriorTarget && !enemy.isBoss) continue;
 
                 const route = this.knightAutoPursuitRouteCandidate(unit, enemy);
                 if (!route) continue;
@@ -7165,6 +7245,7 @@
                 });
                 candidates.push({
                     ...route,
+                    isBoss: !!enemy.isBoss,
                     isWarriorTarget: enemy === warriorTarget,
                     claimed,
                     strategicScore: this.autoMeleeTargetScore
@@ -7173,6 +7254,7 @@
             }
 
             candidates.sort((a, b) =>
+                Number(a.isBoss) - Number(b.isBoss) ||
                 Number(a.isWarriorTarget) - Number(b.isWarriorTarget) ||
                 Number(a.claimed) - Number(b.claimed) ||
                 b.strategicScore - a.strategicScore ||
@@ -7314,18 +7396,21 @@
 
             unit.autoPursuitEnemy = alternate.enemy;
             unit.autoPursuitSide = alternate.side;
-            unit.autoPursuitOffset = 0;
-            unit.autoPursuitRow = this.nearestEnemyFootprintRow(alternate.enemy, unit.y);
+            unit.autoPursuitOffset = Number(alternate.offset) || 0;
+            unit.autoPursuitRow = Number.isInteger(alternate.row)
+                ? alternate.row
+                : this.nearestEnemyFootprintRow(alternate.enemy, unit.y);
             unit.autoPursuitX = alternate.x;
             unit._ccWarriorPathTarget = null;
             unit._ccWarriorPathBlocker = null;
             unit._ccWarriorPathSide = 0;
             unit._ccWarriorPathBypassY = null;
-            unit._ccRegularPursuitOffsetTarget = alternate.enemy;
+            unit._ccRegularPursuitOffsetTarget = alternate.enemy.isBoss ? null : alternate.enemy;
             unit._ccRegularPursuitOffsetX = 0;
             unit._ccRegularPursuitOffsetY = 0;
             unit._ccBossCollisionOffsetY = 0;
             unit._ccBossPursuitHoldPosition = false;
+            if (alternate.enemy.isBoss) this._autoPlanTimer = 0;
 
             this.showStatusMessage(unit.name + ": PURSUIT BLOCKED - SWITCHING TARGET");
             return true;
