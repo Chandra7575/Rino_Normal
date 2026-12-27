@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.129 Keeps ARCHER boss firing cells free from stale melee destinations (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.130 Keeps melee allies attack-ready when a boss constrains their approach spacing (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,14 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.130 - BOSS MELEE ATTACK-SPACING FALLBACK
+ * - Search each melee ally's full legal vertical attack interval when separating
+ *   overlapping boss-approach points, rather than trying only symmetric positions.
+ * - Prefer full collision clearance; when a battlefield edge makes that impossible,
+ *   use the widest attack-valid separation instead of freezing one melee ally.
+ * - Preserve each ally's boss target, approach side, horizontal standoff and attack range.
+ * - Retain the v0.9.9.129 ARCHER boss firing-cell reservation correction.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.129 - ARCHER BOSS FIRING-CELL RESERVATION FIX
  * - Do not let stale pending grid destinations of melee allies block ranged firing cells
@@ -5810,37 +5818,96 @@
                     if (Math.abs(pointA.x - pointB.x) >= minX + 12 ||
                         Math.abs(pointA.y - pointB.y) >= minY + 2) continue;
 
-                    const separation = minY + 4;
-                    const halfSeparation = separation * 0.5;
-                    const baseReach = this.enemyBodyHalfHeight(boss) +
-                        this.meleeVerticalReachPx() - 2;
-                    const tryPairs = [
-                        [boss.y - halfSeparation, boss.y + halfSeparation],
-                        [boss.y + halfSeparation, boss.y - halfSeparation]
-                    ];
+                    const requiredSeparation = minY + 2;
+                    const boundsFor = unit => {
+                        const halfHeight = this.playerCollisionHalfHeight(unit);
+                        const attackBandReach = this.enemyBodyHalfHeight(boss) +
+                            this.meleeVerticalReachPx() - 2;
+                        return {
+                            min: Math.max(
+                                this._layout.top + halfHeight + 2,
+                                boss.y - attackBandReach
+                            ),
+                            max: Math.min(
+                                this._layout.bottom - halfHeight - 2,
+                                boss.y + attackBandReach
+                            )
+                        };
+                    };
+                    const boundsA = boundsFor(a);
+                    const boundsB = boundsFor(b);
+                    const clampY = (value, bounds) =>
+                        Math.max(bounds.min, Math.min(bounds.max, value));
                     let best = null;
-                    for (const pair of tryPairs) {
-                        const yA = pair[0], yB = pair[1];
-                        const minA = this._layout.top + this.playerCollisionHalfHeight(a) + 2;
-                        const maxA = this._layout.bottom - this.playerCollisionHalfHeight(a) - 2;
-                        const minB = this._layout.top + this.playerCollisionHalfHeight(b) + 2;
-                        const maxB = this._layout.bottom - this.playerCollisionHalfHeight(b) - 2;
-                        if (yA < minA || yA > maxA || yB < minB || yB > maxB ||
-                            Math.abs(yA - boss.y) > baseReach ||
-                            Math.abs(yB - boss.y) > baseReach ||
-                            Math.abs(yA - yB) < minY + 2) continue;
-                        const cost = Math.abs(yA - pointA.y) + Math.abs(yB - pointB.y);
-                        if (!best || cost < best.cost) best = { yA, yB, cost };
+
+                    if (boundsA.min <= boundsA.max && boundsB.min <= boundsB.max) {
+                        // Candidate points include each Actor's preferred lane,
+                        // both legal attack-band edges and positions one required
+                        // body-clearance apart from those anchors. This searches
+                        // asymmetric / same-side placements as well as the old
+                        // boss-centered symmetric pair, without a per-frame pixel
+                        // scan of the entire battlefield.
+                        const candidatesFor = (point, ownBounds, otherBounds) => {
+                            const anchors = [
+                                point.y,
+                                ownBounds.min,
+                                ownBounds.max,
+                                boss.y,
+                                boss.y - requiredSeparation * 0.5,
+                                boss.y + requiredSeparation * 0.5
+                            ];
+                            const values = [];
+                            const add = value => {
+                                if (!Number.isFinite(value)) return;
+                                const candidate = clampY(value, ownBounds);
+                                if (!values.some(existing => Math.abs(existing - candidate) < 0.01)) {
+                                    values.push(candidate);
+                                }
+                            };
+                            for (const anchor of anchors) {
+                                add(anchor);
+                                add(anchor - requiredSeparation);
+                                add(anchor + requiredSeparation);
+                                add(anchor - (minY + 2));
+                                add(anchor + (minY + 2));
+                            }
+                            // Include the other Actor's boundary alignments so a
+                            // constrained edge can use the maximum available gap.
+                            add(otherBounds.min - requiredSeparation);
+                            add(otherBounds.max + requiredSeparation);
+                            return values;
+                        };
+                        const candidatesA = candidatesFor(pointA, boundsA, boundsB);
+                        const candidatesB = candidatesFor(pointB, boundsB, boundsA);
+                        for (const yA of candidatesA) {
+                            for (const yB of candidatesB) {
+                                const verticalSeparation = Math.abs(yA - yB);
+                                const deficit = Math.max(0,
+                                    requiredSeparation - verticalSeparation);
+                                const movementCost =
+                                    Math.abs(yA - pointA.y) + Math.abs(yB - pointB.y);
+                                // Full clearance always wins when feasible. If the
+                                // boss is close to a battlefield edge and no pair
+                                // can fully separate, minimize overlap first, then
+                                // minimize movement while keeping both points inside
+                                // the legal melee attack band.
+                                const cost = deficit * 1000 + movementCost;
+                                if (!best || cost < best.cost) {
+                                    best = { yA, yB, cost, deficit, verticalSeparation };
+                                }
+                            }
+                        }
                     }
+
                     if (best) {
                         a._ccBossCollisionOffsetY = best.yA - pointA.baseY;
                         b._ccBossCollisionOffsetY = best.yB - pointB.baseY;
+                        a._ccBossPursuitHoldPosition = false;
+                        b._ccBossPursuitHoldPosition = false;
                     } else {
-                        // The boss is too close to a battlefield edge to fit
-                        // both animated melee footprints inside its legal
-                        // vertical attack band. Let the ally already closest
-                        // to its slot finish; hold the other ally so it cannot
-                        // walk into the occupied approach point.
+                        // Defensive fallback for invalid boss / battlefield
+                        // geometry only. A valid but edge-constrained attack band
+                        // now receives its widest possible legal melee spacing.
                         const aFixed = this.isPlayerActionLocked(a) ||
                             (a === this._selectedPlayer && this._isDraggingPlayer);
                         const bFixed = this.isPlayerActionLocked(b) ||
