@@ -640,8 +640,7 @@
             const scaled = Object.assign({}, config);
             scaled._ccSkillLevel = level;
             const baseDamage = Number.isFinite(Number(config.damage)) ? Number(config.damage) :
-                (config.effect === "warriorPowerSlash" ? 52 :
-                    (config.effect === "warriorPowerSlash" ? 52 : null));
+                (config.effect === "warriorPowerSlash" ? 52 : null);
             if (baseDamage !== null) {
                 const atkRank = passiveRankForActor(actor, "atk");
                 const skillMultiplier = 1 + (level - 1) * SKILL_DAMAGE_PER_LEVEL;
