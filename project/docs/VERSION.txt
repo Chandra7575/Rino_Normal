@@ -1,10 +1,11 @@
-CURRENT SHIZURU PROTECTION VFX 0.1.0 — GOLDEN CASTER MOTES + RECIPIENT SHIELD (SOURCE CANDIDATE)
-- Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.30; Skill 168 references the new `shizuru_protection` preset.
-- Shizuru's caster-side effect reuses the Saint Heal `healGather` particles, tinted warm gold (`0xFFD76A`), with the same ground-to-head drift, 0.62 scale, 2-tick cadence and 38-tick particle lifetime.
-- Event timing follows completed-frame callbacks: start after completed `skill1` frame 11 (visible from frame 12), stop after completed frame 24, then play recipient effects after completed frame 25.
-- Each ally that actually received Shizuru's active physical barrier gets a brief translucent golden shell, sparse geometric facets, a soft foot ring and four low-opacity rising motes. The shell follows that ally's live art-ground point and fades after 72 scene ticks; it is a one-shot confirmation, not a persistent 12-second overlay.
-- Saint Heal's green caster particles and receiver preset remain unchanged. No Protection gameplay values, barrier duration, targeting, Mana or cooldown changed.
-- User reported the underlying Protection skill works without runtime errors in MZ 1.8.0; this is a basic smoke test only. Protection VFX visual acceptance remains pending.
+CURRENT SHIZURU PROTECTION VFX 0.1.1 — PERSISTENT BARRIER-LINKED SHIELD (SOURCE CANDIDATE)
+- Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.31; Skill 168 continues to use the `shizuru_protection` preset.
+- Golden caster motes still appear during visible `skill1` frames 12–24; recipient shells still begin after completed frame 25.
+- Each recipient shell is stored outside the temporary skill-VFX sequence and remains visible while the exact barrier object from that cast has positive HP and remaining duration.
+- The shell follows its ally and fades smoothly when the barrier breaks, expires, is replaced by a refresh, or the recipient is removed. If the barrier is already gone before frame 25, no persistent shell is created.
+- The shell's foot ring and restrained shimmer remain; the four formation motes are still short-lived. Scene result / termination clears all persistent shells.
+- No Protection capacity, damage absorption, targeting, Mana, cooldown, duration or Saint Heal behavior changed.
+- Plugin source syntax and JSON validation pass; RPG Maker MZ 1.8.0 visual / lifecycle playtest remains pending.
 - See CHANGELOG_SHIZURU_PROTECTION_VFX_0.1.0.md and PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md.
 
 CURRENT SHIZURU PROTECTION SKILL 168 — ACTOR-OWNED PHYSICAL BARRIER (SOURCE CANDIDATE)
