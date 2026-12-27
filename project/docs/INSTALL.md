@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.115 | KNIGHT pursuit now stops within its configured strike gap; Shizuru's basic hit is timed to frame 14. Source checks pass; MZ playtest pending. |
+| #1 | `CC_Prototype.js` | 0.9.9.117 | Adds selected-ally targeting for Actor-owned `singleAlly` skills through the existing queue; MZ playtest pending. |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
@@ -20,14 +20,36 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet atlas cell widths and Shizuru / Actor 3 profile; MZ visual recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.5 | Includes Sword of Phoenix in WARRIOR skill-level progression; MZ pending |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.4 | Registers Elegant Air / Skill 165 and Sword of Phoenix / Skill 166 adapter mappings |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.2.9 | Validates ordered effects, circular / elliptical AoE geometry, optional VFX and formula-owned missing-HP scaling |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.6 | Resolves Fire Slash / Sword of Phoenix AoE; Skill 166 damage and popup align to visible `skill2` frame 29 |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.5 | Adds the `knightSaintHeal` / Skill 169 native database mapping |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.3.0 | Adds `selectedAlly` primary targeting and the bounded `visualOnly` casting-preview effect |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.6 | Resolves the selected-ally visual preview for Saint Heal / Skill 169; no HP restoration is applied |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.8.20 | Adds Shizuru Saint Heal caster motes on `skill0` frames 11–25 and preserves the target heal visual; MZ visual test pending |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
+
+## Installing Saint Heal / Skill 169 selected-ally visual preview
+
+Update these seven files in the deployed RPG Maker MZ project:
+
+| Destination | Source |
+|---|---|
+| `data/Skills.json` | Native Skill 169 `Saint Heal`, with one-ally battle scope and `<CCBattleSkill:knightSaintHeal>` |
+| `data/Actors.json` | Shizuru / Actor 3 Note adds `<CCBattleSkillSlot1:169>` |
+| `data/CC_BattleSkillDefinitions.json` | Skill 169 selected-ally preview definition referencing `shizuru_saint_heal` |
+| `js/plugins/CC_Prototype.js` | v0.9.9.117 |
+| `js/plugins/CC_SkillDatabaseAdapter.js` | v0.1.5 |
+| `js/plugins/CC_BattleSkillDefinitions.js` | v0.3.0 |
+| `js/plugins/CC_ActorSkillExecution.js` | v0.5.6 |
+
+Keep the existing plugin positions: Prototype #1, Skill Database Adapter #14, Battle Skill Definitions #17 and Actor Skill Execution #18. Keep optional `CC_BattleVFX.js` #20 enabled after `CC_LeaderSkill.js` #19, with v0.8.20 and the matching seven-preset `data/CC_BattleVFXPresets.json`. No image asset is required.
+
+After restart, verify `CC_CharacterRegistry` resolves Actor 3 `activeSkillIds[0]` to 169, `CC_ActorSkillKit` reports Skill 169 as Shizuru Slot 1, and `CC_BattleSkillDefinitions` exposes nine definitions without cross-validation errors. In battle, click Shizuru's Slot 1 button, then click a living ally on the battlefield. The command should wait for an ally rather than auto-selecting an enemy. On activation, Shizuru plays `actor_03_skill0.png`; the target receives the frame-10 green-white healing effect, while small green particles appear around Shizuru after frame 11 and stop emitting after frame 25.
+
+**Important scope:** This is a casting / target-visual preview only. The definition currently uses 0 Mana and 0 cooldown so you can test the presentation without inventing balance numbers. It does not restore HP. No healing amount, Mana cost, cooldown or finalized target-selection policy has been approved; replace the preview effect when Saint Heal's gameplay values are designed.
+
+Source syntax, database JSON, definition validation and focused selected-ally executor / queue harnesses pass. Actual RPG Maker MZ 1.8.0 click / animation / VFX playtest remains pending. See [the implementation changelog](CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.1.0.md) and [playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.1.0.md).
 
 ## Installing Shizuru Saint Heal caster particles v0.8.20
 
@@ -40,7 +62,7 @@ Replace these two files in the deployed RPG Maker MZ project:
 
 Keep `CC_BattleVFX.js` enabled as optional plugin #20 immediately after `CC_LeaderSkill.js` (#19). No plugin position, animation sheet, skill definition, Actor Note, projectile, gameplay value or image asset changes are required.
 
-After restarting MZ, confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.20`, `presetState: "ready"`, seven preset IDs and zero issues. When Saint Heal is assigned to Shizuru Slot 1 in a later gameplay integration, confirm the target healing visual begins after completed `skill0` frame 10, small green motes emit around Shizuru after completed frame 11, and emission stops after completed frame 25. Existing particles may finish their short fade after the stop event.
+After restarting MZ, confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.20`, `presetState: "ready"`, seven preset IDs and zero issues. With the current Skill 169 preview assignment, click Shizuru Slot 1 then select a living ally. Confirm the target healing visual begins after completed `skill0` frame 10, small green motes emit around Shizuru after completed frame 11, and emission stops after completed frame 25. Existing particles may finish their short fade after the stop event.
 
 Source syntax, preset parsing and event schedule checks pass; actual RPG Maker MZ 1.8.0 visual / cleanup / performance checks remain pending. See [the cast-cue changelog](CHANGELOG_SHIZURU_SAINT_HEAL_CAST_CUE_0.1.0.md) and [playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_CAST_CUE_0.1.0.md).
 
