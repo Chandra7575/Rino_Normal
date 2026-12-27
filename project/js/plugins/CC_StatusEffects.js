@@ -409,5 +409,5 @@
         chances: Object.freeze({ archerPoison: ARCHER_POISON_CHANCE })
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.7.4. Enabled=${ENABLED}; Poison=${EFFECTS.poison.duration}s/${(EFFECTS.poison.damageRate * 100).toFixed(1)}% per tick; Burn=${EFFECTS.burn.duration}s/${(EFFECTS.burn.damageRate * 100).toFixed(1)}% per tick.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.7.5. Enabled=${ENABLED}; Poison=${EFFECTS.poison.duration}s/${(EFFECTS.poison.damageRate * 100).toFixed(1)}% per tick; Burn=${EFFECTS.burn.duration}s/${(EFFECTS.burn.damageRate * 100).toFixed(1)}% per tick.`);
 })();
