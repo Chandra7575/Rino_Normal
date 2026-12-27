@@ -56,4 +56,8 @@ The uploaded folder contains battle animation atlases only; it does not include 
 
 Shizuru's approved skills (Saint Heal, Protection and Sacred Punish) are not assigned or implemented by this animation-only integration. The three sheets are mapped to the three existing slots so they can be wired when the skill definitions are ready.
 
+## Basic-attack reach
+
+Shizuru / KNIGHT uses a **42px body-gap basic-strike limit**, matching Saren's WARRIOR strike value. Her existing **180px range** remains the engagement / pursuit planning radius; it is not the distance at which basic attacks can connect. Actor 3 carries `<CCBattleAttackRange:42>` in its database Note field. This can be changed to tune her actual strike distance without changing pursuit positioning. KNIGHT does not inherit Saren's WARRIOR-only front-side interception restriction.
+
 **MZ playtest required:** idle, run, normal attack, all three skill clips, taking damage, death, victory, Slot 3 no-clipping, unchanged display scale and correct facing.
