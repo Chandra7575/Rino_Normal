@@ -1,4 +1,10 @@
-# Playtest — Shizuru Saint Heal target visual 0.1.0
+# Superseded — Shizuru Saint Heal target visual 0.1.0
+
+**Superseded by:** [Saint Heal auto-target and VFX 0.2.0](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.2.0.md). The original twisting ribbon effect has been replaced by the centered vertical bloom in `CC_BattleVFX.js` v0.8.21. Use the 0.2.0 checklist for current visual testing.
+
+---
+
+# Historical checklist — Shizuru Saint Heal target visual 0.1.0
 
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
 **Status:** Skill 169 is assigned to Shizuru Slot 1 and references this preset. Source syntax / preset parsing / focused target-anchor harness PASS. In-engine visual test is pending; the current skill is visual-only and does not restore HP.
