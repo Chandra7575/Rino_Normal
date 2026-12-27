@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.116 Keep allied combatants from displacing each other in the enemy field (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.117 Add selected-ally targeting for Actor-owned skills (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,12 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.117 - SELECTED-ALLY SKILL TARGETING
+ * - Allow Actor-owned singleAlly skills to wait for and lock an explicit living ally.
+ * - Route ally clicks through the existing skill queue / fixed slot identity guard.
+ * - Preserve enemy target acquisition and existing self / allAllies behaviors.
+ * - Keep resources unspent until the selected ally is validated by the executor.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.116 - ALLY COLLISION ENDS AT THE ENEMY-FIELD DIVIDER
  * - Resolve ally-to-ally body collision only while both allies remain in the player formation area.
@@ -3095,9 +3101,11 @@
         syncPendingSkillQueueTarget() {
             const queue = this._skillCommandQueue;
             const command = Array.isArray(queue) ? queue[0] : null;
-            const config = command && command.unit ? this.getSkillSlotConfig(command.unit, command.slotIndex) : null;
-            const needsEnemyTarget = !!(config && config.targetType !== "self" && config.targetType !== "allAllies");
-            if (command && needsEnemyTarget && !command.targetLocked) {
+            const config = command && command.unit
+                ? this.getSkillSlotConfig(command.unit, command.slotIndex) : null;
+            const needsTarget = !!(config &&
+                ["singleAlly", "singleEnemy", "multipleEnemies"].includes(config.targetType));
+            if (command && needsTarget && !command.targetLocked) {
                 const changed = this._pendingSkillUnit !== command.unit ||
                     this._pendingSkillSlot !== command.slotIndex;
                 this._pendingSkillUnit = command.unit;
@@ -3115,16 +3123,23 @@
         skillCommandWaitReason(command, config) {
             if (!command || !command.unit || !config) return "INVALID";
             const unit = command.unit;
-            const needsEnemyTarget = config.targetType !== "self" && config.targetType !== "allAllies";
+            if (config.targetType === "singleAlly") {
+                const target = command.targetLocked ? command.target : null;
+                const valid = !!(target && Array.isArray(this._players) &&
+                    this._players.includes(target) && target.alive && !target.isEntering);
+                if (command.targetLocked && !valid) {
+                    return command.targetMode === "manual" ? "LOST" : "TARGET";
+                }
+                if (!valid) return "TARGET";
+            }
+            const needsEnemyTarget = config.targetType === "singleEnemy" ||
+                config.targetType === "multipleEnemies";
             if (needsEnemyTarget) {
                 const target = command.targetLocked ? command.target : null;
                 const targetStillExists = !!(target && Array.isArray(this._enemies) &&
                     this._enemies.includes(target) && target.active && target.alive && !target.isEntering);
 
                 if (command.targetLocked && !targetStillExists) {
-                    // An automatic target is replaceable. An explicit manual
-                    // focus is a promise to keep that exact target, so its loss
-                    // cancels the command instead of silently changing intent.
                     if (command.targetMode === "manual") return "LOST";
                     command.target = null;
                     command.targetLocked = false;
@@ -3946,6 +3961,11 @@
 
         skillEffectTargets(unit, config, chosenTarget = null) {
             if (!unit || !config || !unit.alive) return [];
+            if (config.targetType === "singleAlly") {
+                return chosenTarget && Array.isArray(this._players) &&
+                    this._players.includes(chosenTarget) && chosenTarget.alive &&
+                    !chosenTarget.isEntering ? [chosenTarget] : [];
+            }
             if (unit.className === "ARCHER") {
                 const candidates = this.skillEnemyCandidates(unit);
                 const queuedTargetValid = this._ccProcessingSkillQueue &&
@@ -3995,7 +4015,7 @@
                 this.showStatusMessage("SKILL QUEUE FULL (MAX 6 COMMANDS)");
                 return false;
             }
-            const needsEnemyTarget = config.targetType !== "self" && config.targetType !== "allAllies";
+            const needsEnemyTarget = config.targetType === "singleEnemy" || config.targetType === "multipleEnemies";
             const explicitManualTarget = needsEnemyTarget && unit.manualTargetEnemy &&
                 Array.isArray(this._enemies) && this._enemies.includes(unit.manualTargetEnemy) &&
                 unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive &&
@@ -4066,13 +4086,22 @@
             if (!command || command.unit !== this._pendingSkillUnit) return false;
             const unit = command.unit;
             const config = this.getSkillSlotConfig(unit, command.slotIndex);
-            if (!config || !Array.isArray(this._enemies) || !this._enemies.includes(target) ||
-                !target.active || !target.alive || target.isEntering) {
-                this.showStatusMessage("INVALID TARGET - CHOOSE A VALID ENEMY");
+            const singleAlly = !!(config && config.targetType === "singleAlly");
+            const validAlly = singleAlly && Array.isArray(this._players) &&
+                this._players.includes(target) && target.alive && !target.isEntering;
+            const validEnemy = !!(config &&
+                (config.targetType === "singleEnemy" || config.targetType === "multipleEnemies") &&
+                Array.isArray(this._enemies) && this._enemies.includes(target) &&
+                target.active && target.alive && !target.isEntering);
+            if (!validAlly && !validEnemy) {
+                this.showStatusMessage(singleAlly
+                    ? "INVALID TARGET - CHOOSE A LIVING ALLY"
+                    : "INVALID TARGET - CHOOSE A VALID ENEMY");
                 return true;
             }
             command.target = target;
             command.targetLocked = true;
+            if (singleAlly) command.targetMode = "manual";
             command.state = "RANGE";
             this.syncPendingSkillQueueTarget();
             this.updateSkillCommandQueue();
@@ -4155,23 +4184,33 @@
 
             // Validate the current target before spending mana. A valid manual
             // focus target wins; otherwise use the nearest automatic in-range target.
+            const isSingleAllySkill = config.targetType === "singleAlly";
             const inRangeEnemies = this.skillEnemyCandidates(unit);
             const resolvedTarget = this.currentSkillTarget(unit, config);
-            const queuedTarget = this._ccProcessingSkillQueue &&
+            const queuedAllyTarget = isSingleAllySkill && this._ccProcessingSkillQueue &&
+                this._ccQueuedSkillTargetOverride === chosenTarget && chosenTarget &&
+                Array.isArray(this._players) && this._players.includes(chosenTarget) &&
+                chosenTarget.alive && !chosenTarget.isEntering ? chosenTarget : null;
+            const directAllyTarget = isSingleAllySkill && chosenTarget &&
+                Array.isArray(this._players) && this._players.includes(chosenTarget) &&
+                chosenTarget.alive && !chosenTarget.isEntering ? chosenTarget : null;
+            const queuedTarget = !isSingleAllySkill && this._ccProcessingSkillQueue &&
                 this._ccQueuedSkillTargetOverride === chosenTarget && chosenTarget &&
                 typeof this.enemiesInPlayerRange === "function" &&
                 this.enemiesInPlayerRange(unit, true).includes(chosenTarget)
                 ? chosenTarget : null;
-            const primaryTarget = queuedTarget || (chosenTarget && inRangeEnemies.includes(chosenTarget)
-                ? chosenTarget
-                : (resolvedTarget && !Array.isArray(resolvedTarget) ? resolvedTarget : null));
-            // The queue owns its locked target even when the Actor's manual
-            // focus changes later. Do not revalidate that queued target against
-            // skillEnemyCandidates(), which intentionally filters to the new
-            // manual focus; validate it against the full legal auto range too.
+            const primaryTarget = queuedAllyTarget || directAllyTarget || queuedTarget ||
+                (chosenTarget && inRangeEnemies.includes(chosenTarget)
+                    ? chosenTarget
+                    : (resolvedTarget && !Array.isArray(resolvedTarget) ? resolvedTarget : null));
+            // Enemy queues preserve their exact locked target; singleAlly skills
+            // instead validate a clicked living Actor in the deployed party.
             const queuedPrimaryValid = !!(queuedTarget && primaryTarget === queuedTarget);
-            const primaryTargetValid = !!(primaryTarget &&
-                (inRangeEnemies.includes(primaryTarget) ||
+            const primaryTargetValid = isSingleAllySkill
+                ? !!(primaryTarget && Array.isArray(this._players) &&
+                    this._players.includes(primaryTarget) && primaryTarget.alive &&
+                    !primaryTarget.isEntering)
+                : !!(primaryTarget && (inRangeEnemies.includes(primaryTarget) ||
                     (queuedPrimaryValid && typeof this.enemiesInPlayerRange === "function" &&
                         this.enemiesInPlayerRange(unit, true).includes(primaryTarget))));
             if (config.targetType !== "self" && config.targetType !== "allAllies" &&
@@ -4548,6 +4587,14 @@
                         const db = Math.hypot(px - b.x, py - b.y);
                         return da - db;
                     })[0] || null;
+                const pendingCommand = this._pendingSkillUnit &&
+                    Array.isArray(this._skillCommandQueue) ? this._skillCommandQueue[0] : null;
+                const pendingConfig = pendingCommand && pendingCommand.unit === this._pendingSkillUnit
+                    ? this.getSkillSlotConfig(pendingCommand.unit, pendingCommand.slotIndex) : null;
+                if (hit && pendingConfig && pendingConfig.targetType === "singleAlly") {
+                    this.resolvePendingSkillTarget(hit);
+                    return;
+                }
                 // If no ally is currently selected, prefer an ally whose visible
                 // animated artwork was tapped. Its sprite may overlap an enemy's
                 // larger attack / inspection hitbox; the player must still be able
@@ -4584,6 +4631,12 @@
                     if (this._pendingSkillUnit) {
                         const pendingUnit = this._pendingSkillUnit;
                         const pendingCommand = this._skillCommandQueue && this._skillCommandQueue[0];
+                        const pendingConfig = pendingCommand && pendingCommand.unit === pendingUnit
+                            ? this.getSkillSlotConfig(pendingUnit, pendingCommand.slotIndex) : null;
+                        if (pendingConfig && pendingConfig.targetType === "singleAlly") {
+                            this.showStatusMessage(pendingUnit.name + ": WAITING FOR A VALID ALLY TARGET");
+                            return;
+                        }
                         if (pendingCommand && pendingCommand.unit === pendingUnit &&
                             pendingUnit.role === "melee" && this.assignManualTarget(pendingUnit, enemyHit)) {
                             this.setQueuedSkillManualTarget(pendingUnit, enemyHit);
