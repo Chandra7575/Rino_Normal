@@ -1,5 +1,5 @@
 CURRENT SHIZURU PROTECTION VFX 0.1.0 — GOLDEN CASTER MOTES + RECIPIENT SHIELD (SOURCE CANDIDATE)
-- Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.29; Skill 168 references the new `shizuru_protection` preset.
+- Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.30; Skill 168 references the new `shizuru_protection` preset.
 - Shizuru's caster-side effect reuses the Saint Heal `healGather` particles, tinted warm gold (`0xFFD76A`), with the same ground-to-head drift, 0.62 scale, 2-tick cadence and 38-tick particle lifetime.
 - Event timing follows completed-frame callbacks: start after completed `skill1` frame 11 (visible from frame 12), stop after completed frame 24, then play recipient effects after completed frame 25.
 - Each ally that actually received Shizuru's active physical barrier gets a brief translucent golden shell, sparse geometric facets, a soft foot ring and four low-opacity rising motes. The shell follows that ally's live art-ground point and fades after 72 scene ticks; it is a one-shot confirmation, not a persistent 12-second overlay.
