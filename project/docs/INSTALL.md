@@ -15,6 +15,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
+| #7 | `CC_DatabaseBridge.js` | 0.8.18 | Shizuru / Actor 3 assigned to KNIGHT by default; existing saved Plugin Manager settings require `KnightActorId = 3` |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.5 | Shared formula / variance / preview; Rino Concentration VFX removed from persistent buff layer; MZ pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet atlas cell widths and Shizuru / Actor 3 profile; MZ visual recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
@@ -606,10 +607,10 @@ The animation add-on is optional and does not replace or change the stable eight
 2. Copy `project/data/CC_AnimationProfiles.json` into your game's `data/` folder (keep the exact filename).
 3. Copy all three complete asset folders, `project/img/actor-animations/actor_01/`, `actor_02/` and `actor_03/`, into the matching `img/actor-animations/` folder in your game.
 4. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as optional plugin number 9.
-4. Keep the stable eight-plugin order unchanged.
-5. Verify the saved Database Bridge parameters: `ArcherActorId = 1`, `WarriorActorId = 2`, `KnightActorId = 3`, and `MageActorId = 4`. Existing projects may retain saved Plugin Manager values; manually change a saved `KnightActorId = 0` to `3` to assign Shizuru to the KNIGHT prototype slot.
-6. Confirm `Enabled = true`. Normal battle orientation is defined by each profile's `defaultFacing` in `data/CC_AnimationProfiles.json`. For attack / skill art, both profiles use `sourceFacing = left` and `defaultFacing = right`. Idle source art faces right and is displayed left (`idleSourceFacing = right`, `idleFacing = left`); run art faces right and follows horizontal movement. The old `FlipAllAllyAnimations` setting is not used. Only animated artwork is mirrored; vertical-only movement does not change facing and the logical root, UI and projectile direction remain unchanged. Shadows, UI and projectile direction are not mirrored.
-7. Save and run Playtest. Check Rino, Saren and Shizuru's idle, run, normal attack, all three skill slots, damage, death and victory animations. For Shizuru, verify Slot 3 loads its wider 5790×3200 atlas without clipping or changing display scale.
+5. Keep the stable eight-plugin order unchanged.
+6. Verify the saved Database Bridge parameters: `ArcherActorId = 1`, `WarriorActorId = 2`, `KnightActorId = 3`, and `MageActorId = 4`. Existing projects may retain saved Plugin Manager values; manually change a saved `KnightActorId = 0` to `3` to assign Shizuru to the KNIGHT prototype slot.
+7. Confirm `Enabled = true`. Normal battle orientation is defined by each profile's `defaultFacing` in `data/CC_AnimationProfiles.json`. For attack / skill art, all three profiles use `sourceFacing = left` and `defaultFacing = right`. Idle source art faces right and is displayed left (`idleSourceFacing = right`, `idleFacing = left`); run art faces right and follows horizontal movement. The old `FlipAllAllyAnimations` setting is not used. Only animated artwork is mirrored; vertical-only movement does not change facing and the logical root, UI and projectile direction remain unchanged. Shadows, UI and projectile direction are not mirrored.
+8. Save and run Playtest. Check Rino, Saren and Shizuru's idle, run, normal attack, all three skill slots, damage, death and victory animations. For Shizuru, verify Slot 3 loads its wider 5790×3200 atlas without clipping or changing display scale.
 
 `CC_ActorAnimation.js` v0.9.1.9 loads Rino and Saren from the existing `data/CC_AnimationProfiles.json` schema v2, respects the core's five-hit melee stun resistance, and protects an active skill clip from nonlethal damage-flinch replacement. The new priority behavior still requires the Playtest documented in [the v0.9.1.9 checklist](PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md).
 
