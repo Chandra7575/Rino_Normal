@@ -1,16 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.20 Adds target-grounded Saint Heal presentation component (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.20 Adds Shizuru Saint Heal target and caster presentation (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_BattleVFX.js v0.8.20
  * ---------------------------------------------------------------------------
- * VERSION 0.8.20 - TARGET-GROUNDED HEAL PRESENTATION
- * - Add a reusable healRise component anchored to the selected target Actor's
- *   live art-ground point, with a soft green-white glow, three rising wisps and
- *   a small set of pale healing motes.
- * - Keep healing presentation separate from Rino's crimson buffRise effect.
+ * VERSION 0.8.20 - SHIZURU SAINT HEAL CASTING PARTICLES
+ * - Add the source-anchored healGather emitter to Shizuru's Saint Heal preset.
+ * - Emit small green-white healing motes from completed skill0 frame 11 through
+ *   frame 25, then fade out particles already released by the emitter.
+ * - Retain the target-anchored healRise glow, wisps and motes from frame 10.
  * - Preserve all existing preset types, event dispatch, skill behavior and VFX.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.17 - WIND GATHER PRESET VALIDATION FIX
@@ -42,10 +42,10 @@
  * Supported reusable components:
  *   flameGather, precisionGather, precisionBurst, slashArc, spriteSheet,
  *   groundBurst, ultimatePulse, phoenixCharge, phoenixChargeBurst,
- *   phoenixFlameWave, phoenixSpeedLines, buffRise, healRise, sceneDim, screenFlash
+ *   phoenixFlameWave, phoenixSpeedLines, buffRise, healRise, healGather, sceneDim, screenFlash
  *
  * Preset events:
- *   start  - starts a persistent gather component (flameGather / precisionGather)
+ *   start  - starts a persistent gather component (flameGather / windGather / precisionGather / healGather)
  *   stop   - stops a persistent component and fades it out
  *   play   - plays a one-shot component (including spriteSheet / ultimatePulse / overlays)
  *
