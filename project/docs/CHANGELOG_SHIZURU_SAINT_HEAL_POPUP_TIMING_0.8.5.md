@@ -24,4 +24,4 @@ Tick 72 release timing, 84-tick `healRise`, convergence sparkles, 120-tick fallb
 
 Both modified JavaScript plugins pass V8 syntax compilation.
 
-**MZ playtest confirmation — 2026-12-28:** The user confirmed that the reported Saint Heal popup-position issue is fixed in RPG Maker MZ 1.8.0. This confirms the reported case only. Cross-actor checks (Rino, Saren and Shizuru), facing / movement / frame-transition checks, tick-72 and fallback timing, and the remaining regression checklist are still pending; see [the playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md).
+**MZ playtest confirmation — 2026-12-28:** The user confirmed that every item in the dedicated playtest checklist passed in RPG Maker MZ 1.8.0. This includes plugin setup, Rino / Saren / Shizuru visible-art positioning, horizontal centering, movement and frame transitions, tick-72 release and 120-tick fallback timing, healing behavior, popup presentation, ordinary damage popups, and console regression checks. See the completed [playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md).
