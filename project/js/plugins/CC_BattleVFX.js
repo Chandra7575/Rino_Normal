@@ -1,12 +1,12 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.19 Adds target-grounded Saint Heal presentation component (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.20 Adds target-grounded Saint Heal presentation component (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.19
+ * CC_BattleVFX.js v0.8.20
  * ---------------------------------------------------------------------------
- * VERSION 0.8.19 - TARGET-GROUNDED HEAL PRESENTATION
+ * VERSION 0.8.20 - TARGET-GROUNDED HEAL PRESENTATION
  * - Add a reusable healRise component anchored to the selected target Actor's
  *   live art-ground point, with a soft green-white glow, three rising wisps and
  *   a small set of pale healing motes.
@@ -64,7 +64,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.19";
+    const VERSION = "0.8.20";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -109,10 +109,10 @@
     const COMPONENT_TYPES = ["flameGather", "windGather", "precisionGather", "precisionBurst", "slashArc",
         "groundBurst", "spriteSheet", "ultimatePulse", "phoenixCharge",
         "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
-        "buffRise", "healRise", "sceneDim", "screenFlash"];
+        "buffRise", "healRise", "healGather", "sceneDim", "screenFlash"];
     const ANCHORS = ["source", "target", "between"];
     const EVENT_ACTIONS = ["start", "stop", "play"];
-    const PERSISTENT_GATHER_TYPES = Object.freeze(["flameGather", "windGather", "precisionGather"]);
+    const PERSISTENT_GATHER_TYPES = Object.freeze(["flameGather", "windGather", "precisionGather", "healGather"]);
     const BASIC_ATTACK_VFX_SYMBOL = "ccBasicAttackVfx";
     const DEFAULT_BASIC_ATTACK_VFX_ENABLED = true;
 
@@ -261,7 +261,7 @@
             !ANCHORS.includes(component.anchor)) {
             throw new Error("Preset " + presetId + " has an invalid component " + id + ".");
         }
-        if (["flameGather", "windGather", "precisionGather", "precisionBurst"].includes(component.type) &&
+        if (["flameGather", "windGather", "precisionGather", "precisionBurst", "healGather"].includes(component.type) &&
             component.anchor !== "source") {
             throw new Error(component.type + " component " + id + " must use source anchor.");
         }
@@ -1489,6 +1489,7 @@
         precisionBurst: Object.freeze(["precisionBurst"]),
         buffRise: Object.freeze(["buffRise", "buffSpark"]),
         healRise: Object.freeze(["healRise", "healSpark", "healGlow"]),
+        healGather: Object.freeze(["healSpark"]),
         groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
         ultimatePulse: Object.freeze(["ultimatePulse"]),
         phoenixCharge: Object.freeze(["phoenixCharge"]),
@@ -1903,6 +1904,32 @@
                 visible: layer.visible !== false,
                 alpha: finite(layer.alpha, 1)
             } : null
+        };
+        sequence.loops.set(componentId, loop);
+        sequence.loopVisualEntries.set(componentId, entry);
+    }
+
+    function startHealGather(scene, sequence, componentId, config) {
+        if (sequence.loops.has(componentId)) return;
+        const source = anchorPoint(sequence, "source");
+        const offsetX = finite(config.offsetX, 0) * sequence.direction;
+        const offsetY = finite(config.offsetY, -66);
+        // The emitter handle is intentionally invisible; only its small,
+        // source-attached green healing motes are rendered.
+        const entry = addSprite(scene, sequence, textures().healSpark,
+            source.x + offsetX, source.y + offsetY, "healGatherEmitter", 9999, config);
+        if (!entry) return;
+        entry.sprite.alpha = 0;
+        entry.sprite.scale.set(0.001, 0.001);
+        const loop = {
+            componentId,
+            kind: "healGather",
+            config,
+            sprite: entry.sprite,
+            age: 0,
+            stopped: false,
+            fadeAge: 0,
+            particleIndex: 0
         };
         sequence.loops.set(componentId, loop);
         sequence.loopVisualEntries.set(componentId, entry);
@@ -2384,6 +2411,8 @@
             startWindGather(scene, sequence, event.component, config);
         } else if (event.action === "start" && config.type === "precisionGather") {
             startPrecisionGather(scene, sequence, event.component, config);
+        } else if (event.action === "start" && config.type === "healGather") {
+            startHealGather(scene, sequence, event.component, config);
         } else if (event.action === "stop") {
             stopFlameGather(sequence, event.component);
         } else if (event.action === "play") {
@@ -2512,7 +2541,21 @@
             const emitInterval = Math.max(1, Math.floor(finite(config.emitEveryTicks, 4)));
             if (!loop.stopped && loop.age % emitInterval === 0) {
                 const index = loop.particleIndex++;
-                if (loop.kind === "precisionGather") {
+                if (loop.kind === "healGather") {
+                    const angle = index * 2.399963229728653;
+                    const radiusX = 20 + (index % 3) * 6;
+                    const radiusY = 16 + (index % 4) * 4;
+                    const x = point.x + offsetX + Math.cos(angle) * radiusX;
+                    const y = point.y + offsetY + Math.sin(angle) * radiusY;
+                    const vx = Math.cos(angle) * 0.07 +
+                        (index % 2 === 0 ? -0.035 : 0.035);
+                    const vy = -0.30 - (index % 3) * 0.08;
+                    addParticle(scene, sequence, x, y, vx, vy,
+                        finite(config.particleLifeTicks, 24),
+                        finite(config.particleScale, 0.14) * (0.88 + (index % 3) * 0.08),
+                        angle, finite(config.opacity, 0.78),
+                        textures().healSpark, "heal", -0.01, 0);
+                } else if (loop.kind === "precisionGather") {
                     const angle = index * 2.399963229728653;
                     const radiusX = 24 + (index % 3) * 5;
                     const radiusY = 15 + (index % 2) * 5;
@@ -2569,7 +2612,7 @@
                 const fadeTicks = Math.max(1, Math.floor(finite(config.fadeTicks, 12)));
                 const stoppedBaseAlpha = loop.kind === "windGather"
                     ? clamp(finite(config.opacity, 0.92), 0.05, 1)
-                    : (150 / 255);
+                    : (loop.kind === "healGather" ? 0 : (150 / 255));
                 loop.sprite.alpha = stoppedBaseAlpha *
                     (1 - clamp(loop.fadeAge / fadeTicks, 0, 1));
                 if (loop.fadeAge >= fadeTicks) {
@@ -2593,6 +2636,9 @@
                     }
                     sequence.loopVisualEntries.delete(componentId);
                 }
+            } else if (loop.kind === "healGather") {
+                loop.sprite.alpha = 0;
+                loop.sprite.scale.set(0.001, 0.001);
             } else if (loop.kind === "precisionGather") {
                 const build = clamp(loop.age / 27, 0, 1);
                 const pulse = 0.98 + Math.sin(loop.age * 0.30) * 0.035;
