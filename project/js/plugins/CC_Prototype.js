@@ -3951,17 +3951,18 @@
         lowestHpAllyTarget() {
             if (!Array.isArray(this._players)) return null;
             let best = null;
-            let bestRate = Infinity;
+            let bestHp = Infinity;
             for (const ally of this._players) {
                 if (!ally || ally.alive !== true || ally.isEntering === true) continue;
-                const hp = Math.max(0, Number(ally.hp));
+                const hp = Number(ally.hp);
                 const maxHp = Number(ally.maxHp);
                 if (!Number.isFinite(hp) || !Number.isFinite(maxHp) || maxHp <= 0) continue;
-                const rate = Math.max(0, Math.min(1, hp / maxHp));
-                // Strict comparison preserves deployed-party order on exact ties.
-                if (rate < bestRate) {
+                const currentHp = Math.max(0, hp);
+                // Compare remaining HP points, not HP percentage. Strict
+                // comparison preserves deployed-party order on exact ties.
+                if (currentHp < bestHp) {
                     best = ally;
-                    bestRate = rate;
+                    bestHp = currentHp;
                 }
             }
             return best;
