@@ -1,3 +1,14 @@
+CURRENT SHIZURU / ACTOR 3 ANIMATION INTEGRATION (2026-12-27)
+
+- Added Shizuru / RPG Maker Actor 3 to the KNIGHT prototype slot (KnightActorId default 3); Actor 3 now uses the Knight Class / KNIGHT tactical archetype.
+- Added the Shizuru actor animation profile and mapping to CC_AnimationProfiles.json. All nine animation states map to the actor_03 atlas folder; skill slots map directly to skill0 / skill1 / skill2.
+- Upgraded CC_ActorAnimation.js from v0.9.1.12 to v0.9.1.13 with optional per-sheet source cell widths. The standard 540x640 cell layout remains the default for Rino and Saren.
+- Shizuru's actor_03_skill2.png is 5790x3200 with six 965x640 cells per row. The renderer now samples, compacts, anchors and extracts this wider sheet using its own cell width while retaining the profile's normalized ground pivot and idle-established display scale.
+- The other eight Shizuru sheets are 3240x3200 with standard 540x640 cells. All source PNGs remain unchanged.
+- No skill IDs, skill effects, damage, healing, barrier or balance values were implemented in this animation integration.
+- Static manifest / actor mapping / atlas-dimension checks and JavaScript syntax checks pass. Actual RPG Maker MZ 1.8.0 visual playtest remains pending.
+- See CHANGELOG_SHIZURU_ACTOR_3_ANIMATION_INTEGRATION_0.1.0.md and PLAYTEST_SHIZURU_ACTOR_3_ANIMATION_INTEGRATION_0.1.0.md.
+
 CURRENT RINO ARROW RAIN PRESENTATION — PATH OF EXILE-INSPIRED AREA VOLLEY (2026-12-27)
 
 - Changed Rino / Actor 1 / Skill 163 / Slot 3 from the bow-side charge + release flare to an enemy-area volley presentation inspired by Path of Exile's Rain of Arrows.
