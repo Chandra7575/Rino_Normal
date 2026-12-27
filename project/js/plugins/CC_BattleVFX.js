@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.17 Fixes persistent windGather preset event validation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.19 Adds target-grounded Saint Heal presentation component (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.17
+ * CC_BattleVFX.js v0.8.19
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.19 - TARGET-GROUNDED HEAL PRESENTATION
+ * - Add a reusable healRise component anchored to the selected target Actor's
+ *   live art-ground point, with a soft green-white glow, three rising wisps and
+ *   a small set of pale healing motes.
+ * - Keep healing presentation separate from Rino's crimson buffRise effect.
+ * - Preserve all existing preset types, event dispatch, skill behavior and VFX.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.17 - WIND GATHER PRESET VALIDATION FIX
  * - Strengthen Rino's pale-cyan bow charge with a brighter core, larger ribbon,
@@ -32,10 +39,10 @@
  * event frames and component tuning. No Actor ID, class name, Skill ID or
  * individual Actor plugin is hard-coded into this engine.
  *
- * Supported reusable components in v0.8.4:
+ * Supported reusable components:
  *   flameGather, precisionGather, precisionBurst, slashArc, spriteSheet,
  *   groundBurst, ultimatePulse, phoenixCharge, phoenixChargeBurst,
- *   phoenixFlameWave, phoenixSpeedLines, buffRise, sceneDim, screenFlash
+ *   phoenixFlameWave, phoenixSpeedLines, buffRise, healRise, sceneDim, screenFlash
  *
  * Preset events:
  *   start  - starts a persistent gather component (flameGather / precisionGather)
@@ -57,7 +64,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.18";
+    const VERSION = "0.8.19";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -102,7 +109,7 @@
     const COMPONENT_TYPES = ["flameGather", "windGather", "precisionGather", "precisionBurst", "slashArc",
         "groundBurst", "spriteSheet", "ultimatePulse", "phoenixCharge",
         "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
-        "buffRise", "sceneDim", "screenFlash"];
+        "buffRise", "healRise", "sceneDim", "screenFlash"];
     const ANCHORS = ["source", "target", "between"];
     const EVENT_ACTIONS = ["start", "stop", "play"];
     const PERSISTENT_GATHER_TYPES = Object.freeze(["flameGather", "windGather", "precisionGather"]);
@@ -272,6 +279,9 @@
         if (["ultimatePulse", "phoenixCharge", "phoenixChargeBurst", "phoenixFlameWave", "phoenixSpeedLines",
             "buffRise", "sceneDim", "screenFlash"].includes(component.type) && component.anchor !== "source") {
             throw new Error(component.type + " component " + id + " must use source anchor.");
+        }
+        if (component.type === "healRise" && component.anchor !== "target") {
+            throw new Error("healRise component " + id + " must use target anchor.");
         }
         if (component.type === "spriteSheet" &&
             (typeof component.asset !== "string" ||
@@ -909,6 +919,90 @@
         });
     }
 
+    function createHealRiseTexture() {
+        return makeTexture(132, 224, (ctx, w, h) => {
+            const cx = w * 0.5;
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            const ribbon = ctx.createLinearGradient(cx, h - 4, cx, 4);
+            ribbon.addColorStop(0, "rgba(96,178,120,0)");
+            ribbon.addColorStop(0.18, "rgba(132,218,158,0.34)");
+            ribbon.addColorStop(0.43, "rgba(205,255,218,0.80)");
+            ribbon.addColorStop(0.62, "rgba(255,255,236,0.96)");
+            ribbon.addColorStop(0.82, "rgba(164,237,184,0.68)");
+            ribbon.addColorStop(1, "rgba(105,190,132,0)");
+            ctx.strokeStyle = ribbon;
+            ctx.shadowColor = "rgba(164,255,190,0.70)";
+            ctx.shadowBlur = 17;
+            ctx.lineWidth = 15;
+            ctx.beginPath();
+            ctx.moveTo(cx + 2, h - 4);
+            ctx.bezierCurveTo(cx - 38, h - 62, cx + 36, h - 116,
+                cx - 6, h - 165);
+            ctx.bezierCurveTo(cx - 22, h - 190, cx + 10, h - 209, cx + 19, 6);
+            ctx.stroke();
+
+            ctx.strokeStyle = "rgba(255,255,244,0.92)";
+            ctx.shadowColor = "rgba(239,255,225,0.82)";
+            ctx.shadowBlur = 8;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(cx + 1, h - 8);
+            ctx.bezierCurveTo(cx - 21, h - 65, cx + 20, h - 120,
+                cx - 2, h - 168);
+            ctx.bezierCurveTo(cx - 9, h - 194, cx + 8, h - 212, cx + 15, 9);
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
+
+    function createHealSparkTexture() {
+        return makeTexture(30, 30, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 14);
+            glow.addColorStop(0, "rgba(255,255,247,1)");
+            glow.addColorStop(0.30, "rgba(225,255,226,0.98)");
+            glow.addColorStop(0.66, "rgba(153,238,177,0.58)");
+            glow.addColorStop(1, "rgba(132,225,164,0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.moveTo(cx, 1);
+            ctx.lineTo(cx + 2.4, cy - 2.4);
+            ctx.lineTo(w - 1, cy);
+            ctx.lineTo(cx + 2.4, cy + 2.4);
+            ctx.lineTo(cx, h - 1);
+            ctx.lineTo(cx - 2.4, cy + 2.4);
+            ctx.lineTo(1, cy);
+            ctx.lineTo(cx - 2.4, cy - 2.4);
+            ctx.closePath();
+            ctx.fill();
+        });
+    }
+
+    function createHealGlowTexture() {
+        return makeTexture(188, 224, (ctx, w, h) => {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const halo = ctx.createRadialGradient(cx, cy, 8, cx, cy, 94);
+            halo.addColorStop(0, "rgba(248,255,232,0.50)");
+            halo.addColorStop(0.34, "rgba(206,255,216,0.30)");
+            halo.addColorStop(0.72, "rgba(139,235,171,0.12)");
+            halo.addColorStop(1, "rgba(116,220,151,0)");
+            ctx.fillStyle = halo;
+            ctx.fillRect(0, 0, w, h);
+
+            const core = ctx.createRadialGradient(cx, cy, 2, cx, cy, 52);
+            core.addColorStop(0, "rgba(255,255,245,0.40)");
+            core.addColorStop(0.50, "rgba(224,255,225,0.16)");
+            core.addColorStop(1, "rgba(183,245,199,0)");
+            ctx.fillStyle = core;
+            ctx.fillRect(0, 0, w, h);
+        });
+    }
+
     function createPhoenixChargeTexture() {
         return makeTexture(180, 150, (ctx, w, h) => {
             const cx = w * 0.50;
@@ -1375,6 +1469,9 @@
         precisionBurst: createPrecisionBurstTexture,
         buffRise: createBuffRiseTexture,
         buffSpark: createBuffSparkTexture,
+        healRise: createHealRiseTexture,
+        healSpark: createHealSparkTexture,
+        healGlow: createHealGlowTexture,
         phoenixCharge: createPhoenixChargeTexture,
         phoenixChargeBurst: createPhoenixChargeBurstTexture,
         phoenixFlameWave: createPhoenixFlameWaveTexture,
@@ -1391,6 +1488,7 @@
         precisionGather: Object.freeze(["precisionCharge", "precisionSpark", "precisionGround", "precisionGroundSpark"]),
         precisionBurst: Object.freeze(["precisionBurst"]),
         buffRise: Object.freeze(["buffRise", "buffSpark"]),
+        healRise: Object.freeze(["healRise", "healSpark", "healGlow"]),
         groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
         ultimatePulse: Object.freeze(["ultimatePulse"]),
         phoenixCharge: Object.freeze(["phoenixCharge"]),
@@ -2198,6 +2296,85 @@
         }
     }
 
+    function playHealRise(scene, sequence, config) {
+        const target = validUnit(sequence.target)
+            ? actorGroundPoint(sequence.target) : null;
+        if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
+
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 42)));
+        const offsetX = finite(config.offsetX, 0);
+        const offsetY = finite(config.offsetY, -78);
+        const opacity = clamp(finite(config.opacity, 0.72), 0.05, 1);
+        const fadeInTicks = Math.max(0, Math.floor(finite(config.fadeInTicks, 3)));
+        const fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 12)));
+
+        const glow = addSprite(scene, sequence, textures().healGlow,
+            target.x + offsetX, target.y + offsetY,
+            "healGlow", duration, config);
+        if (glow) {
+            glow.offsetX = offsetX;
+            glow.offsetY = offsetY;
+            glow.baseScaleX = clamp(finite(config.scaleX, 0.58) * 1.18, 0.1, 3);
+            glow.baseScaleY = clamp(finite(config.scaleY, 0.76) * 1.12, 0.1, 3);
+            glow.opacity = opacity * 0.58;
+            glow.fadeInTicks = fadeInTicks;
+            glow.fadeOutTicks = fadeOutTicks;
+            glow.sprite.alpha = 0;
+        }
+
+        const delays = [0, 5, 10];
+        const phases = [0, Math.PI * 2 / 3, Math.PI * 4 / 3];
+        const scaleFactors = [0.92, 1.0, 0.88];
+        const startOffsetY = finite(config.startOffsetY, 86);
+        const riseDistance = clamp(finite(config.riseDistance, 190), 80, 300);
+        const spiralWidth = clamp(finite(config.spiralWidth, 22), 0, 60);
+        const spiralTurns = clamp(finite(config.spiralTurns, 0.72), 0.25, 1.5);
+        const scaleX = clamp(finite(config.scaleX, 0.58), 0.1, 3);
+        const scaleY = clamp(finite(config.scaleY, 0.76), 0.1, 3);
+
+        for (let i = 0; i < delays.length; i++) {
+            const delay = delays[i];
+            const entry = addSprite(scene, sequence, textures().healRise,
+                target.x + offsetX, target.y + offsetY + startOffsetY,
+                "healWisp", duration + delay, config);
+            if (!entry) continue;
+            entry.targetOffsetX = offsetX;
+            entry.targetOffsetY = offsetY;
+            entry.startOffsetY = startOffsetY;
+            entry.riseDistance = riseDistance;
+            entry.spiralWidth = spiralWidth * (i === 1 ? 1 : 0.88);
+            entry.spiralTurns = spiralTurns;
+            entry.phase = phases[i];
+            entry.startDelay = delay;
+            entry.wispDuration = duration;
+            entry.baseScaleX = scaleX * scaleFactors[i];
+            entry.baseScaleY = scaleY * scaleFactors[i];
+            entry.opacity = opacity * (i === 1 ? 1 : 0.88);
+            entry.fadeInTicks = fadeInTicks;
+            entry.fadeOutTicks = fadeOutTicks;
+            entry.sprite.alpha = 0;
+        }
+
+        const count = Math.max(0, Math.min(24, Math.floor(finite(config.particleCount, 14))));
+        const requestedLife = Math.max(1, Math.floor(finite(config.particleLifeTicks, 28)));
+        const totalDuration = duration + delays[delays.length - 1];
+        const maxDelay = Math.max(0, totalDuration - requestedLife - 2);
+        const particleScale = clamp(finite(config.particleScale, 0.12), 0.05, 1);
+        for (let i = 0; i < count; i++) {
+            const angle = i * 2.399963229728653;
+            const delay = Math.floor((i / Math.max(1, count - 1)) * maxDelay);
+            const life = Math.max(1, Math.min(requestedLife, totalDuration - delay - 2));
+            const x = target.x + Math.sin(angle) * 18;
+            const y = target.y - 22 + (i % 4) * 13;
+            const vx = Math.cos(angle) * 0.12 + (i % 2 === 0 ? -0.025 : 0.025);
+            const vy = -0.42 - (i % 3) * 0.10;
+            addParticle(scene, sequence, x, y, vx, vy, life,
+                particleScale * (0.88 + (i % 3) * 0.10),
+                (i % 2 === 0 ? -1 : 1) * 0.10, 0.78,
+                textures().healSpark, "healSpark", -0.004, delay);
+        }
+    }
+
     function fireEvent(scene, sequence, event) {
         const config = sequence.preset.components[event.component];
         if (!config) return;
@@ -2220,6 +2397,7 @@
             else if (config.type === "phoenixFlameWave") playPhoenixFlameWave(scene, sequence, config);
             else if (config.type === "phoenixSpeedLines") playPhoenixSpeedLines(scene, sequence, config);
             else if (config.type === "buffRise") playBuffRise(scene, sequence, config);
+            else if (config.type === "healRise") playHealRise(scene, sequence, config);
             else if (config.type === "sceneDim") playSceneDim(scene, sequence, config);
             else if (config.type === "screenFlash") playScreenFlash(scene, sequence, config);
         }
@@ -2493,6 +2671,54 @@
                     sprite.rotation = entry.direction *
                         (0.04 + Math.cos(angle) * 0.18);
                 }
+            } else if (entry.kind === "healWisp") {
+                const target = sequence.target
+                    ? actorGroundPoint(sequence.target) : { x: sequence.targetX, y: sequence.targetY };
+                const activeAge = entry.age - entry.startDelay;
+                if (activeAge <= 0) {
+                    sprite.alpha = 0;
+                    continue;
+                }
+                if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
+                    const localProgress = clamp(activeAge / entry.wispDuration, 0, 1);
+                    const angle = localProgress * Math.PI * 2 *
+                        entry.spiralTurns + entry.phase;
+                    const depth = (Math.cos(angle) + 1) * 0.5;
+                    const weave = Math.sin(angle) * entry.spiralWidth;
+                    sprite.x = target.x + entry.targetOffsetX + weave;
+                    sprite.y = target.y + entry.targetOffsetY + entry.startOffsetY -
+                        entry.riseDistance * localProgress;
+                    const fadeIn = entry.fadeInTicks > 0
+                        ? smoothStep01(activeAge / entry.fadeInTicks) : 1;
+                    const fadeOut = entry.fadeOutTicks > 0
+                        ? smoothStep01((entry.wispDuration - activeAge) /
+                            entry.fadeOutTicks) : 1;
+                    const shimmer = 0.95 +
+                        Math.sin(activeAge * 0.19 + entry.phase) * 0.05;
+                    const depthAlpha = 0.76 + depth * 0.24;
+                    const depthScale = 0.88 + depth * 0.12;
+                    sprite.alpha = entry.opacity * fadeIn * fadeOut *
+                        shimmer * depthAlpha;
+                    sprite.scale.set(entry.baseScaleX * depthScale,
+                        entry.baseScaleY * (0.96 + localProgress * 0.08));
+                    sprite.rotation = 0.04 + Math.cos(angle) * 0.12;
+                }
+            } else if (entry.kind === "healGlow") {
+                const target = sequence.target
+                    ? actorGroundPoint(sequence.target) : { x: sequence.targetX, y: sequence.targetY };
+                if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
+                    sprite.x = target.x + entry.offsetX;
+                    sprite.y = target.y + entry.offsetY;
+                }
+                const fadeIn = entry.fadeInTicks > 0
+                    ? smoothStep01(entry.age / entry.fadeInTicks) : 1;
+                const fadeOut = entry.fadeOutTicks > 0
+                    ? smoothStep01((entry.duration - entry.age) / entry.fadeOutTicks) : 1;
+                const breathe = 0.94 + Math.sin(entry.age * 0.22) * 0.06;
+                const expansion = 0.90 + 0.16 * progress;
+                sprite.alpha = entry.opacity * fadeIn * fadeOut * breathe;
+                sprite.scale.set(entry.baseScaleX * expansion,
+                    entry.baseScaleY * expansion);
             } else if (entry.kind === "spriteSheet") {
                 const sheet = entry.sheet;
                 if (sheet && typeof sprite.setFrame === "function") {
