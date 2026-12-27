@@ -1,6 +1,6 @@
 CURRENT SHIZURU KNIGHT AUTO PURSUIT FALLBACK 0.9.9.128 (SOURCE CANDIDATE)
 - `CC_Prototype.js` detects stalled KNIGHT / Shizuru Auto Battle pursuit and searches for another reachable regular enemy.
-- When Shizuru is blocked on the same target as Saren / WARRIOR, she prefers a different reachable enemy; unclaimed targets receive priority.
+- When Shizuru is blocked on the same target as Saren / WARRIOR, she prefers a different reachable enemy; unclaimed targets receive priority. An in-range attack blocked by ally-body overlap also counts as a stalled engagement.
 - The alternate target is retained to avoid oscillation. If it is defeated or invalid, the previous living target is restored for a retry.
 - If no alternate is reachable, the current target remains assigned and route search is retried periodically.
 - Manual focus, attack / skill locks, hit recovery, AoE evasion, drag control and manual movement overrides remain higher priority.
