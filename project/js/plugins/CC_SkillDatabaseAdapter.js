@@ -6,6 +6,10 @@
  * @help
  * CC_SkillDatabaseAdapter.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.1.5 - SAINT HEAL DATABASE KEY
+ * - Add the unique knightSaintHeal key and compact HEAL label for native Skill 169.
+ * - Keep native Skill metadata read-only; tactical behavior remains owned by plugins #17 / #18.
+ * ---------------------------------------------------------------------------
  * VERSION 0.1.2 - READ-ONLY DATABASE SKILL METADATA
  *
  * Maps the existing custom battle skills to RPG Maker MZ $dataSkills records
@@ -14,6 +18,7 @@
  *   <CCBattleSkill:warriorPowerSlash>
  *   <CCBattleSkill:warriorSwordOfPhoenix>
  *   <CCBattleSkill:knightGuard>
+ *   <CCBattleSkill:knightSaintHeal>
  *   <CCBattleSkill:archerVolley>
  *   <CCBattleSkill:archerPiercingShot>
  *   <CCBattleSkill:archerArrowStorm>
@@ -30,8 +35,8 @@
  *   - description
  *
  * These values are used for battle skill labels and the long-press preview.
- * Compact labels use stable legacy keys: archerVolley=CONC,
- * archerArrowStorm=BREAK and archerPiercingShot=RAIN.
+ * Compact labels use stable legacy keys: knightSaintHeal=HEAL,
+ * archerVolley=CONC, archerArrowStorm=BREAK and archerPiercingShot=RAIN.
  * Actor-owned definitions read native Skill metadata directly in plugin #18;
  * this adapter remains the metadata bridge for legacy/class fallback configs.
  * The current tactical battle configuration remains authoritative for:
