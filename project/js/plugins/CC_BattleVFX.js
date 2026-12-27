@@ -1,17 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.31 Keeps Shizuru Protection shield VFX linked to active barriers (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.32 Dedicated persistent updater for Shizuru Protection shield VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.31
+ * CC_BattleVFX.js v0.8.32
  * ---------------------------------------------------------------------------
- * VERSION 0.8.31 - BARRIER-LINKED PROTECTION SHIELD VFX
- * - Keep each recipient shell / foot ring visible while its exact barrier object
- *   remains active, independent of the temporary skill-animation sequence.
- * - Fade the shell when that barrier is depleted, expires, is replaced, or its
- *   recipient is removed; clean all persistent shells at battle termination.
- * - Preserve the frame-25 start, golden caster motes and Saint Heal unchanged.
+ * VERSION 0.8.32 - DEDICATED PERSISTENT SHIELD UPDATE
+ * - Advance persistent Protection shells through a dedicated scene updater,
+ *   independent of transient animation visuals and their generic duration.
+ * - Keep each shell while its exact barrier object remains active; smoothly fade
+ *   on depletion, expiry, replacement or recipient removal.
+ * - Expose shell creation / count diagnostics for runtime verification.
+ * - Preserve frame timing, golden caster motes and Saint Heal unchanged.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.29 - SHIZURU PROTECTION GOLDEN BARRIER VFX
  * - Reuse Saint Heal gathering particles with a preset-controlled golden tint.
@@ -98,7 +99,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.31";
+    const VERSION = "0.8.32";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -139,6 +140,7 @@
     let lastActivation = null;
     let lastAnimationFrame = null;
     let lastGroundAura = null;
+    let lastProtectionShell = null;
 
     const COMPONENT_TYPES = ["flameGather", "windGather", "precisionGather", "precisionBurst", "slashArc",
         "groundBurst", "spriteSheet", "ultimatePulse", "phoenixCharge",
@@ -2813,6 +2815,7 @@
             scene._ccBattleVfxProtectionShells = [];
         }
 
+        let createdCount = 0;
         for (const ally of recipients) {
             const barrier = ally._ccPhysicalBarrier;
             const ground = healTargetGroundPoint(ally);
@@ -2827,10 +2830,12 @@
             const sequenceIndex = sequence.visuals.indexOf(entry);
             if (sequenceIndex >= 0) sequence.visuals.splice(sequenceIndex, 1);
             scene._ccBattleVfxProtectionShells.push(entry);
+            createdCount++;
 
             entry.targetUnit = ally;
             entry.barrierRef = barrier;
             entry.dismissed = false;
+            entry.dismissAge = 0;
             entry.offsetX = offsetX;
             entry.offsetY = offsetY;
             entry.baseScaleX = baseScaleX;
@@ -2866,6 +2871,14 @@
                 }
             }
         }
+        lastProtectionShell = Object.freeze({
+            status: createdCount > 0 ? "created" :
+                (recipients.length > 0 ? "sprite-create-failed" : "no-active-recipient"),
+            sourceActorId,
+            recipientCount: recipients.length,
+            createdCount,
+            activeShellCount: scene._ccBattleVfxProtectionShells.length
+        });
     }
 
     function fireEvent(scene, sequence, event) {
@@ -3720,6 +3733,65 @@
         }
     }
 
+    function updateProtectionShells(scene) {
+        const shells = scene && scene._ccBattleVfxProtectionShells;
+        if (!Array.isArray(shells) || shells.length <= 0) return;
+
+        for (let i = shells.length - 1; i >= 0; i--) {
+            const entry = shells[i];
+            const sprite = entry && entry.sprite;
+            if (!sprite) {
+                shells.splice(i, 1);
+                continue;
+            }
+
+            entry.age = Math.max(0, Math.floor(finite(entry.age, 0))) + 1;
+            const targetUnit = validUnit(entry.targetUnit) ? entry.targetUnit : null;
+            const target = targetUnit ? healTargetGroundPoint(targetUnit) : null;
+            if (target && Number.isFinite(target.x) && Number.isFinite(target.y)) {
+                sprite.x = target.x + entry.offsetX;
+                sprite.y = target.y + entry.offsetY;
+            }
+
+            const barrier = targetUnit && targetUnit._ccPhysicalBarrier;
+            const barrierActive = !!(targetUnit && barrier &&
+                barrier === entry.barrierRef &&
+                Number(barrier.amount) > 0 && Number(barrier.remaining) > 0);
+            if (!barrierActive && !entry.dismissed) {
+                // Only the exact barrier object that created this shell may
+                // keep it alive. A refresh creates a different object.
+                entry.dismissed = true;
+                entry.dismissAge = 0;
+            }
+
+            const fadeIn = entry.fadeInTicks > 0
+                ? smoothStep01(entry.age / entry.fadeInTicks) : 1;
+            const grow = smoothStep01(entry.age / entry.growTicks);
+            const breathe = 0.985 + Math.sin(entry.age * 0.13) * 0.015;
+            const scaleX = entry.initialScaleX +
+                (entry.finalScaleX - entry.initialScaleX) * grow;
+            const scaleY = entry.initialScaleY +
+                (entry.finalScaleY - entry.initialScaleY) * grow;
+
+            let fadeOut = 1;
+            if (entry.dismissed) {
+                entry.dismissAge = Math.max(0,
+                    Math.floor(finite(entry.dismissAge, 0))) + 1;
+                fadeOut = 1 - smoothStep01(entry.dismissAge /
+                    Math.max(1, entry.fadeOutTicks));
+            }
+
+            sprite.alpha = entry.opacity * fadeIn * fadeOut * breathe;
+            sprite.scale.set(entry.baseScaleX * scaleX, entry.baseScaleY * scaleY);
+            sprite.rotation = 0;
+
+            if (entry.dismissed && entry.dismissAge >= Math.max(1, entry.fadeOutTicks)) {
+                removeSprite(sprite);
+                shells.splice(i, 1);
+            }
+        }
+    }
+
     function updateSceneVfx(scene) {
         const skillSequences = scene && scene._ccBattleVfxSequences;
         const basicAttackSequences = scene && scene._ccBattleVfxBasicAttackSequences;
@@ -3749,9 +3821,7 @@
                 }
             }
         }
-        if (hasProtectionShells) {
-            updateVisuals(scene, { visuals: protectionShells });
-        }
+        if (hasProtectionShells) updateProtectionShells(scene);
     }
 
     function playBasicAttackPreset(scene, unit, target, presetId) {
@@ -4094,6 +4164,7 @@
                 activeProtectionShellCount:
                     scene && Array.isArray(scene._ccBattleVfxProtectionShells)
                         ? scene._ccBattleVfxProtectionShells.length : 0,
+                lastProtectionShell,
                 basicAttackVfxEnabled: isBasicAttackVfxEnabled(),
                 textureReady: textureCacheReady,
                 spriteSheets: Object.freeze(Array.from(spriteSheetBitmaps.entries()).map(([assetId, bitmap]) =>
