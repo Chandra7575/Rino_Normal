@@ -5188,6 +5188,7 @@
                 unit._ccRegularPursuitOffsetX = 0;
                 unit._ccRegularPursuitOffsetY = 0;
             }
+            unit._ccKnightAutoPursuitState = null;
             unit.manualTargetEnemy = enemy;
             unit.manualReturnToFormation = false;
             unit.autoPursuitEnemy = null;
@@ -5318,6 +5319,7 @@
         clearManualTargetOrder(unit, returnToFormation = true) {
             if (!unit || !unit.manualTargetEnemy) return false;
             const previous = unit.manualTargetEnemy;
+            unit._ccKnightAutoPursuitState = null;
             unit.manualTargetEnemy = null;
             unit.manualTargetOffset = 0;
             unit.manualTargetSide = null;
@@ -7030,7 +7032,7 @@
 
         findKnightAutoAlternateTarget(unit, currentTarget, state) {
             const blocked = new Set((state.blockedTargets || [])
-                .filter(entry => entry && entry.enemy && entry.remaining > 0)
+                .filter(entry => entry && entry.enemy && entry.enemy.active && entry.enemy.alive)
                 .map(entry => entry.enemy));
             const warrior = (this._players || []).find(player =>
                 player && player.alive && player.className === "WARRIOR" &&
@@ -7145,11 +7147,9 @@
 
             const elapsed = Math.max(0, Number(dt) || 0);
             state.retryCooldown = Math.max(0, (Number(state.retryCooldown) || 0) - elapsed);
-            state.blockedTargets = (state.blockedTargets || []).filter(entry => {
-                if (!entry || !entry.enemy || !entry.enemy.active || !entry.enemy.alive) return false;
-                entry.remaining = Math.max(0, (Number(entry.remaining) || 0) - elapsed);
-                return entry.remaining > 0;
-            });
+            // Keep abandoned targets suppressed until they are explicitly
+            // restored from the retry stack or become invalid. This prevents
+            // Shizuru from oscillating between two inaccessible enemies.
 
             const currentGap = this.playerAttackDistanceToEnemy(target, unit);
             if (currentGap <= this.playerStrikeRangePx(unit) + 1) {
@@ -7200,7 +7200,7 @@
 
             if (!Array.isArray(state.fallbackStack)) state.fallbackStack = [];
             state.fallbackStack.push(target);
-            state.blockedTargets.push({ enemy: target, remaining: 4.0 });
+            state.blockedTargets.push({ enemy: target });
             state.target = alternate.enemy;
             state.fallbackCurrent = alternate.enemy;
             state.noProgress = 0;
@@ -7241,7 +7241,18 @@
                     if (unit.autoOverrideTimer <= 0) overrideExpired.push(unit);
                 }
             }
-            if (!this._autoBattle) return;
+            if (!this._autoBattle) {
+                for (const unit of this._players || []) {
+                    const state = unit && unit.className === "KNIGHT"
+                        ? unit._ccKnightAutoPursuitState : null;
+                    if (!state) continue;
+                    state.noProgress = 0;
+                    state.retryCooldown = 0;
+                    state.lastX = unit.x;
+                    state.lastY = unit.y;
+                }
+                return;
+            }
 
             // A manually moved ally is fixed only during its three-second
             // override. Force a new formation plan on the exact frame that its
