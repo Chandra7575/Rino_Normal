@@ -1,3 +1,14 @@
+CURRENT RINO ARCHER BOSS FIRING-CELL RESERVATION FIX 0.9.9.129 (SOURCE PASS; MZ PLAYTEST PENDING)
+- `CC_Prototype.js` v0.9.9.129 prevents obsolete pending grid destinations of melee allies being reassigned to a boss from reserving Rino / ARCHER's boss-row firing cell.
+- Every ally's current formation cell remains reserved. Only the superseded pending destination of an eligible boss-melee reassignment is omitted before ranged firing-cell selection.
+- Successful boss-melee assignments reset their old grid destination so the later unique-destination guard cannot reclaim a stale cell.
+- Archer retains first choice of an available boss-aligned firing cell. If no legal boss-row cell is free, the ranged unit holds its current committed formation cell instead of receiving an unrelated, unshootable lane.
+- The normal-wave ranged fallback, Rino's range / damage / attack cadence / frame-20 projectile release / skills, Saren's front-side rule, Shizuru's melee behavior and boss melee spacing are unchanged.
+- The v0.9.9.128 Shizuru KNIGHT alternate-target fallback and earlier Saint Heal popup anchor remain included.
+- Only plugin #1 `CC_Prototype.js` is replaced; no other plugin, plugin-order, database, skill, animation-profile, asset or parameter changes.
+- Full core source passes V8 syntax compilation. Focused extracted-planner harnesses pass for the only-free-boss-row cell, fully blocked boss-row hold, normal-wave fallback and manual / fixed melee exclusions. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+- See CHANGELOG_RINO_ARCHER_BOSS_FIRING_CELL_0.9.9.129.md and PLAYTEST_RINO_ARCHER_BOSS_FIRING_CELL_0.9.9.129.md.
+
 CURRENT PROTECTION SHIELD DURABILITY COLOR 0.8.38 (MZ COLOR SMOKE TEST PASS; EXTENDED REGRESSION PENDING)
 - `CC_BattleVFX.js` v0.8.38 reads each Protection barrier's live `amount / maxAmount` ratio and progressively reduces the golden shell's saturation and brightness as the barrier is depleted.
 - Full capacity retains 100% saturation / brightness; near depletion approaches 34% saturation / 76% brightness. The original golden color identity remains.
