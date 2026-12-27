@@ -73,6 +73,23 @@ Saren / Actor 2's database Note is now:
 
 The three slots continue to use the universal animation mapping. Slot 3 selects `actor_02_skill2.png`; no Actor Animation plugin or profile remapping is required. Native MZ database files `Actors.json` and `Skills.json` are tracked in this repository under `project/data/`, and the active branch now contains the Saren Slot 3 assignment and Skill 166 adapter tag.
 
+## 3B. Shizuru / Actor 3 reference kit
+
+| Slot | Type | Native Skill ID | Skill | Actor animation | Tactical behavior |
+|---|---|---:|---|---|---|
+| 1 | Normal | 167 | Saint Heal | `skill0` | Auto previews the living ally with the lowest HP percentage; currently visual-only |
+| 2 | Normal | 168 | Protection | `skill1` | Grants an individual physical-damage barrier to living allies within 150 tactical pixels |
+| 3 | Ultimate | — | Sacred Punish (planned) | `skill2` | Future offensive Ultimate; mechanics are not approved yet |
+
+Current Shizuru / Actor 3 Note assignments:
+
+```text
+<CCBattleSkillSlot1:167>
+<CCBattleSkillSlot2:168>
+```
+
+Protection's source candidate uses 1 Mana, a 12-second cooldown, a 12-second barrier duration and a 150px target radius. Capacity is 2% of Shizuru's Max HP at Skill Level 1 and gains +10% relative potency per level to 2.8% at Level 5. It absorbs physical direct damage only; magical hits and Poison / Burn ticks bypass it. Reapplication refreshes / replaces capacity instead of stacking.
+
 ## 4. Initial Reid tuning (provisional)
 
 The user specified qualitative "Medium" effects. These numbers are implementation baselines, not final balance approvals:
