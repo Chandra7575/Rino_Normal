@@ -1,5 +1,7 @@
 # Changelog — Shizuru Saint Heal automatic lowest-HP targeting and VFX 0.2.0
 
+**Historical revision:** superseded by [Saint Heal 0.3.0](CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.3.0.md), which restores HP-percentage selection and replaces the recipient / caster motion.
+
 **Date:** 2026-12-27  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Target:** RPG Maker MZ 1.8.0, 1280×720
