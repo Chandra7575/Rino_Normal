@@ -266,6 +266,16 @@
           "frame": 10,
           "action": "play",
           "component": "heal"
+        },
+        {
+          "frame": 11,
+          "action": "start",
+          "component": "castMotes"
+        },
+        {
+          "frame": 25,
+          "action": "stop",
+          "component": "castMotes"
         }
       ],
       "components": {
@@ -287,6 +297,17 @@
           "particleCount": 14,
           "particleScale": 0.12,
           "particleLifeTicks": 28
+        },
+        "castMotes": {
+          "type": "healGather",
+          "anchor": "source",
+          "offsetX": 0,
+          "offsetY": -66,
+          "emitEveryTicks": 5,
+          "particleScale": 0.14,
+          "particleLifeTicks": 24,
+          "opacity": 0.78,
+          "fadeTicks": 8
         }
       }
     }
