@@ -15,7 +15,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
-| #7 | `CC_DatabaseBridge.js` | 0.8.18 | Shizuru / Actor 3 assigned to KNIGHT by default; existing saved Plugin Manager settings require `KnightActorId = 3` |
+| #7 | `CC_DatabaseBridge.js` | 0.8.19 | Shizuru / Actor 3 assigned to KNIGHT; `<CCBattleAttackRange:...>` can tune WARRIOR / KNIGHT basic strike range |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.5 | Shared formula / variance / preview; Rino Concentration VFX removed from persistent buff layer; MZ pending |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet atlas cell widths and Shizuru / Actor 3 profile; MZ visual recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
@@ -616,7 +616,7 @@ The animation add-on is optional and does not replace or change the stable eight
 
 Grounding is configured through `grounding.defaultMode` and optional `grounding.states` overrides. `perFrame` preserves authored frame placement relative to the fixed pivot. `idleReference` reuses the first visible idle frame's crop reference for a configured state. Supported states are idle, walk, attack, skill, damage, death and result. Intentional per-frame corrections remain in `frameArtOffsetYByState` profile data.
 
-For detailed file maps, see [the Rino atlas notes](../img/actor-animations/actor_01/README.md), [the Saren atlas notes](../img/actor-animations/actor_02/README.md) and [the Shizuru atlas notes](../img/actor-animations/actor_03/README.md).
+For Shizuru, the database Actor note defaults to `<CCBattleAttackRange:42>`. This controls basic strike distance only; the existing `range:180` is retained for engagement / pursuit planning. The note tag can be changed to tune the melee strike distance. For detailed file maps, see [the Rino atlas notes](../img/actor-animations/actor_01/README.md), [the Saren atlas notes](../img/actor-animations/actor_02/README.md) and [the Shizuru atlas notes](../img/actor-animations/actor_03/README.md).
 
 ## Animation Quality option
 
