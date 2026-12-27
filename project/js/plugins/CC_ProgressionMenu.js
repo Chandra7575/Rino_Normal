@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.2 Fixed progression-tree header, legend and scroll layout (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.3 Removes retired Guard / Arcane Nova skill descriptions from the progression tree (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param CommandName
@@ -11,6 +11,10 @@
  *
  * @help
  * CC_ProgressionMenu.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.7.3 - REMOVE RETIRED GUARD / ARCANE NOVA SKILL DESCRIPTIONS
+ * - Keep the progression menu aligned with the active Actor-owned skill set.
+ * - Preserve passive branches, purchases, save data and the tree layout.
  * ---------------------------------------------------------------------------
  * VERSION 0.7.2 - ACTOR SKILL BUFF PROGRESSION DESCRIPTIONS
  *
@@ -40,7 +44,7 @@
  * - Cancel from Actor selection returns to Menu > Skills.
  *
  * Installation:
- * - Load after CC_SkillProgression.js v0.3.4 and CC_ProgressionUI.js v0.2.1.
+ * - Load after CC_SkillProgression.js v0.3.6 and CC_ProgressionUI.js v0.2.1.
  * - Optional plugin position 13. Keep plugin positions 1-12 unchanged.
  * - Existing in-battle Character Info > UPGRADE remains available.
  *
@@ -50,7 +54,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionMenu";
-    const VERSION = "0.7.2";
+    const VERSION = "0.7.3";
     const params = window.PluginManager ? window.PluginManager.parameters(PLUGIN_NAME) || {} : {};
     const COMMAND_NAME = String(params.CommandName || "Progression").trim() || "Progression";
     const PROGRESSION = window.CC_SkillProgression;
@@ -158,11 +162,9 @@
 
     const skillDescriptions = {
         warriorPowerSlash: "Direct melee attack. Each skill level adds 10% of its configured base damage.",
-        knightGuard: "Reduces incoming damage for nearby allies. Each level above Lv 1 adds 5 percentage points of Guard reduction.",
         archerVolley: "Self-buff: raises Physical ATK and Physical Crit Rate. Each skill level increases both buff magnitudes by 10% of their base values.",
         archerArrowStorm: "Break Arrow: damages one enemy in front. Skill levels increase configured base damage.",
         archerPiercingShot: "Arrow Rain: damages every enemy in front range. Skill levels increase configured base damage.",
-        mageNova: "Magical area attack around the selected target. Skill levels increase configured base damage."
     };
     const passiveDescriptions = {
         hp: "Increases maximum HP by 1% per rank.",
