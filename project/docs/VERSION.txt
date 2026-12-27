@@ -1,3 +1,12 @@
+CURRENT SHIZURU SELF-SKILL VFX GROUND ANCHOR 0.8.37 (MZ VISUAL PLAYTEST PENDING)
+- `CC_BattleVFX.js` v0.8.37 routes Shizuru's Slot 1 / Slot 2 caster motes through the stable profile-based battlefield ground pivot.
+- Saint Heal uses that same Shizuru-only pivot when she is the recipient; other Actors retain the existing art-ground anchor.
+- Preset JSON, offsets, particle tuning, event frames, effect lifetime, popup timing, skill behavior and Protection shell logic are unchanged.
+- No preset JSON, animation profile, asset, database, Plugin Manager parameter or plugin-order change is required. Replace only optional plugin #20 `CC_BattleVFX.js`.
+- Plugin header and runtime diagnostic version are synchronized at 0.8.37; the prior internal-version mismatch is corrected.
+- V8 syntax and focused source assertions pass. RPG Maker MZ 1.8.0 visual verification remains pending.
+- See CHANGELOG_SHIZURU_SELF_VFX_GROUND_ANCHOR_0.8.37.md and PLAYTEST_SHIZURU_SELF_VFX_GROUND_ANCHOR_0.8.37.md.
+
 CURRENT SHIZURU KNIGHT AUTO PURSUIT FALLBACK 0.9.9.128 (PARTIAL MZ IMPROVEMENT CONFIRMED)
 - `CC_Prototype.js` detects stalled KNIGHT / Shizuru Auto Battle pursuit and searches for another reachable regular enemy.
 - When Shizuru is blocked on the same target as Saren / WARRIOR, she prefers a different reachable enemy; unclaimed targets receive priority. An in-range attack blocked by ally-body overlap also counts as a stalled engagement.
@@ -12,7 +21,7 @@ CURRENT SHIZURU SAINT HEAL POPUP POSITION 0.8.5 (MZ PLAYTEST COMPLETE)
 - `CC_ActorAnimation.js` v0.9.1.17 retains each animation frame's alpha-cropped visible rectangle and exposes its transformed scene-space bounds.
 - The metadata covers both cropped Rino / Saren frames and Shizuru's fixed-cell renderer.
 - `CC_Prototype.js` v0.9.9.128 anchors the HEAL popup 28px inside the current frame's actual visible top edge.
-- `CC_BattleVFX.js` v0.8.36 tick-72 timing, 84-tick receiver VFX, 120-tick fallback, recovery, resources and popup styling remain unchanged.
+- `CC_BattleVFX.js` v0.8.37 tick-72 timing, 84-tick receiver VFX, 120-tick fallback, recovery, resources and popup styling remain unchanged.
 - Both modified JavaScript plugins pass V8 syntax compilation. The user confirmed the corrected popup position and completed the dedicated MZ playtest checklist on 2026-12-28.
 - See CHANGELOG_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md and PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md.
 
@@ -26,7 +35,7 @@ CURRENT SHIZURU SAINT HEAL POPUP VERTICAL POSITION 0.8.4 (SOURCE CANDIDATE)
 
 CURRENT SHIZURU SAINT HEAL POPUP ANCHOR + TIMING 0.8.3 (SOURCE CANDIDATE)
 - `CC_Prototype.js` v0.9.9.125 adds `healPopupPointFor()`, resolving the receiving Actor's visible custom animation sprite bounds rather than the compact party-card sprite.
-- `CC_BattleVFX.js` v0.8.36 passes this art-aware point to the existing popup API and moves the popup from tick 78 to tick 72 of the existing 84-tick receiver effect.
+- `CC_BattleVFX.js` v0.8.37 passes this art-aware point to the existing popup API and moves the popup from tick 78 to tick 72 of the existing 84-tick receiver effect.
 - Tick 72 is immediately after the 26-tick convergence sparkles finish; no overlap with their fade is intended.
 - The receiver/caster VFX, animation frames, anchor, particle tuning, opacity, brightness and lifetime remain unchanged.
 - HP recovery, heal formula, target selection, Mana, cooldown and green popup style remain unchanged.
