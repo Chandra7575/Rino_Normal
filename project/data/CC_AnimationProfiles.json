@@ -26,6 +26,11 @@
       "role": "WARRIOR",
       "defaultDatabaseId": 2,
       "profileId": "saren"
+    },
+    {
+      "role": "KNIGHT",
+      "defaultDatabaseId": 3,
+      "profileId": "shizuru"
     }
   ],
   "profiles": {
@@ -185,6 +190,85 @@
         },
         "result": {
           "sheet": "actor_02_result",
+          "frames": "all",
+          "fps": 20,
+          "loop": false
+        }
+      },
+      "idleSourceFacing": "right",
+      "idleFacing": "left",
+      "walkSourceFacing": "right",
+      "grounding": {
+        "defaultMode": "perFrame",
+        "states": {}
+      }
+    },
+    "shizuru": {
+      "archetype": "humanoid_melee",
+      "assetRoot": "img/actor-animations/actor_03/",
+      "sourceFacing": "left",
+      "defaultFacing": "right",
+      "allowMovementFlip": true,
+      "anchor": {
+        "type": "ground",
+        "x": 0.5,
+        "y": 0.59375
+      },
+      "artOffset": {
+        "x": 0,
+        "bottom": 0
+      },
+      "displayBounds": {
+        "width": 172,
+        "height": 150
+      },
+      "sheetCellWidths": {
+        "actor_03_skill2": 965
+      },
+      "frameArtOffsetYByState": {},
+      "clips": {
+        "idle": {
+          "sheet": "actor_03_idle",
+          "frames": "all",
+          "fps": 10,
+          "loop": true
+        },
+        "walk": {
+          "sheet": "actor_03_run",
+          "frames": "all",
+          "fps": 20,
+          "loop": true
+        },
+        "attack": {
+          "sheet": "actor_03_attack",
+          "frames": "all",
+          "fps": 30,
+          "loop": false
+        },
+        "skill": {
+          "sheets": [
+            "actor_03_skill0",
+            "actor_03_skill1",
+            "actor_03_skill2"
+          ],
+          "frames": "all",
+          "fps": 20,
+          "loop": false
+        },
+        "damage": {
+          "sheet": "actor_03_damage",
+          "frames": "all",
+          "fps": 20,
+          "loop": false
+        },
+        "death": {
+          "sheet": "actor_03_die",
+          "frames": "all",
+          "fps": 15,
+          "loop": false
+        },
+        "result": {
+          "sheet": "actor_03_result",
           "frames": "all",
           "fps": 20,
           "loop": false
