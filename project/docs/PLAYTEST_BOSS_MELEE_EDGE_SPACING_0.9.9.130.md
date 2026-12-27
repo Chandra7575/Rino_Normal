@@ -16,6 +16,8 @@
 - [ ] Start with both melee allies approaching from the same side of the boss. Confirm they do not remain idle when their initial approach points overlap.
 - [ ] Confirm both melee allies move into valid boss attack positions and perform their normal basic-attack animations.
 - [ ] Confirm both attacks connect and reduce boss HP; neither ally repeatedly holds position or waits indefinitely.
+- [ ] At top- and bottom-edge positions where full sprite clearance is impossible, confirm both same-boss allies still attack while in strike range, even if their visible footprints overlap slightly.
+- [ ] Confirm the overlap exception ends when either ally moves out of strike range or changes target; ordinary collision separation / attack blocking must apply again.
 - [ ] Repeat when the boss occupies the top row and is close to the upper battlefield boundary.
 - [ ] Repeat when the boss occupies the bottom row and is close to the lower battlefield boundary.
 - [ ] Repeat with the boss near the vertical center. Confirm normal full-body separation is preferred when space permits.
@@ -30,7 +32,7 @@
 - [ ] Confirm Rino still receives a legal firing cell on the one-row boss's occupied row, and Mage does not claim the same cell.
 - [ ] Confirm larger multi-row bosses still allow melee allies to use distinct legal approach positions.
 - [ ] Confirm ordinary enemy-wave pursuit, Shizuru's KNIGHT alternate-target fallback, Rino's range / projectile timing, skills, Mana and cooldowns remain unchanged.
-- [ ] Confirm no persistent hold flag, overlapping destination, target oscillation, console error or warning occurs.
+- [ ] Confirm no persistent hold flag, collision-push oscillation, unintended overlap between unrelated allies, target oscillation, console error or warning occurs.
 
 ## Acceptance boundary
 
