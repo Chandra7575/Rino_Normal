@@ -36,7 +36,7 @@ Run this in the RPG Maker MZ developer console during battle and copy the return
     ? s.currentSkillTarget(u, c) : null;
   const a = window.CC_BuffDebuff;
   return {
-    coreVersion: window.CC_ActorSkillExecution && window.CC_ActorSkillExecution.version,
+    executorVersion: window.CC_ActorSkillExecution && window.CC_ActorSkillExecution.version,
     executorReady: !!(window.CC_ActorSkillExecution && window.CC_ActorSkillExecution.isReady()),
     definitions: window.CC_BattleSkillDefinitions && window.CC_BattleSkillDefinitions.diagnostics(),
     popup: window.CC_DamagePopup || null,
