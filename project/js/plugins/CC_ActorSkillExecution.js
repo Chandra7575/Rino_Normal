@@ -98,7 +98,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.5";
+    const VERSION = "0.5.6";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -752,6 +752,10 @@
                     Number.isFinite(Number(effect.percent)) && Number(effect.percent) > 0 &&
                     Number.isFinite(Number(effect.durationSeconds)) && Number(effect.durationSeconds) > 0;
             }
+            if (effect.type === "visualOnly") {
+                return effect.purpose === "castingPreview" &&
+                    effect.targetSelector === "primaryTarget";
+            }
             if (effect.type === "status") {
                 return ["poison", "burn"].includes(effect.statusKey) &&
                     effect.targetSelector === "statusAreaAroundPrimary" &&
@@ -791,6 +795,16 @@
             if (targeting.primaryTarget.mode !== "source") return null;
             resolvedPrimary = unit;
             effectTargets = [unit];
+        } else if (targeting.type === "singleAlly") {
+            if (targeting.primaryTarget.mode !== "selectedAlly" ||
+                !primaryTarget || Array.isArray(primaryTarget) ||
+                !Array.isArray(scene._players) || !scene._players.includes(primaryTarget) ||
+                primaryTarget.alive !== true || primaryTarget.isEntering === true ||
+                targeting.effectTargets.mode !== "primaryTarget") {
+                return false;
+            }
+            resolvedPrimary = primaryTarget;
+            effectTargets = [resolvedPrimary];
         } else {
             if (!["nearestValidInActorStrikeRange", "frontmostValidInActorStrikeRange"].includes(targeting.primaryTarget.mode) ||
                 !primaryTarget || Array.isArray(primaryTarget) ||
@@ -851,6 +865,15 @@
             if (targets.length === 0) {
                 if (effect.type === "status" || effect.type === "debuff") continue;
                 return false;
+            }
+
+            if (effect.type === "visualOnly") {
+                if (effect.purpose !== "castingPreview" || targets.length !== 1 ||
+                    targets.some(target => !Array.isArray(scene._players) ||
+                        !scene._players.includes(target) || target.alive !== true ||
+                        target.isEntering === true)) return false;
+                effectActions.push({ type: "visualOnly", targets });
+                continue;
             }
 
             if (effect.type === "damage") {
@@ -1002,6 +1025,7 @@
 
         let damageHitCount = 0;
         let deferredDamageCount = 0;
+        let visualOnlyCount = 0;
         let buffCount = 0;
         let statusAttemptCount = 0;
         let debuffAttemptCount = 0;
@@ -1041,6 +1065,12 @@
 
         for (const action of effectActions) {
             if (action.skipIfBattleResult && (scene._result || scene._pendingBattleResult)) {
+                continue;
+            }
+
+            if (action.type === "visualOnly") {
+                visualOnlyCount += action.targets.length;
+                messages.push("CASTING PREVIEW ONLY · HP RESTORATION PENDING");
                 continue;
             }
 
@@ -1183,8 +1213,8 @@
             }
         }
 
-        if (damageHitCount <= 0 && deferredDamageCount <= 0 && buffCount <= 0 &&
-            statusAttemptCount <= 0 && debuffAttemptCount <= 0 &&
+        if (damageHitCount <= 0 && deferredDamageCount <= 0 && visualOnlyCount <= 0 &&
+            buffCount <= 0 && statusAttemptCount <= 0 && debuffAttemptCount <= 0 &&
             cooldownReductionCount <= 0) {
             const currentMana = Math.max(0, Number(scene._mana) || 0);
             const maxMana = Math.max(0, Number(scene._manaMax) || 0);
@@ -1408,6 +1438,11 @@
     function skillAnimationTargetUnits(scene, unit, chosenTarget, config) {
         if (!scene || !unit || !config) return [];
         if (config.targetType === "self") return [unit];
+        if (config.targetType === "singleAlly") {
+            return chosenTarget && Array.isArray(scene._players) &&
+                scene._players.includes(chosenTarget) && chosenTarget.alive &&
+                !chosenTarget.isEntering ? [chosenTarget] : [];
+        }
         if (config.targetType === "allAllies") {
             return (scene._players || []).filter(ally => ally && ally.alive);
         }
