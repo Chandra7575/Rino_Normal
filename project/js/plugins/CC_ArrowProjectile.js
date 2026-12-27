@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.23 Adds a short wind trail to Arrow Rain projectiles (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.24 Adds Rino's optional one-shot basic-arrow release flash (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.23
+ * CC_ArrowProjectile.js v0.3.24
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -18,6 +18,9 @@
  *
  * BEHAVIOR
  * - Normal ARCHER attacks retain their frame-20 release and homing projectile.
+ *   Rino additionally gets a brief bow-side release flash at that same frame;
+ *   Options > Basic Attack VFX can disable this presentation without affecting
+ *   the projectile, damage, or skill effects.
  * - Break Arrow (Actor 1 / Skill 161 / Slot 1) retains its frame-15 release
  *   and larger straight projectile. It leaves a short red energy trail while
  *   moving; the trail is limited to Break Arrow and fades behind the arrow.
@@ -74,7 +77,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ArrowProjectile";
-    const VERSION = "0.3.23";
+    const VERSION = "0.3.24";
     const IMAGE_FOLDER = "img/projectiles/";
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
@@ -121,6 +124,24 @@
     function isArcher(unit) {
         return !!unit &&
             String(unit.className || "").trim().toUpperCase() === "ARCHER";
+    }
+
+    function isRino(unit) {
+        const animationApi = window.CC_ActorAnimation;
+        if (animationApi && typeof animationApi.profileForUnit === "function") {
+            const profile = animationApi.profileForUnit(unit);
+            return !!(profile && profile.profileId === "rino");
+        }
+        return Number(unit && unit.databaseActorId) === 1;
+    }
+
+    function playRinoBasicArrowReleaseVfx(scene, player, target) {
+        if (!isRino(player)) return false;
+        const vfx = window.CC_BattleVFX;
+        if (!vfx || typeof vfx.playBasicAttackPreset !== "function") return false;
+        return vfx.playBasicAttackPreset(
+            scene, player, target, "rino_basic_arrow_release"
+        );
     }
 
     function isValidTarget(enemy) {
@@ -1599,7 +1620,13 @@
             const pending = queue.shift();
             if (queue.length === 0) player._ccPendingArrowAttacks = [];
             if (player.alive && isValidTarget(pending.target)) {
-                this.launchArrowProjectile(player, pending.target, pending.amount, { formulaContext: pending.formulaContext });
+                const launched = this.launchArrowProjectile(
+                    player, pending.target, pending.amount,
+                    { formulaContext: pending.formulaContext }
+                );
+                if (launched) {
+                    playRinoBasicArrowReleaseVfx(this, player, pending.target);
+                }
             }
             return;
         }
@@ -1664,7 +1691,13 @@
         const pending = queue.shift();
         if (queue.length === 0) player._ccPendingArrowAttacks = [];
         if (!player.alive || !isValidTarget(pending.target)) return;
-        this.launchArrowProjectile(player, pending.target, pending.amount, { formulaContext: pending.formulaContext });
+        const launched = this.launchArrowProjectile(
+            player, pending.target, pending.amount,
+            { formulaContext: pending.formulaContext }
+        );
+        if (launched) {
+            playRinoBasicArrowReleaseVfx(this, player, pending.target);
+        }
     };
 
     // An interrupted attack / skill must not release a stale queued projectile later.

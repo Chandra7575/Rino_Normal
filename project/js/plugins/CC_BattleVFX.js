@@ -57,9 +57,10 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.17";
+    const VERSION = "0.8.18";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
+    const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
     const MAX_PARTICLES_PER_SEQUENCE = 80;
 
     // Explicit asset allow-list: preset data selects a known sheet ID, never an
@@ -105,6 +106,109 @@
     const ANCHORS = ["source", "target", "between"];
     const EVENT_ACTIONS = ["start", "stop", "play"];
     const PERSISTENT_GATHER_TYPES = Object.freeze(["flameGather", "windGather", "precisionGather"]);
+    const BASIC_ATTACK_VFX_SYMBOL = "ccBasicAttackVfx";
+    const DEFAULT_BASIC_ATTACK_VFX_ENABLED = true;
+
+    function isBasicAttackVfxEnabled() {
+        return typeof ConfigManager === "undefined"
+            ? DEFAULT_BASIC_ATTACK_VFX_ENABLED
+            : ConfigManager[BASIC_ATTACK_VFX_SYMBOL] !== false;
+    }
+
+    // Keep basic-attack presentation optional and persisted through MZ's normal
+    // config file. Turning it OFF prevents basic-VFX sequence / sprite creation.
+    if (typeof ConfigManager !== "undefined") {
+        let storedBasicAttackVfxEnabled = DEFAULT_BASIC_ATTACK_VFX_ENABLED;
+        Object.defineProperty(ConfigManager, BASIC_ATTACK_VFX_SYMBOL, {
+            configurable: true,
+            enumerable: true,
+            get() {
+                return storedBasicAttackVfxEnabled;
+            },
+            set(value) {
+                storedBasicAttackVfxEnabled = value !== false;
+            }
+        });
+
+        const originalMakeConfigData = ConfigManager.makeData;
+        if (typeof originalMakeConfigData === "function") {
+            ConfigManager.makeData = function() {
+                const config = originalMakeConfigData.apply(this, arguments);
+                config[BASIC_ATTACK_VFX_SYMBOL] = this[BASIC_ATTACK_VFX_SYMBOL];
+                return config;
+            };
+        }
+
+        const originalApplyConfigData = ConfigManager.applyData;
+        if (typeof originalApplyConfigData === "function") {
+            ConfigManager.applyData = function(config) {
+                const result = originalApplyConfigData.apply(this, arguments);
+                this[BASIC_ATTACK_VFX_SYMBOL] =
+                    config && config[BASIC_ATTACK_VFX_SYMBOL] != null
+                        ? config[BASIC_ATTACK_VFX_SYMBOL]
+                        : DEFAULT_BASIC_ATTACK_VFX_ENABLED;
+                return result;
+            };
+        }
+    }
+
+    if (typeof Window_Options !== "undefined" && Window_Options.prototype) {
+        const optionsProto = Window_Options.prototype;
+        const originalAddGeneralOptions = optionsProto.addGeneralOptions;
+        if (typeof originalAddGeneralOptions === "function") {
+            optionsProto.addGeneralOptions = function() {
+                originalAddGeneralOptions.apply(this, arguments);
+                if (!this._list || !this._list.some(command =>
+                    command && command.symbol === BASIC_ATTACK_VFX_SYMBOL)) {
+                    this.addCommand("Basic Attack VFX", BASIC_ATTACK_VFX_SYMBOL);
+                }
+            };
+        }
+
+        const originalStatusText = optionsProto.statusText;
+        if (typeof originalStatusText === "function") {
+            optionsProto.statusText = function(index) {
+                if (this.commandSymbol(index) === BASIC_ATTACK_VFX_SYMBOL) {
+                    return isBasicAttackVfxEnabled() ? "ON" : "OFF";
+                }
+                return originalStatusText.apply(this, arguments);
+            };
+        }
+
+        const originalProcessOk = optionsProto.processOk;
+        if (typeof originalProcessOk === "function") {
+            optionsProto.processOk = function() {
+                if (this.commandSymbol(this.index()) === BASIC_ATTACK_VFX_SYMBOL) {
+                    this.changeValue(BASIC_ATTACK_VFX_SYMBOL,
+                        !isBasicAttackVfxEnabled());
+                    return;
+                }
+                return originalProcessOk.apply(this, arguments);
+            };
+        }
+
+        const originalCursorRight = optionsProto.cursorRight;
+        if (typeof originalCursorRight === "function") {
+            optionsProto.cursorRight = function(wrap) {
+                if (this.commandSymbol(this.index()) === BASIC_ATTACK_VFX_SYMBOL) {
+                    this.changeValue(BASIC_ATTACK_VFX_SYMBOL, true);
+                    return;
+                }
+                return originalCursorRight.apply(this, arguments);
+            };
+        }
+
+        const originalCursorLeft = optionsProto.cursorLeft;
+        if (typeof originalCursorLeft === "function") {
+            optionsProto.cursorLeft = function(wrap) {
+                if (this.commandSymbol(this.index()) === BASIC_ATTACK_VFX_SYMBOL) {
+                    this.changeValue(BASIC_ATTACK_VFX_SYMBOL, false);
+                    return;
+                }
+                return originalCursorLeft.apply(this, arguments);
+            };
+        }
+    }
 
     function clamp(value, minimum, maximum) {
         return Math.max(minimum, Math.min(maximum, value));
@@ -2759,21 +2863,62 @@
     }
 
     function updateSceneVfx(scene) {
-        const list = scene && scene._ccBattleVfxSequences;
-        if (!Array.isArray(list) || list.length === 0) return;
+        const skillSequences = scene && scene._ccBattleVfxSequences;
+        const basicAttackSequences = scene && scene._ccBattleVfxBasicAttackSequences;
+        const lists = [skillSequences, basicAttackSequences]
+            .filter(list => Array.isArray(list));
+        if (!lists.some(list => list.length > 0)) return;
         ensureVfxLayer(scene);
         if (scene._result) {
-            for (const sequence of list) clearSequence(sequence);
-            list.length = 0;
+            for (const list of lists) {
+                for (const sequence of list) clearSequence(sequence);
+                list.length = 0;
+            }
             return;
         }
-        for (let i = list.length - 1; i >= 0; i--) {
-            const sequence = list[i];
-            if (!updateSequence(scene, sequence)) {
-                clearSequence(sequence);
-                list.splice(i, 1);
+        // Skill and basic-attack VFX have independent pools. A burst of normal
+        // attacks cannot evict a skill sequence or exceed the skill VFX cap.
+        for (const list of lists) {
+            for (let i = list.length - 1; i >= 0; i--) {
+                const sequence = list[i];
+                if (!updateSequence(scene, sequence)) {
+                    clearSequence(sequence);
+                    list.splice(i, 1);
+                }
             }
         }
+    }
+
+    function playBasicAttackPreset(scene, unit, target, presetId) {
+        if (!isBasicAttackVfxEnabled() || !installed || presetState !== "ready" ||
+            !scene || scene._result || !validUnit(unit) || !validUnit(target)) {
+            return false;
+        }
+        const id = String(presetId || "").trim();
+        const preset = presets.get(id);
+        if (!preset) return false;
+
+        const sequence = resolvePresetSequence(
+            scene, unit, target, { targetType: "enemy" }, id, preset, 0
+        );
+        if (!sequence) return false;
+        sequence.animationFinished = true;
+        sequence.nextEventIndex = preset.events.length;
+
+        ensureVfxLayer(scene);
+        if (!Array.isArray(scene._ccBattleVfxBasicAttackSequences)) {
+            scene._ccBattleVfxBasicAttackSequences = [];
+        }
+        const list = scene._ccBattleVfxBasicAttackSequences;
+        while (list.length >= MAX_ACTIVE_BASIC_ATTACK_SEQUENCES) {
+            clearSequence(list.shift());
+        }
+        list.push(sequence);
+
+        // This is a one-shot action cue, not an animation sequence. Dispatch
+        // its preset once at arrow release and let the shared renderer expire it.
+        for (const event of preset.events) fireEvent(scene, sequence, event);
+        return true;
     }
 
     function composeUltimatePreset(presetId, preset, cuePreset) {
@@ -2846,6 +2991,9 @@
                 originalCreate.call(this);
                 ensureVfxLayer(this);
                 if (!Array.isArray(this._ccBattleVfxSequences)) this._ccBattleVfxSequences = [];
+                if (!Array.isArray(this._ccBattleVfxBasicAttackSequences)) {
+                    this._ccBattleVfxBasicAttackSequences = [];
+                }
             };
         }
 
@@ -3006,8 +3154,12 @@
         if (typeof originalTerminate === "function") {
             proto.terminate = function() {
                 for (const sequence of this._ccBattleVfxSequences || []) clearSequence(sequence);
+                for (const sequence of this._ccBattleVfxBasicAttackSequences || []) {
+                    clearSequence(sequence);
+                }
                 if (this._ccBattleVfxLayer) removeSprite(this._ccBattleVfxLayer);
                 this._ccBattleVfxSequences = [];
+                this._ccBattleVfxBasicAttackSequences = [];
                 this._ccBattleVfxLayer = null;
                 this._ccBattleVfxHost = null;
                 return originalTerminate.apply(this, arguments);
@@ -3031,6 +3183,12 @@
         getPreset(presetId) {
             return presetState === "ready" ? presets.get(String(presetId || "")) || null : null;
         },
+        isBasicAttackVfxEnabled() {
+            return isBasicAttackVfxEnabled();
+        },
+        playBasicAttackPreset(scene, unit, target, presetId) {
+            return playBasicAttackPreset(scene, unit, target, presetId);
+        },
         diagnostics(scene) {
             return Object.freeze({
                 version: VERSION,
@@ -3041,6 +3199,10 @@
                 presetIds: Object.freeze(Array.from(presets.keys())),
                 activeSequenceCount: scene && Array.isArray(scene._ccBattleVfxSequences)
                     ? scene._ccBattleVfxSequences.length : 0,
+                activeBasicAttackSequenceCount:
+                    scene && Array.isArray(scene._ccBattleVfxBasicAttackSequences)
+                        ? scene._ccBattleVfxBasicAttackSequences.length : 0,
+                basicAttackVfxEnabled: isBasicAttackVfxEnabled(),
                 textureReady: textureCacheReady,
                 spriteSheets: Object.freeze(Array.from(spriteSheetBitmaps.entries()).map(([assetId, bitmap]) =>
                     Object.freeze({

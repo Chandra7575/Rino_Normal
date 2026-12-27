@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.17, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.18, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.17 fixes the `windGather` persistent-event validator omission. The complete preset library now loads; the user confirmed on 2026-12-27 that Rino's and Saren's skill effects are restored in RPG Maker MZ 1.8.0. Runtime diagnostics showed all six presets present, `presetState: ready`, zero issues and both spritesheets ready. Preset data, actor animation, projectiles and combat values are unchanged. Detailed interruption / cleanup and performance checks remain open.
+**Status:** v0.8.18 adds the optional saved `Options > Basic Attack VFX` switch and a separate one-shot basic-attack sequence pool. Rino's basic arrow-release flash is driven by the existing frame-20 projectile release hook; skill presets and projectile timing are unchanged. MZ visual / option persistence testing is pending. The user-confirmed v0.8.17 skill-VFX restoration remains the baseline.
 
 ## Ownership
 
@@ -89,6 +89,16 @@ The sprite sheet is preloaded when the preset library is installed. Runtime diag
 The VFX container is placed at the bottom of the existing damage-popup layer. Effects therefore render above battlefield units but below damage numbers. The VFX layer does not capture pointer input.
 
 Sequences are started only after successful skill activation and only when a target is available for non-self skills. Source / target coordinates are refreshed while the effect is active. Animation completion stops persistent emitters; animation interruption cancels future events and fades active components. Battle result and scene termination clear all remaining sprites.
+
+## Basic normal-attack VFX
+
+`Options > Basic Attack VFX` is saved through RPG Maker MZ `ConfigManager`. It defaults to ON. OFF skips basic-attack VFX sequence creation entirely; it does not disable projectiles, damage, targeting, attack timing, or skill VFX.
+
+Rino's first basic-attack effect uses the `rino_basic_arrow_release` preset. `CC_ArrowProjectile.js` calls the shared `CC_BattleVFX.playBasicAttackPreset` API only after Rino's normal arrow has successfully launched on completed attack frame 20. The preset reuses the cached `precisionBurst` texture as one pale-cyan / white bow-side flash (9 scene ticks), with its horizontal offset mirrored toward the assigned target. It creates no projectile, particle emitter, trail, or persistent aura.
+
+Basic-attack sequences use `_ccBattleVfxBasicAttackSequences` and a bounded pool of 12, separate from the skill sequence pool. Each sequence is marked complete immediately after its one-shot event is dispatched; the existing shared visual lifecycle fades and removes it. Scene result and termination cleanup cover both pools. Other actors do not receive this Rino-specific preset, and the Options switch does not suppress skill presets.
+
+`CC_ArrowProjectile.js` retains the normal Archer frame-20 arrow release, Break Arrow frame-15 release, and Arrow Rain frames 11 / 12 / 13. The new presentation hook runs after the frame-20 arrow launch succeeds; it does not move or delay any release event.
 
 ## Installation
 

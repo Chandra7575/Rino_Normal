@@ -1,7 +1,7 @@
 # Playtest — Shizuru basic-attack artwork advance 0.1.0
 
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
-**Status:** User selected 25px as the preferred visual advance; manifest validation and renderer-method tests pass. Final in-engine confirmation of the 25px setting is pending.
+**Status:** The user confirmed that 25px is the preferred visual result on 2026-12-27. Manifest validation and renderer-method tests pass. The remaining regression checklist items below are still pending unless marked during playtest.
 
 ## Install
 
@@ -11,8 +11,8 @@
 
 ## Sword contact
 
-- [ ] When Shizuru attacks an enemy to her right, her normal-attack artwork advances 25px toward that enemy.
-- [ ] When Shizuru attacks an enemy to her left, her normal-attack artwork advances 25px toward that enemy.
+- [x] User-confirmed: Shizuru's normal-attack artwork advances 25px toward the assigned enemy.
+- [ ] Verify both left-side and right-side target approaches during the regression pass.
 - [ ] The sword tip visually reaches / contacts the enemy during the attack pose without the character body appearing to lunge too far.
 - [ ] The artwork returns to its normal root position as soon as the attack animation ends or is interrupted.
 - [ ] Repeated attacks do not accumulate additional offsets.
@@ -35,8 +35,7 @@
 
 ## Result
 
-- [ ] Shizuru right-side enemy attack visually confirmed.
-- [ ] Shizuru left-side enemy attack visually confirmed.
+- [x] User confirmed the 25px visual advance is satisfactory.
 - [ ] Frame-14 damage timing confirmed unchanged.
 - [ ] Movement / pursuit and other animation states passed regression.
 - [ ] Any further adjustment is documented before changing the offset again.

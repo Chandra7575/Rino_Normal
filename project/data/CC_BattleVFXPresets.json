@@ -236,6 +236,29 @@
           "spiralTurns": 1.05
         }
       }
+    },
+    "rino_basic_arrow_release": {
+      "events": [
+        {
+          "frame": 1,
+          "action": "play",
+          "component": "flash"
+        }
+      ],
+      "components": {
+        "flash": {
+          "type": "precisionBurst",
+          "anchor": "source",
+          "offsetX": 28,
+          "offsetY": -78,
+          "durationTicks": 9,
+          "scaleX": 0.42,
+          "scaleY": 0.36,
+          "opacity": 0.76,
+          "fadeInTicks": 0,
+          "fadeOutTicks": 8
+        }
+      }
     }
   }
 }

@@ -33,6 +33,6 @@ The user noticed that Shizuru's sword tip did not visually reach the enemy durin
 
 ## Files
 
-- `project/data/CC_AnimationProfiles.json` — Shizuru `attackAdvanceX: 18`
+- `project/data/CC_AnimationProfiles.json` — Shizuru `attackAdvanceX: 25`
 - `project/docs/ANIMATION_STANDARD_V1.md` — documents the attack-art advance contract
 - `project/docs/PLAYTEST_SHIZURU_ATTACK_ART_ADVANCE_0.1.0.md` — visual / regression checklist
