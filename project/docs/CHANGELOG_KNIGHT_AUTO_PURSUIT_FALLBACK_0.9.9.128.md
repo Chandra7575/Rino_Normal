@@ -3,7 +3,7 @@
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Core plugin:** `CC_Prototype.js` v0.9.9.128  
 **Engine target:** RPG Maker MZ 1.8.0  
-**Status:** Source candidate; JavaScript syntax validation passed. Actual MZ playtest pending.
+**Status:** JavaScript syntax validation passed. Partial user MZ feedback received on 2026-12-28: behavior is better; detailed acceptance and regression checks remain pending.
 
 ## Problem
 
@@ -27,6 +27,8 @@ During Auto Battle, Saren / WARRIOR and Shizuru / KNIGHT can be assigned to the 
 No changes to damage, strike range, attack cadence, skill execution, animation timing, Mana, cooldowns, enemy movement, manual focus priority or Plugin Manager order. The fallback applies to KNIGHT Auto Battle pursuit only.
 
 ## Validation
+
+**Partial MZ feedback — 2026-12-28:** The user tested the updated build and reported that the behavior is better. This confirms improvement, not full acceptance. The detailed target fallback, target retention / restoration, no-alternative retry, manual-focus guards, action locks, Saren preservation, boss behavior and regression checklist remain open.
 
 - Full `CC_Prototype.js` source passes V8 syntax compilation.
 - Source inspection confirms the fallback runs inside the Auto Battle movement pass after action / drag / override / AoE-evasion guards and before the boss-hold movement exit.
