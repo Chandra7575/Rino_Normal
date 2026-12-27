@@ -3952,17 +3952,16 @@
             if (!Array.isArray(this._players)) return null;
             let best = null;
             let bestRate = Infinity;
-            let bestHp = Infinity;
             for (const ally of this._players) {
                 if (!ally || ally.alive !== true || ally.isEntering === true) continue;
                 const hp = Math.max(0, Number(ally.hp));
                 const maxHp = Number(ally.maxHp);
                 if (!Number.isFinite(hp) || !Number.isFinite(maxHp) || maxHp <= 0) continue;
                 const rate = Math.max(0, Math.min(1, hp / maxHp));
-                if (rate < bestRate || (rate === bestRate && hp < bestHp)) {
+                // Strict comparison preserves deployed-party order on exact ties.
+                if (rate < bestRate) {
                     best = ally;
                     bestRate = rate;
-                    bestHp = hp;
                 }
             }
             return best;
