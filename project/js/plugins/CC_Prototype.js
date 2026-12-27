@@ -6295,6 +6295,21 @@
             return animated ? 54 : Math.max(24, 74 * scale * 0.36);
         }
 
+        areBossPursuersBothAttackReady(a, b) {
+            if (!a || !b || !a.alive || !b.alive) return false;
+            const boss = this.bossPursuitTargetFor(a);
+            if (!boss || boss !== this.bossPursuitTargetFor(b)) return false;
+
+            // An edge-constrained one-row boss can leave a few pixels of
+            // unavoidable actor-footprint overlap even at the widest legal
+            // vertical spacing. Once both allies are genuinely in strike range
+            // of that same boss, do not let the overlap shove either one out
+            // of range or block the attack. The exception is not active while
+            // either unit is still approaching or cannot currently hit.
+            return this.playerAttackDistanceToEnemy(boss, a) <= this.playerStrikeRangePx(a) &&
+                this.playerAttackDistanceToEnemy(boss, b) <= this.playerStrikeRangePx(b);
+        }
+
         hasOverlappingAllyBody(unit) {
             if (!unit || !Array.isArray(this._players) ||
                 this.isUnitInEnemyCombatZone(unit)) return false;
@@ -6303,6 +6318,7 @@
             return this._players.some(other => {
                 if (!other || other === unit || !other.alive ||
                     this.isUnitInEnemyCombatZone(other)) return false;
+                if (this.areBossPursuersBothAttackReady(unit, other)) return false;
                 const requiredX = halfWidth + this.playerCollisionHalfWidth(other) + 2;
                 const requiredY = halfHeight + this.playerCollisionHalfHeight(other) + 2;
                 return Math.abs(unit.x - other.x) < requiredX &&
@@ -6362,6 +6378,7 @@
                         // must not shove, orbit, or action-lock one another.
                         if (this.isUnitInEnemyCombatZone(a) ||
                             this.isUnitInEnemyCombatZone(b)) continue;
+                        if (this.areBossPursuersBothAttackReady(a, b)) continue;
                         const minX = halfWidth(a) + halfWidth(b) + 2;
                         const minY = halfHeight(a) + halfHeight(b) + 2;
                         const dx = pa.x - pb.x;
