@@ -7153,7 +7153,9 @@
             // Shizuru from oscillating between two inaccessible enemies.
 
             const currentGap = this.playerAttackDistanceToEnemy(target, unit);
-            if (currentGap <= this.playerStrikeRangePx(unit) + 1) {
+            const inStrikeRange = currentGap <= this.playerStrikeRangePx(unit) + 1;
+            const allyOverlapBlocksAttack = inStrikeRange && this.hasOverlappingAllyBody(unit);
+            if (inStrikeRange && !allyOverlapBlocksAttack) {
                 state.noProgress = 0;
                 state.lastX = unit.x;
                 state.lastY = unit.y;
@@ -7171,7 +7173,8 @@
             }
             state.noProgress = (Number(state.noProgress) || 0) + elapsed;
 
-            let routeHeld = !!(target.isBoss && unit._ccBossPursuitHoldPosition);
+            let routeHeld = allyOverlapBlocksAttack ||
+                !!(target.isBoss && unit._ccBossPursuitHoldPosition);
             if (!target.isBoss) {
                 const order = this.getWarriorPursuitOrder(unit);
                 const point = this.warriorPursuitTargetPoint(unit, target, order);
