@@ -1,10 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.33 Reliable Protection recipient capture and animation-completion fallback (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.34 Stable Protection shell ground-pivot tracking (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.33
+ * CC_BattleVFX.js v0.8.34
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.34 - STABLE PROTECTION GROUND-PIVOT ANCHOR
+ * - Anchor each recipient shell and its attached motes to the stable logical
+ *   floor pivot used by CC_ActorAnimation, not the crop-adjusted sprite bottom.
+ * - Prevent the foot ring from drifting vertically as animation frames change.
+ * - Preserve live ally tracking, exact barrier references and all fade behavior.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.33 - RELIABLE PROTECTION RECIPIENT CAPTURE
  * - Capture each barrier at the moment Protection applies it, including a
@@ -100,7 +106,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.33";
+    const VERSION = "0.8.34";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -2036,6 +2042,45 @@
         };
     }
 
+    function protectionGroundPoint(unit) {
+        const animation = unit && unit._ccActorAnimation;
+        const profile = animation && animation.profile;
+        if (!animation || !profile) return healTargetGroundPoint(unit);
+
+        // Match CC_ActorAnimation.syncGroundGuides: use the logical battler root
+        // plus fixed profile offsets and the authored per-frame correction.
+        // animation.art.y is the bottom of the cropped bitmap, not the floor
+        // pivot; it also includes frameAnchor.bottomY and therefore shifts as
+        // different animation crops are displayed.
+        const source = unitPoint(unit);
+        const card = unit && unit.sprite;
+        const rootX = card && Number.isFinite(Number(card.x))
+            ? Number(card.x) : source.x;
+        const rootY = card && Number.isFinite(Number(card.y))
+            ? Number(card.y) : source.y;
+        if (!Number.isFinite(rootX) || !Number.isFinite(rootY)) {
+            return { x: NaN, y: NaN };
+        }
+
+        const artOffsetX = Number.isFinite(Number(profile.artOffsetX))
+            ? Number(profile.artOffsetX) : 0;
+        const artBottomOffset = Number.isFinite(Number(profile.artBottomOffset))
+            ? Number(profile.artBottomOffset) : 0;
+        const frameIndex = Array.isArray(animation.frames)
+            ? animation.frames[animation.frame] : animation.frame;
+        const offsetsForState = profile.frameArtOffsetYByState
+            ? profile.frameArtOffsetYByState[animation.state] : null;
+        const rawFrameOffset = offsetsForState
+            ? offsetsForState[frameIndex] : null;
+        const frameArtOffsetY = Number.isFinite(Number(rawFrameOffset))
+            ? Number(rawFrameOffset) : 0;
+
+        return {
+            x: rootX + artOffsetX,
+            y: rootY + artBottomOffset + frameArtOffsetY
+        };
+    }
+
     function resolvePresentation(config) {
         const configuredPresentation = config && isObject(config.presentation)
             ? config.presentation : null;
@@ -2818,7 +2863,7 @@
         let createdCount = 0;
         for (const ally of recipients) {
             const barrier = ally._ccPhysicalBarrier;
-            const ground = healTargetGroundPoint(ally);
+            const ground = protectionGroundPoint(ally);
             if (!ground || !Number.isFinite(ground.x) || !Number.isFinite(ground.y)) continue;
             const entry = addSprite(scene, sequence, textures().protectionShell,
                 ground.x + offsetX, ground.y + offsetY,
@@ -3546,7 +3591,7 @@
             const progress = clamp(activeAge / particle.life, 0, 1);
             if (particle.kind === "protectionMote" && particle.followUnit) {
                 const target = validUnit(particle.followUnit)
-                    ? healTargetGroundPoint(particle.followUnit) : null;
+                    ? protectionGroundPoint(particle.followUnit) : null;
                 if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) {
                     sprite.alpha = 0;
                 } else {
@@ -3772,7 +3817,7 @@
 
             entry.age = Math.max(0, Math.floor(finite(entry.age, 0))) + 1;
             const targetUnit = validUnit(entry.targetUnit) ? entry.targetUnit : null;
-            const target = targetUnit ? healTargetGroundPoint(targetUnit) : null;
+            const target = targetUnit ? protectionGroundPoint(targetUnit) : null;
             if (target && Number.isFinite(target.x) && Number.isFinite(target.y)) {
                 sprite.x = target.x + entry.offsetX;
                 sprite.y = target.y + entry.offsetY;

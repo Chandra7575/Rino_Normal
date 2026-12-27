@@ -1,23 +1,21 @@
-CURRENT SHIZURU PROTECTION VFX 0.1.3 — APPLY-TIME RECIPIENT CAPTURE + ANIMATION-END FALLBACK (SOURCE CANDIDATE)
-- Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.33; Skill 168 continues to use `shizuru_protection`.
-- The renderer now captures recipient + exact barrier-object references inside `applyPhysicalBarrier`, at the moment the successful Protection effect applies them.
-- An ally whose barrier is consumed during Shizuru's casting animation is still shown the short golden shell / break fade rather than being silently excluded.
-- Persistent shells remain only while their exact barrier object is still active; break, expiry, replacement and recipient removal fade them out.
-- If the one-shot animation ends / is interrupted before frame 25, the shell event is dispatched at animation end as a fallback.
-- Diagnostics report captured recipient count, shell trigger source, created count and active shell count.
-- No Protection capacity, targeting, Mana, cooldown, duration or Saint Heal behavior changed.
-- V8 syntax / branch JSON validation pass; RPG Maker MZ 1.8.0 visual and intermittent-cast regression remain pending.
-- See CHANGELOG_SHIZURU_PROTECTION_VFX_0.1.0.md and PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md.
+CURRENT SHIZURU PROTECTION VFX 0.1.4 — STABLE RECIPIENT GROUND-PIVOT ANCHOR (SOURCE CANDIDATE)
+- Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.34; Skill 168 continues to use `shizuru_protection`.
+- Root cause: the shell and its attached motes used the cropped animation artwork's `art.y`, which includes a per-frame bitmap-crop anchor correction. That is not the stable battlefield floor pivot.
+- Added a Protection-specific ground-point resolver that mirrors the actor animation's logical pivot: battler root + fixed profile offsets + the current authored frame correction, excluding the crop-bottom anchor.
+- Applied the same point when creating shells, following allies each update, and updating the four attached motes. Other healing / skill effects retain their existing anchor.
+- Exact barrier references, 8%–11.2% capacity, recipient capture, shell growth / opacity / fade-out, and break / expiry / replacement behavior are unchanged.
+- V8 plugin syntax, focused ground-pivot calculations, preset JSON and call-site checks pass; RPG Maker MZ 1.8.0 visual regression remains pending.
+- See CHANGELOG_SHIZURU_PROTECTION_RING_ANCHOR_0.8.34.md and PLAYTEST_SHIZURU_PROTECTION_RING_ANCHOR_0.8.34.md.
 
 CURRENT SHIZURU PROTECTION SKILL 168 — ACTOR-OWNED PHYSICAL BARRIER (SOURCE CANDIDATE)
 - Skill 168 = Protection; Shizuru / Actor 3 has Slot 1 = 167 Saint Heal and Slot 2 = 168 Protection. Skill 169 remains null.
 - Mana 1; cooldown 12s; radius 150 tactical pixels; barrier duration 12s.
-- Each living ally within range (including Shizuru) receives an individual barrier equal to 2% of Shizuru's Max HP at Skill Level 1; potency rises by 10% relative per level to 2.8% at Level 5.
+- Each living ally within range (including Shizuru) receives an individual barrier equal to 8% of Shizuru's Max HP at Skill Level 1; potency rises by 10% relative per level to 11.2% at Level 5.
 - Reapplication replaces / refreshes capacity; it does not stack. Physical direct hits consume capacity after DEF / DMG RES; magical hits and Poison / Burn ticks bypass it.
-- Updated: CC_Prototype.js v0.9.9.121; CC_ActorSkillExecution.js v0.5.8; CC_BattleSkillDefinitions.js v0.3.2; CC_SkillProgression.js v0.3.7; CC_ProgressionUI.js v0.2.2; CC_ProgressionMenu.js v0.7.4; CC_SkillDatabaseAdapter.js v0.1.7; CC_SkillChain.js v0.5.3; CC_BuffDebuff.js v0.9.3.7.
+- Updated `CC_Prototype.js` v0.9.9.121; `CC_ActorSkillExecution.js` v0.5.8; `CC_BattleSkillDefinitions.js` v0.3.2; `CC_SkillProgression.js` v0.3.7; `CC_ProgressionUI.js` v0.2.2; `CC_ProgressionMenu.js` v0.7.5; `CC_SkillDatabaseAdapter.js` v0.1.7; `CC_SkillChain.js` v0.5.3; `CC_BuffDebuff.js` v0.9.3.7; `CC_BattleVFX.js` v0.8.34.
 - Skill Chain advances normally and no longer triggers Guard merely because an Actor is KNIGHT. Retired Guard ranks are not transferred into Protection's different barrier-capacity progression.
 - Source checks are not an MZ playtest; RPG Maker MZ 1.8.0 acceptance remains PENDING.
-- See CHANGELOG_SHIZURU_PROTECTION_SKILL_0.1.0.md and PLAYTEST_SHIZURU_PROTECTION_SKILL_0.1.0.md.
+- See CHANGELOG_SHIZURU_PROTECTION_BALANCE_0.2.0.md, CHANGELOG_SHIZURU_PROTECTION_SKILL_0.1.0.md and PLAYTEST_SHIZURU_PROTECTION_BALANCE_0.2.0.md.
 
 CURRENT SKILL ID MIGRATION — SAINT HEAL 167 / REMOVE ARCANE NOVA 167 + GUARD 168 (2026-12-27)
 - Native Skill 167 now contains Saint Heal, with the former Skill 169 record copied to ID 167. Skill 168 and 169 were null placeholders at the time of the accepted migration; the later Protection candidate uses Skill 168 and Skill 169 remains null.
