@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.127 | Anchors delayed HEAL popup to the current frame's actual visible artwork. |
+| #1 | `CC_Prototype.js` | 0.9.9.128 | Adds a stable alternate-target fallback when Shizuru / KNIGHT stalls during Auto Battle pursuit; retains the delayed HEAL popup anchor. |
 | #4 | `CC_DamagePopup.js` | 0.7.4 | Adds a subdued green HEAL popup showing actual HP restored. |
 | #3 | `CC_SkillChain.js` | 0.5.3 | Advances successful Actor-owned skills without class-derived Guard activation; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
@@ -32,13 +32,21 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
 
+## Installing Shizuru KNIGHT Auto Battle alternate-target fallback — v0.9.9.128
+
+Replace only plugin #1 `CC_Prototype.js` with v0.9.9.128 from this branch. Keep plugin positions #2–#20, all other plugin versions, Plugin Manager parameters, database records, actor animation profiles / atlases, assets and save data unchanged. No new plugin parameter, database tag, asset or plugin-order change is required.
+
+During Auto Battle, the core tracks Shizuru / KNIGHT's movement progress against her assigned target. When the route solver repeatedly holds her at the current position, or she otherwise makes no movement progress for the configured threshold, she searches for another reachable regular enemy. When Saren is pursuing the same enemy, Shizuru prefers a different reachable target. The alternate is retained to avoid target oscillation; when it is defeated or invalid, the previous living target is restored for a retry. If no alternate route is available, the existing target remains assigned and route selection is retried. Explicit manual focus, attack / skill locks, damage recovery, AoE evasion and manual movement overrides retain priority. Saren's WARRIOR front-side behavior and the dedicated boss-spacing planner are unchanged. Bosses are not selected as alternate targets by this fallback.
+
+JavaScript syntax validation passes. Actual RPG Maker MZ 1.8.0 testing is still required. Follow the [v0.9.9.128 changelog](CHANGELOG_KNIGHT_AUTO_PURSUIT_FALLBACK_0.9.9.128.md) and [playtest checklist](PLAYTEST_KNIGHT_AUTO_PURSUIT_FALLBACK_0.9.9.128.md).
+
 ## Installing Shizuru Saint Heal — Skill 167 / Slot 1
 
 Replace these plugin files at their existing positions and the two data files below. Do not change Plugin Manager order or Actor skill-slot assignments.
 
 | Position | File | Required version / data |
 |---:|---|---|
-| #1 | `CC_Prototype.js` | v0.9.9.127 — recovery API, expected-heal preview, failure diagnostics and current-frame visible-art HEAL popup anchor |
+| #1 | `CC_Prototype.js` | v0.9.9.128 — recovery API, expected-heal preview, failure diagnostics and current-frame visible-art HEAL popup anchor |
 | #4 | `CC_DamagePopup.js` | v0.7.4 — green HEAL popup |
 | #8 | `CC_BuffDebuff.js` | v0.9.3.8 — shared Effective ATK read API |
 | #9 | `CC_ActorAnimation.js` | v0.9.1.17 — current-frame visible-art bounds API |
@@ -50,7 +58,7 @@ Replace these plugin files at their existing positions and the two data files be
 
 Saint Heal restores `floor(Effective ATK × [1 + 0.10 × (Skill Level − 1)])` HP. Effective ATK uses Shizuru's live MZ Actor ATK, including equipped weapon / armor, ATK passive ranks and active ATK buffs. It does not use enemy DEF, damage variance, Critical or Skill Chain. With the current level-1 loadout (Knight base ATK 18 + Cestus +5 = 23 Effective ATK), expected healing at Skill Levels 1–5 is **23 / 25 / 27 / 29 / 32 HP**.
 
-Saint Heal selects the living deployed ally with the lowest HP percentage, including Shizuru. Party-order tie-breaking and queued-target re-evaluation remain unchanged; no target range is added. Recovery caps at the target's Max HP, cannot revive defeated allies, and a full-HP target fails before Mana / cooldown commit. The skill preview shows the expected capped heal; a full-HP target shows `NO ALLY NEEDS HEALING`, while missing recovery dependencies show `SAINT HEAL NOT READY`. Auto Skill remains disabled. The existing `shizuru_saint_heal` caster / recipient VFX, anchor, frame timings, 84-tick lifetime and subdued brightness are unchanged. The actual recovery still occurs on activation; only the popup is deferred. `CC_Prototype.js` v0.9.9.127 and `CC_ActorAnimation.js` v0.9.1.17 anchor the popup to the current frame's alpha-cropped visible artwork, including Shizuru's fixed-cell renderer. The popup point is 28px inside that visible top edge. `CC_BattleVFX.js` v0.8.36 still releases it at tick 72 of the 84-tick receiver effect, immediately after the convergence sparkles fade. If the VFX event cannot claim the popup, a 120-tick delayed fallback uses the same current-frame bounds helper when available. Install and enable optional plugin #20 for the VFX-synchronized timing.
+Saint Heal selects the living deployed ally with the lowest HP percentage, including Shizuru. Party-order tie-breaking and queued-target re-evaluation remain unchanged; no target range is added. Recovery caps at the target's Max HP, cannot revive defeated allies, and a full-HP target fails before Mana / cooldown commit. The skill preview shows the expected capped heal; a full-HP target shows `NO ALLY NEEDS HEALING`, while missing recovery dependencies show `SAINT HEAL NOT READY`. Auto Skill remains disabled. The existing `shizuru_saint_heal` caster / recipient VFX, anchor, frame timings, 84-tick lifetime and subdued brightness are unchanged. The actual recovery still occurs on activation; only the popup is deferred. `CC_Prototype.js` v0.9.9.128 and `CC_ActorAnimation.js` v0.9.1.17 anchor the popup to the current frame's alpha-cropped visible artwork, including Shizuru's fixed-cell renderer. The popup point is 28px inside that visible top edge. `CC_BattleVFX.js` v0.8.36 still releases it at tick 72 of the 84-tick receiver effect, immediately after the convergence sparkles fade. If the VFX event cannot claim the popup, a 120-tick delayed fallback uses the same current-frame bounds helper when available. Install and enable optional plugin #20 for the VFX-synchronized timing.
 
 Replace all listed files and restart MZ. The current-frame popup-bounds playtest has been completed and user-confirmed in RPG Maker MZ 1.8.0; see the [completed popup-bounds playtest record](PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md). The separate [Saint Heal 0.8.1 diagnostic checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md) tracks its own validation scope.
 
