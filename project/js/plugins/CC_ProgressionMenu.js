@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.3 Removes retired Guard / Arcane Nova skill descriptions from the progression tree (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.4 Adds Shizuru Protection barrier progression descriptions (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param CommandName
@@ -54,7 +54,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ProgressionMenu";
-    const VERSION = "0.7.3";
+    const VERSION = "0.7.4";
     const params = window.PluginManager ? window.PluginManager.parameters(PLUGIN_NAME) || {} : {};
     const COMMAND_NAME = String(params.CommandName || "Progression").trim() || "Progression";
     const PROGRESSION = window.CC_SkillProgression;
@@ -161,6 +161,7 @@
     }
 
     const skillDescriptions = {
+        knightProtection: "Grants living allies within 150 tactical pixels a physical barrier equal to 2% of Shizuru's Max HP at Level 1. Each level adds 10% relative barrier potency. Reapplication refreshes rather than stacks; magical hits and status ticks bypass it.",
         warriorPowerSlash: "Direct melee attack. Each skill level adds 10% of its configured base damage.",
         archerVolley: "Self-buff: raises Physical ATK and Physical Crit Rate. Each skill level increases both buff magnitudes by 10% of their base values.",
         archerArrowStorm: "Break Arrow: damages one enemy in front. Skill levels increase configured base damage.",
@@ -313,6 +314,11 @@
                     Math.max(0, rank - 1) * Number(e.guardReductionPerLevelPercent || 5);
                 return "Lv " + rank + ": " + guard + "% Guard reduction";
             }
+            if (e.kind === "barrier") {
+                const capacityPercent = 2 * (1 + (rank - 1) * 0.10);
+                return "Lv " + rank + ": " + capacityPercent.toFixed(2) +
+                    "% of Shizuru MHP as barrier";
+            }
             const bonus = Math.max(0, rank - 1) * Number(e.bonusPerLevelPercent || 10);
             if (e.kind === "buff") {
                 return "Lv " + rank + ": " + (bonus > 0
@@ -332,6 +338,11 @@
                 return selectedRank <= 1
                     ? "BASE GUARD · 50% REDUCTION"
                     : "+" + Number(e.guardReductionPerLevelPercent || 5) + " percentage points Guard";
+            }
+            if (e.kind === "barrier") {
+                return selectedRank <= 1
+                    ? "BASE BARRIER · 2% SHIZURU MHP"
+                    : "+10% RELATIVE BARRIER POTENCY";
             }
             if (e.kind === "buff") {
                 return selectedRank <= 1
