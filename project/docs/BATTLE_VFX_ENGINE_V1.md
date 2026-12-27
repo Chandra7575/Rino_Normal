@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.28, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.29, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.28 keeps Saint Heal receiver VFX on the target's stable tactical X coordinate, avoiding the horizontal jump caused when `CC_ActorAnimation.js` mirrors its cropped sprite anchor during the skill-to-idle transition. Vertical placement still uses the live art-ground Y coordinate, and all receiver layers continue following real battlefield movement. Current preset-only brightness is streaks 0.38, halo 0.30, pulse 0.34 and sparkles 0.32; offsetY remains -38px; sequence duration remains 84 ticks. Shizuru's source-side `healGather` emitter, timing, particle scale and opacity are unchanged. Actual RPG Maker MZ 1.8.0 visual retest is pending.
+**Status:** v0.8.29 preserves Saint Heal's stable target anchor / reduced receiver brightness and adds Shizuru Protection's golden caster / recipient VFX. Saint Heal's green caster particles and existing receiver effect are unchanged. Protection uses a golden-tinted `healGather` emitter on visible `skill1` frames 12–24, followed after completed frame 25 by a target-following translucent shield shell on allies that actually received the barrier. The new Protection VFX source is integrated; actual RPG Maker MZ 1.8.0 visual retest is pending.
 
 ## Ownership
 
@@ -55,8 +55,11 @@ Current and retained component renderers are:
 | buffRise | One-shot source-attached spirit wisps that weave upward with small sparkle motes | play |
 | healRise | Five live-target-anchored descending light streaks, softened chest halo / pulse and lower-opacity outward sparkles | play |
 | healGather | Larger source-attached green-white motes emitted at the caster's ground point and drifting upward during the casting-frame window | start / stop |
+| protectionShell | Translucent golden shield shell with sparse geometric facets, foot ring and target-following rise motes | play |
 
 `healRise` is target-only: its anchor must be `target`, and its sprites follow the selected target's live `CC_ActorAnimation` art-bottom point instead of the caster or the target's sprite center. `shizuru_saint_heal` is the first preset using it. After completed `skill0` frame 10, five larger elongated green-white light streaks descend from above the recipient in a stagger and converge into a tight group at the upper torso. Their convergence triggers a softer expanding pale-green chest halo, a restrained central restoration pulse and eight lower-opacity sparkles that radiate outward. Each receiver element resolves the recipient's stable tactical X coordinate plus live art-ground Y every update. This prevents the skill-to-idle facing flip from inheriting the animation crop's horizontal anchor shift while preserving tracking during walking, pursuit, attacks and repositioning. The 84-tick one-shot has no floor ring, orbital ribbon, petal cloud, rising column, persistent aura, screen-wide dim or flash. The separate source-anchored `healGather` emitter starts after completed frame 11 and stops after completed frame 25, spawning larger particles at Shizuru's live ground point and sending them upward past her body; this caster-side presentation is unchanged by v0.8.28. The preset is visual data only and does not apply HP restoration.
+
+`protectionShell` is target-only and reads the recipients' active `_ccPhysicalBarrier` records for the casting Actor ID. It creates a brief golden translucent shell, sparse hexagonal facets, a soft elliptical foot seal and four low-opacity rising motes on each ally who actually received the barrier. Each shell follows that recipient's live art-ground anchor during movement; it fades after 72 scene ticks and does not represent the full 12-second gameplay duration. The `shizuru_protection` preset starts its source-attached `healGather` emitter after completed `skill1` frame 11 (so particles are visible from frame 12), stops it after completed frame 24, and plays the recipient shell after completed frame 25. Its `tint` value affects only this preset's emitted particles; Saint Heal remains green-white.
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
 
