@@ -1,7 +1,7 @@
 # Playtest — Shizuru Saint Heal casting particles 0.1.0
 
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
-**Status:** Source syntax and preset event checks PASS. In-engine visual testing is pending; Saint Heal is not yet attached to a playable Skill ID / Actor 3 Slot 1.
+**Status:** Skill 169 is now assigned to Shizuru Slot 1 and references this preset. Source syntax and preset event checks PASS. In-engine visual testing is pending; HP restoration is not part of this visual preview.
 
 ## Install
 
@@ -9,10 +9,12 @@
 - [ ] Replace `data/CC_BattleVFXPresets.json` with the matching branch version.
 - [ ] Keep optional plugin #20 enabled after `CC_LeaderSkill.js` (#19).
 - [ ] Confirm diagnostics report version `0.8.20`, `presetState: "ready"`, seven preset IDs, and zero issues.
+- [ ] Click Shizuru Slot 1 and select a living ally to activate the visual preview.
+- [ ] Confirm the preview spends 0 Mana, applies no cooldown and does not change target HP.
 
 ## Visual acceptance
 
-- [ ] After Saint Heal is assigned, confirm target healing glow / wisps begin after completed `skill0` frame 10 on the selected ally.
+- [ ] Confirm the target healing glow / wisps begin after completed `skill0` frame 10 on the selected ally.
 - [ ] Confirm small green-white motes begin around Shizuru after completed frame 11.
 - [ ] Confirm the motes are small, legible and low-density; they must not obscure Shizuru's animation.
 - [ ] Confirm the emitter remains attached to Shizuru rather than the selected ally.
@@ -36,4 +38,4 @@
 - [ ] Fade and interruption cleanup PASS.
 - [ ] Existing VFX regression PASS.
 
-**Acceptance boundary:** the preset is not connected to a live Saint Heal skill yet. Do not mark visual checks complete until that integration exists and the effect is inspected in RPG Maker MZ 1.8.0.
+**Acceptance boundary:** Skill 169 is connected as a visual-preview-only action, not a completed healing skill. Do not mark visual checks complete until the interaction is inspected in RPG Maker MZ 1.8.0.
