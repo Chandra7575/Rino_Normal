@@ -432,7 +432,8 @@
         }
       },
       "presentation": {
-        "actionCue": "skill"
+        "actionCue": "skill",
+        "vfxPreset": "shizuru_protection"
       }
     }
   }
