@@ -1,15 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.30 Adds Shizuru Protection golden VFX with activation-time recipient snapshots (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.31 Keeps Shizuru Protection shield VFX linked to active barriers (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.30
+ * CC_BattleVFX.js v0.8.31
  * ---------------------------------------------------------------------------
- * VERSION 0.8.30 - SNAPSHOT PROTECTION RECIPIENTS AT ACTIVATION
- * - Preserve the exact allies that received a fresh barrier when Protection
- *   activates, even if a barrier is depleted before the frame-25 VFX event.
- * - Keep the golden caster motes, target-following shell and Saint Heal intact.
+ * VERSION 0.8.31 - BARRIER-LINKED PROTECTION SHIELD VFX
+ * - Keep each recipient shell / foot ring visible while its exact barrier object
+ *   remains active, independent of the temporary skill-animation sequence.
+ * - Fade the shell when that barrier is depleted, expires, is replaced, or its
+ *   recipient is removed; clean all persistent shells at battle termination.
+ * - Preserve the frame-25 start, golden caster motes and Saint Heal unchanged.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.29 - SHIZURU PROTECTION GOLDEN BARRIER VFX
  * - Reuse Saint Heal gathering particles with a preset-controlled golden tint.
@@ -96,7 +98,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.30";
+    const VERSION = "0.8.31";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -2783,11 +2785,18 @@
             Math.floor(Number(sequence.unit && sequence.unit.databaseActorId) || 0));
         if (!scene || sourceActorId <= 0 || !Array.isArray(scene._players)) return;
 
-        // Use the barriers actually granted by this cast, rather than a fresh
-        // radius search at frame 25. This keeps the visuals aligned with gameplay.
+        // Use the exact barrier objects granted by this cast. A later refresh
+        // must not inherit this shell just because it uses the same source Actor.
+        const barrierRefs = sequence.protectionBarrierRefs instanceof Map
+            ? sequence.protectionBarrierRefs : null;
         const recipients = Array.isArray(sequence.protectionRecipients)
-            ? sequence.protectionRecipients.filter(validUnit) : [];
-        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 72)));
+            ? sequence.protectionRecipients.filter(ally => {
+                const barrier = ally && ally._ccPhysicalBarrier;
+                const expectedBarrier = barrierRefs && barrierRefs.get(ally);
+                return validUnit(ally) && !!barrier && barrier === expectedBarrier &&
+                    Number(barrier.sourceActorId) === sourceActorId &&
+                    Number(barrier.amount) > 0 && Number(barrier.remaining) > 0;
+            }) : [];
         const offsetX = finite(config.offsetX, 0);
         const offsetY = finite(config.offsetY, -85);
         const baseScaleX = clamp(finite(config.scaleX, 1), 0.1, 3);
@@ -2800,15 +2809,28 @@
         const fadeInTicks = Math.max(0, Math.floor(finite(config.fadeInTicks, 8)));
         const fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 22)));
         const growTicks = Math.max(1, Math.floor(finite(config.growTicks, 16)));
+        if (!Array.isArray(scene._ccBattleVfxProtectionShells)) {
+            scene._ccBattleVfxProtectionShells = [];
+        }
 
         for (const ally of recipients) {
+            const barrier = ally._ccPhysicalBarrier;
             const ground = healTargetGroundPoint(ally);
             if (!ground || !Number.isFinite(ground.x) || !Number.isFinite(ground.y)) continue;
             const entry = addSprite(scene, sequence, textures().protectionShell,
                 ground.x + offsetX, ground.y + offsetY,
-                "protectionShell", duration, config);
+                "protectionShell", Number.MAX_SAFE_INTEGER, config);
             if (!entry) continue;
+
+            // Persistent shields are scene-owned, not tied to the eight-entry
+            // transient skill VFX pool. The skill sequence can finish normally.
+            const sequenceIndex = sequence.visuals.indexOf(entry);
+            if (sequenceIndex >= 0) sequence.visuals.splice(sequenceIndex, 1);
+            scene._ccBattleVfxProtectionShells.push(entry);
+
             entry.targetUnit = ally;
+            entry.barrierRef = barrier;
+            entry.dismissed = false;
             entry.offsetX = offsetX;
             entry.offsetY = offsetY;
             entry.baseScaleX = baseScaleX;
@@ -2824,7 +2846,8 @@
             entry.sprite.scale.set(baseScaleX * initialScaleX, baseScaleY * initialScaleY);
             entry.sprite.alpha = 0;
 
-            // A few low-opacity sparks drift upward beside the shell.
+            // A few low-opacity sparks form the shield; the shell and foot ring
+            // remain visible after these short-lived motes have faded.
             for (let i = 0; i < 4; i++) {
                 const side = i % 2 === 0 ? -1 : 1;
                 const spread = 37 + (i % 2) * 12;
@@ -3168,12 +3191,23 @@
             } else if (entry.kind === "protectionShell") {
                 const targetUnit = validUnit(entry.targetUnit) ? entry.targetUnit : null;
                 const target = targetUnit ? healTargetGroundPoint(targetUnit) : null;
-                if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) {
-                    sprite.alpha = 0;
-                    continue;
+                if (target && Number.isFinite(target.x) && Number.isFinite(target.y)) {
+                    sprite.x = target.x + entry.offsetX;
+                    sprite.y = target.y + entry.offsetY;
                 }
-                sprite.x = target.x + entry.offsetX;
-                sprite.y = target.y + entry.offsetY;
+
+                const barrier = targetUnit && targetUnit._ccPhysicalBarrier;
+                const barrierActive = !!(targetUnit && barrier &&
+                    barrier === entry.barrierRef &&
+                    Number(barrier.amount) > 0 && Number(barrier.remaining) > 0);
+                if (!barrierActive && !entry.dismissed) {
+                    // Start a short, smooth fade only after this exact barrier
+                    // is gone or has been replaced. Keep the last anchor if the
+                    // recipient was removed from the battlefield.
+                    entry.dismissed = true;
+                    entry.duration = entry.age + Math.max(1, entry.fadeOutTicks);
+                }
+
                 const fadeIn = entry.fadeInTicks > 0
                     ? smoothStep01(entry.age / entry.fadeInTicks) : 1;
                 const fadeOut = entry.fadeOutTicks > 0
@@ -3596,6 +3630,21 @@
         sequence.particles.length = 0;
     }
 
+    function clearProtectionShells(scene) {
+        const shells = scene && scene._ccBattleVfxProtectionShells;
+        if (!Array.isArray(shells)) return;
+        for (const entry of shells) {
+            if (entry && entry.revealMask) {
+                if (entry.sprite) entry.sprite.mask = null;
+                removeSprite(entry.revealMask);
+                if (typeof entry.revealMask.destroy === "function") entry.revealMask.destroy();
+                entry.revealMask = null;
+            }
+            removeSprite(entry && entry.sprite);
+        }
+        shells.length = 0;
+    }
+
     function stopAllLoops(sequence) {
         for (const loop of sequence.loops.values()) {
             if (!loop.stopped) {
@@ -3676,17 +3725,21 @@
         const basicAttackSequences = scene && scene._ccBattleVfxBasicAttackSequences;
         const lists = [skillSequences, basicAttackSequences]
             .filter(list => Array.isArray(list));
-        if (!lists.some(list => list.length > 0)) return;
+        const protectionShells = scene && scene._ccBattleVfxProtectionShells;
+        const hasProtectionShells = Array.isArray(protectionShells) &&
+            protectionShells.length > 0;
+        if (!lists.some(list => list.length > 0) && !hasProtectionShells) return;
         ensureVfxLayer(scene);
         if (scene._result) {
             for (const list of lists) {
                 for (const sequence of list) clearSequence(sequence);
                 list.length = 0;
             }
+            clearProtectionShells(scene);
             return;
         }
-        // Skill and basic-attack VFX have independent pools. A burst of normal
-        // attacks cannot evict a skill sequence or exceed the skill VFX cap.
+        // Skill and basic-attack VFX have independent pools. Persistent shield
+        // shells use a separate scene-owned list and cannot be evicted by casts.
         for (const list of lists) {
             for (let i = list.length - 1; i >= 0; i--) {
                 const sequence = list[i];
@@ -3695,6 +3748,9 @@
                     list.splice(i, 1);
                 }
             }
+        }
+        if (hasProtectionShells) {
+            updateVisuals(scene, { visuals: protectionShells });
         }
     }
 
@@ -3803,6 +3859,9 @@
                 if (!Array.isArray(this._ccBattleVfxBasicAttackSequences)) {
                     this._ccBattleVfxBasicAttackSequences = [];
                 }
+                if (!Array.isArray(this._ccBattleVfxProtectionShells)) {
+                    this._ccBattleVfxProtectionShells = [];
+                }
             };
         }
 
@@ -3884,8 +3943,13 @@
                                 const barrier = ally && ally._ccPhysicalBarrier;
                                 return validUnit(ally) && barrier &&
                                     barrier !== previousProtectionBarriers.get(ally) &&
-                                    Number(barrier.sourceActorId) === sourceActorId;
+                                    Number(barrier.sourceActorId) === sourceActorId &&
+                                    Number(barrier.amount) > 0 && Number(barrier.remaining) > 0;
                             });
+                            sequence.protectionBarrierRefs = new Map(
+                                sequence.protectionRecipients.map(ally =>
+                                    [ally, ally._ccPhysicalBarrier])
+                            );
                         }
                         this._ccBattleVfxSequences.push(sequence);
                         sequenceId = sequence.id;
@@ -3980,9 +4044,11 @@
                 for (const sequence of this._ccBattleVfxBasicAttackSequences || []) {
                     clearSequence(sequence);
                 }
+                clearProtectionShells(this);
                 if (this._ccBattleVfxLayer) removeSprite(this._ccBattleVfxLayer);
                 this._ccBattleVfxSequences = [];
                 this._ccBattleVfxBasicAttackSequences = [];
+                this._ccBattleVfxProtectionShells = [];
                 this._ccBattleVfxLayer = null;
                 this._ccBattleVfxHost = null;
                 return originalTerminate.apply(this, arguments);
@@ -4025,6 +4091,9 @@
                 activeBasicAttackSequenceCount:
                     scene && Array.isArray(scene._ccBattleVfxBasicAttackSequences)
                         ? scene._ccBattleVfxBasicAttackSequences.length : 0,
+                activeProtectionShellCount:
+                    scene && Array.isArray(scene._ccBattleVfxProtectionShells)
+                        ? scene._ccBattleVfxProtectionShells.length : 0,
                 basicAttackVfxEnabled: isBasicAttackVfxEnabled(),
                 textureReady: textureCacheReady,
                 spriteSheets: Object.freeze(Array.from(spriteSheetBitmaps.entries()).map(([assetId, bitmap]) =>
