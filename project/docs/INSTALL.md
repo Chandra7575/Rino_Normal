@@ -11,18 +11,20 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.121 | Aligns Saint Heal with Skill 167 and removes retired Guard / Arcane Nova skill fallbacks; MZ playtest pending. |
-| #3 | `CC_SkillChain.js` | 0.5.3 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.121 | Adds physical barrier application, absorption and expiry for Protection; MZ playtest pending. |
+| #3 | `CC_SkillChain.js` | 0.5.3 | Advances successful Actor-owned skills without class-derived Guard activation; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.5 | Removes the retired Arcane Nova class Burn wrapper; generic Poison / Burn API retained |
 | #7 | `CC_DatabaseBridge.js` | 0.8.19 | Shizuru / Actor 3 assigned to KNIGHT; `<CCBattleAttackRange:...>` can tune WARRIOR / KNIGHT basic strike range |
-| #8 | `CC_BuffDebuff.js` | 0.9.3.7 | Removes retired Arcane Nova class SPD Down wrapper; generic formulas / debuffs / Guard mitigation retained |
+| #8 | `CC_BuffDebuff.js` | 0.9.3.7 | Removes retired Mage SPD Down wrapper; preserves incoming damage type through DEF / DMG RES for Protection |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet atlas cell widths and Shizuru / Actor 3 profile; MZ visual recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
-| #11 | `CC_SkillProgression.js` | 0.3.7 | Retires Guard / Arcane Nova active skill-rank entries; passive progression retained |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.7 | Maps active native skills; `knightSaintHeal` / HEAL uses Skill 167 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.3.2 | Validates `lowestHpAlly` primary targeting and the bounded `visualOnly` casting-preview effect |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.8 | Accepts the automatic lowest-HP ally mode for Saint Heal's visual preview; no HP restoration is applied |
+| #11 | `CC_SkillProgression.js` | 0.3.7 | Adds Actor-owned Knight Protection barrier ranks; passive progression retained |
+| #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency in Character Info |
+| #13 | `CC_ProgressionMenu.js` | 0.7.4 | Adds Protection rank descriptions and capacity values |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.7 | Maps eight active skills; `knightSaintHeal` / HEAL maps 167 and `knightProtection` / WARD maps 168 |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.3.2 | Validates `allAlliesWithinRange` physical barrier protection and `lowestHpAlly` targeting |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.8 | Executes Actor-owned finite-capacity physical barriers and Saint Heal's visual-only preview |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.8.28 | Stable receiver anchor prevents skill-to-idle facing drift; latest preset uses further-reduced receiver brightness |
 
