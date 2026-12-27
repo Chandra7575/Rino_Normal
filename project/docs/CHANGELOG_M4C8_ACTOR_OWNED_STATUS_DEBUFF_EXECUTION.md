@@ -1,5 +1,7 @@
 # M4C8 Changelog — Actor-Owned Ordered Status and Debuff Execution
 
+> **Historical branch snapshot:** this changelog documents the earlier Arcane Nova / Skill 167 implementation. The 2026-12-27 migration removed that record and moved Saint Heal to Skill 167; Skill 168 / Guard and Skill 169 are empty. Historical harness results below do not describe the current data set.
+
 **Date:** 2026-12-22  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
