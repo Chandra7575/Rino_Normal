@@ -5,7 +5,7 @@ CURRENT SKILL ID MIGRATION — SAINT HEAL 167 / REMOVE ARCANE NOVA 167 + GUARD 1
 - Updated `CC_Prototype.js` v0.9.9.120, `CC_StatusEffects.js` v0.7.5, `CC_BuffDebuff.js` v0.9.3.6, `CC_SkillProgression.js` v0.3.6, `CC_ProgressionMenu.js` v0.7.3 and `CC_SkillDatabaseAdapter.js` v0.1.6.
 - Removed the retired Knight Guard / Mage Arcane Nova class fallback skill actions, Auto Skill branches, Arcane Nova Burn / SPD DOWN class wrappers, obsolete progression entries and adapter mappings. Shared Guard damage mitigation remains available for the future Protection skill.
 - Preserved the Saint Heal `shizuru_saint_heal` VFX preset, renderer v0.8.28, animation profile, 84-tick receiver sequence, lower stable anchor, caster motes and current brightness values.
-- Data JSON parsing, active definition ID / Actor slot cross-checks and JavaScript syntax checks pass. Actual RPG Maker MZ 1.8.0 visual / queue / skill-button regression remains pending.
+- Data JSON parsing, active definition ID / Actor slot cross-checks and JavaScript syntax checks pass. User confirmed the coordinated migration works perfectly in RPG Maker MZ 1.8.0 on 2026-12-27; migration acceptance is PASS.
 - See CHANGELOG_SHIZURU_SKILL_ID_MIGRATION_0.1.0.md and PLAYTEST_SHIZURU_SKILL_ID_MIGRATION_0.1.0.md.
 CURRENT SAINT HEAL RECEIVER BRIGHTNESS REFINEMENT 0.7.4 (2026-12-27)
 - Preset-only update using the existing CC_BattleVFX.js v0.8.28 renderer; no plugin JavaScript replacement is required.
