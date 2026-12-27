@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.113 | Saren's Auto target remains committed during temporary route holds. The user confirmed the reported solo-melee pursuit bug fixed in MZ 1.8.0; broader regression / frame-time checks remain pending. |
+| #1 | `CC_Prototype.js` | 0.9.9.115 | KNIGHT pursuit now stops within its configured strike gap; Shizuru's basic hit is timed to frame 14. Source checks pass; MZ playtest pending. |
 | #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
@@ -103,6 +103,14 @@ CC_BattleVFX.diagnostics(SceneManager._scene)
 Expected: version `0.8.4`, `presetState: "ready"`, and `break_arrow_charged_precision` in `presetIds`. After using Break Arrow, `lastActivation` should identify Skill 161 and `presetId: "break_arrow_charged_precision"`.
 
 The existing frame-15 projectile release, trajectory, projectile size and combat rules are not changed. Concentration, Arrow Rain and Saren's VFX presets are not assigned this effect. See the [Break Arrow charged-precision changelog](CHANGELOG_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md) and [playtest checklist](PLAYTEST_BREAK_ARROW_CHARGED_PRECISION_0.8.4.md).
+
+## Installing Shizuru pursuit / frame-14 hit update v0.9.9.115
+
+Replace only plugin #1 `CC_Prototype.js` with v0.9.9.115 and replace `data/CC_AnimationProfiles.json` with the branch copy. Keep `CC_ActorAnimation.js` v0.9.1.13, `CC_DatabaseBridge.js` v0.8.19, the existing plugin order, Plugin Manager parameters, other database records, animation assets and save data unchanged. No new plugin parameters or plugin reordering are required.
+
+This update makes KNIGHT's pursuit stopping point respect the same body-gap calculation as its 42px basic-attack threshold, with a 2px approach margin. Shizuru's basic-attack damage / popup now occurs on frame 14. KNIGHT's 180px engagement / pursuit radius and WARRIOR / Saren behavior are preserved.
+
+Run the focused [Shizuru v0.1.1 playtest checklist](PLAYTEST_SHIZURU_PURSUIT_AND_FRAME14_HIT_0.1.1.md). RPG Maker MZ 1.8.0 in-engine verification is still required; source checks are not a playtest pass.
 
 ## Installing Saren Auto target retention v0.9.9.113
 
