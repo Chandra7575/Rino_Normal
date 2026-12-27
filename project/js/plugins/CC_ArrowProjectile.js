@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.24 Adds Rino's optional one-shot basic-arrow release flash (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.25 Adds Rino's optional one-shot basic-arrow release flash and red trail (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.24
+ * CC_ArrowProjectile.js v0.3.25
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -18,9 +18,9 @@
  *
  * BEHAVIOR
  * - Normal ARCHER attacks retain their frame-20 release and homing projectile.
- *   Rino additionally gets a brief bow-side release flash at that same frame;
- *   Options > Basic Attack VFX can disable this presentation without affecting
- *   the projectile, damage, or skill effects.
+ *   Rino additionally gets a brief bow-side release flash and a small red trail
+ *   on the launched arrow. Options > Basic Attack VFX disables both effects
+ *   without affecting the projectile, damage, or skill effects.
  * - Break Arrow (Actor 1 / Skill 161 / Slot 1) retains its frame-15 release
  *   and larger straight projectile. It leaves a short red energy trail while
  *   moving; the trail is limited to Break Arrow and fades behind the arrow.
@@ -77,7 +77,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ArrowProjectile";
-    const VERSION = "0.3.24";
+    const VERSION = "0.3.25";
     const IMAGE_FOLDER = "img/projectiles/";
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
@@ -85,6 +85,8 @@
     const BREAK_ARROW_SCALE = 1.30;       // Skill-specific; normal arrows keep 1.0.
     const BREAK_ARROW_TRAIL_LIFETIME = 0.18; // Seconds; short red trail behind the skill arrow.
     const BREAK_ARROW_TRAIL_SAMPLE_DISTANCE = 3; // Screen pixels between trail samples.
+    const RINO_BASIC_TRAIL_LIFETIME = 0.12; // Seconds; subtle trail for normal arrows only.
+    const RINO_BASIC_TRAIL_SAMPLE_DISTANCE = 5;
     const ARROW_RAIN_TRAIL_LIFETIME = 0.16; // Short wind wake, only while airborne.
     const ARROW_RAIN_TRAIL_SAMPLE_DISTANCE = 4;
     const ARROW_RAIN_WAVES = Object.freeze({ 11: 3, 12: 3, 13: 4 });
@@ -133,6 +135,12 @@
             return !!(profile && profile.profileId === "rino");
         }
         return Number(unit && unit.databaseActorId) === 1;
+    }
+
+    function isBasicAttackVfxEnabled() {
+        const vfx = window.CC_BattleVFX;
+        return !!(vfx && typeof vfx.isBasicAttackVfxEnabled === "function" &&
+            vfx.isBasicAttackVfxEnabled());
     }
 
     function playRinoBasicArrowReleaseVfx(scene, player, target) {
@@ -376,9 +384,11 @@
         const points = projectile && projectile.trailPoints;
         if (!graphics || !Array.isArray(points) || projectile.removed) return;
         const windTrail = projectile.trailStyle === "wind";
-        const lifetime = windTrail ? ARROW_RAIN_TRAIL_LIFETIME : BREAK_ARROW_TRAIL_LIFETIME;
-        const sampleDistance = windTrail
-            ? ARROW_RAIN_TRAIL_SAMPLE_DISTANCE : BREAK_ARROW_TRAIL_SAMPLE_DISTANCE;
+        const basicRedTrail = projectile.trailStyle === "basicRed";
+        const lifetime = windTrail ? ARROW_RAIN_TRAIL_LIFETIME :
+            (basicRedTrail ? RINO_BASIC_TRAIL_LIFETIME : BREAK_ARROW_TRAIL_LIFETIME);
+        const sampleDistance = windTrail ? ARROW_RAIN_TRAIL_SAMPLE_DISTANCE :
+            (basicRedTrail ? RINO_BASIC_TRAIL_SAMPLE_DISTANCE : BREAK_ARROW_TRAIL_SAMPLE_DISTANCE);
         const dt = Math.max(0, Math.min(0.1, Number(delta) || 0));
         for (const point of points) point.age += dt;
         const x = Number(projectile.x), y = Number(projectile.y);
@@ -390,7 +400,7 @@
             }
         }
         while (points.length > 0 && points[0].age >= lifetime) points.shift();
-        while (points.length > (windTrail ? 22 : 14)) points.shift();
+        while (points.length > (windTrail ? 22 : (basicRedTrail ? 9 : 14))) points.shift();
         graphics.clear();
         if (points.length < 2) return;
         for (let i = 1; i < points.length; i++) {
@@ -415,6 +425,15 @@
                 graphics.lineStyle(1.0 * fade + 0.1, 0x79d8f0, 0.28 * fade);
                 graphics.moveTo(previous.x + normalX * 3, previous.y + normalY * 3);
                 graphics.lineTo(current.x + normalX * 3, current.y + normalY * 3);
+            } else if (basicRedTrail) {
+                // Rino's normal arrow uses a thinner, shorter red wake than
+                // Break Arrow. No blur filter or extra particle sprites.
+                graphics.lineStyle(3.4 * fade + 0.18, 0x8f1425, 0.24 * fade);
+                graphics.moveTo(previous.x, previous.y);
+                graphics.lineTo(current.x, current.y);
+                graphics.lineStyle(1.45 * fade + 0.12, 0xff465d, 0.72 * fade);
+                graphics.moveTo(previous.x, previous.y);
+                graphics.lineTo(current.x, current.y);
             } else {
                 // Preserve Break Arrow's existing red trail appearance.
                 graphics.lineStyle(8 * fade + 0.5, 0x9e1427, 0.30 * fade);
@@ -970,6 +989,8 @@
             this.addChild(this._ccArrowProjectileLayer);
         }
 
+        const basicAttackVfxEnabled = launchOptions.isSkill !== true &&
+            isRino(player) && isBasicAttackVfxEnabled();
         const bitmap = ImageManager.loadBitmap(IMAGE_FOLDER, IMAGE_NAME, 0, true);
         const sprite = new Sprite(bitmap);
         if (sprite.anchor && typeof sprite.anchor.set === "function") {
@@ -1034,8 +1055,10 @@
             continuingAfterTargetDeath: false,
             isSkill: launchOptions.isSkill === true,
             redTrail: launchOptions.redTrail === true,
+            basicAttackTrail: basicAttackVfxEnabled,
             trailStyle: launchOptions.arrowRainTrail === true ? "wind" :
-                (launchOptions.redTrail === true ? "red" : ""),
+                (launchOptions.redTrail === true ? "red" :
+                    (basicAttackVfxEnabled ? "basicRed" : "")),
             trailGraphics: null,
             trailPoints: [],
             popupLabel: String(launchOptions.popupLabel || ""),
@@ -1055,7 +1078,8 @@
         setProjectileDisplaySize(sprite, bitmap, projectile.scaleMultiplier);
         if (straightPath) sprite.rotation = projectile.fixedRotation;
         this._ccArrowProjectiles.push(projectile);
-        if (projectile.redTrail || projectile.trailStyle === "wind") {
+        if (projectile.redTrail || projectile.trailStyle === "wind" ||
+            projectile.trailStyle === "basicRed") {
             createProjectileTrail(this, projectile);
         }
 
