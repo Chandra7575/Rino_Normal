@@ -1,4 +1,10 @@
-# Playtest — Shizuru Saint Heal casting particles 0.1.0
+# Superseded — Shizuru Saint Heal casting particles 0.1.0
+
+**Superseded by:** [Saint Heal auto-target and VFX 0.2.0](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.2.0.md). The previous tiny-mote tuning has been replaced by larger caster motes in `CC_BattleVFX.js` v0.8.21. Use the 0.2.0 checklist for current visual testing.
+
+---
+
+# Historical checklist — Shizuru Saint Heal casting particles 0.1.0
 
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
 **Status:** Skill 169 is now assigned to Shizuru Slot 1 and references this preset. Source syntax and preset event checks PASS. In-engine visual testing is pending; HP restoration is not part of this visual preview.
