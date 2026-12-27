@@ -28,4 +28,4 @@ Make the remaining capacity of Shizuru's Protection barrier readable during comb
 - JavaScript source syntax: PASS.
 - Focused source assertions: PASS (version, live current/max ratio, saturation / brightness mapping, active-barrier gating, filter cleanup, and unchanged alpha path).
 - PixiJS 5.3 ColorMatrixFilter API supports per-sprite saturation and brightness adjustments; see the [PixiJS v5.3.3 ColorMatrixFilter reference](https://pixijs.download/v5.3.3/docs/PIXI.filters.ColorMatrixFilter.html).
-- RPG Maker MZ 1.8.0 visual playtest: PENDING. Use [the v0.8.38 playtest checklist](PLAYTEST_SHIZURU_PROTECTION_DURABILITY_COLOR_0.8.38.md).
+- RPG Maker MZ 1.8.0 visual smoke test: PASS — the user confirmed on 2026-12-28 that the shield durability color behavior works as intended. Extended expiry / refresh / multi-shield / cleanup regression remains open; see [the v0.8.38 playtest checklist](PLAYTEST_SHIZURU_PROTECTION_DURABILITY_COLOR_0.8.38.md).
