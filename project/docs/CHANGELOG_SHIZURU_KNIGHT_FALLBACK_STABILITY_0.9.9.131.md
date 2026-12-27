@@ -2,6 +2,7 @@
 
 **Date:** 2026-12-28  
 **Target:** RPG Maker MZ 1.8.0  
+**Status:** Shizuru fallback vibration fix confirmed in MZ on 2026-12-28; broader fallback regression pending.  
 **File:** `project/js/plugins/CC_Prototype.js`
 
 ## Problem
@@ -27,7 +28,7 @@ The automatic alternate-target search also excluded bosses, even though the boss
 - The no-safe-slot harness returns no candidate and also restores temporary Actor state.
 - Extracted fallback-selection harness prefers a reachable ordinary enemy over a boss, then selects the boss when it is the only reachable candidate.
 - Static check confirms the vertical pursuit offset is no longer capped at 1.5 times the Actor half-height.
-- RPG Maker MZ 1.8.0 playtest is pending. Source harnesses do not establish in-engine movement, animation or attack behavior.
+- On 2026-12-28, the user confirmed in RPG Maker MZ 1.8.0 that the Shizuru up/down fallback vibration is fixed. This confirms the collision-offset correction in-engine. The remaining alternate-target / boss-fallback and broader regression checklist is still pending; source harnesses do not establish those behaviors.
 
 ## Installation boundary
 
