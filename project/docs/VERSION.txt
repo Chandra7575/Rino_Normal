@@ -2,10 +2,11 @@ CURRENT BOSS MELEE EDGE-SPACING FIX 0.9.9.130 (SOURCE PASS; MZ PLAYTEST PENDING)
 - `CC_Prototype.js` v0.9.9.130 searches the full legal vertical attack band when Saren / WARRIOR and Shizuru / KNIGHT receive overlapping boss approach points.
 - It prefers full collision separation and searches asymmetric positions, rather than testing only two symmetric points around the boss center.
 - When a top / bottom battlefield edge makes full separation impossible, it selects the widest available spacing while keeping both melee positions inside the attack-valid vertical band; it does not set a hold flag for that edge-constrained case.
+- If a small actor-footprint overlap remains unavoidable at an edge, two allies pursuing the same boss bypass collision shoving and the ally-overlap attack block only while both are actually inside that boss's strike range. Normal overlap handling resumes as soon as either is out of range or changes target.
 - Boss target identity, approach sides, horizontal standoff, Saren's front-side restriction and actual melee hit-range validation are retained.
 - The v0.9.9.129 Rino / ARCHER boss firing-cell reservation correction and v0.9.9.128 Shizuru alternate-target fallback remain included.
 - Only plugin #1 `CC_Prototype.js` is replaced. No plugin order, other plugin, database, skill, animation-profile, asset or parameter changes.
-- Full core source passes V8 syntax compilation. The actual extracted stabilizer passes centered-boss (112px separation) and top-edge-boss (100px maximum legal separation) geometry checks; both test positions remain inside melee attack reach and neither ally is held. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+- Full core source passes V8 syntax compilation. The actual extracted stabilizer passes centered-boss (112px separation), top-edge and bottom-edge (100px maximum legal separation) geometry checks; both positions remain inside melee attack reach and neither ally is held. The extracted same-boss overlap gate allows both in-range attackers while preserving normal blocking if either is out of range or pursuing a different target. Actual RPG Maker MZ 1.8.0 playtest remains pending.
 - See CHANGELOG_BOSS_MELEE_EDGE_SPACING_0.9.9.130.md and PLAYTEST_BOSS_MELEE_EDGE_SPACING_0.9.9.130.md.
 
 PREVIOUS RINO ARCHER BOSS FIRING-CELL RESERVATION FIX 0.9.9.129 (SOURCE PASS; MZ PLAYTEST PENDING)
