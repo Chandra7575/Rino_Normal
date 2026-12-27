@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.7 Actor-owned effects, automatic lowest-HP ally preview and Ultimate cooldown support (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.8 Actor-owned physical barriers, buffs, damage and support effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ActorSkillExecution.js v0.5.7
+ * CC_ActorSkillExecution.js v0.5.8
  * ---------------------------------------------------------------------------
  * M4C12 - SELECTED-ALLY VISUAL-ONLY CASTING PREVIEW
  * - Resolve singleAlly primary targets from the living Actor selected by the player.
@@ -104,7 +104,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.7";
+    const VERSION = "0.5.8";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -723,8 +723,7 @@
         }
 
         // Generic ordered execution supports damage, timed buffs, status
-        // effects and enemy debuffs. Protection / Guard remains on its legacy
-        // handler until the dedicated migration slice.
+        // effects, enemy debuffs, cooldown support and finite-capacity barriers.
         const supported = effects.every(effect => {
             if (!effect || typeof effect !== "object") return false;
             if (effect.type === "damage") {
@@ -788,6 +787,17 @@
                     Number.isFinite(Number(effect.percent)) && Number(effect.percent) > 0 &&
                     Number.isFinite(Number(effect.durationSeconds)) && Number(effect.durationSeconds) > 0 &&
                     (effect.rollMode === undefined || effect.rollMode === "independentPerTarget");
+            }
+            if (effect.type === "protection") {
+                const barrier = effect.barrier;
+                return effect.protectionKey === "physicalBarrier" &&
+                    effect.targetSelector === "allAlliesWithinRange" &&
+                    Number.isFinite(Number(effect.rangePx)) && Number(effect.rangePx) > 0 &&
+                    Number.isFinite(Number(effect.durationSeconds)) && Number(effect.durationSeconds) > 0 &&
+                    barrier && barrier.mode === "sourceMaxHpPercent" &&
+                    Number.isFinite(Number(barrier.basePercent)) && Number(barrier.basePercent) > 0 &&
+                    Number.isFinite(Number(barrier.skillLevelBonusPercent)) &&
+                    Number(barrier.skillLevelBonusPercent) >= 0 && Number(barrier.skillLevelBonusPercent) <= 100;
             }
             return false;
         });
@@ -853,6 +863,16 @@
             if (effect.targetSelector === "source") return [unit];
             if (effect.targetSelector === "primaryTarget") return resolvedPrimary ? [resolvedPrimary] : [];
             if (effect.targetSelector === "effectTargets") return effectTargets.slice();
+            if (effect.targetSelector === "allAlliesWithinRange") {
+                const range = Number(effect.rangePx);
+                const sx = Number(unit.x), sy = Number(unit.y);
+                if (!Array.isArray(scene._players) || ![range, sx, sy].every(Number.isFinite) || range <= 0) return null;
+                return scene._players.filter(ally => {
+                    if (!ally || ally.alive !== true || ally.isEntering === true) return false;
+                    const x = Number(ally.x), y = Number(ally.y);
+                    return Number.isFinite(x) && Number.isFinite(y) && Math.hypot(x - sx, y - sy) <= range;
+                });
+            }
             if (effect.targetSelector === "nearestAllyWithUltimateCooldown") {
                 const ally = findNearestAllyWithUltimateCooldown(scene, unit);
                 return ally ? [ally] : [];
@@ -871,6 +891,27 @@
             if (targets.length === 0) {
                 if (effect.type === "status" || effect.type === "debuff") continue;
                 return false;
+            }
+
+            if (effect.type === "protection") {
+                const barrier = effect.barrier || {};
+                const maxHp = Number(unit.maxHp);
+                const level = Math.max(1, Math.min(5, Math.floor(Number(config.skillLevel) || 1)));
+                const basePercent = Number(barrier.basePercent);
+                const levelBonus = Number(barrier.skillLevelBonusPercent);
+                const duration = Number(effect.durationSeconds);
+                if (effect.protectionKey !== "physicalBarrier" ||
+                    typeof scene.applyPhysicalBarrier !== "function" ||
+                    !Number.isFinite(maxHp) || maxHp <= 0 ||
+                    !Number.isFinite(basePercent) || basePercent <= 0 ||
+                    !Number.isFinite(levelBonus) || levelBonus < 0 ||
+                    !Number.isFinite(duration) || duration <= 0 ||
+                    targets.some(t => !Array.isArray(scene._players) ||
+                        !scene._players.includes(t) || t.alive !== true || t.isEntering === true)) return false;
+                const amount = Math.max(1, Math.floor(maxHp * basePercent / 100 *
+                    (1 + (level - 1) * levelBonus / 100)));
+                effectActions.push({ type: "protection", targets, amount, duration });
+                continue;
             }
 
             if (effect.type === "visualOnly") {
@@ -1019,7 +1060,9 @@
             (effectActions.some(action => action.type === "buff" || action.type === "debuff") &&
                 typeof scene.applyBuffDebuff !== "function") ||
             (effectActions.some(action => action.type === "status") &&
-                typeof scene.applyStatusEffect !== "function")) {
+                typeof scene.applyStatusEffect !== "function") ||
+            (effectActions.some(action => action.type === "protection") &&
+                typeof scene.applyPhysicalBarrier !== "function")) {
             return false;
         }
 
@@ -1036,6 +1079,7 @@
         let statusAttemptCount = 0;
         let debuffAttemptCount = 0;
         let cooldownReductionCount = 0;
+        let protectionCount = 0;
         const messages = [];
 
         // Execute effects in the exact order authored in the tactical definition.
@@ -1157,6 +1201,19 @@
                 continue;
             }
 
+            if (action.type === "protection") {
+                let applied = 0;
+                for (const target of action.targets) {
+                    if (scene.applyPhysicalBarrier(target, action.amount, action.duration, unit)) {
+                        applied++;
+                        protectionCount++;
+                    }
+                }
+                if (applied > 0) messages.push("PHYSICAL BARRIER " + action.amount + " HP · " +
+                    action.duration + "s · " + applied + " ALLY/IES");
+                continue;
+            }
+
             if (action.type === "buff") {
                 let actionBuffCount = 0;
                 for (const target of action.targets) {
@@ -1221,7 +1278,7 @@
 
         if (damageHitCount <= 0 && deferredDamageCount <= 0 && visualOnlyCount <= 0 &&
             buffCount <= 0 && statusAttemptCount <= 0 && debuffAttemptCount <= 0 &&
-            cooldownReductionCount <= 0) {
+            cooldownReductionCount <= 0 && protectionCount <= 0) {
             const currentMana = Math.max(0, Number(scene._mana) || 0);
             const maxMana = Math.max(0, Number(scene._manaMax) || 0);
             scene._mana = Math.min(maxMana, currentMana + cost);
