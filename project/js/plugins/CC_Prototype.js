@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.128 Gives stalled KNIGHT Auto pursuits a reachable alternate target (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.129 Keeps ARCHER boss firing cells free from stale melee destinations (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,18 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.129 - ARCHER BOSS FIRING-CELL RESERVATION FIX
+ * - Do not let stale pending grid destinations of melee allies block ranged firing cells
+ *   when those melee allies are about to receive a fresh boss-pursuit assignment.
+ * - Keep every ally's current formation cell protected; only obsolete pending destinations
+ *   are released before the Archer / Mage firing-position planner runs.
+ * - Clear replaced formation destinations for melee allies successfully assigned to boss
+ *   pursuit, so the later unique-destination guard does not reclaim those stale cells.
+ * - If no boss-aligned firing cell is currently available, hold the ranged unit's current
+ *   cell instead of assigning an unrelated lane that cannot attack the boss.
+ * - Preserve Archer-first ranged assignment, boss melee spacing, normal-wave planning,
+ *   attack range, damage, attack cadence, projectiles, skills and animation timing.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.128 - KNIGHT AUTO PURSUIT STALL FALLBACK
  * - Detect a KNIGHT / Shizuru Auto pursuit that is not making movement progress.
@@ -7851,6 +7863,21 @@
                 // If no enemy currently has a reachable vertical band, choose
                 // the closest unreserved legal cell. Never restore a stale
                 // destination that another ally may now own.
+                if (!best && lockedBoss) {
+                    // A boss shot is legal only from a row occupied by that boss.
+                    // Do not send a ranged Actor to an arbitrary fallback lane;
+                    // wait at its current formation cell and retry on the next plan.
+                    unit.autoTargetRow = unit.row;
+                    unit.autoTargetCol = unit.col;
+                    unit.autoPursuitX = null;
+                    unit.autoPursuitRow = null;
+                    unit.autoPursuitEnemy = null;
+                    unit.autoPursuitOffset = 0;
+                    unit.autoPursuitSide = null;
+                    reservations.reserve(unit.row, unit.col, unit);
+                    assigned.add(unit);
+                    continue;
+                }
                 if (!best) {
                     let fallback = null;
                     let fallbackScore = -Infinity;
@@ -8161,6 +8188,20 @@
                 (this.usesObstacleAwareMeleePursuit(unit) && unit.autoEvading &&
                     Number.isFinite(unit._ccAutoEvadeX) && Number.isFinite(unit._ccAutoEvadeY))
             );
+            const activeBoss = activeEnemies.find(enemy => enemy && enemy.isBoss &&
+                enemy.active && enemy.alive && !enemy.isEntering) || null;
+            // These melee allies are about to receive a new boss approach point.
+            // Their old pending formation destinations are stale for this plan
+            // and must not reserve the firing cells selected for Archer / Mage.
+            const bossMeleeReplanCandidates = new Set();
+            if (activeBoss) {
+                for (const unit of livingPlayers) {
+                    if (!unit || unit.role !== "melee" || fixedPlayers.includes(unit)) continue;
+                    if (unit.className === "WARRIOR" &&
+                        !this.isWarriorOnFrontSideOfEnemy(unit, activeBoss)) continue;
+                    bossMeleeReplanCandidates.add(unit);
+                }
+            }
             const rowAssigned = [0, 0, 0];
             const cellKey = (row, col) => `${row},${col}`;
             const pursuitCounts = new Map();
@@ -8183,12 +8224,15 @@
                 }
             };
 
-            // Reserve every ally's current legal cell and any different cell
-            // they are already moving toward. Owner-based reservations prevent
-            // re-planning from sending two units into the same destination.
+            // Keep every ally's current formation cell reserved. For melee allies
+            // that will be reassigned to the active boss, omit only their old pending
+            // destination: it is not their upcoming movement target and must not
+            // starve Archer / Mage of a legal boss firing cell.
             for (const unit of livingPlayers) {
                 reservations.reserve(unit.row, unit.col, unit);
-                if (Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol) &&
+                const pendingCellIsReplanned = bossMeleeReplanCandidates.has(unit);
+                if (!pendingCellIsReplanned &&
+                    Number.isInteger(unit.autoTargetRow) && Number.isInteger(unit.autoTargetCol) &&
                     (unit.autoTargetRow !== unit.row || unit.autoTargetCol !== unit.col)) {
                     reservations.reserve(unit.autoTargetRow, unit.autoTargetCol, unit);
                 }
@@ -8226,11 +8270,16 @@
             // Archer and Mage may occupy the only valid firing cells for a
             // one-row boss. Melee allies must not be left behind on other rows
             // just because those firing-cell reservations are already taken.
-            const activeBoss = activeEnemies.find(enemy => enemy && enemy.isBoss &&
-                enemy.active && enemy.alive && !enemy.isEntering) || null;
             const bossMeleeAssignments = this.assignBossMeleePursuit(
                 activeBoss, livingPlayers, fixedPlayers
             );
+            // Boss melee movement uses autoPursuitX / autoPursuitRow, not the
+            // old grid destination. Reset that obsolete destination now so the
+            // later unique-cell guard cannot take a ranged firing cell back.
+            for (const unit of bossMeleeAssignments) {
+                unit.autoTargetRow = unit.row;
+                unit.autoTargetCol = unit.col;
+            }
 
             // Seed side usage with fixed/manual/current pursuit orders. Without
             // this, an already-pursuing Saren is omitted from aiPlayers and the
