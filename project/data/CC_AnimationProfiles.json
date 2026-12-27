@@ -222,6 +222,7 @@
         "width": 172,
         "height": 150
       },
+      "attackHitFrame": 14,
       "sheetCellWidths": {
         "actor_03_skill2": 965
       },
