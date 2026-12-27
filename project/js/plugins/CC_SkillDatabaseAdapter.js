@@ -1,13 +1,14 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.5 Maps RPG Maker database skill names, icons and descriptions to custom battle skills (MZ 1.8.0).
+ * @plugindesc v0.1.6 Maps the active RPG Maker skill set, including Saint Heal Skill 167, to custom battle metadata (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillDatabaseAdapter.js
  * ---------------------------------------------------------------------------
- * VERSION 0.1.5 - SAINT HEAL DATABASE KEY
- * - Add the unique knightSaintHeal key and compact HEAL label for native Skill 169.
+ * VERSION 0.1.6 - SAINT HEAL SKILL ID MIGRATION
+ * - Map the unique knightSaintHeal key and compact HEAL label to native Skill 167.
+ * - Retire native database adapter keys for the removed Guard / Arcane Nova records.
  * - Keep native Skill metadata read-only; tactical behavior remains owned by plugins #17 / #18.
  * ---------------------------------------------------------------------------
  * VERSION 0.1.2 - READ-ONLY DATABASE SKILL METADATA
@@ -17,12 +18,10 @@
  *
  *   <CCBattleSkill:warriorPowerSlash>
  *   <CCBattleSkill:warriorSwordOfPhoenix>
- *   <CCBattleSkill:knightGuard>
  *   <CCBattleSkill:knightSaintHeal>
  *   <CCBattleSkill:archerVolley>
  *   <CCBattleSkill:archerPiercingShot>
  *   <CCBattleSkill:archerArrowStorm>
- *   <CCBattleSkill:mageNova>
  *
  * Each battle key must appear on exactly one database Skill. Duplicate keys
  * are rejected rather than choosing an arbitrary record. Unknown keys and
@@ -62,7 +61,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillDatabaseAdapter";
-    const VERSION = "0.1.5";
+    const VERSION = "0.1.6";
     const PROGRESSION = window.CC_SkillProgression;
     const SCENE = window.Scene_CCPrototype;
 
@@ -70,12 +69,10 @@
         "warriorPowerSlash",
         "warriorElegantAir",
         "warriorSwordOfPhoenix",
-        "knightGuard",
         "knightSaintHeal",
         "archerVolley",
         "archerPiercingShot",
-        "archerArrowStorm",
-        "mageNova"
+        "archerArrowStorm"
     ]);
     const KEY_LOOKUP = Object.freeze(
         Object.fromEntries(SKILL_KEYS.map(key => [key.toLowerCase(), key]))
@@ -84,12 +81,10 @@
         warriorPowerSlash: "SLASH",
         warriorElegantAir: "AIR",
         warriorSwordOfPhoenix: "PHOENIX",
-        knightGuard: "GUARD",
         knightSaintHeal: "HEAL",
         archerVolley: "CONC",
         archerPiercingShot: "RAIN",
-        archerArrowStorm: "BREAK",
-        mageNova: "NOVA"
+        archerArrowStorm: "BREAK"
     });
     const NOTE_TAG = /<CCBattleSkill\s*:\s*([A-Za-z0-9_]+)\s*>/gi;
 
