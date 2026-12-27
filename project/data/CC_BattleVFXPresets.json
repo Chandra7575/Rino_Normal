@@ -356,7 +356,6 @@
         "allyShell": {
           "type": "protectionShell",
           "anchor": "target",
-          "durationTicks": 72,
           "offsetX": 0,
           "offsetY": -85,
           "scaleX": 1,
