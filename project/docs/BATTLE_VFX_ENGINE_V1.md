@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.18, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.19, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.18 adds the optional saved `Options > Basic Attack VFX` switch and a separate one-shot basic-attack sequence pool. Rino's basic arrow-release flash is driven by the existing frame-20 projectile release hook; skill presets and projectile timing are unchanged. MZ visual / option persistence testing is pending. The user-confirmed v0.8.17 skill-VFX restoration remains the baseline.
+**Status:** v0.8.19 adds the target-only `healRise` component and the `shizuru_saint_heal` preset. It follows the selected target Actor's live art-ground point and renders a soft green-white glow, three rising wisps and small light motes. The preset is prepared but not yet linked to Saint Heal's gameplay definition or Actor 3 Slot 1 assignment; MZ visual testing remains pending. The user-confirmed v0.8.17 skill-VFX restoration remains the baseline.
 
 ## Ownership
 
@@ -53,6 +53,9 @@ Current and retained component renderers are:
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
 | ultimatePulse | Subtle source-attached pale ring identifying the Actor activating Slot 3 | play |
 | buffRise | One-shot source-attached spirit wisps that weave upward with small sparkle motes | play |
+| healRise | Target-grounded healing glow, rising green-white wisps and pale light motes | play |
+
+`healRise` is target-only: its anchor must be `target`, and its sprites follow the selected target's live `CC_ActorAnimation` art-bottom point instead of the caster or the target's sprite center. `shizuru_saint_heal` is the first preset using it. The cue begins after completed `skill0` frame 10, uses a restrained green / white glow with three short rising wisps and 14 small motes, and expires automatically. It has no screen-wide dim, flash, ground ring or persistent aura. The preset is visual data only and does not apply HP restoration.
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
 
