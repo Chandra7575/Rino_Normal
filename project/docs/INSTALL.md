@@ -24,7 +24,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.1 | Validates `lowestHpAlly` primary targeting and the bounded `visualOnly` casting-preview effect |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.7 | Accepts the automatic lowest-HP ally mode for Saint Heal's visual preview; no HP restoration is applied |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.28 | Keeps Saint Heal receiver on the target's stable battlefield X through the skill-to-idle facing flip; live movement tracking remains |
+| #20 | `CC_BattleVFX.js` | 0.8.28 | Stable receiver anchor prevents skill-to-idle facing drift; latest preset uses further-reduced receiver brightness |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
@@ -38,7 +38,7 @@ Update the following data and plugins in the deployed RPG Maker MZ project:
 | `data/Skills.json` | Skill 169 `Saint Heal`; description states automatic lowest-HP-percentage ally selection |
 | `data/Actors.json` | Shizuru / Actor 3 Note includes `<CCBattleSkillSlot1:169>` |
 | `data/CC_BattleSkillDefinitions.json` | Skill 169 uses `singleAlly` / `lowestHpAlly` and references `shizuru_saint_heal` |
-| `data/CC_BattleVFXPresets.json` | Updated seven-preset library; `shizuru_saint_heal` uses five lower-opacity descending streaks and lower torso convergence; Shizuru caster motes unchanged |
+| `data/CC_BattleVFXPresets.json` | Updated seven-preset library; `shizuru_saint_heal` uses five dimmer descending streaks, halo / pulse and sparkles; stable lower anchor and Shizuru caster motes unchanged |
 | `js/plugins/CC_Prototype.js` | v0.9.9.119 |
 | `js/plugins/CC_SkillDatabaseAdapter.js` | v0.1.5 |
 | `js/plugins/CC_BattleSkillDefinitions.js` | v0.3.1 |

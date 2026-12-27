@@ -4,7 +4,7 @@
 **Branch:** feature/rpgmaker-class-role-integration  
 **Implementation:** CC_BattleVFX.js v0.8.28, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.28 keeps Saint Heal receiver VFX on the target's stable tactical X coordinate, avoiding the horizontal jump caused when `CC_ActorAnimation.js` mirrors its cropped sprite anchor during the skill-to-idle transition. Vertical placement still uses the live art-ground Y coordinate, and all receiver layers continue following real battlefield movement. Current preset opacity remains streaks 0.52, halo 0.42, pulse 0.48 and sparkles 0.45; offsetY remains -38px; sequence duration remains 84 ticks. Shizuru's source-side `healGather` emitter, timing, particle scale and opacity are unchanged. Actual RPG Maker MZ 1.8.0 transition / movement retest is pending.
+**Status:** v0.8.28 keeps Saint Heal receiver VFX on the target's stable tactical X coordinate, avoiding the horizontal jump caused when `CC_ActorAnimation.js` mirrors its cropped sprite anchor during the skill-to-idle transition. Vertical placement still uses the live art-ground Y coordinate, and all receiver layers continue following real battlefield movement. Current preset-only brightness is streaks 0.38, halo 0.30, pulse 0.34 and sparkles 0.32; offsetY remains -38px; sequence duration remains 84 ticks. Shizuru's source-side `healGather` emitter, timing, particle scale and opacity are unchanged. Actual RPG Maker MZ 1.8.0 visual retest is pending.
 
 ## Ownership
 
