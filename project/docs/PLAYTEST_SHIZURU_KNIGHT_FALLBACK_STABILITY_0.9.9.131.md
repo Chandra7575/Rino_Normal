@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-28  
 **Target:** RPG Maker MZ 1.8.0  
-**Status:** Source syntax and focused fallback harnesses PASS — MZ playtest pending.
+**Status:** Source syntax and focused fallback harnesses PASS — Shizuru vibration fix confirmed in RPG Maker MZ 1.8.0 on 2026-12-28; remaining fallback / regression cases pending.
 
 ## Installation
 
@@ -14,7 +14,8 @@
 
 - [ ] Enable Auto Battle and reproduce Shizuru / KNIGHT approaching a regular enemy while Saren or another ally occupies a nearby formation lane.
 - [ ] Cause Shizuru to be displaced vertically by ally-collision correction. Confirm she keeps the required separation instead of returning into the same ally.
-- [ ] Watch the Actor root position for several seconds. Confirm there is no repeated up/down vibration, rapid lane switching or collision shove / return loop.
+- [x] Watch the Actor root position for several seconds. The user confirmed on 2026-12-28 that the up/down fallback vibration is fixed in RPG Maker MZ 1.8.0.
+- [ ] Repeat the observation under the remaining upper / lower side and multi-ally collision cases.
 - [ ] Repeat with Shizuru approaching from the upper and lower side of an ally.
 - [ ] Repeat with two animated allies whose combined collision clearance is greater than Shizuru's previous 81px pursuit-offset cap.
 - [ ] Confirm Shizuru can still approach and attack her original target when the corridor becomes clear.
@@ -41,4 +42,4 @@
 
 ## Acceptance boundary
 
-Source-level checks verify fallback ranking, boss-slot probing and temporary-state cleanup. They do not establish the RPG Maker scene's real movement or attack behavior. Record the MZ result after testing; do not mark this checklist complete from source validation alone.
+The user confirmed the targeted up/down fallback vibration fix in RPG Maker MZ 1.8.0 on 2026-12-28. This does not by itself confirm boss fallback selection, every collision layout, or the remaining regression checks. Keep unchecked items open until individually tested.
