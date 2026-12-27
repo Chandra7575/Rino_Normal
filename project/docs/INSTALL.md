@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.128 | Adds a stable alternate-target fallback when Shizuru / KNIGHT stalls during Auto Battle pursuit; retains the delayed HEAL popup anchor. |
+| #1 | `CC_Prototype.js` | 0.9.9.129 | Fixes Rino's boss firing-cell reservations; retains the Shizuru / KNIGHT alternate-target fallback and delayed HEAL popup anchor. |
 | #4 | `CC_DamagePopup.js` | 0.7.4 | Adds a subdued green HEAL popup showing actual HP restored. |
 | #3 | `CC_SkillChain.js` | 0.5.3 | Advances successful Actor-owned skills without class-derived Guard activation; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
@@ -46,13 +46,15 @@ Replace only `js/plugins/CC_BattleVFX.js` with v0.8.37 from this branch. Keep it
 The fix routes Shizuru's Slot 1 / Slot 2 `healGather` caster motes through the stable profile-based ground pivot already used by the Protection shell. It also uses that pivot when Shizuru herself is the Saint Heal recipient. All other Actors retain their previous art-ground anchor. Preset offsets, particle behavior, event frames, timing, shell behavior, popup timing, healing, Mana and cooldown values are unchanged. After restarting MZ, `CC_BattleVFX.diagnostics(SceneManager._scene)` should report version `0.8.37` and a ready preset library. **MZ 1.8.0 visual playtest PASS — user-confirmed on 2026-12-28.** Diagnostics reported version `0.8.37`, eight loaded presets, `installed: true`, `issueCount: 0` and `textureReady: true`; the user then confirmed all tested behavior works as intended. The dedicated [v0.8.37 playtest checklist](PLAYTEST_SHIZURU_SELF_VFX_GROUND_ANCHOR_0.8.37.md) is complete. See the [v0.8.37 changelog](CHANGELOG_SHIZURU_SELF_VFX_GROUND_ANCHOR_0.8.37.md).
 
 
-## Installing Shizuru KNIGHT Auto Battle alternate-target fallback — v0.9.9.128
+## Installing core Auto Battle corrections — v0.9.9.129
 
-Replace only plugin #1 `CC_Prototype.js` with v0.9.9.128 from this branch. Keep plugin positions #2–#20, all other plugin versions, Plugin Manager parameters, database records, actor animation profiles / atlases, assets and save data unchanged. No new plugin parameter, database tag, asset or plugin-order change is required.
+Replace only plugin #1 `CC_Prototype.js` with v0.9.9.129 from this branch. Keep plugin positions #2–#20, all other plugin versions, Plugin Manager parameters, database records, actor animation profiles / atlases, assets and save data unchanged. No new plugin parameter, database tag, asset or plugin-order change is required.
 
-During Auto Battle, the core tracks Shizuru / KNIGHT's movement progress against her assigned target. When the route solver repeatedly holds her at the current position, or she otherwise makes no movement progress for the configured threshold, she searches for another reachable regular enemy. When Saren is pursuing the same enemy, Shizuru prefers a different reachable target. An in-range position blocked by the existing ally-body attack gate also counts as a stalled engagement. The alternate is retained to avoid target oscillation; when it is defeated or invalid, the previous living target is restored for a retry. If no alternate route is available, the existing target remains assigned and route selection is retried. Explicit manual focus, attack / skill locks, damage recovery, AoE evasion and manual movement overrides retain priority. Saren's WARRIOR front-side behavior and the dedicated boss-spacing planner are unchanged. Bosses are not selected as alternate targets by this fallback.
+This core update retains the Shizuru / KNIGHT alternate-target fallback from v0.9.9.128 and fixes Rino / ARCHER boss firing-position assignment. Before the ranged planner chooses firing cells, old pending formation destinations belonging to melee allies that are about to receive a new boss-pursuit assignment no longer reserve those cells. Their current formation cells remain protected. Successful boss-melee assignments reset the obsolete grid destination so the unique-cell guard does not reclaim an old cell. Archer remains first in ranged assignment. If no boss-aligned firing cell is currently available, the ranged unit holds its current committed formation cell instead of moving to a row where the boss cannot be attacked. The normal-wave ranged fallback remains unchanged.
 
-JavaScript syntax validation passes. The user reported that the behavior is better in MZ 1.8.0 on 2026-12-28; this is a partial improvement confirmation, not full acceptance. Complete the remaining cases in the [v0.9.9.128 playtest checklist] before treating it as accepted. See the [v0.9.9.128 changelog](CHANGELOG_KNIGHT_AUTO_PURSUIT_FALLBACK_0.9.9.128.md) and [playtest checklist](PLAYTEST_KNIGHT_AUTO_PURSUIT_FALLBACK_0.9.9.128.md).
+No changes are made to Rino's range, damage, attack cadence, frame-20 projectile release, projectile behavior, Break Arrow, Concentration, Arrow Rain, Mana, cooldowns, Saren's front-side rules, Shizuru's melee behavior or boss melee spacing. No other plugin, database record, skill definition, animation profile, asset or Plugin Manager entry changes.
+
+V8 syntax and focused extracted-planner checks pass: Rino takes the only free boss-row firing cell despite stale melee pending destinations; when the boss row has no free cell, the boss-specific fallback does not select an unrelated lane; the normal-wave fallback still repositions a ranged unit; and manual / fixed units are excluded from the re-planned melee candidate set. RPG Maker MZ 1.8.0 playtest remains pending. Follow the [v0.9.9.129 playtest checklist](PLAYTEST_RINO_ARCHER_BOSS_FIRING_CELL_0.9.9.129.md) and see the [v0.9.9.129 changelog](CHANGELOG_RINO_ARCHER_BOSS_FIRING_CELL_0.9.9.129.md). The earlier Shizuru fallback remains documented in [its v0.9.9.128 changelog](CHANGELOG_KNIGHT_AUTO_PURSUIT_FALLBACK_0.9.9.128.md) and [playtest checklist](PLAYTEST_KNIGHT_AUTO_PURSUIT_FALLBACK_0.9.9.128.md).
 
 ## Installing Shizuru Saint Heal — Skill 167 / Slot 1
 
@@ -60,7 +62,7 @@ Replace these plugin files at their existing positions and the two data files be
 
 | Position | File | Required version / data |
 |---:|---|---|
-| #1 | `CC_Prototype.js` | v0.9.9.128 — recovery API, expected-heal preview, failure diagnostics and current-frame visible-art HEAL popup anchor |
+| #1 | `CC_Prototype.js` | v0.9.9.129 — retains the recovery API / visible-art HEAL popup anchor and adds Rino's boss firing-cell correction |
 | #4 | `CC_DamagePopup.js` | v0.7.4 — green HEAL popup |
 | #8 | `CC_BuffDebuff.js` | v0.9.3.8 — shared Effective ATK read API |
 | #9 | `CC_ActorAnimation.js` | v0.9.1.17 — current-frame visible-art bounds API |
