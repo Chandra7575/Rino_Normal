@@ -1,18 +1,19 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.32 Dedicated persistent updater for Shizuru Protection shield VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.33 Reliable Protection recipient capture and animation-completion fallback (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.32
+ * CC_BattleVFX.js v0.8.33
  * ---------------------------------------------------------------------------
- * VERSION 0.8.32 - DEDICATED PERSISTENT SHIELD UPDATE
- * - Advance persistent Protection shells through a dedicated scene updater,
- *   independent of transient animation visuals and their generic duration.
- * - Keep each shell while its exact barrier object remains active; smoothly fade
- *   on depletion, expiry, replacement or recipient removal.
- * - Expose shell creation / count diagnostics for runtime verification.
- * - Preserve frame timing, golden caster motes and Saint Heal unchanged.
+ * VERSION 0.8.33 - RELIABLE PROTECTION RECIPIENT CAPTURE
+ * - Capture each barrier at the moment Protection applies it, including a
+ *   barrier that is consumed before the recipient-shell animation event.
+ * - Show a brief break/fade shell for early-depleted recipients, while keeping
+ *   active shells only for their exact current barrier object.
+ * - Dispatch the shell event when the animation completes / is interrupted
+ *   before frame 25, avoiding a missed event on shortened clips.
+ * - Preserve the dedicated persistent updater, golden caster motes and Saint Heal.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.29 - SHIZURU PROTECTION GOLDEN BARRIER VFX
  * - Reuse Saint Heal gathering particles with a preset-controlled golden tint.
@@ -99,7 +100,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.32";
+    const VERSION = "0.8.33";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -2783,6 +2784,7 @@
     }
 
     function playProtectionShell(scene, sequence, config) {
+        sequence.protectionShellEventFired = true;
         const sourceActorId = Math.max(0,
             Math.floor(Number(sequence.unit && sequence.unit.databaseActorId) || 0));
         if (!scene || sourceActorId <= 0 || !Array.isArray(scene._players)) return;
@@ -2793,11 +2795,9 @@
             ? sequence.protectionBarrierRefs : null;
         const recipients = Array.isArray(sequence.protectionRecipients)
             ? sequence.protectionRecipients.filter(ally => {
-                const barrier = ally && ally._ccPhysicalBarrier;
                 const expectedBarrier = barrierRefs && barrierRefs.get(ally);
-                return validUnit(ally) && !!barrier && barrier === expectedBarrier &&
-                    Number(barrier.sourceActorId) === sourceActorId &&
-                    Number(barrier.amount) > 0 && Number(barrier.remaining) > 0;
+                return validUnit(ally) && !!expectedBarrier &&
+                    Number(expectedBarrier.sourceActorId) === sourceActorId;
             }) : [];
         const offsetX = finite(config.offsetX, 0);
         const offsetY = finite(config.offsetY, -85);
@@ -2873,8 +2873,10 @@
         }
         lastProtectionShell = Object.freeze({
             status: createdCount > 0 ? "created" :
-                (recipients.length > 0 ? "sprite-create-failed" : "no-active-recipient"),
+                (recipients.length > 0 ? "sprite-create-failed" : "no-captured-recipient"),
+            trigger: sequence.protectionShellTrigger || "frame-25",
             sourceActorId,
+            capturedRecipientCount: Number(sequence.protectionCapturedRecipientCount) || 0,
             recipientCount: recipients.length,
             createdCount,
             activeShellCount: scene._ccBattleVfxProtectionShells.length
@@ -3722,11 +3724,34 @@
         }
     }
 
+    function dispatchProtectionShellOnAnimationEnd(scene, sequence, interrupted) {
+        if (!scene || scene._result || !sequence ||
+            sequence.presetId !== "shizuru_protection" ||
+            sequence.protectionShellEventFired) return;
+
+        const event = sequence.preset && Array.isArray(sequence.preset.events)
+            ? sequence.preset.events.find(item => {
+                const component = sequence.preset.components &&
+                    sequence.preset.components[item.component];
+                return item && item.action === "play" &&
+                    component && component.type === "protectionShell";
+            }) : null;
+        if (!event) return;
+
+        // This cast succeeded and already applied its barriers. If the one-shot
+        // clip ends before the authored frame-25 callback, still create the
+        // recipient visuals at animation end instead of silently losing them.
+        sequence.protectionShellTrigger = interrupted
+            ? "animation-interrupted-fallback" : "animation-complete-fallback";
+        fireEvent(scene, sequence, event);
+    }
+
     function finishAnimationForUnit(scene, unit, interrupted) {
         const list = scene && scene._ccBattleVfxSequences;
         if (!Array.isArray(list)) return;
         for (const sequence of list) {
             if (!sequence || sequence.unit !== unit) continue;
+            dispatchProtectionShellOnAnimationEnd(scene, sequence, interrupted);
             sequence.animationFinished = true;
             if (interrupted) sequence.cancelled = true;
             stopAllLoops(sequence);
@@ -3935,6 +3960,23 @@
             };
         }
 
+        const originalApplyPhysicalBarrier = proto.applyPhysicalBarrier;
+        if (typeof originalApplyPhysicalBarrier === "function" &&
+            !proto._ccBattleVfxProtectionCaptureInstalled) {
+            proto.applyPhysicalBarrier = function(ally, amount, duration, source = null) {
+                const result = originalApplyPhysicalBarrier.apply(this, arguments);
+                const capture = this._ccBattleVfxProtectionCapture;
+                if (result && capture && capture.sourceUnit === source &&
+                    capture.barriers instanceof Map && ally) {
+                    capture.barriers.set(ally, ally._ccPhysicalBarrier || null);
+                }
+                return result;
+            };
+            Object.defineProperty(proto, "_ccBattleVfxProtectionCaptureInstalled", {
+                value: true, configurable: false, enumerable: false, writable: false
+            });
+        }
+
         const originalActivateSkill = proto.activateSkill;
         proto.activateSkill = function(unit, chosenTarget = null, slotIndex = 0) {
             const config = unit && typeof this.getSkillSlotConfig === "function"
@@ -3946,11 +3988,22 @@
             const targetConfig = targetConfigForPresentation(config, presentationResolution);
             let target = requestedPresetId
                 ? resolveTarget(this, unit, chosenTarget, targetConfig) : null;
-            const previousProtectionBarriers = requestedPresetId === "shizuru_protection" &&
-                Array.isArray(this._players)
-                ? new Map(this._players.map(ally => [ally, ally && ally._ccPhysicalBarrier]))
-                : null;
-            const result = originalActivateSkill.apply(this, arguments);
+            const protectionCapture = requestedPresetId === "shizuru_protection"
+                ? { sourceUnit: unit, barriers: new Map() } : null;
+            const previousProtectionCapture = this._ccBattleVfxProtectionCapture || null;
+            if (protectionCapture) this._ccBattleVfxProtectionCapture = protectionCapture;
+            let result;
+            try {
+                result = originalActivateSkill.apply(this, arguments);
+            } finally {
+                if (protectionCapture) {
+                    if (previousProtectionCapture) {
+                        this._ccBattleVfxProtectionCapture = previousProtectionCapture;
+                    } else {
+                        delete this._ccBattleVfxProtectionCapture;
+                    }
+                }
+            }
             let outcome = !result ? "activation-rejected" : "no-preset";
             let sequenceId = 0;
             let presetId = requestedPresetId;
@@ -4006,20 +4059,18 @@
                             const oldest = this._ccBattleVfxSequences.shift();
                             clearSequence(oldest);
                         }
-                        if (previousProtectionBarriers && Array.isArray(this._players)) {
-                            const sourceActorId = Math.max(0,
-                                Math.floor(Number(unit && unit.databaseActorId) || 0));
-                            sequence.protectionRecipients = this._players.filter(ally => {
-                                const barrier = ally && ally._ccPhysicalBarrier;
-                                return validUnit(ally) && barrier &&
-                                    barrier !== previousProtectionBarriers.get(ally) &&
-                                    Number(barrier.sourceActorId) === sourceActorId &&
-                                    Number(barrier.amount) > 0 && Number(barrier.remaining) > 0;
-                            });
+                        if (protectionCapture) {
+                            sequence.protectionRecipients = Array.from(
+                                protectionCapture.barriers.keys()
+                            ).filter(validUnit);
                             sequence.protectionBarrierRefs = new Map(
                                 sequence.protectionRecipients.map(ally =>
-                                    [ally, ally._ccPhysicalBarrier])
+                                    [ally, protectionCapture.barriers.get(ally)]
+                                )
                             );
+                            sequence.protectionShellEventFired = false;
+                            sequence.protectionCapturedRecipientCount =
+                                sequence.protectionRecipients.length;
                         }
                         this._ccBattleVfxSequences.push(sequence);
                         sequenceId = sequence.id;
@@ -4056,6 +4107,8 @@
                 sourcePositionValid: Number.isFinite(source.x) && Number.isFinite(source.y),
                 targetPositionValid: !target || (!!targetPosition &&
                     Number.isFinite(targetPosition.x) && Number.isFinite(targetPosition.y)),
+                protectionCapturedRecipientCount: protectionCapture
+                    ? protectionCapture.barriers.size : 0,
                 animationState: animation ? String(animation.state || "") : "missing",
                 animationSlot: animation && Number.isInteger(animation.skillSlot)
                     ? animation.skillSlot : null,
