@@ -1,5 +1,7 @@
 # Playtest — Shizuru Saint Heal Skill 169 auto-target and VFX 0.2.0
 
+**Superseded:** use [the 0.3.0 checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.3.0.md) for the current HP-ratio targeting and ground-up healing animation.
+
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
 **Status:** Source syntax, JSON, skill-definition / Actor-kit validation and focused target / VFX harnesses PASS. Actual in-engine testing remains pending.
 
