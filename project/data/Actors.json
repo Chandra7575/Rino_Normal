@@ -51,7 +51,7 @@
     "battlerName": "Actor1_3",
     "characterIndex": 2,
     "characterName": "Actor1",
-    "classId": 5,
+    "classId": 4,
     "equips": [
       31,
       0,
@@ -64,7 +64,7 @@
     "traits": [],
     "initialLevel": 1,
     "maxLevel": 99,
-    "name": "Gale",
+    "name": "Shizuru",
     "nickname": "",
     "note": "",
     "profile": ""
