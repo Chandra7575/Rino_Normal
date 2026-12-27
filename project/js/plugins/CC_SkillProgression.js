@@ -1,10 +1,16 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.5 Role-gated critical passive effects with DEF rating and safe migration (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.6 Role-gated passive and active-skill progression without retired Guard / Arcane Nova records (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.3.6 - REMOVE RETIRED GUARD / ARCANE NOVA SKILL RANKS
+ * - Remove class-owned KNIGHT Guard and MAGE Arcane Nova from active skill
+ *   progression; current native records and Actor assignments no longer include them.
+ * - Preserve Actor passive ranks, skill points, saved data and shared Guard
+ *   mitigation infrastructure for the future Protection skill.
  * ---------------------------------------------------------------------------
  * VERSION 0.3.5 - BUFF SKILL LEVEL PROGRESSION
  * - Critical specialization ranks only affect WARRIOR / ARCHER / MAGE.
@@ -31,17 +37,14 @@
  * - All progression data is stored on Game_Actor and persists in normal MZ saves.
  * - Skill ranks and passive ranks are saved independently for each Actor.
  *
- * CURRENT CUSTOM BATTLE SKILLS
+ * CURRENT ACTIVE SKILL-LEVEL PROGRESSION
  * - WARRIOR: Power Slash, Sword of Phoenix.
- * - KNIGHT: Guard.
  * - ARCHER: Concentration, Break Arrow, Arrow Rain.
- * - MAGE: Arcane Nova.
+ * - KNIGHT / MAGE: no active native skill ranks are assigned in the current roster.
  *
  * SKILL UPGRADE EFFECT
  * - Direct-damage skills gain +10% of their base damage per skill level above 1.
  * - Concentration gains +10% relative potency to both buff magnitudes per level above 1; duration is unchanged.
- * - Guard reduces incoming damage by a further 5 percentage points per skill
- *   level above 1, to a maximum of 70% total Guard reduction at Skill Lv 5.
  *
  * PASSIVE STAT EFFECTS PER RANK
  * - HP: +1% maximum HP per rank.
@@ -81,7 +84,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.3.5";
+    const VERSION = "0.3.6";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -99,16 +102,10 @@
             Object.freeze({ key: "warriorPowerSlash", name: "POWER SLASH", kind: "damage" }),
             Object.freeze({ key: "warriorSwordOfPhoenix", name: "SWORD OF PHOENIX", kind: "damage" })
         ]),
-        KNIGHT: Object.freeze([
-            Object.freeze({ key: "knightGuard", name: "GUARD", kind: "guard" })
-        ]),
         ARCHER: Object.freeze([
             Object.freeze({ key: "archerVolley", name: "CONCENTRATION", kind: "buff" }),
             Object.freeze({ key: "archerArrowStorm", name: "BREAK ARROW", kind: "damage" }),
             Object.freeze({ key: "archerPiercingShot", name: "ARROW RAIN", kind: "damage" })
-        ]),
-        MAGE: Object.freeze([
-            Object.freeze({ key: "mageNova", name: "ARCANE NOVA", kind: "damage" })
         ])
     });
 
@@ -644,7 +641,7 @@
             scaled._ccSkillLevel = level;
             const baseDamage = Number.isFinite(Number(config.damage)) ? Number(config.damage) :
                 (config.effect === "warriorPowerSlash" ? 52 :
-                    (config.effect === "mageNova" ? 38 : null));
+                    (config.effect === "warriorPowerSlash" ? 52 : null));
             if (baseDamage !== null) {
                 const atkRank = passiveRankForActor(actor, "atk");
                 const skillMultiplier = 1 + (level - 1) * SKILL_DAMAGE_PER_LEVEL;
@@ -672,47 +669,10 @@
                 summary.result = target
                     ? "ESTIMATED DAMAGE: " + config.damage + " · " + target.name
                     : "NO VALID ENEMY IN RANGE";
-            } else if (config.effect === "knightGuard") {
-                const guardPercent = GUARD_BASE_REDUCTION_PERCENT +
-                    (Math.max(1, Number(config._ccSkillLevel) || 1) - 1) * GUARD_REDUCTION_PER_LEVEL_PERCENT;
-                summary.result = guardPercent + "% LESS DAMAGE · ROW ALLIES · 5s";
-            } else if (config.effect === "mageNova" && Number.isFinite(Number(config.damage))) {
-                const primary = this.currentSkillTarget(unit, config);
-                const targets = primary ? this._enemies.filter(enemy => enemy.active && enemy.alive &&
-                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125) : [];
-                summary.result = targets.length
-                    ? config.damage + " DAMAGE × " + targets.length + " ENEMY(IES)"
-                    : "NO ENEMIES IN AREA";
             }
             return summary;
         };
         Object.defineProperty(sceneProto, "_ccSkillProgressionPreviewInstalled", {
-            value: true,
-            configurable: false,
-            enumerable: false,
-            writable: false
-        });
-    }
-
-    if (typeof sceneProto.activateSkill === "function" &&
-        !sceneProto._ccSkillProgressionGuardInstalled) {
-        const originalActivateSkill = sceneProto.activateSkill;
-        sceneProto.activateSkill = function(unit, chosenTarget, skillSlot) {
-            const config = unit && typeof this.getSkillSlotConfig === "function"
-                ? this.getSkillSlotConfig(unit, Number.isInteger(skillSlot) ? skillSlot : 0) : null;
-            const result = originalActivateSkill.apply(this, arguments);
-            if (result && unit && config && config.effect === "knightGuard") {
-                const actor = findActor(unit.databaseActorId);
-                const level = skillLevelForActor(actor, "knightGuard");
-                for (const ally of this._players || []) {
-                    if (ally && ally.alive && ally.lane === unit.lane && ally.guardTimer > 0) {
-                        ally._ccProgressionGuardSkillLevel = level;
-                    }
-                }
-            }
-            return result;
-        };
-        Object.defineProperty(sceneProto, "_ccSkillProgressionGuardInstalled", {
             value: true,
             configurable: false,
             enumerable: false,
