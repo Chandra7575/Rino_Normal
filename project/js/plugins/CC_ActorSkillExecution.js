@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.6 Actor-owned effects, selected-ally previews and Ultimate cooldown support (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.7 Actor-owned effects, automatic lowest-HP ally preview and Ultimate cooldown support (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ActorSkillExecution.js v0.5.6
+ * CC_ActorSkillExecution.js v0.5.7
  * ---------------------------------------------------------------------------
  * M4C12 - SELECTED-ALLY VISUAL-ONLY CASTING PREVIEW
  * - Resolve singleAlly primary targets from the living Actor selected by the player.
@@ -104,7 +104,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.6";
+    const VERSION = "0.5.7";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -802,7 +802,7 @@
             resolvedPrimary = unit;
             effectTargets = [unit];
         } else if (targeting.type === "singleAlly") {
-            if (targeting.primaryTarget.mode !== "selectedAlly" ||
+            if (!["selectedAlly", "lowestHpAlly"].includes(targeting.primaryTarget.mode) ||
                 !primaryTarget || Array.isArray(primaryTarget) ||
                 !Array.isArray(scene._players) || !scene._players.includes(primaryTarget) ||
                 primaryTarget.alive !== true || primaryTarget.isEntering === true ||
