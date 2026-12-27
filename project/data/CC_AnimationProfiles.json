@@ -223,7 +223,7 @@
         "height": 150
       },
       "attackHitFrame": 14,
-      "attackAdvanceX": 18,
+      "attackAdvanceX": 25,
       "sheetCellWidths": {
         "actor_03_skill2": 965
       },
