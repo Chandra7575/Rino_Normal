@@ -259,6 +259,36 @@
           "fadeOutTicks": 8
         }
       }
+    },
+    "shizuru_saint_heal": {
+      "events": [
+        {
+          "frame": 10,
+          "action": "play",
+          "component": "heal"
+        }
+      ],
+      "components": {
+        "heal": {
+          "type": "healRise",
+          "anchor": "target",
+          "durationTicks": 42,
+          "offsetX": 0,
+          "offsetY": -78,
+          "startOffsetY": 86,
+          "riseDistance": 190,
+          "spiralWidth": 22,
+          "spiralTurns": 0.72,
+          "scaleX": 0.58,
+          "scaleY": 0.76,
+          "opacity": 0.72,
+          "fadeInTicks": 3,
+          "fadeOutTicks": 12,
+          "particleCount": 14,
+          "particleScale": 0.12,
+          "particleLifeTicks": 28
+        }
+      }
     }
   }
 }
