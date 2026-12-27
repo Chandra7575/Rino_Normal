@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.35 Saint Heal popup timing follows the receiver-side VFX tail (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.36 Saint Heal popup follows receiver artwork and appears after convergence sparkles (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.35
+ * CC_BattleVFX.js v0.8.36
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.36 - HEAL POPUP RECEIVER ART ANCHOR + EARLIER TIMING
+ * - Position the delayed HEAL popup from the receiver's live custom-art bounds,
+ *   not the compact party-card sprite position.
+ * - Release the popup as soon as the final receiver convergence sparkles finish
+ *   fading (tick 72 of the existing 84-tick effect), six ticks earlier.
+ * - Preserve the existing receiver / caster VFX, particle tuning and lifetime.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.35 - LATE SAINT HEAL POPUP TIMING
  * - Claim the queued actual-heal popup when the receiver-anchored healRise begins.
@@ -2788,7 +2795,7 @@
                 amount: pendingHealPopup.amount,
                 remainingTicks: Math.max(
                     convergenceDelay + burstLife,
-                    duration - 6
+                    duration - 12
                 )
             };
         }
@@ -3699,11 +3706,18 @@
                 if (!scene._result && Array.isArray(scene._players) &&
                     scene._players.includes(deferredHealPopup.target) &&
                     typeof scene.createDamagePopup === "function") {
+                    const point = typeof scene.healPopupPointFor === "function"
+                        ? scene.healPopupPointFor(deferredHealPopup.target)
+                        : (typeof scene.damagePopupPointFor === "function"
+                            ? scene.damagePopupPointFor(deferredHealPopup.target) : null);
                     scene.createDamagePopup(
                         deferredHealPopup.target,
                         deferredHealPopup.amount,
                         "heal",
-                        "HEAL"
+                        "HEAL",
+                        null,
+                        null,
+                        point
                     );
                 }
                 sequence.deferredHealPopup = null;

@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.124 Defers Saint Heal popup until the receiver VFX is nearly complete (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.125 Anchors delayed Saint Heal popup to the receiving Actor artwork (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,12 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.125 - SAINT HEAL POPUP RECEIVER ART ANCHOR
+ * - Resolve the delayed heal-popup point from the receiving Actor's visible
+ *   CC_ActorAnimation artwork bounds instead of the compact status-card sprite.
+ * - Keep the popup directly above the rendered character while it moves / flips.
+ * - Preserve the delayed popup queue, HP recovery and fallback timing.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.124 - SAINT HEAL LATE HEAL POPUP
  * - Queue the actual restored-HP popup instead of creating it at the heal instant.
@@ -4008,6 +4014,44 @@
             return true;
         }
 
+        healPopupPointFor(player) {
+            const animation = player && player._ccActorAnimation;
+            const art = animation && animation.art;
+            if (art && art.visible !== false) {
+                // Animated Actors are rendered by a separate PIXI sprite; the
+                // unit.sprite belongs to the compact party card and is not the
+                // character's visible battlefield artwork.
+                if (typeof art.getBounds === "function") {
+                    try {
+                        const bounds = art.getBounds();
+                        const width = Number(bounds && bounds.width);
+                        const height = Number(bounds && bounds.height);
+                        const x = Number(bounds && bounds.x) + width * 0.5;
+                        const y = Number(bounds && bounds.y) - 8;
+                        if ([x, y, width, height].every(Number.isFinite) &&
+                            width > 0 && height > 0) return { x, y };
+                    } catch (error) {
+                        // Fall through to the sprite-local anchor calculation.
+                    }
+                }
+                const artX = Number(art.x);
+                const artY = Number(art.y);
+                const artWidth = Math.abs(Number(art.width));
+                const artHeight = Math.abs(Number(art.height));
+                const rawAnchorX = Number(art.anchor && art.anchor.x);
+                const rawAnchorY = Number(art.anchor && art.anchor.y);
+                const anchorX = Number.isFinite(rawAnchorX) ? rawAnchorX : 0.5;
+                const anchorY = Number.isFinite(rawAnchorY) ? rawAnchorY : 1;
+                const x = artX + artWidth * (0.5 - anchorX);
+                const y = artY - artHeight * anchorY - 8;
+                if ([x, y, artWidth, artHeight].every(Number.isFinite) &&
+                    artWidth > 0 && artHeight > 0) return { x, y };
+            }
+            // Fallback for Actors without a loaded custom animation sprite.
+            return typeof this.damagePopupPointFor === "function"
+                ? this.damagePopupPointFor(player) : null;
+        }
+
         healPlayer(player, amount, source = null) {
             if (!player || !Array.isArray(this._players) ||
                 !this._players.includes(player) ||
@@ -4063,7 +4107,11 @@
                 queue.splice(i, 1);
                 if (Array.isArray(this._players) && this._players.includes(entry.target) &&
                     typeof this.createDamagePopup === "function") {
-                    this.createDamagePopup(entry.target, entry.amount, "heal", "HEAL");
+                    const point = typeof this.healPopupPointFor === "function"
+                        ? this.healPopupPointFor(entry.target) : null;
+                    this.createDamagePopup(
+                        entry.target, entry.amount, "heal", "HEAL", null, null, point
+                    );
                 }
             }
         }

@@ -1,3 +1,13 @@
+CURRENT SHIZURU SAINT HEAL POPUP ANCHOR + TIMING 0.8.3 (SOURCE CANDIDATE)
+- `CC_Prototype.js` v0.9.9.125 adds `healPopupPointFor()`, resolving the receiving Actor's visible custom animation sprite bounds rather than the compact party-card sprite.
+- `CC_BattleVFX.js` v0.8.36 passes this art-aware point to the existing popup API and moves the popup from tick 78 to tick 72 of the existing 84-tick receiver effect.
+- Tick 72 is immediately after the 26-tick convergence sparkles finish; no overlap with their fade is intended.
+- The receiver/caster VFX, animation frames, anchor, particle tuning, opacity, brightness and lifetime remain unchanged.
+- HP recovery, heal formula, target selection, Mana, cooldown and green popup style remain unchanged.
+- The art-aware popup point is also used by the delayed 120-tick fallback when the VFX event is unavailable.
+- Both updated plugins compile in V8; actual RPG Maker MZ visual retest is pending.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.3.md and PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.3.md.
+
 CURRENT SHIZURU SAINT HEAL POPUP TIMING 0.8.2 (SOURCE CANDIDATE)
 - `CC_Prototype.js` v0.9.9.124 queues the actual restored-HP popup instead of creating it inside `healPlayer()`.
 - `CC_BattleVFX.js` v0.8.35 claims that queued popup when the receiver-side `healRise` component starts.
