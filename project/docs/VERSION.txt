@@ -11,7 +11,7 @@ CURRENT SHIZURU KNIGHT AUTO PURSUIT FALLBACK 0.9.9.128 (SOURCE CANDIDATE)
 CURRENT SHIZURU SAINT HEAL POPUP POSITION 0.8.5 (MZ PLAYTEST COMPLETE)
 - `CC_ActorAnimation.js` v0.9.1.17 retains each animation frame's alpha-cropped visible rectangle and exposes its transformed scene-space bounds.
 - The metadata covers both cropped Rino / Saren frames and Shizuru's fixed-cell renderer.
-- `CC_Prototype.js` v0.9.9.127 anchors the HEAL popup 28px inside the current frame's actual visible top edge.
+- `CC_Prototype.js` v0.9.9.128 anchors the HEAL popup 28px inside the current frame's actual visible top edge.
 - `CC_BattleVFX.js` v0.8.36 tick-72 timing, 84-tick receiver VFX, 120-tick fallback, recovery, resources and popup styling remain unchanged.
 - Both modified JavaScript plugins pass V8 syntax compilation. The user confirmed the corrected popup position and completed the dedicated MZ playtest checklist on 2026-12-28.
 - See CHANGELOG_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md and PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md.
