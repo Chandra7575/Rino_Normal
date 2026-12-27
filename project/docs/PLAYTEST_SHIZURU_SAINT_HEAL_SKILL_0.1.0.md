@@ -1,4 +1,10 @@
-# Playtest — Shizuru Saint Heal Skill 169 visual preview 0.1.0
+# Superseded — Shizuru Saint Heal Skill 169 visual preview 0.1.0
+
+**Superseded by:** [Saint Heal auto-target and VFX 0.2.0](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.2.0.md). The earlier 0.1.0 checklist required a manual ally click. Use the 0.2.0 checklist for current deployment and acceptance.
+
+---
+
+# Historical checklist — Shizuru Saint Heal Skill 169 visual preview 0.1.0
 
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
 **Status:** Database / schema checks and focused source harnesses PASS. Actual in-engine click and visual testing is pending.
