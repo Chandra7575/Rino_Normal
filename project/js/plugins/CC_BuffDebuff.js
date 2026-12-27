@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.3.5 Timed ATK / DEF / SPD / Crit buffs with frame-bound VFX handoff (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.3.6 Timed ATK / DEF / SPD / Crit buffs without retired Arcane Nova class debuffs (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -96,41 +96,13 @@
  * @default 4
  * @desc Duration of the Power Slash ATK Up buff.
  *
- * @param EnableMageSkillSlow
- * @text Mage Arcane Nova Can Slow Enemies
- * @type boolean
- * @default true
- * @desc Arcane Nova can independently apply SPD Down to each affected enemy.
- *
- * @param MageSkillSlowChance
- * @text Mage Skill Slow Chance (%)
- * @type number
- * @decimals 1
- * @min 0
- * @max 100
- * @default 25
- * @desc Per-target chance for Arcane Nova to apply SPD Down.
- *
- * @param MageSkillSlowPercent
- * @text Mage Skill SPD Down (%)
- * @type number
- * @decimals 1
- * @min 1
- * @max 75
- * @default 20
- * @desc Movement and attack-speed reduction applied by Arcane Nova.
- *
- * @param MageSkillSlowDuration
- * @text Mage Skill Slow Duration (seconds)
- * @type number
- * @decimals 1
- * @min 0.5
- * @max 30
- * @default 4
- * @desc Duration of the Arcane Nova SPD Down effect.
- *
  * @help
  * CC_BuffDebuff.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.3.6 - REMOVE RETIRED ARCANE NOVA CLASS DEBUFF WRAPPER
+ * - Remove the unused Mage Arcane Nova SPD Down parameters and legacy class wrapper.
+ * - Keep definition-owned debuffs, shared Guard mitigation, Warrior compatibility,
+ *   formula damage, Concentration buffs and status indicators unchanged.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.3.5 - REMOVE PERSISTENT RINO CONCENTRATION CHARACTER VFX
  * - Remove the circular / elliptical aura, orbit motes and floating ATK / CRIT badges.
@@ -204,8 +176,6 @@
  * BUILT-IN DEMONSTRATION EFFECTS
  * - Successful Warrior Power Slash grants the Warrior ATK UP (default 20%
  *   for 4 seconds). Toggle / tune this in Plugin Manager.
- * - Mage Arcane Nova has an independent per-target chance (default 25%) to
- *   inflict SPD DOWN (default 20% for 4 seconds). Burn remains separate.
  * - Knight Guard retains its existing 50% mitigation and chain-duration rules.
  *
  * SCRIPT API
@@ -249,10 +219,6 @@
     const WARRIOR_SKILL_BUFF = boolParam(params.EnableWarriorSkillBuff, true);
     const WARRIOR_SKILL_ATK_PERCENT = numberParam(params.WarriorSkillAtkUpPercent, 1, 80, 20);
     const WARRIOR_SKILL_BUFF_DURATION = numberParam(params.WarriorSkillBuffDuration, 0.5, 30, 4);
-    const MAGE_SKILL_SLOW = boolParam(params.EnableMageSkillSlow, true);
-    const MAGE_SKILL_SLOW_CHANCE = numberParam(params.MageSkillSlowChance, 0, 100, 25);
-    const MAGE_SKILL_SLOW_PERCENT = numberParam(params.MageSkillSlowPercent, 1, 75, 20);
-    const MAGE_SKILL_SLOW_DURATION = numberParam(params.MageSkillSlowDuration, 0.5, 30, 4);
     const EPSILON = 1e-7;
     const DAMAGE_VARIANCE_MIN = 85;
     const DAMAGE_VARIANCE_MAX = 115;
@@ -848,51 +814,24 @@
         if (!unit) return originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
         const previousSource = this._ccBuffDebuffCurrentAttacker;
         this._ccBuffDebuffCurrentAttacker = unit;
-        let result;
-        let mageSlowTargets = [];
         const config = typeof this.getSkillSlotConfig === "function"
             ? this.getSkillSlotConfig(unit, skillSlot) : null;
         const actorOwnedDefinition = config && config.actorOwnedDefinition === true;
-        if (!actorOwnedDefinition && unit.className === "MAGE" &&
-            MAGE_SKILL_SLOW && MAGE_SKILL_SLOW_CHANCE > 0 &&
-            typeof this.enemiesInPlayerRange === "function") {
-            const inRange = this.enemiesInPlayerRange(unit);
-            const primary = inRange[0];
-            if (primary && Array.isArray(this._enemies) && typeof this.enemyAreaDistance === "function" &&
-                typeof this.enemyRowDistance === "function") {
-                mageSlowTargets = this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
-                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
-                    this.enemyRowDistance(enemy, primary) <= 1);
-            }
-        }
+        let result;
         try {
             result = originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
         } finally {
             this._ccBuffDebuffCurrentAttacker = previousSource || null;
         }
-
         if (!ENABLED || !result || this._result) return result;
         if (!actorOwnedDefinition && unit.className === "WARRIOR" && WARRIOR_SKILL_BUFF) {
             this.applyBuffDebuff(unit, "atk_up", {
                 duration: WARRIOR_SKILL_BUFF_DURATION,
                 percent: WARRIOR_SKILL_ATK_PERCENT
             });
-        } else if (!actorOwnedDefinition && unit.className === "MAGE" && MAGE_SKILL_SLOW && MAGE_SKILL_SLOW_CHANCE > 0) {
-            let applied = 0;
-            for (const enemy of mageSlowTargets) {
-                if (!enemy || !enemy.active || !enemy.alive || enemy.isEntering) continue;
-                if (Math.random() * 100 < MAGE_SKILL_SLOW_CHANCE && this.applyBuffDebuff(enemy, "spd_down", {
-                    duration: MAGE_SKILL_SLOW_DURATION,
-                    percent: MAGE_SKILL_SLOW_PERCENT
-                })) applied++;
-            }
-            if (applied > 0 && typeof this.showStatusMessage === "function") {
-                this.showStatusMessage(`ARCANE NOVA · SPD DOWN ${applied} ENEMY(IES)`);
-            }
         }
         return result;
     };
-
     // Visible battlefield indicators -------------------------------------------------
     // The indicator layer is kept immediately below CC_DamagePopup's layer. This
     // keeps badges above late-spawned actors/enemies while allowing damage numbers
@@ -1324,7 +1263,7 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.3.5",
+        version: "0.9.3.6",
         damageFormula: Object.freeze({ defenseScale: 300, varianceMin: DAMAGE_VARIANCE_MIN, varianceMax: DAMAGE_VARIANCE_MAX }),
         rollDamageVariance,
         previewFormulaDamage(enemy, source, formula) {
