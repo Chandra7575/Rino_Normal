@@ -1,3 +1,16 @@
+CURRENT SHIZURU CLOSE-RANGE BASIC ATTACK FIX (2026-12-27)
+
+- Updated CC_Prototype.js to v0.9.9.114. Shizuru / KNIGHT now has a 42px body-gap basic-attack range, matching Saren / WARRIOR's strike range.
+- Preserved KNIGHT's existing 180px engagement / pursuit range. Auto Battle continues to use this wider value for target positioning; attack eligibility now uses the close strike limit.
+- KNIGHT always measures strike distance as a body-to-body gap regardless of free, manual or Auto target assignment. This removes the previous assigned-vs-unassigned distance-metric discrepancy.
+- Kept WARRIOR / Saren's front-side and minimum body-gap restrictions unchanged.
+- Updated CC_DatabaseBridge.js to v0.8.19 so <CCBattleAttackRange:...> Actor-note overrides are applied to both WARRIOR and KNIGHT.
+- Added <CCBattleAttackRange:42> to Shizuru / Actor 3's Actors.json note as an explicit default.
+- Updated the range overlay to show HIT GAP and ENGAGE separately for both melee roles.
+- Exact-source harnesses pass for Knight default / note override range, Warrior unchanged range / front-side restriction, ranged unchanged range, and identical assigned / unassigned Knight body-gap measurements.
+- JavaScript syntax and Actors.json parsing pass. RPG Maker MZ 1.8.0 playtest remains pending.
+- See CHANGELOG_SHIZURU_CLOSE_RANGE_BASIC_ATTACK_0.1.0.md and PLAYTEST_SHIZURU_CLOSE_RANGE_BASIC_ATTACK_0.1.0.md.
+
 CURRENT SHIZURU / ACTOR 3 ANIMATION INTEGRATION (2026-12-27)
 
 - Added Shizuru / RPG Maker Actor 3 to the KNIGHT prototype slot (KnightActorId default 3); Actor 3 now uses the Knight Class / KNIGHT tactical archetype.
