@@ -321,6 +321,56 @@
           "fadeTicks": 8
         }
       }
+    },
+    "shizuru_protection": {
+      "events": [
+        {
+          "frame": 11,
+          "action": "start",
+          "component": "castMotes"
+        },
+        {
+          "frame": 24,
+          "action": "stop",
+          "component": "castMotes"
+        },
+        {
+          "frame": 25,
+          "action": "play",
+          "component": "allyShell"
+        }
+      ],
+      "components": {
+        "castMotes": {
+          "type": "healGather",
+          "anchor": "source",
+          "offsetX": 0,
+          "offsetY": -72,
+          "emitEveryTicks": 2,
+          "particleScale": 0.62,
+          "particleLifeTicks": 38,
+          "opacity": 0.96,
+          "fadeTicks": 8,
+          "tint": 16766826
+        },
+        "allyShell": {
+          "type": "protectionShell",
+          "anchor": "target",
+          "durationTicks": 72,
+          "offsetX": 0,
+          "offsetY": -85,
+          "scaleX": 1,
+          "scaleY": 1,
+          "opacity": 0.52,
+          "fadeInTicks": 8,
+          "fadeOutTicks": 22,
+          "growTicks": 16,
+          "initialScaleX": 0.7,
+          "initialScaleY": 0.76,
+          "finalScaleX": 1,
+          "finalScaleY": 1
+        }
+      }
     }
   }
 }
