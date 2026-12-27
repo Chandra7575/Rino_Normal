@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.127 Anchors delayed Saint Heal popup to the current visible animation frame (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.128 Gives stalled KNIGHT Auto pursuits a reachable alternate target (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,13 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.128 - KNIGHT AUTO PURSUIT STALL FALLBACK
+ * - Detect a KNIGHT / Shizuru Auto pursuit that is not making movement progress.
+ * - Prefer a reachable enemy other than Saren's current target when both share a blocked target.
+ * - Retain the previous target as a retry stack; restore it when the alternate is defeated.
+ * - Keep target changes out of manual focus, attack / skill locks, hit recovery and AoE evasion.
+ * - Preserve WARRIOR / Saren front-side rules and the dedicated boss-spacing planner.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.127 - CURRENT FRAME VISIBLE ART POPUP ANCHOR
  * - Position the HEAL popup from the current frame's alpha-cropped visible bounds.
@@ -6924,6 +6931,302 @@
             return Math.max(minX, Math.min(maxX, desired));
         }
 
+        knightAutoPursuitPointClearOfAllies(unit, targetX, targetY) {
+            if (!unit || !this._layout || targetX < this._layout.splitX) return true;
+            const halfWidth = this.playerCollisionHalfWidth(unit);
+            const halfHeight = this.playerCollisionHalfHeight(unit);
+            for (const other of this._players || []) {
+                if (!other || other === unit || !other.alive ||
+                    this.isUnitInEnemyCombatZone(other)) continue;
+                const minimumX = halfWidth + this.playerCollisionHalfWidth(other) + 2;
+                const minimumY = halfHeight + this.playerCollisionHalfHeight(other) + 2;
+                if (Math.abs(targetX - other.x) < minimumX &&
+                    Math.abs(targetY - other.y) < minimumY) return false;
+            }
+            return true;
+        }
+
+        knightAutoPursuitRouteCandidate(unit, enemy) {
+            if (!unit || unit.className !== "KNIGHT" || unit.role !== "melee" ||
+                !enemy || !enemy.active || !enemy.alive || enemy.isEntering || enemy.isBoss) {
+                return null;
+            }
+
+            const strikeRange = this.playerStrikeRangePx(unit);
+            const currentGap = this.playerAttackDistanceToEnemy(enemy, unit);
+            const sides = [
+                { side: "front", x: this.meleePursuitTargetXForUnit(enemy, 0, unit) },
+                { side: "rear", x: this.meleePursuitRearTargetX(enemy, 0, unit) }
+            ].sort((a, b) =>
+                Math.abs(a.x - unit.x) - Math.abs(b.x - unit.x)
+            );
+
+            if (currentGap <= strikeRange) {
+                const side = sides[0];
+                const y = this.meleePursuitTargetYForUnit(enemy, unit, 0);
+                return {
+                    enemy,
+                    side: side.side,
+                    x: side.x,
+                    y,
+                    waypointX: unit.x,
+                    waypointY: unit.y,
+                    routeDistance: 0
+                };
+            }
+
+            const savedPath = {
+                target: unit._ccWarriorPathTarget,
+                blocker: unit._ccWarriorPathBlocker,
+                side: unit._ccWarriorPathSide,
+                bypassY: unit._ccWarriorPathBypassY
+            };
+            let best = null;
+            try {
+                for (const side of sides) {
+                    const targetY = this.meleePursuitTargetYForUnit(enemy, unit, 0);
+                    const targetX = this.knightPursuitTargetXWithinStrikeRange(
+                        unit, enemy, side.x, targetY
+                    );
+                    if (!this.knightAutoPursuitPointClearOfAllies(unit, targetX, targetY)) continue;
+
+                    // Candidate inspection must not replace the active route
+                    // state unless this enemy is actually selected.
+                    unit._ccWarriorPathTarget = null;
+                    unit._ccWarriorPathBlocker = null;
+                    unit._ccWarriorPathSide = 0;
+                    unit._ccWarriorPathBypassY = null;
+                    const waypoint = this.warriorPursuitWaypoint(
+                        unit, enemy, targetX, targetY
+                    );
+                    const routeDistance = Math.hypot(
+                        waypoint.x - unit.x, waypoint.y - unit.y
+                    );
+                    if (routeDistance <= 0.5 ||
+                        !this.warriorCanMoveAlongSegment(
+                            unit, unit.x, unit.y, waypoint.x, waypoint.y, enemy
+                        )) continue;
+
+                    const candidate = {
+                        enemy,
+                        side: side.side,
+                        x: targetX,
+                        y: targetY,
+                        waypointX: waypoint.x,
+                        waypointY: waypoint.y,
+                        routeDistance
+                    };
+                    if (!best || candidate.routeDistance < best.routeDistance) best = candidate;
+                }
+            } finally {
+                unit._ccWarriorPathTarget = savedPath.target || null;
+                unit._ccWarriorPathBlocker = savedPath.blocker || null;
+                unit._ccWarriorPathSide = Number(savedPath.side) || 0;
+                unit._ccWarriorPathBypassY =
+                    savedPath.bypassY === undefined ? null : savedPath.bypassY;
+            }
+            return best;
+        }
+
+        findKnightAutoAlternateTarget(unit, currentTarget, state) {
+            const blocked = new Set((state.blockedTargets || [])
+                .filter(entry => entry && entry.enemy && entry.remaining > 0)
+                .map(entry => entry.enemy));
+            const warrior = (this._players || []).find(player =>
+                player && player.alive && player.className === "WARRIOR" &&
+                player.role === "melee"
+            );
+            const warriorTarget = warrior && (
+                warrior.manualTargetEnemy && warrior.manualTargetEnemy.active &&
+                warrior.manualTargetEnemy.alive
+                    ? warrior.manualTargetEnemy
+                    : (warrior.autoPursuitEnemy && warrior.autoPursuitEnemy.active &&
+                        warrior.autoPursuitEnemy.alive ? warrior.autoPursuitEnemy : null)
+            );
+            const currentIsWarriorTarget = !!warriorTarget && warriorTarget === currentTarget;
+            const candidates = [];
+
+            for (const enemy of this._enemies || []) {
+                if (!enemy || enemy === currentTarget || !enemy.active || !enemy.alive ||
+                    enemy.isEntering || enemy.isBoss || blocked.has(enemy)) continue;
+                if (currentIsWarriorTarget && enemy === warriorTarget) continue;
+
+                const route = this.knightAutoPursuitRouteCandidate(unit, enemy);
+                if (!route) continue;
+                const claimed = (this._players || []).some(other => {
+                    if (!other || other === unit || !other.alive || other.role !== "melee") return false;
+                    const manual = other.manualTargetEnemy;
+                    const automatic = other.autoPursuitEnemy;
+                    return (manual && manual.active && manual.alive && manual === enemy) ||
+                        (automatic && automatic.active && automatic.alive && automatic === enemy);
+                });
+                candidates.push({
+                    ...route,
+                    isWarriorTarget: enemy === warriorTarget,
+                    claimed,
+                    strategicScore: this.autoMeleeTargetScore
+                        ? this.autoMeleeTargetScore(enemy, unit, unit.x, unit.y) : 0
+                });
+            }
+
+            candidates.sort((a, b) =>
+                Number(a.isWarriorTarget) - Number(b.isWarriorTarget) ||
+                Number(a.claimed) - Number(b.claimed) ||
+                b.strategicScore - a.strategicScore ||
+                a.routeDistance - b.routeDistance ||
+                this.compareEnemyTargetPriority(a.enemy, b.enemy, unit.x, unit.y)
+            );
+            return candidates[0] || null;
+        }
+
+        restoreKnightAutoFallbackTarget(unit, defeatedTarget) {
+            const state = unit && unit._ccKnightAutoPursuitState;
+            if (!state || state.fallbackCurrent !== defeatedTarget ||
+                !Array.isArray(state.fallbackStack)) return null;
+
+            while (state.fallbackStack.length > 0) {
+                const candidate = state.fallbackStack.pop();
+                if (!candidate || !candidate.active || !candidate.alive || candidate.isEntering) continue;
+                state.blockedTargets = (state.blockedTargets || [])
+                    .filter(entry => entry && entry.enemy !== candidate);
+                state.target = candidate;
+                state.fallbackCurrent = candidate;
+                state.noProgress = 0;
+                state.retryCooldown = 0;
+                state.lastX = unit.x;
+                state.lastY = unit.y;
+                return candidate;
+            }
+
+            state.target = null;
+            state.fallbackCurrent = null;
+            state.noProgress = 0;
+            state.retryCooldown = 0;
+            return null;
+        }
+
+        updateKnightAutoPursuitFallback(unit, target, dt) {
+            if (!this._autoBattle || !unit || unit.className !== "KNIGHT" ||
+                unit.role !== "melee" || unit.manualTargetEnemy ||
+                !target || !target.active || !target.alive || target.isEntering) return false;
+
+            let state = unit._ccKnightAutoPursuitState;
+            if (!state) {
+                state = {
+                    target: target,
+                    fallbackCurrent: null,
+                    fallbackStack: [],
+                    blockedTargets: [],
+                    noProgress: 0,
+                    retryCooldown: 0,
+                    lastX: unit.x,
+                    lastY: unit.y
+                };
+                unit._ccKnightAutoPursuitState = state;
+                return false;
+            }
+
+            if (state.target !== target) {
+                // Preserve the retry stack only while following the alternate
+                // target selected by this fallback system. A normal planner
+                // retarget starts a clean progress-tracking session.
+                if (state.fallbackCurrent !== target) {
+                    state.fallbackStack = [];
+                    state.blockedTargets = [];
+                    state.fallbackCurrent = null;
+                }
+                state.target = target;
+                state.noProgress = 0;
+                state.retryCooldown = 0;
+                state.lastX = unit.x;
+                state.lastY = unit.y;
+                return false;
+            }
+
+            const elapsed = Math.max(0, Number(dt) || 0);
+            state.retryCooldown = Math.max(0, (Number(state.retryCooldown) || 0) - elapsed);
+            state.blockedTargets = (state.blockedTargets || []).filter(entry => {
+                if (!entry || !entry.enemy || !entry.enemy.active || !entry.enemy.alive) return false;
+                entry.remaining = Math.max(0, (Number(entry.remaining) || 0) - elapsed);
+                return entry.remaining > 0;
+            });
+
+            const currentGap = this.playerAttackDistanceToEnemy(target, unit);
+            if (currentGap <= this.playerStrikeRangePx(unit) + 1) {
+                state.noProgress = 0;
+                state.lastX = unit.x;
+                state.lastY = unit.y;
+                return false;
+            }
+
+            const moved = Number.isFinite(Number(state.lastX)) &&
+                Number.isFinite(Number(state.lastY)) &&
+                Math.hypot(unit.x - Number(state.lastX), unit.y - Number(state.lastY)) > 0.75;
+            state.lastX = unit.x;
+            state.lastY = unit.y;
+            if (moved) {
+                state.noProgress = 0;
+                return false;
+            }
+            state.noProgress = (Number(state.noProgress) || 0) + elapsed;
+
+            let routeHeld = !!(target.isBoss && unit._ccBossPursuitHoldPosition);
+            if (!target.isBoss) {
+                const order = this.getWarriorPursuitOrder(unit);
+                const point = this.warriorPursuitTargetPoint(unit, target, order);
+                if (!point) {
+                    routeHeld = true;
+                } else {
+                    const waypoint = this.warriorPursuitWaypoint(
+                        unit, target, point.x, point.y
+                    );
+                    routeHeld = Math.hypot(
+                        waypoint.x - unit.x, waypoint.y - unit.y
+                    ) <= 0.5;
+                }
+            }
+
+            const stuckLimit = routeHeld ? 0.80 : 1.50;
+            if (state.noProgress < stuckLimit || state.retryCooldown > 0) return false;
+
+            const alternate = this.findKnightAutoAlternateTarget(unit, target, state);
+            if (!alternate) {
+                // Keep the original pursuit order and retry periodically. If
+                // its route opens, the normal movement pass resumes immediately.
+                state.noProgress = stuckLimit;
+                state.retryCooldown = 0.45;
+                return false;
+            }
+
+            if (!Array.isArray(state.fallbackStack)) state.fallbackStack = [];
+            state.fallbackStack.push(target);
+            state.blockedTargets.push({ enemy: target, remaining: 4.0 });
+            state.target = alternate.enemy;
+            state.fallbackCurrent = alternate.enemy;
+            state.noProgress = 0;
+            state.retryCooldown = 0.35;
+            state.lastX = unit.x;
+            state.lastY = unit.y;
+
+            unit.autoPursuitEnemy = alternate.enemy;
+            unit.autoPursuitSide = alternate.side;
+            unit.autoPursuitOffset = 0;
+            unit.autoPursuitRow = this.nearestEnemyFootprintRow(alternate.enemy, unit.y);
+            unit.autoPursuitX = alternate.x;
+            unit._ccWarriorPathTarget = null;
+            unit._ccWarriorPathBlocker = null;
+            unit._ccWarriorPathSide = 0;
+            unit._ccWarriorPathBypassY = null;
+            unit._ccRegularPursuitOffsetTarget = alternate.enemy;
+            unit._ccRegularPursuitOffsetX = 0;
+            unit._ccRegularPursuitOffsetY = 0;
+            unit._ccBossCollisionOffsetY = 0;
+            unit._ccBossPursuitHoldPosition = false;
+
+            this.showStatusMessage(unit.name + ": PURSUIT BLOCKED - SWITCHING TARGET");
+            return true;
+        }
+
         updateAutoBattle(dt) {
             const overrideExpired = [];
             for (const unit of this._players) {
@@ -6962,12 +7265,15 @@
                 const targetPassedSaren = unit.className === "WARRIOR" &&
                     !this.isWarriorOnFrontSideOfEnemy(unit, target);
                 if (!target.active || !target.alive || targetPassedSaren) {
+                    const retryKnightTarget = unit.className === "KNIGHT"
+                        ? this.restoreKnightAutoFallbackTarget(unit, target) : null;
                     unit.autoPursuitEnemy = null;
                     unit.autoPursuitX = null;
                     unit.autoPursuitRow = null;
                     unit.autoPursuitOffset = 0;
                     unit.autoPursuitSide = null;
                     unit._ccBossCollisionOffsetY = 0;
+                    unit._ccBossPursuitHoldPosition = false;
                     unit._ccRegularPursuitOffsetTarget = null;
                     unit._ccRegularPursuitOffsetX = 0;
                     unit._ccRegularPursuitOffsetY = 0;
@@ -6975,6 +7281,32 @@
                     unit._ccWarriorPathBlocker = null;
                     unit._ccWarriorPathSide = 0;
                     unit._ccWarriorPathBypassY = null;
+                    if (retryKnightTarget) {
+                        const retryRoute = retryKnightTarget.isBoss
+                            ? null : this.knightAutoPursuitRouteCandidate(unit, retryKnightTarget);
+                        const retrySide = retryRoute ? retryRoute.side : "front";
+                        const retryX = retryRoute ? retryRoute.x
+                            : this.meleePursuitTargetXForUnit(retryKnightTarget, 0, unit);
+                        const retryRow = this.nearestEnemyFootprintRow(retryKnightTarget, unit.y);
+                        const retryY = retryKnightTarget.isBoss
+                            ? this.bossPursuitTargetY(unit, retryKnightTarget, retryRow)
+                            : this.meleePursuitTargetYForUnit(retryKnightTarget, unit, 0);
+                        unit.autoPursuitEnemy = retryKnightTarget;
+                        unit.autoPursuitSide = retrySide;
+                        unit.autoPursuitOffset = 0;
+                        unit.autoPursuitRow = retryRow;
+                        unit.autoPursuitX = retryX;
+                        unit._ccRegularPursuitOffsetTarget = retryKnightTarget;
+                        const state = unit._ccKnightAutoPursuitState;
+                        if (state) {
+                            state.lastX = unit.x;
+                            state.lastY = unit.y;
+                            state.noProgress = 0;
+                            state.retryCooldown = 0;
+                        }
+                    } else if (unit.className === "KNIGHT") {
+                        unit._ccKnightAutoPursuitState = null;
+                    }
                     pursuitTargetLost = true;
                 } else {
                     if (unit.className === "WARRIOR") unit.autoPursuitSide =
@@ -7085,13 +7417,18 @@
                     (unit === this._selectedPlayer && this._isDraggingPlayer) || unit.autoOverrideTimer > 0 ||
                     (unit.manualTargetEnemy && unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive && !unit.autoEvading)) continue;
                 if (this.moveAutoEvadingUnit(unit, dt)) continue;
+                let warriorOrder = this.usesObstacleAwareMeleePursuit(unit)
+                    ? this.getWarriorPursuitOrder(unit) : null;
+                if (unit.className === "KNIGHT" && warriorOrder &&
+                    warriorOrder.source === "auto") {
+                    this.updateKnightAutoPursuitFallback(unit, warriorOrder.enemy, dt);
+                    warriorOrder = this.getWarriorPursuitOrder(unit);
+                }
                 if (unit._ccBossPursuitHoldPosition) continue;
                 const targetCol = unit.autoTargetCol;
                 const pursuing = Number.isFinite(unit.autoPursuitX) &&
                     Number.isInteger(unit.autoPursuitRow);
                 const targetRow = pursuing ? unit.autoPursuitRow : unit.autoTargetRow;
-                const warriorOrder = this.usesObstacleAwareMeleePursuit(unit)
-                    ? this.getWarriorPursuitOrder(unit) : null;
                 if (warriorOrder && warriorOrder.source === "auto") {
                     const pursuitSpeed = warriorOrder.enemy.isBoss
                         ? this._autoMoveSpeed : this._manualPursuitSpeed;
