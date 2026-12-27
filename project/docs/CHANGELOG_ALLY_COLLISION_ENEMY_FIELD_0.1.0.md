@@ -10,7 +10,7 @@
 - Ally-body collision was resolved across the entire battlefield, including allies that had already crossed the divider into the open enemy field.
 - Action-locked allies acted as collision anchors. A pursuing ally such as Shizuru / KNIGHT could be pushed vertically or horizontally around that anchor.
 - Those corrections could be persisted as regular melee pursuit offsets. The next Auto or manual pursuit update then used the displaced offset when calculating the target point, allowing the ally to keep approaching above or below its assigned target.
-- The same overlap helper was also used by offensive skill readiness / execution and basic-attack gating. Thus an ally overlap could block combat actions independently of the movement collision resolver.
+- The same overlap helper was also used by offensive-skill readiness / execution (for classes subject to the existing guard; KNIGHT remains exempt as before) and by basic-attack gating. Thus ally overlap could block combat actions independently of the movement collision resolver.
 
 ## Changes
 
