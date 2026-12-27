@@ -1,3 +1,10 @@
+CURRENT SHIZURU SAINT HEAL BLOOM & RETURN RECEIVER VFX 0.5.0 (2026-12-27)
+- Replaced only the receiving-Actor column in `CC_BattleVFX.js` v0.8.24 with a short foot bloom, two counter-rotating S-curve ribbons, and ten staggered petal motes orbiting the recipient; one soft upper-body pulse closes the effect.
+- Each ribbon and petal recomputes from the recipient's current Actor Animation art-ground point every scene update, including walking, pursuit, attack movement, facing changes and Auto Battle repositioning. No effect remains at the original activation point.
+- The receiver sequence lasts 96 ticks. It contains no vertical column or persistent floor ring. Shizuru's caster-side `healGather` emitter, frame 11–25 window, particle size, cadence, lifetime and opacity remain unchanged.
+- Saint Heal targeting remains lowest HP percentage and remains visual-only; no HP restoration, Mana, cooldown or skill timing changes. Actual RPG Maker MZ 1.8.0 movement / visual retest is required.
+- See `CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.5.0.md` and `PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.5.0.md`.
+
 CURRENT SHIZURU SAINT HEAL RECEIVING-ACTOR SLOWDOWN 0.4.0 (2026-12-27)
 - Revised only the receiving Actor side in `CC_BattleVFX.js` v0.8.23. The foot bloom holds during the opening; the narrower vertical column takes 48 ticks to build; the upper-body glow waits 28 ticks and fades in over 30 ticks.
 - Recipient motes reduced to 16, staggered across 32 ticks, with 82-tick lifetimes and slower upward drift. The receiving-Actor sequence lasts 116 ticks with a 30-tick fade.

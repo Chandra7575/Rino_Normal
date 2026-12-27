@@ -24,7 +24,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.1 | Validates `lowestHpAlly` primary targeting and the bounded `visualOnly` casting-preview effect |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.7 | Accepts the automatic lowest-HP ally mode for Saint Heal's visual preview; no HP restoration is applied |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.23 | Slows and stages the recipient's foot bloom / upward column / floating motes; Shizuru's caster particles are unchanged; MZ visual test pending |
+| #20 | `CC_BattleVFX.js` | 0.8.24 | Replaces the receiver's column with live-anchored bloom / counter-rotating ribbons / orbiting petals; Shizuru's caster particles are unchanged; MZ visual test pending |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
@@ -38,22 +38,22 @@ Update the following data and plugins in the deployed RPG Maker MZ project:
 | `data/Skills.json` | Skill 169 `Saint Heal`; description states automatic lowest-HP-percentage ally selection |
 | `data/Actors.json` | Shizuru / Actor 3 Note includes `<CCBattleSkillSlot1:169>` |
 | `data/CC_BattleSkillDefinitions.json` | Skill 169 uses `singleAlly` / `lowestHpAlly` and references `shizuru_saint_heal` |
-| `data/CC_BattleVFXPresets.json` | Updated seven-preset library; slower staged recipient animation in `shizuru_saint_heal`; Shizuru caster motes unchanged |
+| `data/CC_BattleVFXPresets.json` | Updated seven-preset library; `shizuru_saint_heal` uses live-anchored bloom / spiral / petal motion; Shizuru caster motes unchanged |
 | `js/plugins/CC_Prototype.js` | v0.9.9.119 |
 | `js/plugins/CC_SkillDatabaseAdapter.js` | v0.1.5 |
 | `js/plugins/CC_BattleSkillDefinitions.js` | v0.3.1 |
 | `js/plugins/CC_ActorSkillExecution.js` | v0.5.7 |
-| `js/plugins/CC_BattleVFX.js` | v0.8.23 |
+| `js/plugins/CC_BattleVFX.js` | v0.8.24 |
 
 Keep plugin positions unchanged: Prototype #1, Skill Database Adapter #14, Battle Skill Definitions #17 and Actor Skill Execution #18. Keep optional `CC_BattleVFX.js` #20 enabled after `CC_LeaderSkill.js` #19. No new image assets are required.
 
 After restart, verify Character Registry resolves Actor 3 `activeSkillIds[0]` to 169, Actor Skill Kit reports Saint Heal in Shizuru Slot 1, and Battle Skill Definitions exposes nine definitions with no cross-validation errors. In battle, click **only Shizuru's Slot 1 button**. No ally click is required: the queue automatically selects the living deployed ally with the lowest HP percentage (current HP / maximum HP), including Shizuru herself if she has the fewest current HP points. Equal current-HP values retain deployed-party order. The recipient is re-evaluated while the queued skill waits for activation.
 
-On the casting animation, Shizuru plays `actor_03_skill0.png`; the selected recipient receives a soft foot-level bloom, then a narrow pale-green / white column that grows upward over 48 ticks from the recipient's live ground anchor. The upper-body glow appears later, after the column is established, and 16 softer motes drift upward at a slower pace. This receiving-Actor effect lasts 116 ticks with a 30-tick fade. Shizuru's already-approved caster particles are unchanged: they emit from her feet after completed frame 11 through frame 25.
+On the casting animation, Shizuru plays `actor_03_skill0.png`; the selected recipient receives a short foot bloom, two curved ribbons that orbit in opposite directions, and small petal motes moving around the character silhouette. Each receiver element follows the recipient's live Actor Animation art-ground point throughout movement; there must be no detached effect left at the activation position. A single soft upper-body pulse closes the 96-tick sequence. There is no vertical column or persistent floor ring. Shizuru's already-approved caster particles are unchanged: they emit from her feet after completed frame 11 through frame 25.
 
 **Gameplay boundary:** Saint Heal remains a casting / target-visual preview. Mana 0 and cooldown 0 are temporary repeat-test placeholders. The preview does not restore HP. No healing amount has been specified, so this update deliberately does not invent one.
 
-Source syntax, data parsing, Skill 169 schema validation, 9/9 legacy mapping coverage, queue auto-target harness and VFX preset schema checks pass. Actual RPG Maker MZ 1.8.0 battle / visual testing remains pending. See [the 0.4.0 implementation changelog](CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.4.0.md) and [playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.4.0.md).
+Source syntax, data parsing, Skill 169 schema validation, 9/9 legacy mapping coverage, queue auto-target harness and VFX preset schema checks pass. The v0.8.24 renderer and matching preset are source-checked; actual RPG Maker MZ 1.8.0 movement / visual testing remains pending. See [the 0.5.0 implementation changelog](CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.5.0.md) and [playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.5.0.md).
 
 ## Installing the Arrow Rain VFX preset-load fix v0.9.3.10
 

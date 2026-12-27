@@ -1,16 +1,18 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.23 Slows and stages the recipient healing animation (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.24 Replaces the recipient column with live-anchored bloom-and-spiral healing (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_BattleVFX.js v0.8.23
  * ---------------------------------------------------------------------------
- * VERSION 0.8.23 - SLOWER, STAGED RECIPIENT HEALING
- * - Lengthen the recipient's ground-up column build and overall fade so the heal reads clearly.
- * - Hold a soft foot bloom during the early rise, then delay the upper-body glow until the column is established.
- * - Reduce recipient mote speed, stagger releases for longer, and soften the final fade.
- * - Preserve Shizuru's approved caster particle emitter and every non-healing preset.
+ * VERSION 0.8.24 - LIVE-ANCHORED BLOOM & RETURN RECIPIENT HEALING
+ * - Replace the receiver's vertical column with a short foot bloom, two opposing
+ *   curved orbit ribbons, and small petal motes around the character silhouette.
+ * - Recalculate ribbons, pulse and orbiting motes from the recipient's live
+ *   Actor Animation art-ground point every scene update, including while moving.
+ * - Finish with one restrained upper-body pulse; no column or persistent floor ring.
+ * - Preserve Shizuru's approved caster particle emitter and all other presets.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.20 - SHIZURU SAINT HEAL CASTING PARTICLES
  * - Add the source-anchored healGather emitter to Shizuru's Saint Heal preset.
@@ -70,7 +72,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.23";
+    const VERSION = "0.8.24";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -323,6 +325,9 @@
             footGrowTicks: [1, 120], upperGlowDelayTicks: [0, 120],
             upperGlowFadeInTicks: [1, 120],
             spiralWidth: [0, 100], spiralTurns: [0.25, 2],
+            orbitHeight: [8, 140], ribbonScale: [0.1, 3],
+            ribbonFadeInTicks: [0, 120], ribbonFadeOutTicks: [0, 120],
+            pulseDelayTicks: [0, 120], pulseFadeInTicks: [0, 120],
             initialScaleX: [0.05, 4], initialScaleY: [0.05, 4],
             finalScaleX: [0.05, 5], finalScaleY: [0.05, 5],
             fadeTicks: [1, 120],
@@ -1018,6 +1023,86 @@
         });
     }
 
+    function createHealSpiralTexture() {
+        return makeTexture(116, 72, (ctx, w, h) => {
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            // A short, tapered S-curve reads as a moving ribbon, not a beam.
+            const outer = ctx.createLinearGradient(4, h - 8, w - 4, 8);
+            outer.addColorStop(0, "rgba(135,226,157,0)");
+            outer.addColorStop(0.20, "rgba(150,239,171,0.58)");
+            outer.addColorStop(0.48, "rgba(244,255,240,0.92)");
+            outer.addColorStop(0.78, "rgba(157,239,178,0.64)");
+            outer.addColorStop(1, "rgba(130,222,153,0)");
+            ctx.strokeStyle = outer;
+            ctx.shadowColor = "rgba(184,255,198,0.78)";
+            ctx.shadowBlur = 13;
+            ctx.lineWidth = 11;
+            ctx.beginPath();
+            ctx.moveTo(7, 57);
+            ctx.bezierCurveTo(14, 13, 47, 8, 58, 34);
+            ctx.bezierCurveTo(69, 61, 94, 57, 109, 13);
+            ctx.stroke();
+
+            const core = ctx.createLinearGradient(6, h - 8, w - 6, 8);
+            core.addColorStop(0, "rgba(239,255,236,0)");
+            core.addColorStop(0.34, "rgba(247,255,243,0.80)");
+            core.addColorStop(0.62, "rgba(255,255,250,0.98)");
+            core.addColorStop(1, "rgba(225,255,231,0)");
+            ctx.strokeStyle = core;
+            ctx.shadowColor = "rgba(236,255,232,0.72)";
+            ctx.shadowBlur = 5;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(7, 57);
+            ctx.bezierCurveTo(14, 13, 47, 8, 58, 34);
+            ctx.bezierCurveTo(69, 61, 94, 57, 109, 13);
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
+
+    function createHealPetalTexture() {
+        return makeTexture(34, 46, (ctx, w, h) => {
+            const cx = w * 0.5;
+            ctx.save();
+            ctx.translate(cx, h * 0.5);
+            ctx.rotate(-0.22);
+            const leaf = ctx.createLinearGradient(-12, -20, 12, 21);
+            leaf.addColorStop(0, "rgba(255,255,244,0.96)");
+            leaf.addColorStop(0.34, "rgba(221,255,225,0.96)");
+            leaf.addColorStop(0.72, "rgba(142,229,164,0.82)");
+            leaf.addColorStop(1, "rgba(127,214,151,0.16)");
+            ctx.fillStyle = leaf;
+            ctx.shadowColor = "rgba(188,255,201,0.68)";
+            ctx.shadowBlur = 7;
+            ctx.beginPath();
+            ctx.moveTo(0, -21);
+            ctx.bezierCurveTo(15, -12, 15, 8, 0, 22);
+            ctx.bezierCurveTo(-15, 8, -15, -12, 0, -21);
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "rgba(255,255,246,0.72)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(0, -16);
+            ctx.quadraticCurveTo(2, 2, 0, 17);
+            ctx.stroke();
+            ctx.globalAlpha = 0.48;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(0, -3);
+            ctx.lineTo(7, 3);
+            ctx.moveTo(0, 4);
+            ctx.lineTo(-7, 10);
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
+
     function createHealGlowTexture() {
         return makeTexture(188, 224, (ctx, w, h) => {
             const cx = w * 0.5;
@@ -1507,6 +1592,8 @@
         buffSpark: createBuffSparkTexture,
         healRise: createHealRiseTexture,
         healSpark: createHealSparkTexture,
+        healSpiral: createHealSpiralTexture,
+        healPetal: createHealPetalTexture,
         healGlow: createHealGlowTexture,
         phoenixCharge: createPhoenixChargeTexture,
         phoenixChargeBurst: createPhoenixChargeBurstTexture,
@@ -1524,7 +1611,7 @@
         precisionGather: Object.freeze(["precisionCharge", "precisionSpark", "precisionGround", "precisionGroundSpark"]),
         precisionBurst: Object.freeze(["precisionBurst"]),
         buffRise: Object.freeze(["buffRise", "buffSpark"]),
-        healRise: Object.freeze(["healRise", "healSpark", "healGlow"]),
+        healRise: Object.freeze(["healSpiral", "healPetal", "healGlow"]),
         healGather: Object.freeze(["healSpark"]),
         groundBurst: Object.freeze(["groundBurst", "dust", "flame"]),
         ultimatePulse: Object.freeze(["ultimatePulse"]),
@@ -1679,18 +1766,20 @@
         const baseAlpha = clamp(finite(alpha, 218 / 255), 0, 1);
         sprite.alpha = baseAlpha;
         if (window.PIXI && PIXI.BLEND_MODES) {
-            sprite.blendMode = kind === "debris"
+            sprite.blendMode = kind === "debris" || kind === "healOrbit"
                 ? PIXI.BLEND_MODES.NORMAL : PIXI.BLEND_MODES.ADD;
         }
         layer.addChild(sprite);
-        sequence.particles.push({
+        const particle = {
             sprite, vx, vy, life, age: 0, baseScale: scale, baseAlpha,
             kind: kind || "flame",
             gravity: Number.isFinite(Number(gravity)) ? Number(gravity) : -0.012,
             delayTicks: Math.max(0, Math.floor(finite(delayTicks, 0))),
             rotationSpeed: (sequence.particles.length % 2 === 0 ? 1 : -1) *
                 (kind === "debris" ? 0.075 : 0.025)
-        });
+        };
+        sequence.particles.push(particle);
+        return particle;
     }
 
     function unitPoint(unit) {
@@ -2364,87 +2453,119 @@
             ? actorGroundPoint(sequence.target) : null;
         if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
 
-        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 46)));
+        const duration = Math.max(1, Math.floor(finite(config.durationTicks, 96)));
         const offsetX = finite(config.offsetX, 0);
-        const finalOffsetY = finite(config.offsetY, -104);
-        const startOffsetY = finite(config.startOffsetY, 0);
-        const riseDistance = Math.max(1, finite(config.riseDistance, Math.abs(finalOffsetY - startOffsetY)));
-        const riseTicks = Math.max(1, Math.floor(finite(config.growTicks, 14)));
-        const opacity = clamp(finite(config.opacity, 0.96), 0.05, 1);
-        const fadeInTicks = Math.max(0, Math.floor(finite(config.fadeInTicks, 2)));
-        const fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 12)));
+        const centerOffsetY = finite(config.offsetY, -52);
+        const radiusX = clamp(finite(config.spiralWidth, 28), 8, 100);
+        const radiusY = clamp(finite(config.orbitHeight, 42), 8, 140);
+        const turns = clamp(finite(config.spiralTurns, 1.15), 0.25, 2);
+        const opacity = clamp(finite(config.opacity, 0.78), 0.05, 1);
+        const fadeOutTicks = Math.max(0, Math.floor(finite(config.fadeOutTicks, 20)));
 
-        // A diffuse foot bloom marks the recipient's ground contact first.
-        // It is a soft pool of light, not a hard-edged persistent floor ring.
-        const footDuration = Math.max(1, Math.floor(finite(config.footDurationTicks, 48)));
+        // A quick ground bloom acknowledges the heal without leaving a floor
+        // marker behind. Its position is refreshed from the live actor anchor.
+        const footDuration = Math.min(duration,
+            Math.max(1, Math.floor(finite(config.footDurationTicks, 24))));
         const foot = addSprite(scene, sequence, textures().healGlow,
-            target.x + offsetX, target.y - 4, "healFootGlow",
-            Math.min(duration, footDuration), config);
+            target.x + offsetX, target.y - 4, "healFootGlow", footDuration, config);
         if (foot) {
             foot.offsetX = offsetX;
             foot.groundOffsetY = -4;
-            foot.baseScaleX = clamp(finite(config.scaleX, 0.94) * 1.02, 0.1, 3);
-            foot.baseScaleY = clamp(finite(config.scaleY, 0.92) * 0.22, 0.05, 1);
-            foot.opacity = opacity * 0.54;
-            foot.fadeInTicks = fadeInTicks;
-            foot.fadeOutTicks = Math.min(12, fadeOutTicks);
-            foot.growTicks = Math.max(1, Math.floor(finite(config.footGrowTicks, 14)));
+            foot.baseScaleX = clamp(finite(config.scaleX, 0.84) * 0.90, 0.1, 3);
+            foot.baseScaleY = clamp(finite(config.scaleY, 0.72) * 0.17, 0.05, 1);
+            foot.opacity = opacity * 0.56;
+            foot.fadeInTicks = 4;
+            foot.fadeOutTicks = Math.min(10, fadeOutTicks);
+            foot.growTicks = Math.max(1, Math.floor(finite(config.footGrowTicks, 8)));
             foot.sprite.alpha = 0;
         }
 
-        // The column starts at the target's feet and grows upward while its
-        // lower edge remains pinned to the live actor-ground point.
-        const beam = addSprite(scene, sequence, textures().healRise,
-            target.x + offsetX, target.y + startOffsetY, "healBeam", duration, config);
-        if (beam) {
-            beam.offsetX = offsetX;
-            beam.startOffsetY = startOffsetY;
-            beam.riseDistance = riseDistance;
-            beam.growTicks = riseTicks;
-            beam.baseScaleX = clamp(finite(config.scaleX, 0.78), 0.1, 3);
-            beam.baseScaleY = clamp(finite(config.scaleY, 0.92), 0.1, 3);
-            beam.opacity = opacity * 0.78;
-            beam.fadeInTicks = fadeInTicks;
-            beam.fadeOutTicks = fadeOutTicks;
-            beam.sprite.alpha = 0;
+        // Two counter-rotating curved ribbons orbit the recipient's silhouette.
+        // Their center is re-read from actorGroundPoint every update, so movement
+        // cannot leave either ribbon suspended at the activation coordinates.
+        const ribbonScale = clamp(finite(config.ribbonScale, 0.82), 0.1, 3);
+        const ribbonFadeIn = Math.max(0,
+            Math.floor(finite(config.ribbonFadeInTicks, 8)));
+        const ribbonFadeOut = Math.max(0,
+            Math.floor(finite(config.ribbonFadeOutTicks, 18)));
+        for (let i = 0; i < 2; i++) {
+            const phase = i === 0 ? 0 : Math.PI;
+            const rotationDirection = i === 0 ? 1 : -1;
+            const entry = addSprite(scene, sequence, textures().healSpiral,
+                target.x + offsetX + Math.cos(phase) * radiusX,
+                target.y + centerOffsetY + Math.sin(phase) * radiusY,
+                "healSpiral", duration, config);
+            if (!entry) continue;
+            entry.offsetX = offsetX;
+            entry.centerOffsetY = centerOffsetY;
+            entry.radiusX = radiusX;
+            entry.radiusY = radiusY;
+            entry.phase = phase;
+            entry.rotationDirection = rotationDirection;
+            entry.spiralTurns = turns;
+            entry.opacity = opacity * (i === 0 ? 0.76 : 0.62);
+            entry.fadeInTicks = ribbonFadeIn;
+            entry.fadeOutTicks = ribbonFadeOut;
+            entry.baseScaleX = ribbonScale * (i === 0 ? 0.96 : 0.88);
+            entry.baseScaleY = ribbonScale * 0.72;
+            entry.sprite.alpha = 0;
         }
 
-        // A soft upper-body bloom appears as the rising column reaches torso height.
-        const glow = addSprite(scene, sequence, textures().healGlow,
-            target.x + offsetX, target.y + finalOffsetY * 0.62,
-            "healGlow", duration, config);
-        if (glow) {
-            glow.offsetX = offsetX;
-            glow.offsetY = finalOffsetY * 0.62;
-            glow.baseScaleX = clamp(finite(config.scaleX, 0.94) * 0.92, 0.1, 3);
-            glow.baseScaleY = clamp(finite(config.scaleY, 0.92) * 0.68, 0.1, 3);
-            glow.opacity = opacity * 0.58;
-            glow.fadeInTicks = Math.max(1, Math.floor(finite(config.upperGlowFadeInTicks, 26)));
-            glow.startDelayTicks = Math.max(0, Math.floor(finite(config.upperGlowDelayTicks, 24)));
-            glow.fadeOutTicks = fadeOutTicks;
-            glow.sprite.alpha = 0;
-        }
-
-        // Spark motes begin at the ground anchor and climb through the recipient,
-        // with staggered starts and a mild outward drift for depth.
-        const count = Math.max(0, Math.min(24, Math.floor(finite(config.particleCount, 20))));
-        const requestedLife = Math.max(1, Math.floor(finite(config.particleLifeTicks, 34)));
+        // Small petal motes travel around the body on short helical paths.
+        // They remain target-relative for their whole lifetime while the ally
+        // walks, attacks, turns, or is repositioned by Auto Battle.
+        const count = Math.max(0, Math.min(24, Math.floor(finite(config.particleCount, 10))));
+        const requestedLife = Math.max(1,
+            Math.floor(finite(config.particleLifeTicks, 54)));
         const maxDelay = Math.max(0, Math.min(
-            Math.floor(finite(config.particleStaggerTicks, 30)),
+            Math.floor(finite(config.particleStaggerTicks, 28)),
             duration - requestedLife - 2));
-        const particleScale = clamp(finite(config.particleScale, 0.31), 0.05, 1);
+        const particleScale = clamp(finite(config.particleScale, 0.18), 0.05, 1);
         for (let i = 0; i < count; i++) {
-            const angle = i * 2.399963229728653;
+            const phase = i * 2.399963229728653;
+            const rotationDirection = i % 2 === 0 ? 1 : -1;
             const delay = Math.floor((i / Math.max(1, count - 1)) * maxDelay);
             const life = Math.max(1, Math.min(requestedLife, duration - delay - 2));
-            const x = target.x + offsetX + Math.sin(angle) * (16 + (i % 4) * 6);
-            const y = target.y - 3 + (i % 3) * 2;
-            const vx = Math.cos(angle) * 0.18 + (i % 2 === 0 ? -0.045 : 0.045);
-            const vy = -1.10 - (i % 4) * 0.12;
-            addParticle(scene, sequence, x, y, vx, vy, life,
-                particleScale * (0.92 + (i % 3) * 0.10),
-                (i % 2 === 0 ? -1 : 1) * 0.10, 0.96,
-                textures().healSpark, "healRecipient", 0.003, delay);
+            const particleRadiusX = radiusX * (0.74 + (i % 3) * 0.10);
+            const particleRadiusY = radiusY * (0.82 + (i % 2) * 0.12);
+            const particle = addParticle(
+                scene, sequence,
+                target.x + offsetX + Math.cos(phase) * particleRadiusX,
+                target.y + centerOffsetY + Math.sin(phase) * particleRadiusY,
+                0, 0, life, particleScale * (0.88 + (i % 3) * 0.08),
+                phase, 0.82, textures().healPetal, "healOrbit", 0, delay
+            );
+            if (particle) {
+                particle.orbit = {
+                    phase,
+                    direction: rotationDirection,
+                    radiusX: particleRadiusX,
+                    radiusY: particleRadiusY,
+                    offsetX,
+                    offsetY: centerOffsetY + ((i % 3) - 1) * 3,
+                    turns: turns * 0.72
+                };
+            }
+        }
+
+        // A single restrained upper-body pulse closes the sequence; unlike the
+        // previous column, it does not fill the space between the actor's feet
+        // and head or obscure the animation silhouette.
+        const pulse = addSprite(scene, sequence, textures().healGlow,
+            target.x + offsetX, target.y + centerOffsetY,
+            "healGlow", duration, config);
+        if (pulse) {
+            pulse.offsetX = offsetX;
+            pulse.offsetY = centerOffsetY;
+            pulse.baseScaleX = clamp(finite(config.scaleX, 0.84) * 0.86, 0.1, 3);
+            pulse.baseScaleY = clamp(finite(config.scaleY, 0.72) * 0.78, 0.1, 3);
+            pulse.opacity = opacity * 0.48;
+            pulse.fadeInTicks = Math.max(0,
+                Math.floor(finite(config.pulseFadeInTicks, 12)));
+            pulse.startDelayTicks = Math.max(0,
+                Math.floor(finite(config.pulseDelayTicks, 52)));
+            pulse.fadeOutTicks = fadeOutTicks;
+            pulse.sprite.alpha = 0;
         }
     }
 
@@ -2763,6 +2884,29 @@
                     sprite.rotation = entry.direction *
                         (0.04 + Math.cos(angle) * 0.18);
                 }
+            } else if (entry.kind === "healSpiral") {
+                const target = sequence.target
+                    ? actorGroundPoint(sequence.target) : { x: sequence.targetX, y: sequence.targetY };
+                const angle = entry.phase + entry.rotationDirection *
+                    (entry.age / Math.max(1, entry.duration)) * Math.PI * 2 * entry.spiralTurns;
+                if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
+                    sprite.x = target.x + entry.offsetX + Math.cos(angle) * entry.radiusX;
+                    sprite.y = target.y + entry.centerOffsetY + Math.sin(angle) * entry.radiusY;
+                }
+                const tangentX = -Math.sin(angle) * entry.radiusX * entry.rotationDirection;
+                const tangentY = Math.cos(angle) * entry.radiusY * entry.rotationDirection;
+                sprite.rotation = Math.atan2(tangentY, tangentX);
+                const fadeIn = entry.fadeInTicks > 0
+                    ? smoothStep01(entry.age / entry.fadeInTicks) : 1;
+                const fadeOut = entry.fadeOutTicks > 0
+                    ? smoothStep01((entry.duration - entry.age) / entry.fadeOutTicks) : 1;
+                const depth = (Math.sin(angle) + 1) * 0.5;
+                const shimmer = 0.94 + Math.sin(entry.age * 0.20 + entry.phase) * 0.06;
+                sprite.alpha = entry.opacity * fadeIn * fadeOut *
+                    (0.58 + depth * 0.42) * shimmer;
+                const depthScale = 0.92 + depth * 0.08;
+                sprite.scale.set(entry.baseScaleX * depthScale,
+                    entry.baseScaleY * depthScale);
             } else if (entry.kind === "healBeam") {
                 const target = sequence.target
                     ? actorGroundPoint(sequence.target) : { x: sequence.targetX, y: sequence.targetY };
@@ -3058,7 +3202,26 @@
             const progress = clamp(activeAge / particle.life, 0, 1);
             sprite.x += particle.vx;
             sprite.y += particle.vy;
-            if (particle.kind === "healRecipient") {
+            if (particle.kind === "healOrbit") {
+                const target = sequence.target
+                    ? actorGroundPoint(sequence.target) : { x: sequence.targetX, y: sequence.targetY };
+                const orbit = particle.orbit || {};
+                const angle = finite(orbit.phase, 0) +
+                    finite(orbit.direction, 1) * progress * Math.PI * 2 * finite(orbit.turns, 0.8);
+                if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
+                    sprite.x = target.x + finite(orbit.offsetX, 0) +
+                        Math.cos(angle) * finite(orbit.radiusX, 20);
+                    sprite.y = target.y + finite(orbit.offsetY, -52) +
+                        Math.sin(angle) * finite(orbit.radiusY, 38);
+                }
+                sprite.rotation = angle * 0.22 + Math.sin(activeAge * 0.16) * 0.08;
+                const depth = (Math.sin(angle) + 1) * 0.5;
+                sprite.alpha = finite(particle.baseAlpha, 0.82) *
+                    Math.pow(1 - progress, 0.78) * (0.76 + depth * 0.24);
+                const size = particle.baseScale * (1 - 0.18 * progress) *
+                    (0.92 + depth * 0.08);
+                sprite.scale.set(size * 0.78, size * 1.18);
+            } else if (particle.kind === "healRecipient") {
                 particle.vy -= finite(particle.gravity, 0.003);
                 sprite.rotation += particle.rotationSpeed * 0.45;
                 sprite.alpha = finite(particle.baseAlpha, 0.96) *
