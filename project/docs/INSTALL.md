@@ -26,7 +26,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.2 | Validates `allAlliesWithinRange` physical barrier protection and `lowestHpAlly` targeting |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.8 | Executes Actor-owned finite-capacity physical barriers and Saint Heal's visual-only preview |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.29 | Stable Saint Heal anchor plus Shizuru Protection golden caster / recipient VFX; visual playtest pending |
+| #20 | `CC_BattleVFX.js` | 0.8.30 | Stable Saint Heal anchor plus Shizuru Protection golden caster / recipient VFX with activation-time recipient snapshot; visual playtest pending |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
