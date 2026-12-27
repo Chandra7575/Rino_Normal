@@ -1,0 +1,47 @@
+# Shizuru Protection VFX — Changelog 0.1.0
+
+**Date:** 2026-12-27  
+**Branch:** `feature/rpgmaker-class-role-integration`  
+**Target:** RPG Maker MZ 1.8.0 / 1280×720  
+**Status:** Source-integrated candidate; visual playtest pending
+
+## Visual design
+
+Protection / Skill 168 uses two distinct visual stages:
+
+1. **Shizuru's casting effect:** reuse the accepted Saint Heal `healGather` emitter and its ground-to-head rising spirit particles, changing only the particle tint to warm golden yellow (`0xFFD76A`). Keep its original particle scale, cadence, lifetime and movement.
+2. **Receiving ally effect:** after Shizuru finishes the 25th `skill1` frame, show a short translucent golden protective shell around each ally who actually received Shizuru's physical barrier. The shell contains a thin illuminated outline, sparse geometric facets, a soft elliptical foot ring and four low-opacity rising motes. It follows each recipient's live art-ground point during movement.
+
+The receiving shell is a short visual confirmation (72 scene ticks), not a persistent overlay for the barrier's full 12-second gameplay duration. No screen-wide flash or aggressive pulsing is used.
+
+## Timing
+
+The shared VFX callback fires after each one-based animation frame has remained visible for its full duration. Therefore the authored events are:
+
+| Preset event | Callback | Visible result |
+|---|---:|---|
+| Start caster particles | After completed frame 11 | Particles begin during visible frame 12 |
+| Stop caster emitter | After completed frame 24 | No new particles are emitted after frame 24 |
+| Play recipient shell | After completed frame 25 | Recipient effect begins after frame 25 finishes |
+
+Already-emitted caster particles fade naturally after the emitter stops.
+
+## Implementation
+
+- `CC_BattleVFX.js` v0.8.29 adds a reusable `protectionShell` component and procedural golden shell texture.
+- The existing `healGather` component accepts an optional validated `tint` value. The Protection preset uses this option; Saint Heal has no tint override and remains unchanged.
+- `playProtectionShell` selects recipients from active barrier records whose `sourceActorId` matches Shizuru / Actor 3. It does not rerun a proximity search at the animation event, so visual recipients match the gameplay recipients.
+- Recipient shells and motes use live target ground anchors and are cleaned by the existing sequence lifecycle.
+- `CC_BattleSkillDefinitions.json` Skill 168 now references `shizuru_protection`.
+- `CC_BattleVFXPresets.json` adds the `shizuru_protection` preset.
+- No Skill 168 gameplay values, Actor assignments, barrier calculations, Mana, cooldown, duration or Auto Skill behavior changed.
+- Saint Heal's existing `shizuru_saint_heal` preset and receiver renderer remain unchanged.
+
+## Validation
+
+- Plugin JavaScript compiles through V8 syntax parsing.
+- Preset JSON parses; the new preset uses supported anchors, event actions and component schema.
+- Skill 168 resolves to `shizuru_protection`; the Actor / Skill ID assignments remain unchanged.
+- The user previously smoke-tested the underlying Protection skill in RPG Maker MZ 1.8.0 and reported no runtime errors. This does not establish visual acceptance of this VFX revision.
+
+See `PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md` for in-game checks.
