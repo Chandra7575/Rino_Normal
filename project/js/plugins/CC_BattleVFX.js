@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.36 Saint Heal popup follows receiver artwork and appears after convergence sparkles (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.37 Anchors Shizuru's self VFX to her stable animation ground pivot (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.36
+ * CC_BattleVFX.js v0.8.37
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.37 - SHIZURU SELF-VFX GROUND-PIVOT ANCHOR
+ * - Route Shizuru's Saint Heal / Protection caster motes through the stable
+ *   profile-based battlefield ground pivot instead of the animated bitmap bottom.
+ * - Use the same stable pivot for Shizuru when she is Saint Heal's recipient.
+ * - Keep other Actors on their existing art-ground anchor and preserve preset
+ *   offsets, particle motion, event frames, timing and gameplay.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.36 - HEAL POPUP RECEIVER ART ANCHOR + EARLIER TIMING
  * - Position the delayed HEAL popup from the receiver's live custom-art bounds,
@@ -120,7 +127,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.34";
+    const VERSION = "0.8.37";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -2040,10 +2047,20 @@
     }
 
     function healTargetGroundPoint(unit) {
-        const point = actorGroundPoint(unit);
-        const root = unitPoint(unit);
         const animation = unit && unit._ccActorAnimation;
         const profile = animation && animation.profile;
+
+        // Shizuru uses a fixed-cell renderer with an authored internal pivot.
+        // animation.art.y is the bottom of that full source cell, not the logical
+        // battlefield floor pivot. Use the same stable profile-based point as
+        // Protection's confirmed foot-ring anchor for her caster and recipient VFX.
+        // Other Actors retain the existing live art-ground behavior.
+        if (profile && profile.profileId === "shizuru") {
+            return protectionGroundPoint(unit);
+        }
+
+        const point = actorGroundPoint(unit);
+        const root = unitPoint(unit);
         const artOffsetX = profile && Number.isFinite(Number(profile.artOffsetX))
             ? Number(profile.artOffsetX) : 0;
 
@@ -3104,7 +3121,7 @@
                 const index = loop.particleIndex++;
                 if (loop.kind === "healGather") {
                     const angle = index * 2.399963229728653;
-                    const ground = actorGroundPoint(sequence.unit);
+                    const ground = healTargetGroundPoint(sequence.unit);
                     const radiusX = 14 + (index % 4) * 7;
                     const x = ground.x + offsetX + Math.sin(angle) * radiusX;
                     const y = ground.y - 3 + (index % 3) * 2;
