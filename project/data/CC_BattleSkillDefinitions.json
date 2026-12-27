@@ -569,6 +569,39 @@
       "presentation": {
         "actionCue": "skill"
       }
+    },
+    "169": {
+      "legacyBattleKey": "knightSaintHeal",
+      "manaCost": 0,
+      "cooldownSeconds": 0,
+      "targeting": {
+        "type": "singleAlly",
+        "primaryTarget": {
+          "mode": "selectedAlly"
+        },
+        "effectTargets": {
+          "mode": "primaryTarget"
+        }
+      },
+      "effects": [
+        {
+          "type": "visualOnly",
+          "purpose": "castingPreview",
+          "targetSelector": "primaryTarget"
+        }
+      ],
+      "autoUse": {
+        "enabled": false,
+        "priority": 0,
+        "when": {
+          "type": "manaAtLeast",
+          "value": 0
+        }
+      },
+      "presentation": {
+        "actionCue": "skill",
+        "vfxPreset": "shizuru_saint_heal"
+      }
     }
   }
 }
