@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.29, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.30, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.29 preserves Saint Heal's stable target anchor / reduced receiver brightness and adds Shizuru Protection's golden caster / recipient VFX. Saint Heal's green caster particles and existing receiver effect are unchanged. Protection uses a golden-tinted `healGather` emitter on visible `skill1` frames 12–24, followed after completed frame 25 by a target-following translucent shield shell on allies that actually received the barrier. The new Protection VFX source is integrated; actual RPG Maker MZ 1.8.0 visual retest is pending.
+**Status:** v0.8.30 preserves Saint Heal's stable target anchor / reduced receiver brightness and adds Shizuru Protection's golden caster / recipient VFX. Saint Heal's green caster particles and existing receiver effect are unchanged. Protection uses a golden-tinted `healGather` emitter on visible `skill1` frames 12–24, followed after completed frame 25 by a target-following translucent shield shell on allies that actually received the barrier. The new Protection VFX source is integrated; actual RPG Maker MZ 1.8.0 visual retest is pending.
 
 ## Ownership
 
