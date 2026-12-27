@@ -17,6 +17,7 @@
 
 - [ ] Actor 3 displays the name Shizuru.
 - [ ] Actor 3 uses the Knight class and resolves the KNIGHT tactical archetype.
+- [ ] Note that face portrait / small character-sheet art are still the existing database `Actor1` placeholders; these assets were not part of this battle-animation integration.
 - [ ] Diagnostics report animation manifest state ready and include Shizuru / Actor 3 / KNIGHT mapping.
 - [ ] The selected profile remains Shizuru if the Actor Class is changed later, because animation ownership is by database Actor ID.
 
