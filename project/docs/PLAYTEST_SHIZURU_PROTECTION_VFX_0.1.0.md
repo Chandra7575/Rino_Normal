@@ -6,7 +6,7 @@
 
 ## Installation
 
-- [ ] Replace optional plugin #20 `CC_BattleVFX.js` with v0.8.30.
+- [ ] Replace optional plugin #20 `CC_BattleVFX.js` with v0.8.31.
 - [ ] Replace `data/CC_BattleVFXPresets.json` with the matching branch version.
 - [ ] Replace `data/CC_BattleSkillDefinitions.json` with the matching Skill 168 presentation reference.
 - [ ] Keep Plugin Manager position #20 enabled immediately after `CC_LeaderSkill.js` (#19).
@@ -26,7 +26,7 @@
 
 ## Receiving allies
 
-- [ ] After Shizuru's visible `skill1` frame 25 completes, each ally that received a fresh barrier from this cast receives the golden shell, even if its barrier was depleted during the animation.
+- [ ] After Shizuru's visible `skill1` frame 25 completes, each ally whose exact fresh barrier from this cast is still active receives the golden shell.
 - [ ] Shizuru herself receives the effect when she receives her own barrier.
 - [ ] Allies who did not receive the barrier show no protection shell.
 - [ ] The shell surrounds the character without hiding the actor artwork.
@@ -35,14 +35,22 @@
 - [ ] Multiple recipients display their own effect independently.
 - [ ] Each shell follows its recipient's real movement, lane changes and facing changes.
 - [ ] A defeated / removed recipient does not leave a stuck shell or motes.
+- [ ] If a barrier is depleted or replaced before frame 25 completes, no persistent shell is created for that old barrier.
 
 ## Timing, appearance and cleanup
 
 - [ ] Caster particles visibly cover frames 12–24, not an earlier or later frame window.
 - [ ] Recipient effects begin only after frame 25 completes.
 - [ ] The shield forms smoothly without a full-screen flash or rapid pulsing.
-- [ ] The brief shell fades cleanly while the gameplay barrier can remain active for its full 12 seconds.
-- [ ] Animation interruption, victory and battle termination clean up all remaining visuals.
+- [ ] The shell and foot ring stay visible beyond the first 1.2 seconds while the exact gameplay barrier remains active.
+- [ ] A partially absorbed barrier keeps its shell visible as long as barrier HP remains above zero.
+- [ ] Depleting the barrier with physical damage starts a short, smooth shell fade-out.
+- [ ] Magical damage and Poison / Burn ticks do not remove the shell because they do not consume the physical barrier.
+- [ ] Natural 12-second expiry removes the shell with a short, smooth fade-out.
+- [ ] Reapplying Protection replaces the barrier object; the old shell fades and the refreshed barrier receives its own shell after the new cast's frame 25.
+- [ ] The shell remains visible after the cast's temporary skill VFX sequence finishes and is not evicted by later skill casts.
+- [ ] Battle result and scene termination clean up all remaining persistent shells.
+- [ ] Animation interruption does not prematurely remove a shell when its barrier is still active.
 - [ ] No additional VFX appears on Saint Heal, Rino, Saren or unrelated skills.
 
 ## Gameplay regression
