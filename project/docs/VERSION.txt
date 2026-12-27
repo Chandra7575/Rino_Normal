@@ -1,11 +1,20 @@
-CURRENT SAINT HEAL RUNTIME DIAGNOSTICS 0.8.1 (SOURCE CANDIDATE)
-- `CC_Prototype.js` v0.9.9.123 previews expected Effective-ATK healing, capped to the current lowest-HP ally's missing HP.
+CURRENT SHIZURU SAINT HEAL POPUP TIMING 0.8.2 (SOURCE CANDIDATE)
+- `CC_Prototype.js` v0.9.9.124 queues the actual restored-HP popup instead of creating it inside `healPlayer()`.
+- `CC_BattleVFX.js` v0.8.35 claims that queued popup when the receiver-side `healRise` component starts.
+- Popup timing is calculated from the existing component schedule: after the convergence sparkles, six simulation ticks before the 84-tick receiver effect ends (78 ticks after the receiver VFX starts).
+- The existing receiver / caster VFX frames, anchor, scale, opacity, brightness and lifetime are unchanged. HP recovery, formula, Mana, cooldown and target selection are unchanged.
+- If the VFX sequence/event is unavailable, `CC_Prototype` uses a delayed 120-tick fallback so the HEAL popup is not lost or shown immediately.
+- Both updated plugins pass V8 syntax compilation. Actual MZ visual timing playtest is pending.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.2.md and PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.2.md.
+
+CURRENT SAINT HEAL RUNTIME DIAGNOSTICS 0.8.1 (CORE ACTIVATION CONFIRMED)
+- `CC_Prototype.js` v0.9.9.124 previews expected Effective-ATK healing, capped to the current lowest-HP ally's missing HP.
 - If all deployed allies are at Max HP, preview / activation reports NO ALLY NEEDS HEALING; Mana and cooldown remain untouched.
 - A missing recovery / Effective ATK API reports SAINT HEAL NOT READY and logs target HP / Max HP, Effective ATK and API availability.
 - `CC_DamagePopup.js` v0.7.4 public runtime metadata reports v0.7.4 and includes the heal popup type.
 - `CC_ActorSkillExecution.js` diagnostics explicitly list the ordered heal handler.
-- Exact-source executor harness: injured target receives 23 HP; Mana 5→4; cooldown 10s. Full-HP target: no recovery / no resource spend. V8 syntax passes; actual MZ 1.8.0 playtest pending.
-- See CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md and PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md.
+- Exact-source executor harness: injured target receives 23 HP; Mana 5→4; cooldown 10s. Full-HP target: no recovery / no resource spend. User-confirmed MZ 1.8.0 core activation PASS on 2026-12-27 (117/130→130/130, 10s cooldown, net Mana unchanged after regeneration). Delayed popup visual retest remains pending.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md, PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md and CHANGELOG / PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.2.md.
 
 CURRENT SHIZURU SAINT HEAL SKILL 167 — ATK-SCALED RECOVERY 0.8.0 (SOURCE CANDIDATE)
 - Skill 167 / Shizuru Slot 1 costs 1 Mana and has a 10-second cooldown.

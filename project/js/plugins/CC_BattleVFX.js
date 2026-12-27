@@ -1,10 +1,17 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.34 Stable Protection shell ground-pivot tracking (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.35 Saint Heal popup timing follows the receiver-side VFX tail (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.34
+ * CC_BattleVFX.js v0.8.35
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.35 - LATE SAINT HEAL POPUP TIMING
+ * - Claim the queued actual-heal popup when the receiver-anchored healRise begins.
+ * - Release it six simulation ticks before the healRise visual lifetime ends,
+ *   after the final convergence sparkles have faded.
+ * - Keep the restored HP value, receiver anchor, existing VFX frames / lifetime,
+ *   caster motes, Protection shell and every other preset unchanged.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.34 - STABLE PROTECTION GROUND-PIVOT ANCHOR
  * - Anchor each recipient shell and its attached motes to the stable logical
@@ -2704,6 +2711,15 @@
         }
     }
 
+    function claimPendingHealPopup(scene, sequence) {
+        const queue = scene && scene._ccPendingHealPopups;
+        if (!Array.isArray(queue) || !sequence) return null;
+        const index = queue.findIndex(entry => entry &&
+            entry.target === sequence.target && entry.source === sequence.unit);
+        if (index < 0) return null;
+        return queue.splice(index, 1)[0] || null;
+    }
+
     function playHealRise(scene, sequence, config) {
         const target = validUnit(sequence.target)
             ? healTargetGroundPoint(sequence.target) : null;
@@ -2763,6 +2779,19 @@
         // The last light reaches the torso at this point. The expanding oval
         // halo and bright center flare make convergence visible as a heal event.
         const convergenceDelay = dropDuration + dropStagger * (starts.length - 1) - 2;
+        const burstLife = Math.max(1,
+            Math.floor(finite(config.burstLifeTicks, 26)));
+        const pendingHealPopup = claimPendingHealPopup(scene, sequence);
+        if (pendingHealPopup) {
+            sequence.deferredHealPopup = {
+                target: pendingHealPopup.target,
+                amount: pendingHealPopup.amount,
+                remainingTicks: Math.max(
+                    convergenceDelay + burstLife,
+                    duration - 6
+                )
+            };
+        }
         const halo = addSprite(scene, sequence, textures().healHalo,
             target.x + offsetX, target.y + chestOffsetY,
             "healGlow", duration, config);
@@ -2803,8 +2832,6 @@
         // point. Their origin follows the moving recipient throughout the burst.
         const burstCount = Math.max(0, Math.min(16,
             Math.floor(finite(config.burstCount, 8))));
-        const burstLife = Math.max(1,
-            Math.floor(finite(config.burstLifeTicks, 26)));
         const burstScale = clamp(finite(config.burstScale, 0.28), 0.05, 1);
         const burstSpeed = clamp(finite(config.burstSpeed, 1.55), 0.1, 5);
         const burstOpacity = clamp(finite(config.burstOpacity, 0.92), 0.05, 1);
@@ -3664,6 +3691,24 @@
         updateLoops(scene, sequence);
         updateVisuals(scene, sequence);
         updateParticles(sequence);
+        const deferredHealPopup = sequence.deferredHealPopup;
+        if (deferredHealPopup) {
+            deferredHealPopup.remainingTicks = Math.max(0,
+                Math.floor(Number(deferredHealPopup.remainingTicks) || 0) - 1);
+            if (deferredHealPopup.remainingTicks <= 0) {
+                if (!scene._result && Array.isArray(scene._players) &&
+                    scene._players.includes(deferredHealPopup.target) &&
+                    typeof scene.createDamagePopup === "function") {
+                    scene.createDamagePopup(
+                        deferredHealPopup.target,
+                        deferredHealPopup.amount,
+                        "heal",
+                        "HEAL"
+                    );
+                }
+                sequence.deferredHealPopup = null;
+            }
+        }
         return sequence.loops.size > 0 || sequence.visuals.length > 0 ||
             sequence.particles.length > 0 || !sequence.animationFinished;
     }

@@ -1,11 +1,11 @@
 # Playtest — Saint Heal preview and runtime diagnostics 0.8.1
 
 **Target:** RPG Maker MZ 1.8.0  
-**Status:** Source candidate; local MZ runtime issue still needs verification.
+**Status:** Core activation confirmed in MZ 1.8.0 on 2026-12-27. Delayed popup timing is tracked separately in [Saint Heal popup timing 0.8.2](PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.2.md).
 
 ## Replace
 
-- [ ] Replace `CC_Prototype.js` with v0.9.9.123 at plugin #1.
+- [ ] Replace `CC_Prototype.js` with v0.9.9.124 at plugin #1 and `CC_BattleVFX.js` v0.8.35 at optional plugin #20 (enabled).
 - [ ] Confirm `CC_DamagePopup.js` v0.7.4 at plugin #4; its runtime descriptor should report v0.7.4 and include the `heal` type.
 - [ ] Confirm #8 `CC_BuffDebuff.js` v0.9.3.8 and #17 / #18 `CC_BattleSkillDefinitions.js` v0.3.3 / `CC_ActorSkillExecution.js` v0.5.9.
 - [ ] Keep plugin positions and the two data files from Saint Heal 0.8.0 unchanged.
@@ -16,7 +16,7 @@
 - [ ] With all allies at Max HP, preview shows `NO ALLY NEEDS HEALING`.
 - [ ] With an injured ally and at least 1 Mana, activate Saint Heal. Confirm the lowest-HP-percentage ally receives the expected recovery.
 - [ ] Confirm Mana decreases by 1 and Slot 1 cooldown starts at 10 seconds.
-- [ ] Confirm a subdued green HEAL popup shows the actual HP restored.
+- [ ] Confirm the subdued green HEAL popup shows the actual HP restored at the late receiver-VFX timing defined in [the 0.8.2 timing checklist](PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.2.md).
 - [ ] Confirm recovery caps at Max HP and cannot revive.
 - [ ] Confirm the existing Saint Heal caster / recipient VFX still plays at the existing frames and brightness.
 
@@ -33,7 +33,7 @@
 - The skill queue was empty after activation. Shizuru was action-locked, consistent with the skill action still completing.
 - The next lowest-HP ally changed to Rino after Shizuru was fully healed.
 
-**Still not visually verified:** green HEAL popup appearance and the existing caster / recipient VFX. Full-HP no-op and defeated-target / no-revive edge cases also remain untested. Keep overall MZ acceptance open until these presentation and edge-case checks are completed.
+**Still not visually verified:** delayed green HEAL popup timing and the existing caster / recipient VFX. Full-HP no-op and defeated-target / no-revive edge cases also remain untested. Keep overall MZ acceptance open until these presentation and edge-case checks are completed.
 
 ## Runtime diagnostic if the cast still fails
 

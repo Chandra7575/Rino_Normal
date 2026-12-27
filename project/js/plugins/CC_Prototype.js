@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.123 Adds Saint Heal expected-heal preview and runtime failure diagnostics (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.124 Defers Saint Heal popup until the receiver VFX is nearly complete (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,12 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.124 - SAINT HEAL LATE HEAL POPUP
+ * - Queue the actual restored-HP popup instead of creating it at the heal instant.
+ * - Let CC_BattleVFX release the popup near the end of the receiver-side healRise effect.
+ * - Retain a delayed fallback when the VFX event / preset is unavailable.
+ * - Preserve HP recovery, Mana, cooldown, target selection and existing VFX tuning.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.123 - SAINT HEAL PREVIEW + RUNTIME DIAGNOSTICS
  * - Preview expected recovery from live Effective ATK and target missing HP.
@@ -1431,6 +1437,7 @@
         update() {
             super.update();
             this.updateFpsOverlay();
+            this.updateDeferredHealPopups();
             if (this._result) {
                 this.clearSkillCommandQueue(false);
                 this.updateResultInput();
@@ -4024,9 +4031,41 @@
                 this.refreshCharacterInfoPanel(true);
             }
             if (typeof this.createDamagePopup === "function") {
-                this.createDamagePopup(player, restored, "heal", "HEAL");
+                if (!Array.isArray(this._ccPendingHealPopups)) {
+                    this._ccPendingHealPopups = [];
+                }
+                this._ccPendingHealPopups.push({
+                    target: player,
+                    source,
+                    amount: restored,
+                    fallbackRemainingTicks: 120
+                });
             }
             return restored;
+        }
+
+        updateDeferredHealPopups() {
+            const queue = this._ccPendingHealPopups;
+            if (!Array.isArray(queue) || queue.length === 0) return;
+            if (this._result) {
+                queue.length = 0;
+                return;
+            }
+            for (let i = queue.length - 1; i >= 0; i--) {
+                const entry = queue[i];
+                if (!entry || !entry.target) {
+                    queue.splice(i, 1);
+                    continue;
+                }
+                entry.fallbackRemainingTicks = Math.max(0,
+                    Math.floor(Number(entry.fallbackRemainingTicks) || 0) - 1);
+                if (entry.fallbackRemainingTicks > 0) continue;
+                queue.splice(i, 1);
+                if (Array.isArray(this._players) && this._players.includes(entry.target) &&
+                    typeof this.createDamagePopup === "function") {
+                    this.createDamagePopup(entry.target, entry.amount, "heal", "HEAL");
+                }
+            }
         }
 
         isLowestHpAllySkill(config) {

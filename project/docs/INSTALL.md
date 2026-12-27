@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.123 | Adds expected-heal preview and specific failure diagnostics; retains recovery / barrier behavior. |
+| #1 | `CC_Prototype.js` | 0.9.9.124 | Queues HEAL popups for late receiver-VFX timing; retains recovery / preview / diagnostics. |
 | #4 | `CC_DamagePopup.js` | 0.7.4 | Adds a subdued green HEAL popup showing actual HP restored. |
 | #3 | `CC_SkillChain.js` | 0.5.3 | Advances successful Actor-owned skills without class-derived Guard activation; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
@@ -27,7 +27,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.3 | Validates ATK-scaled healing, physical barrier protection and `lowestHpAlly` targeting |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.9 | Executes ATK-scaled Saint Heal recovery, Protection barriers and ordered Actor-owned effects |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.34 | Protection ring misalignment fix user-confirmed in MZ 1.8.0 on 2026-12-27; broader VFX lifecycle regression pending |
+| #20 | `CC_BattleVFX.js` | 0.8.35 | Releases Saint Heal's queued popup near the end of the receiver-side `healRise`; preserves Protection ring fix. |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
@@ -38,19 +38,20 @@ Replace these plugin files at their existing positions and the two data files be
 
 | Position | File | Required version / data |
 |---:|---|---|
-| #1 | `CC_Prototype.js` | v0.9.9.123 — recovery API, expected-heal preview and failure diagnostics |
+| #1 | `CC_Prototype.js` | v0.9.9.124 — recovery API, expected-heal preview, failure diagnostics and delayed HEAL-popup queue |
 | #4 | `CC_DamagePopup.js` | v0.7.4 — green HEAL popup |
 | #8 | `CC_BuffDebuff.js` | v0.9.3.8 — shared Effective ATK read API |
 | #17 | `CC_BattleSkillDefinitions.js` | v0.3.3 — validated `heal` effect |
 | #18 | `CC_ActorSkillExecution.js` | v0.5.9 — Actor-owned recovery execution |
+| #20 | `CC_BattleVFX.js` | v0.8.35 — releases HEAL popup near receiver-effect completion |
 | Data | `data/Skills.json` | Updated Skill 167 description; native MP / TP remain zero |
 | Data | `data/CC_BattleSkillDefinitions.json` | Skill 167: Mana 1, cooldown 10s, lowest-HP target, Effective-ATK heal |
 
 Saint Heal restores `floor(Effective ATK × [1 + 0.10 × (Skill Level − 1)])` HP. Effective ATK uses Shizuru's live MZ Actor ATK, including equipped weapon / armor, ATK passive ranks and active ATK buffs. It does not use enemy DEF, damage variance, Critical or Skill Chain. With the current level-1 loadout (Knight base ATK 18 + Cestus +5 = 23 Effective ATK), expected healing at Skill Levels 1–5 is **23 / 25 / 27 / 29 / 32 HP**.
 
-Saint Heal selects the living deployed ally with the lowest HP percentage, including Shizuru. Party-order tie-breaking and queued-target re-evaluation remain unchanged; no target range is added. Recovery caps at the target's Max HP, cannot revive defeated allies, and a full-HP target fails before Mana / cooldown commit. The skill preview shows the expected capped heal; a full-HP target shows `NO ALLY NEEDS HEALING`, while missing recovery dependencies show `SAINT HEAL NOT READY`. Auto Skill remains disabled. The existing `shizuru_saint_heal` caster / recipient VFX, anchor, frame timings, lifetime and subdued brightness are unchanged.
+Saint Heal selects the living deployed ally with the lowest HP percentage, including Shizuru. Party-order tie-breaking and queued-target re-evaluation remain unchanged; no target range is added. Recovery caps at the target's Max HP, cannot revive defeated allies, and a full-HP target fails before Mana / cooldown commit. The skill preview shows the expected capped heal; a full-HP target shows `NO ALLY NEEDS HEALING`, while missing recovery dependencies show `SAINT HEAL NOT READY`. Auto Skill remains disabled. The existing `shizuru_saint_heal` caster / recipient VFX, anchor, frame timings, 84-tick lifetime and subdued brightness are unchanged. The actual recovery still occurs on activation; only the popup is deferred. `CC_BattleVFX.js` v0.8.35 displays it six ticks before the receiver effect ends, after the convergence sparkles fade. If the VFX event cannot claim the popup, a 120-tick delayed fallback shows it instead. Install and enable optional plugin #20 for the VFX-synchronized timing.
 
-Replace all listed files, restart MZ and follow [the Saint Heal 0.8.1 diagnostic playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md). Source validation is not an MZ gameplay pass.
+Replace all listed files, restart MZ and follow [the Saint Heal 0.8.1 diagnostic playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.1.md) and [the delayed popup timing checklist](PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.2.md). Source validation is not an MZ visual playtest pass.
 
 ## Installing Shizuru Protection — Skill 168 / Slot 2
 
@@ -58,7 +59,7 @@ Replace the current plugin candidates in the table above plus `data/Actors.json`
 
 Protection costs 1 Mana and has a 12-second cooldown. It gives each living deployed ally within 150 tactical pixels of Shizuru (including Shizuru herself) an independent physical-damage barrier for 12 seconds. Capacity is 8% of Shizuru's Max HP at Skill Level 1, rising by 10% relative potency per level to 11.2% at Level 5. Reapplication replaces / refreshes the barrier; it does not stack. Physical direct hits consume capacity after DEF / DMG RES. Magical hits and Poison / Burn ticks bypass it. Auto Skill is disabled pending the per-Actor evaluator.
 
-Verify Shizuru Actor 3 has `<CCBattleSkillSlot1:167>` and `<CCBattleSkillSlot2:168>`. The loader should report eight definitions / active mappings (161–168), no duplicate keys or cross-validation errors, and Skill 169 should remain empty. Skill 168 now references `shizuru_protection` in `CC_BattleSkillDefinitions.json`. Use `CC_BattleVFX.js` v0.8.34 at optional plugin #20 and the matching `data/CC_BattleVFXPresets.json`; keep the existing plugin order unchanged. Its caster particles appear during visible `skill1` frames 12–24. After completed frame 25, each recipient captured at the moment Protection applied its barrier receives a persistent shell. The shell follows the ally's stable logical floor pivot and fades when that exact barrier is depleted, expires or is replaced. Its foot ring and four short-lived motes no longer inherit the per-frame bitmap-crop offset. A barrier consumed during the casting animation still gets a short broken-shell fade; if the animation ends before frame 25, the shell event runs at animation end. The user confirmed on 2026-12-27 that the intermittent ring-positioning defect is fixed in MZ 1.8.0; see [the ring-anchor playtest record](PLAYTEST_SHIZURU_PROTECTION_RING_ANCHOR_0.8.34.md). This is a visual pass for the reported defect only. Follow [the Protection playtest checklist](PLAYTEST_SHIZURU_PROTECTION_SKILL_0.1.0.md) and [the Protection VFX playtest checklist](PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md) for the remaining gameplay and lifecycle regression.
+Verify Shizuru Actor 3 has `<CCBattleSkillSlot1:167>` and `<CCBattleSkillSlot2:168>`. The loader should report eight definitions / active mappings (161–168), no duplicate keys or cross-validation errors, and Skill 169 should remain empty. Skill 168 now references `shizuru_protection` in `CC_BattleSkillDefinitions.json`. Use `CC_BattleVFX.js` v0.8.35 at optional plugin #20 and the matching `data/CC_BattleVFXPresets.json`; keep the existing plugin order unchanged. Its caster particles appear during visible `skill1` frames 12–24. After completed frame 25, each recipient captured at the moment Protection applied its barrier receives a persistent shell. The shell follows the ally's stable logical floor pivot and fades when that exact barrier is depleted, expires or is replaced. Its foot ring and four short-lived motes no longer inherit the per-frame bitmap-crop offset. A barrier consumed during the casting animation still gets a short broken-shell fade; if the animation ends before frame 25, the shell event runs at animation end. The user confirmed on 2026-12-27 that the intermittent ring-positioning defect is fixed in MZ 1.8.0; see [the ring-anchor playtest record](PLAYTEST_SHIZURU_PROTECTION_RING_ANCHOR_0.8.34.md). This is a visual pass for the reported defect only. Follow [the Protection playtest checklist](PLAYTEST_SHIZURU_PROTECTION_SKILL_0.1.0.md) and [the Protection VFX playtest checklist](PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md) for the remaining gameplay and lifecycle regression.
 
 ## Historical installation — Saint Heal 167 / retired Guard and Arcane Nova
 
