@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.19, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.20, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.19 adds the target-only `healRise` component and the `shizuru_saint_heal` preset. It follows the selected target Actor's live art-ground point and renders a soft green-white glow, three rising wisps and small light motes. The preset is prepared but not yet linked to Saint Heal's gameplay definition or Actor 3 Slot 1 assignment; MZ visual testing remains pending. The user-confirmed v0.8.17 skill-VFX restoration remains the baseline.
+**Status:** v0.8.20 adds the source-only `healGather` emitter to `shizuru_saint_heal`. Shizuru emits small green-white motes from completed `skill0` frame 11 through frame 25; the target-only `healRise` still follows the selected ally from completed frame 10. The preset is prepared but not yet linked to Saint Heal's gameplay definition or Actor 3 Slot 1 assignment; MZ visual testing remains pending. The user-confirmed v0.8.17 skill-VFX restoration remains the baseline.
 
 ## Ownership
 
@@ -54,8 +54,9 @@ Current and retained component renderers are:
 | ultimatePulse | Subtle source-attached pale ring identifying the Actor activating Slot 3 | play |
 | buffRise | One-shot source-attached spirit wisps that weave upward with small sparkle motes | play |
 | healRise | Target-grounded healing glow, rising green-white wisps and pale light motes | play |
+| healGather | Small source-attached green-white motes emitted only during the configured casting-frame window | start / stop |
 
-`healRise` is target-only: its anchor must be `target`, and its sprites follow the selected target's live `CC_ActorAnimation` art-bottom point instead of the caster or the target's sprite center. `shizuru_saint_heal` is the first preset using it. The cue begins after completed `skill0` frame 10, uses a restrained green / white glow with three short rising wisps and 14 small motes, and expires automatically. It has no screen-wide dim, flash, ground ring or persistent aura. The preset is visual data only and does not apply HP restoration.
+`healRise` is target-only: its anchor must be `target`, and its sprites follow the selected target's live `CC_ActorAnimation` art-bottom point instead of the caster or the target's sprite center. `shizuru_saint_heal` is the first preset using it. The target cue begins after completed `skill0` frame 10, uses a restrained green / white glow with three short rising wisps and 14 small motes, and expires automatically. A separate source-anchored `healGather` emitter starts after completed frame 11 and stops after completed frame 25, emitting small green-white particles around Shizuru only during that casting window; particles already emitted fade out naturally. Neither component creates a persistent aura, screen-wide dim, flash or floor ring. The preset is visual data only and does not apply HP restoration.
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
 
@@ -69,7 +70,7 @@ scene.onActorAnimationFrame(unit, state, frameNumber, skillSlot)
 
 The callback occurs after the current frame has remained visible for its full configured duration. Frame number is one-based. Skill slot is zero-based. The existing selective onActorAnimationFrameComplete callback remains unchanged for normal attack frame 20, Break Arrow frame 15 and Arrow Rain frames 11 / 12 / 13. Existing projectile release timing therefore remains independent from the new VFX events.
 
-Component lifetimes, particle cadence and fade durations use 60-Hz scene update ticks. Trigger timing uses animation frames, so VFX release points follow the actual clip FPS rather than a separate wall-clock delay.
+Component lifetimes, particle cadence and fade durations use 60-Hz scene update ticks. Trigger timing uses animation frames, so VFX release points follow the actual clip FPS rather than a separate wall-clock delay. The `healGather` emitter opens and closes from completed-frame callbacks, while its final particles may remain briefly as they fade after the stop event.
 
 ## First preset: fiery_slash
 
