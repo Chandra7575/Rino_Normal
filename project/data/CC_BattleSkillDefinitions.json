@@ -577,7 +577,7 @@
       "targeting": {
         "type": "singleAlly",
         "primaryTarget": {
-          "mode": "selectedAlly"
+          "mode": "lowestHpAlly"
         },
         "effectTargets": {
           "mode": "primaryTarget"
