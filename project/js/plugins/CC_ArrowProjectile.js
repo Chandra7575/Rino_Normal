@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.25 Adds Rino's optional one-shot basic-arrow release flash and red trail (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.26 Makes Rino's basic-arrow red trail independent of optional Battle VFX settings (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_ArrowProjectile.js v0.3.25
+ * CC_ArrowProjectile.js v0.3.26
  * ---------------------------------------------------------------------------
  * OPTIONAL ADD-ON for CC_Prototype.js and Rino's Actor 1 animation.
  *
@@ -18,9 +18,10 @@
  *
  * BEHAVIOR
  * - Normal ARCHER attacks retain their frame-20 release and homing projectile.
- *   Rino additionally gets a brief bow-side release flash and a small red trail
- *   on the launched arrow. Options > Basic Attack VFX disables both effects
- *   without affecting the projectile, damage, or skill effects.
+ *   Rino additionally gets a small red trail on the launched arrow. The trail
+ *   is part of the projectile renderer and does not depend on optional Battle
+ *   VFX or the Basic Attack VFX setting. The bow-side release flash remains
+ *   optional and is controlled by Options > Basic Attack VFX.
  * - Break Arrow (Actor 1 / Skill 161 / Slot 1) retains its frame-15 release
  *   and larger straight projectile. It leaves a short red energy trail while
  *   moving; the trail is limited to Break Arrow and fades behind the arrow.
@@ -77,7 +78,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ArrowProjectile";
-    const VERSION = "0.3.25";
+    const VERSION = "0.3.26";
     const IMAGE_FOLDER = "img/projectiles/";
     const IMAGE_NAME = "arrow_steel_blue";
     const PROJECTILE_SPEED = 960;       // Screen pixels per second.
@@ -129,12 +130,15 @@
     }
 
     function isRino(unit) {
+        // Actor 1 is the project's stable Rino identity. Check it first so a
+        // still-loading / unavailable animation manifest cannot suppress VFX.
+        if (Number(unit && unit.databaseActorId) === 1) return true;
         const animationApi = window.CC_ActorAnimation;
         if (animationApi && typeof animationApi.profileForUnit === "function") {
             const profile = animationApi.profileForUnit(unit);
             return !!(profile && profile.profileId === "rino");
         }
-        return Number(unit && unit.databaseActorId) === 1;
+        return false;
     }
 
     function isBasicAttackVfxEnabled() {
@@ -989,8 +993,9 @@
             this.addChild(this._ccArrowProjectileLayer);
         }
 
-        const basicAttackVfxEnabled = launchOptions.isSkill !== true &&
-            isRino(player) && isBasicAttackVfxEnabled();
+        // The red arrow wake is intrinsic to Rino's normal projectile. It must
+        // not depend on optional CC_BattleVFX or the separate bow-flash toggle.
+        const basicAttackTrail = launchOptions.isSkill !== true && isRino(player);
         const bitmap = ImageManager.loadBitmap(IMAGE_FOLDER, IMAGE_NAME, 0, true);
         const sprite = new Sprite(bitmap);
         if (sprite.anchor && typeof sprite.anchor.set === "function") {
@@ -1055,10 +1060,10 @@
             continuingAfterTargetDeath: false,
             isSkill: launchOptions.isSkill === true,
             redTrail: launchOptions.redTrail === true,
-            basicAttackTrail: basicAttackVfxEnabled,
+            basicAttackTrail,
             trailStyle: launchOptions.arrowRainTrail === true ? "wind" :
                 (launchOptions.redTrail === true ? "red" :
-                    (basicAttackVfxEnabled ? "basicRed" : "")),
+                    (basicAttackTrail ? "basicRed" : "")),
             trailGraphics: null,
             trailPoints: [],
             popupLabel: String(launchOptions.popupLabel || ""),
