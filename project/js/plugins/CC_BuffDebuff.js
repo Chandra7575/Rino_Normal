@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.3.6 Timed ATK / DEF / SPD / Crit buffs without retired Arcane Nova class debuffs (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.3.7 Preserves incoming attack context for Protection barriers (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -98,6 +98,9 @@
  *
  * @help
  * CC_BuffDebuff.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.3.7 - PRESERVE INCOMING ATTACK DAMAGE TYPE
+ * - Forward attackContext through DEF / DMG RES / variance processing so Protection can absorb physical hits only.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.3.6 - REMOVE RETIRED ARCANE NOVA CLASS DEBUFF WRAPPER
  * - Remove the unused Mage Arcane Nova SPD Down parameters and legacy class wrapper.
@@ -794,7 +797,7 @@
     // modifier before the core applies Guard. Poison / Burn remain predictable
     // and bypass DEF / DMG RES / variance; Guard still mitigates them in core.
     const originalDamagePlayer = proto.damagePlayer;
-    proto.damagePlayer = function(player, amount) {
+    proto.damagePlayer = function(player, amount, attackContext = null) {
         let adjusted = Number(amount);
         if (Number.isFinite(adjusted) && adjusted > 0 && player && player.alive) {
             const popupType = this._ccDamagePopupContext && this._ccDamagePopupContext.type;
@@ -803,7 +806,7 @@
                 adjusted = Math.max(1, Math.floor(adjusted * rollDamageVariance()));
             }
         }
-        return originalDamagePlayer.call(this, player, adjusted);
+        return originalDamagePlayer.call(this, player, adjusted, attackContext);
     };
 
     // Skill damage uses hard-coded values in the prototype engine. Track the
