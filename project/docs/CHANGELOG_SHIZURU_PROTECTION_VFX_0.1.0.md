@@ -78,3 +78,18 @@ Validation: V8 syntax parsing and the preset / skill-definition JSON checks pass
 - Frame timing, four short-lived golden motes, Protection gameplay and Saint Heal remain unchanged.
 
 Source syntax / JSON checks pass. Actual MZ validation is still required; inspect `CC_BattleVFX.diagnostics(scene).lastProtectionShell` and `activeProtectionShellCount` during / after Protection to verify runtime creation and persistence.
+
+
+## 0.1.3 — Reliable recipient capture and frame fallback (2026-12-27)
+
+**Renderer:** `CC_BattleVFX.js` v0.8.33  
+**Status:** Source-integrated candidate; intermittent MZ regression playtest pending
+
+- Wrap the core `applyPhysicalBarrier` API during Shizuru Protection activation and capture every recipient's exact barrier object at application time, rather than inferring recipients from pre/post skill state.
+- Keep captured recipients even if the barrier is consumed during the casting animation. Their shell is created at the authored event and immediately fades as a broken / depleted barrier cue instead of being omitted entirely.
+- If the Shizuru Protection one-shot ends or is interrupted before the completed frame-25 callback, dispatch the pending recipient-shell event at animation end. This prevents shortened / interrupted clips from silently dropping the visual.
+- Existing dedicated shell updater still retains the visual only while its exact barrier object is current and active. Depletion, timeout, replacement and recipient removal fade it out.
+- Add activation captured-recipient count and shell trigger source to diagnostics.
+- No change to barrier capacity, damage absorption, target range, duration, Mana, cooldown, Saint Heal or caster particle timing.
+
+Source validation: JavaScript syntax and data JSON checks pass. Test repeated casts where an ally is hit during Shizuru's animation, where the target shell is refreshed, and where the skill clip finishes before frame 25. Actual MZ playtest remains pending.
