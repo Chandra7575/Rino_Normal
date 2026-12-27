@@ -28,7 +28,8 @@ Already-emitted caster particles fade naturally after the emitter stops.
 
 ## Implementation
 
-- `CC_BattleVFX.js` v0.8.29 adds a reusable `protectionShell` component and procedural golden shell texture.
+- v0.8.30 snapshots the exact barrier objects replaced by the successful Protection activation. The frame-25 renderer therefore retains the actual recipients even if a barrier is depleted during Shizuru's casting animation; allies who only had an older barrier outside the new cast's range are excluded.
+- `CC_BattleVFX.js` v0.8.30 adds a reusable `protectionShell` component and procedural golden shell texture.
 - The existing `healGather` component accepts an optional validated `tint` value. The Protection preset uses this option; Saint Heal has no tint override and remains unchanged.
 - `playProtectionShell` selects recipients from active barrier records whose `sourceActorId` matches Shizuru / Actor 3. It does not rerun a proximity search at the animation event, so visual recipients match the gameplay recipients.
 - Recipient shells and motes use live target ground anchors and are cleaned by the existing sequence lifecycle.
