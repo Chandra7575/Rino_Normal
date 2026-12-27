@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.1 Validates automatic lowest-HP ally targeting and visual-only previews (MZ 1.8.0).
+ * @plugindesc v0.3.2 Validates Actor-owned physical barrier protection effects (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.3.1
+ * CC_BattleSkillDefinitions.js v0.3.2
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
@@ -41,7 +41,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.3.1";
+    const VERSION = "0.3.2";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -53,7 +53,7 @@
     const TARGET_SELECTORS = [
         "source", "primaryTarget", "effectTargets",
         "statusAreaAroundPrimary", "allAlliesInSameLane",
-        "nearestAllyWithUltimateCooldown"
+        "allAlliesWithinRange", "nearestAllyWithUltimateCooldown"
     ];
     const CONDITION_TYPES = [
         "manaAtLeast", "hasPrimaryTarget", "targetCountAtLeast",
@@ -458,24 +458,18 @@
                         skillId, field);
                 }
             } else if (effect.type === "protection") {
-                if (effect.protectionKey !== "guard" ||
-                    effect.targetSelector !== "allAlliesInSameLane" ||
-                    !finiteNumber(effect.damageReductionPercent) ||
-                    effect.damageReductionPercent < 0 || effect.damageReductionPercent > 100 ||
-                    !positiveNumber(effect.durationSeconds)) {
+                const barrier = effect.barrier;
+                if (effect.protectionKey !== "physicalBarrier" ||
+                    effect.targetSelector !== "allAlliesWithinRange" ||
+                    !positiveNumber(effect.rangePx) || effect.rangePx > 1000 ||
+                    !positiveNumber(effect.durationSeconds) ||
+                    !barrier || barrier.mode !== "sourceMaxHpPercent" ||
+                    !positiveNumber(barrier.basePercent) || barrier.basePercent > 100 ||
+                    !finiteNumber(barrier.skillLevelBonusPercent) ||
+                    barrier.skillLevelBonusPercent < 0 || barrier.skillLevelBonusPercent > 100) {
                     issue("error", "protection-effect-invalid",
-                        "Protection effect must be a valid same-lane Guard definition.",
+                        "Protection requires a physical barrier, living-allies range, duration, and source-MHP scaling.",
                         skillId, field);
-                }
-                const chain = effect.chainDuration;
-                if (!chain || !positiveNumber(chain.baseDurationSeconds) ||
-                    !finiteNumber(chain.secondsPerChainStep) || chain.secondsPerChainStep < 0) {
-                    issue("error", "protection-chain-duration-invalid",
-                        "Guard chain duration requires a positive base and non-negative chain increment.",
-                        skillId, field + ".chainDuration");
-                } else {
-                    validateParameterReference(chain.secondsPerChainStepParameter, skillId,
-                        field + ".chainDuration.secondsPerChainStepParameter");
                 }
             } else {
                 issue("error", "effect-type-unsupported",
