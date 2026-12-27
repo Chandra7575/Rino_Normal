@@ -30,7 +30,7 @@
 ## Combat action gates
 
 - [ ] Basic attacks can begin when an ally overlaps another ally in the enemy field.
-- [ ] Offensive skills can begin under the same condition, provided their normal target / range / cooldown / Mana checks pass.
+- [ ] Non-KNIGHT offensive skills can begin under the same condition, provided their normal target / range / cooldown / Mana checks pass; the existing KNIGHT exemption remains unchanged.
 - [ ] Queued offensive skills do not remain in POSITION solely because another ally is overlapping in the enemy field.
 - [ ] Knight defensive Guard remains available under its existing rules.
 - [ ] Actual enemy body collision, obstacle routing, strike range, damage and attack cadence remain unchanged.
