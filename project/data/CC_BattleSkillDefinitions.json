@@ -395,6 +395,45 @@
         "actionCue": "skill",
         "vfxPreset": "shizuru_saint_heal"
       }
+    },
+    "168": {
+      "legacyBattleKey": "knightProtection",
+      "manaCost": 1,
+      "cooldownSeconds": 12,
+      "targeting": {
+        "type": "self",
+        "primaryTarget": {
+          "mode": "source"
+        },
+        "effectTargets": {
+          "mode": "primaryTarget"
+        }
+      },
+      "effects": [
+        {
+          "type": "protection",
+          "protectionKey": "physicalBarrier",
+          "targetSelector": "allAlliesWithinRange",
+          "rangePx": 150,
+          "durationSeconds": 12,
+          "barrier": {
+            "mode": "sourceMaxHpPercent",
+            "basePercent": 2,
+            "skillLevelBonusPercent": 10
+          }
+        }
+      ],
+      "autoUse": {
+        "enabled": false,
+        "priority": 0,
+        "when": {
+          "type": "manaAtLeast",
+          "value": 1
+        }
+      },
+      "presentation": {
+        "actionCue": "skill"
+      }
     }
   }
 }
