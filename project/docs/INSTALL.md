@@ -11,7 +11,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.130 | Prevents edge-constrained boss melee spacing from freezing an attacker; retains Rino's boss firing-cell fix, Shizuru's alternate-target fallback and delayed HEAL popup anchor. |
+| #1 | `CC_Prototype.js` | 0.9.9.131 | Stabilizes Shizuru's ally-collision sidestep; prefers reachable ordinary fallback enemies and supports a collision-safe boss as last resort; retains boss edge-spacing, Rino firing-cell and delayed HEAL popup fixes. |
 | #4 | `CC_DamagePopup.js` | 0.7.4 | Adds a subdued green HEAL popup showing actual HP restored. |
 | #3 | `CC_SkillChain.js` | 0.5.3 | Advances successful Actor-owned skills without class-derived Guard activation; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
@@ -30,6 +30,18 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #20 | `CC_BattleVFX.js` | 0.8.38 | Adds live Protection barrier durability color (saturation / brightness) while preserving the v0.8.37 stable anchors and existing shell alpha / fade behavior. |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
+
+## Installing Shizuru KNIGHT fallback stability — v0.9.9.131
+
+Replace only plugin #1 `js/plugins/CC_Prototype.js` with v0.9.9.131 from the current branch:
+
+- [Raw CC_Prototype.js](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/rpgmaker-class-role-integration/project/js/plugins/CC_Prototype.js)
+- [v0.9.9.131 changelog](CHANGELOG_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md)
+- [v0.9.9.131 playtest checklist](PLAYTEST_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md)
+
+The update preserves Shizuru's full vertical collision sidestep so her pursuit target no longer pulls her back into the same ally. If her current target is blocked, she first considers reachable ordinary enemies; the active boss is considered only when the existing boss planner finds a collision-safe approach slot. A boss fallback retains its planned approach side, row and offset and triggers an immediate Auto Battle replan.
+
+Keep plugins #2–#20, Plugin Manager order / parameters, database records, skills, animation profiles, assets and save data unchanged. No other file is required for installation. Source validation passes; RPG Maker MZ 1.8.0 playtest remains pending.
 
 ## Installing Protection shield durability color — v0.8.38
 
