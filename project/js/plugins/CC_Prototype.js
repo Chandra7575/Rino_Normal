@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.113 Keep Saren's Auto pursuit target while a route is temporarily blocked (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.114 Give KNIGHT / Shizuru a Saren-style close basic-attack range (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,13 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.114 - KNIGHT CLOSE-RANGE BASIC ATTACKS
+ * - Give KNIGHT a separate 42px basic strike limit while preserving its 180px engagement / pursuit range.
+ * - Use the same body-to-body strike-distance calculation for KNIGHT regardless of manual / Auto target assignment.
+ * - Keep Saren's WARRIOR-specific front-side and minimum-body-gap restrictions unchanged.
+ * - Keep actor-note <CCBattleAttackRange:...> overrides available to both WARRIOR and KNIGHT.
+ * - Report HIT GAP and ENGAGE distances separately in the range overlay for both melee roles.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.113 - RETAIN SAREN'S AUTO TARGET THROUGH TEMPORARY ROUTE BLOCKS
  * - Do not reject a valid forward-side WARRIOR target solely because no bypass corridor is clear on the current frame.
@@ -2031,7 +2038,7 @@
                 },
                 {
                     name: "ROOK", className: "KNIGHT", row: 1, col: 0,
-                    hp: 130, damage: 15, range: 180, interval: 1.08,
+                    hp: 130, damage: 15, range: 180, basicAttackRange: 42, interval: 1.08,
                     attackTimer: 0.50, role: "melee",
                     skillCooldown: 0, guardTimer: 0, damageBoostTimer: 0,
                     damageBoost: 1
@@ -2818,7 +2825,8 @@
 
         playerStrikeRangePx(player) {
             if (!player) return 0;
-            if (player.className === "WARRIOR" && player.role === "melee") {
+            if ((player.className === "WARRIOR" || player.className === "KNIGHT") &&
+                player.role === "melee") {
                 const configured = Number(player.basicAttackRange);
                 return Number.isFinite(configured) && configured > 0
                     ? Math.min(300, configured) : 42;
@@ -2851,19 +2859,17 @@
 
             if (!this.warriorCanAttackEnemyFromFront(enemy, player)) return Infinity;
 
-            // WARRIOR always measures the remaining gap between the two visible
-            // body footprints. Do not switch to centre distance when no manual /
-            // Auto pursuit order is active; that made the same strike range vary
-            // with target-selection state.
-            if (player.className === "WARRIOR") {
+            // Both melee roles use the same body-to-body strike distance in free,
+            // manual-focus and Auto-pursuit states. WARRIOR still receives its
+            // separate front-side / minimum-gap restriction above; KNIGHT does not.
+            if (player.className === "WARRIOR" || player.className === "KNIGHT") {
                 const verticalGap = this.enemyVerticalGapToPlayer(enemy, player);
                 if (verticalGap > this.meleeVerticalReachPx()) return Infinity;
                 return this.meleeEnemyBodyGap(enemy, player);
             }
 
-            // Preserve the previous KNIGHT / other-melee split: assigned regular
-            // pursuit uses the body-gap metric; non-pursuit melee keeps its
-            // established enemy-centre / footprint-edge distance and vertical cap.
+            // Future melee roles retain the existing assigned-pursuit body-gap
+            // path and the established free-target footprint-edge distance.
             if (this.isRegularMeleePursuitPair(enemy, player)) {
                 return this.regularMeleeBodyGap(enemy, player);
             }
@@ -6158,7 +6164,7 @@
                     this._rangeBitmap.drawText(
                         unit.rangeCells
                             ? `${unit.className} ${unit.rangeCells} CELLS H / 0.8 LANE V`
-                            : (unit.className === "WARRIOR"
+                            : (unit.className === "WARRIOR" || unit.className === "KNIGHT"
                                 ? `HIT GAP ${Math.round(this.playerStrikeRangePx(unit))} PX | ENGAGE ${Math.round(unit.range)} PX`
                                 : (unit.role === "melee"
                                     ? `MELEE ${Math.round(unit.range)} PX | VERTICAL ALIGNMENT`
