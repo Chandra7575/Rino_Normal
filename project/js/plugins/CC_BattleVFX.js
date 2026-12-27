@@ -3499,15 +3499,15 @@
                     ? healTargetGroundPoint(particle.followUnit) : null;
                 if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) {
                     sprite.alpha = 0;
-                    continue;
+                } else {
+                    sprite.x = target.x + particle.followOffsetX + particle.vx * activeAge;
+                    sprite.y = target.y + particle.followOffsetY + particle.vy * activeAge;
+                    sprite.rotation += particle.rotationSpeed * 0.35;
+                    sprite.alpha = finite(particle.baseAlpha, 0.40) *
+                        Math.pow(1 - progress, 1.15);
+                    const size = particle.baseScale * (1 - 0.20 * progress);
+                    sprite.scale.set(size, size);
                 }
-                sprite.x = target.x + particle.followOffsetX + particle.vx * activeAge;
-                sprite.y = target.y + particle.followOffsetY + particle.vy * activeAge;
-                sprite.rotation += particle.rotationSpeed * 0.35;
-                sprite.alpha = finite(particle.baseAlpha, 0.40) *
-                    Math.pow(1 - progress, 1.15);
-                const size = particle.baseScale * (1 - 0.20 * progress);
-                sprite.scale.set(size, size);
             } else {
                 sprite.x += particle.vx;
                 sprite.y += particle.vy;
