@@ -1,3 +1,11 @@
+CURRENT SHIZURU SAINT HEAL LIGHTFALL & RESTORATION PULSE 0.6.0 (2026-12-27)
+- Replaced the rejected 0.5.0 orbiting ribbon / petal receiver effect with three compact green-white lights that descend toward the recipient's torso and converge into a single soft pulse.
+- Each descending light and the final pulse recomputes from the target's current Actor Animation art-ground point every update, including walking, pursuit, attacks, facing changes and Auto Battle repositioning.
+- The receiver one-shot lasts 72 ticks and contains no foot ring, orbiting ribbons, petals, vertical beam or persistent aura.
+- Shizuru's approved caster-side `healGather` remains unchanged: completed `skill0` frame 11–25 window, ground anchor, 0.62 particle scale, 2-tick interval, 38-tick lifetime and 0.98 opacity.
+- Saint Heal remains lowest-HP-percentage-targeted and visual-only; no HP restoration, Mana, cooldown or skill timing changes. Actual MZ 1.8.0 visual / moving-recipient retest is required.
+- See `CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.6.0.md` and `PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.6.0.md`.
+
 CURRENT SHIZURU SAINT HEAL BLOOM & RETURN RECEIVER VFX 0.5.0 (2026-12-27)
 - Replaced only the receiving-Actor column in `CC_BattleVFX.js` v0.8.24 with a short foot bloom, two counter-rotating S-curve ribbons, and ten staggered petal motes orbiting the recipient; one soft upper-body pulse closes the effect.
 - Each ribbon and petal recomputes from the recipient's current Actor Animation art-ground point every scene update, including walking, pursuit, attack movement, facing changes and Auto Battle repositioning. No effect remains at the original activation point.
