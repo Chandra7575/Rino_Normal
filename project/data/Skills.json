@@ -5639,7 +5639,7 @@
       "type": 0,
       "variance": 0
     },
-    "description": "Select one living ally to preview Shizuru's Saint Heal casting animation and target visuals. HP restoration and final balance values are not configured yet.",
+    "description": "Automatically selects the living ally with the lowest HP percentage for Saint Heal. The healing amount is not configured in this preview.",
     "effects": [],
     "hitType": 0,
     "iconIndex": 0,
