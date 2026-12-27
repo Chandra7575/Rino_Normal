@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.117 Add selected-ally targeting for Actor-owned skills (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.118 Auto-select lowest-HP ally for Saint Heal (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,13 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.118 - SAINT HEAL LOWEST-HP AUTO TARGET
+ * - Resolve lowestHpAlly from living deployed allies by lowest HP percentage.
+ * - Include the caster; stable party order breaks equal HP-percentage ties.
+ * - Re-evaluate the automatic recipient while the queued skill waits to activate.
+ * - Keep manual selectedAlly targeting available for other future skills.
+ * - Preserve enemy target acquisition and existing self / allAllies behaviors.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.117 - SELECTED-ALLY SKILL TARGETING
  * - Allow Actor-owned singleAlly skills to wait for and lock an explicit living ally.
@@ -3103,8 +3110,10 @@
             const command = Array.isArray(queue) ? queue[0] : null;
             const config = command && command.unit
                 ? this.getSkillSlotConfig(command.unit, command.slotIndex) : null;
+            const manualAllyTarget = !!(config && config.targetType === "singleAlly" &&
+                !this.isLowestHpAllySkill(config));
             const needsTarget = !!(config &&
-                ["singleAlly", "singleEnemy", "multipleEnemies"].includes(config.targetType));
+                (manualAllyTarget || ["singleEnemy", "multipleEnemies"].includes(config.targetType)));
             if (command && needsTarget && !command.targetLocked) {
                 const changed = this._pendingSkillUnit !== command.unit ||
                     this._pendingSkillSlot !== command.slotIndex;
@@ -3124,13 +3133,25 @@
             if (!command || !command.unit || !config) return "INVALID";
             const unit = command.unit;
             if (config.targetType === "singleAlly") {
-                const target = command.targetLocked ? command.target : null;
-                const valid = !!(target && Array.isArray(this._players) &&
-                    this._players.includes(target) && target.alive && !target.isEntering);
-                if (command.targetLocked && !valid) {
-                    return command.targetMode === "manual" ? "LOST" : "TARGET";
+                if (this.isLowestHpAllySkill(config)) {
+                    const lowestHpTarget = this.lowestHpAllyTarget();
+                    if (!lowestHpTarget) {
+                        command.target = null;
+                        command.targetLocked = false;
+                        return "TARGET";
+                    }
+                    command.target = lowestHpTarget;
+                    command.targetLocked = true;
+                    command.targetMode = "auto";
+                } else {
+                    const target = command.targetLocked ? command.target : null;
+                    const valid = !!(target && Array.isArray(this._players) &&
+                        this._players.includes(target) && target.alive && !target.isEntering);
+                    if (command.targetLocked && !valid) {
+                        return command.targetMode === "manual" ? "LOST" : "TARGET";
+                    }
+                    if (!valid) return "TARGET";
                 }
-                if (!valid) return "TARGET";
             }
             const needsEnemyTarget = config.targetType === "singleEnemy" ||
                 config.targetType === "multipleEnemies";
@@ -3138,13 +3159,11 @@
                 const target = command.targetLocked ? command.target : null;
                 const targetStillExists = !!(target && Array.isArray(this._enemies) &&
                     this._enemies.includes(target) && target.active && target.alive && !target.isEntering);
-
                 if (command.targetLocked && !targetStillExists) {
                     if (command.targetMode === "manual") return "LOST";
                     command.target = null;
                     command.targetLocked = false;
                 }
-
                 if (!command.targetLocked) {
                     const manualFocus = unit.manualTargetEnemy || null;
                     const manualCandidates = manualFocus && typeof this.enemiesInPlayerRange === "function"
@@ -3154,8 +3173,7 @@
                     const autoCandidate = typeof this.enemiesInPlayerRange === "function"
                         ? (this.enemiesInPlayerRange(unit, true)[0] || null)
                         : this.currentSkillTarget(unit, config);
-                    const candidate = manualCandidate || autoCandidate ||
-                        this.currentSkillTarget(unit, config);
+                    const candidate = manualCandidate || autoCandidate || this.currentSkillTarget(unit, config);
                     if (candidate && !Array.isArray(candidate) &&
                         Array.isArray(this._enemies) && this._enemies.includes(candidate) &&
                         candidate.active && candidate.alive && !candidate.isEntering) {
@@ -3169,7 +3187,6 @@
                         return "TARGET";
                     }
                 }
-
                 const lockedTarget = command.target;
                 if (!lockedTarget || !Array.isArray(this._enemies) ||
                     !this._enemies.includes(lockedTarget) || !lockedTarget.active ||
@@ -3923,11 +3940,41 @@
             return true;
         }
 
+        isLowestHpAllySkill(config) {
+            const definition = config && config.definition;
+            const targeting = definition && definition.targeting;
+            const primary = targeting && targeting.primaryTarget;
+            return !!(config && config.targetType === "singleAlly" &&
+                primary && primary.mode === "lowestHpAlly");
+        }
+
+        lowestHpAllyTarget() {
+            if (!Array.isArray(this._players)) return null;
+            let best = null;
+            let bestRate = Infinity;
+            let bestHp = Infinity;
+            for (const ally of this._players) {
+                if (!ally || ally.alive !== true || ally.isEntering === true) continue;
+                const hp = Math.max(0, Number(ally.hp));
+                const maxHp = Number(ally.maxHp);
+                if (!Number.isFinite(hp) || !Number.isFinite(maxHp) || maxHp <= 0) continue;
+                const rate = Math.max(0, Math.min(1, hp / maxHp));
+                if (rate < bestRate || (rate === bestRate && hp < bestHp)) {
+                    best = ally;
+                    bestRate = rate;
+                    bestHp = hp;
+                }
+            }
+            return best;
+        }
+
         skillTargets(unit, config = this.skillConfig(unit && unit.className)) {
             if (!unit || !unit.alive || !config) return [];
             switch (config.targetType) {
                 case "self": return [unit];
-                case "singleAlly": return this._players.filter(player => player.alive);
+                case "singleAlly": return this.isLowestHpAllySkill(config)
+                    ? [this.lowestHpAllyTarget()].filter(Boolean)
+                    : this._players.filter(player => player.alive);
                 case "allAllies": return this._players.filter(player => player.alive);
                 case "singleEnemy":
                 case "multipleEnemies": return this.enemiesInPlayerRange(unit);
@@ -3962,9 +4009,11 @@
         skillEffectTargets(unit, config, chosenTarget = null) {
             if (!unit || !config || !unit.alive) return [];
             if (config.targetType === "singleAlly") {
-                return chosenTarget && Array.isArray(this._players) &&
-                    this._players.includes(chosenTarget) && chosenTarget.alive &&
-                    !chosenTarget.isEntering ? [chosenTarget] : [];
+                const target = this.isLowestHpAllySkill(config)
+                    ? this.lowestHpAllyTarget() : chosenTarget;
+                return target && Array.isArray(this._players) &&
+                    this._players.includes(target) && target.alive &&
+                    !target.isEntering ? [target] : [];
             }
             if (unit.className === "ARCHER") {
                 const candidates = this.skillEnemyCandidates(unit);
@@ -4019,15 +4068,18 @@
             const explicitManualTarget = needsEnemyTarget && unit.manualTargetEnemy &&
                 Array.isArray(this._enemies) && this._enemies.includes(unit.manualTargetEnemy) &&
                 unit.manualTargetEnemy.active && unit.manualTargetEnemy.alive &&
-                !unit.manualTargetEnemy.isEntering
-                ? unit.manualTargetEnemy : null;
-            // A selected manual focus remains an explicit order even while
-            // outside strike range. Lock it now and let the queue show RANGE;
-            // do not silently substitute a nearer automatic target.
+                !unit.manualTargetEnemy.isEntering ? unit.manualTargetEnemy : null;
+            const autoAllyTarget = this.isLowestHpAllySkill(config)
+                ? this.lowestHpAllyTarget() : null;
             const currentTarget = needsEnemyTarget
-                ? (explicitManualTarget || this.currentSkillTarget(unit, config)) : null;
-            const lockedTarget = currentTarget && !Array.isArray(currentTarget) &&
-                Array.isArray(this._enemies) && this._enemies.includes(currentTarget) ? currentTarget : null;
+                ? (explicitManualTarget || this.currentSkillTarget(unit, config))
+                : autoAllyTarget;
+            const lockedTarget = autoAllyTarget && Array.isArray(this._players) &&
+                this._players.includes(autoAllyTarget)
+                ? autoAllyTarget
+                : (currentTarget && !Array.isArray(currentTarget) &&
+                    Array.isArray(this._enemies) && this._enemies.includes(currentTarget)
+                    ? currentTarget : null);
             const command = {
                 id: ++this._skillCommandSequence,
                 unit,
