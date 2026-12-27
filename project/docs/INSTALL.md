@@ -26,7 +26,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.2 | Validates `allAlliesWithinRange` physical barrier protection and `lowestHpAlly` targeting |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.8 | Executes Actor-owned finite-capacity physical barriers and Saint Heal's visual-only preview |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.28 | Stable receiver anchor prevents skill-to-idle facing drift; latest preset uses further-reduced receiver brightness |
+| #20 | `CC_BattleVFX.js` | 0.8.29 | Stable Saint Heal anchor plus Shizuru Protection golden caster / recipient VFX; visual playtest pending |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
@@ -37,7 +37,7 @@ Replace the current plugin candidates in the table above plus `data/Actors.json`
 
 Protection costs 1 Mana and has a 12-second cooldown. It gives each living deployed ally within 150 tactical pixels of Shizuru (including Shizuru herself) an independent physical-damage barrier for 12 seconds. Capacity is 2% of Shizuru's Max HP at Skill Level 1, rising by 10% relative potency per level to 2.8% at Level 5. Reapplication replaces / refreshes the barrier; it does not stack. Physical direct hits consume capacity after DEF / DMG RES. Magical hits and Poison / Burn ticks bypass it. Auto Skill is disabled pending the per-Actor evaluator.
 
-Verify Shizuru Actor 3 has `<CCBattleSkillSlot1:167>` and `<CCBattleSkillSlot2:168>`. The loader should report eight definitions / active mappings (161–168), no duplicate keys or cross-validation errors, and Skill 169 should remain empty. Follow [the Protection playtest checklist](PLAYTEST_SHIZURU_PROTECTION_SKILL_0.1.0.md). Actual MZ 1.8.0 playtest remains pending.
+Verify Shizuru Actor 3 has `<CCBattleSkillSlot1:167>` and `<CCBattleSkillSlot2:168>`. The loader should report eight definitions / active mappings (161–168), no duplicate keys or cross-validation errors, and Skill 169 should remain empty. Skill 168 now references `shizuru_protection` in `CC_BattleSkillDefinitions.json`. Use `CC_BattleVFX.js` v0.8.29 at optional plugin #20 and the matching `data/CC_BattleVFXPresets.json`; keep the existing plugin order unchanged. Its caster particles appear during visible `skill1` frames 12–24, and recipient shells begin after completed frame 25 for allies whose Shizuru barrier is active. Follow [the Protection playtest checklist](PLAYTEST_SHIZURU_PROTECTION_SKILL_0.1.0.md) and [the Protection VFX playtest checklist](PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md). The user has smoke-tested Protection without runtime errors; detailed gameplay and VFX acceptance remain pending.
 
 ## Historical installation — Saint Heal 167 / retired Guard and Arcane Nova
 
