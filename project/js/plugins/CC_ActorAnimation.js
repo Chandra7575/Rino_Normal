@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.15 Shizuru fixed-cell idle alignment (MZ 1.8.0).
+ * @plugindesc v0.9.1.16 Shizuru all-clip fixed-cell renderer test (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,13 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.15
+ * CC_ActorAnimation.js v0.9.1.16
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.16 - SHIZURU ALL-CLIP FIXED-CELL TEST
+ * - Extend fixed-cell source rendering to every Shizuru action sheet.
+ * - Preserve original cell coordinates and one normalized profile pivot.
+ * - Handle the 965px-wide Shizuru Skill 3 cells using normalized pivot X.
+ * - Keep Rino and Saren on the compact renderer.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.1.15 - SHIZURU FIXED-CELL IDLE ALIGNMENT
  * - Bypass per-frame alpha trimming for Shizuru's idle atlas only.
@@ -169,9 +175,9 @@
     const FRAME_WIDTH = 540;
     const FRAME_HEIGHT = 640;
     const FRAME_COUNT = FRAME_COLUMNS * FRAME_ROWS;
-    // Shizuru's idle atlas must preserve authored source-cell registration.
-    // Keep the full source cell and one constant profile pivot for every frame.
-    const FIXED_CELL_IDLE_PROFILE = "shizuru";
+    // Diagnostic build: test full source-cell rendering for every Shizuru clip.
+    // Keep the fixed-cell path profile-scoped; all other actors remain unchanged.
+    const FIXED_CELL_TEST_PROFILE = "shizuru";
     // Source PNGs contain large transparent margins. Frames are alpha-trimmed
     // before drawing, then the visible character is fitted into this larger box.
     // Shared positioning origin for the transparent backdrop and sprite anchor.
@@ -724,10 +730,8 @@
     function buildCompactAtlas(source, bitmapName, quality, profile) {
         const frameWidth = atlasCellWidth(profile, bitmapName);
         const frameBounds = getAtlasFrameBounds(source, frameWidth, FRAME_HEIGHT);
-        const fixedCellIdleTest = !!(profile &&
-            profile.profileId === FIXED_CELL_IDLE_PROFILE &&
-            profile.animations && profile.animations.idle &&
-            bitmapName === profile.animations.idle.base);
+        const fixedCellShizuruTest = !!(profile &&
+            profile.profileId === FIXED_CELL_TEST_PROFILE);
         let maxFrameWidth = 0;
         let maxFrameHeight = 0;
 
@@ -771,11 +775,13 @@
         );
         compact.smooth = true;
         const anchors = new Array(FRAME_COUNT);
-        const fixedCellPivot = fixedCellIdleTest ? profile.pivot : null;
-        const fixedCellAnchor = fixedCellIdleTest ? {
-            centerX: (frameWidth * 0.5 - fixedCellPivot.x) *
+        const fixedCellPivot = fixedCellShizuruTest ? profile.pivot : null;
+        // Use normalized pivot coordinates so the wider 965px Skill 3 cells
+        // retain the same relative anchor as the standard 540px-wide sheets.
+        const fixedCellAnchor = fixedCellShizuruTest ? {
+            centerX: (frameWidth * 0.5 - fixedCellPivot.normalizedX * frameWidth) *
                 (cellWidth / frameWidth / qualityMultiplier),
-            bottomY: (FRAME_HEIGHT - fixedCellPivot.y) *
+            bottomY: (FRAME_HEIGHT - fixedCellPivot.normalizedY * FRAME_HEIGHT) *
                 (cellHeight / FRAME_HEIGHT / qualityMultiplier)
         } : null;
 
@@ -791,9 +797,9 @@
                 const col = frameIndex % FRAME_COLUMNS;
                 const row = Math.floor(frameIndex / FRAME_COLUMNS);
 
-                // Fixed-cell path: preserve the authored source-cell coordinates.
+                // Fixed-cell test path: preserve the authored source-cell coordinates.
                 // No alpha crop or per-frame center/bottom compensation is used.
-                if (fixedCellIdleTest) {
+                if (fixedCellShizuruTest) {
                     anchors[frameIndex] = fixedCellAnchor;
                     if (!bounds.empty) {
                         compactContext.drawImage(
