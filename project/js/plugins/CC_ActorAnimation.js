@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.14 Shizuru fixed-cell idle alignment test (MZ 1.8.0).
+ * @plugindesc v0.9.1.15 Shizuru fixed-cell idle alignment (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,9 +9,9 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.14
+ * CC_ActorAnimation.js v0.9.1.15
  * ---------------------------------------------------------------------------
- * VERSION 0.9.1.14 - SHIZURU FIXED-CELL IDLE ALIGNMENT TEST
+ * VERSION 0.9.1.15 - SHIZURU FIXED-CELL IDLE ALIGNMENT
  * - Bypass per-frame alpha trimming for Shizuru's idle atlas only.
  * - Draw each original 540x640 source cell intact at one shared scale.
  * - Use one constant profile-pivot offset across all idle frames.
@@ -169,9 +169,9 @@
     const FRAME_WIDTH = 540;
     const FRAME_HEIGHT = 640;
     const FRAME_COUNT = FRAME_COLUMNS * FRAME_ROWS;
-    // Temporary A/B diagnostic: only Shizuru's idle sheet uses fixed source cells.
-    // Remove this profile gate after the in-engine comparison is complete.
-    const FIXED_CELL_IDLE_TEST_PROFILE = "shizuru";
+    // Shizuru's idle atlas must preserve authored source-cell registration.
+    // Keep the full source cell and one constant profile pivot for every frame.
+    const FIXED_CELL_IDLE_PROFILE = "shizuru";
     // Source PNGs contain large transparent margins. Frames are alpha-trimmed
     // before drawing, then the visible character is fitted into this larger box.
     // Shared positioning origin for the transparent backdrop and sprite anchor.
@@ -725,7 +725,7 @@
         const frameWidth = atlasCellWidth(profile, bitmapName);
         const frameBounds = getAtlasFrameBounds(source, frameWidth, FRAME_HEIGHT);
         const fixedCellIdleTest = !!(profile &&
-            profile.profileId === FIXED_CELL_IDLE_TEST_PROFILE &&
+            profile.profileId === FIXED_CELL_IDLE_PROFILE &&
             profile.animations && profile.animations.idle &&
             bitmapName === profile.animations.idle.base);
         let maxFrameWidth = 0;
@@ -791,7 +791,7 @@
                 const col = frameIndex % FRAME_COLUMNS;
                 const row = Math.floor(frameIndex / FRAME_COLUMNS);
 
-                // A/B test path: preserve the authored source-cell coordinates.
+                // Fixed-cell path: preserve the authored source-cell coordinates.
                 // No alpha crop or per-frame center/bottom compensation is used.
                 if (fixedCellIdleTest) {
                     anchors[frameIndex] = fixedCellAnchor;
