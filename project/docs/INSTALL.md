@@ -11,23 +11,35 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.120 | Aligns Saint Heal with Skill 167 and removes retired Guard / Arcane Nova skill fallbacks; MZ playtest pending. |
-| #3 | `CC_SkillChain.js` | 0.5.2 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
+| #1 | `CC_Prototype.js` | 0.9.9.121 | Aligns Saint Heal with Skill 167 and removes retired Guard / Arcane Nova skill fallbacks; MZ playtest pending. |
+| #3 | `CC_SkillChain.js` | 0.5.3 | Applies Skill Chain once and floors after Critical / variance; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.5 | Removes the retired Arcane Nova class Burn wrapper; generic Poison / Burn API retained |
 | #7 | `CC_DatabaseBridge.js` | 0.8.19 | Shizuru / Actor 3 assigned to KNIGHT; `<CCBattleAttackRange:...>` can tune WARRIOR / KNIGHT basic strike range |
-| #8 | `CC_BuffDebuff.js` | 0.9.3.6 | Removes retired Arcane Nova class SPD Down wrapper; generic formulas / debuffs / Guard mitigation retained |
+| #8 | `CC_BuffDebuff.js` | 0.9.3.7 | Removes retired Arcane Nova class SPD Down wrapper; generic formulas / debuffs / Guard mitigation retained |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet atlas cell widths and Shizuru / Actor 3 profile; MZ visual recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
-| #11 | `CC_SkillProgression.js` | 0.3.6 | Retires Guard / Arcane Nova active skill-rank entries; passive progression retained |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.6 | Maps active native skills; `knightSaintHeal` / HEAL uses Skill 167 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.3.1 | Validates `lowestHpAlly` primary targeting and the bounded `visualOnly` casting-preview effect |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.7 | Accepts the automatic lowest-HP ally mode for Saint Heal's visual preview; no HP restoration is applied |
+| #11 | `CC_SkillProgression.js` | 0.3.7 | Retires Guard / Arcane Nova active skill-rank entries; passive progression retained |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.7 | Maps active native skills; `knightSaintHeal` / HEAL uses Skill 167 |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.3.2 | Validates `lowestHpAlly` primary targeting and the bounded `visualOnly` casting-preview effect |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.8 | Accepts the automatic lowest-HP ally mode for Saint Heal's visual preview; no HP restoration is applied |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.8.28 | Stable receiver anchor prevents skill-to-idle facing drift; latest preset uses further-reduced receiver brightness |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
+
+## Installing Shizuru Protection — Skill 168 / Slot 2
+
+Replace the current plugin candidates in the table above plus `data/Actors.json`, `data/Skills.json`, and `data/CC_BattleSkillDefinitions.json`. Keep the existing Plugin Manager order unchanged.
+
+Protection costs 1 Mana and has a 12-second cooldown. It gives each living deployed ally within 150 tactical pixels of Shizuru (including Shizuru herself) an independent physical-damage barrier for 12 seconds. Capacity is 2% of Shizuru's Max HP at Skill Level 1, rising by 10% relative potency per level to 2.8% at Level 5. Reapplication replaces / refreshes the barrier; it does not stack. Physical direct hits consume capacity after DEF / DMG RES. Magical hits and Poison / Burn ticks bypass it. Auto Skill is disabled pending the per-Actor evaluator.
+
+Verify Shizuru Actor 3 has `<CCBattleSkillSlot1:167>` and `<CCBattleSkillSlot2:168>`. The loader should report eight definitions / active mappings (161–168), no duplicate keys or cross-validation errors, and Skill 169 should remain empty. Follow [the Protection playtest checklist](PLAYTEST_SHIZURU_PROTECTION_SKILL_0.1.0.md). Actual MZ 1.8.0 playtest remains pending.
+
+## Historical installation — Saint Heal 167 / retired Guard and Arcane Nova
+
+The following instructions record the accepted earlier migration. Their former note that Skill 168 is empty is historical and superseded by Protection above.
 
 ## Installing the Skill ID migration — Saint Heal 167 / retired Guard and Arcane Nova
 
@@ -47,7 +59,7 @@ Back up the deployed project, then replace the following files from this branch.
 
 Keep plugin positions unchanged. `CC_BattleSkillDefinitions.js` #17, `CC_ActorSkillExecution.js` #18, `CC_CharacterRegistry.js` #15 and `CC_ActorSkillKit.js` #16 remain unchanged; their resolvers read the updated data generically. Keep optional `CC_BattleVFX.js` #20 and `data/CC_BattleVFXPresets.json` unchanged. Saint Heal still references the existing `shizuru_saint_heal` preset, so no image, animation-profile or VFX replacement is required.
 
-After restarting MZ, verify Shizuru / Actor 3 `activeSkillIds[0]` resolves to 167 and the skill kit reports Saint Heal in Slot 1. The definition loader and metadata adapter should report seven current definitions / seven active mappings with no duplicate ID or cross-validation errors. Michelle / Actor 4 must have no active Skill 167 assignment. Database Skills 168 / 169 should remain empty; do not shift later Skill records.
+After restarting MZ, verify Shizuru / Actor 3 `activeSkillIds[0]` resolves to 167 and the skill kit reports Saint Heal in Slot 1. The definition loader and metadata adapter should report seven current definitions / seven active mappings with no duplicate ID or cross-validation errors. Michelle / Actor 4 must have no active Skill 167 assignment. Skills 168 / 169 were empty during the accepted migration; Skill 168 is subsequently reused for Protection, and Skill 169 remains empty. Do not shift later Skill records.
 
 In battle, activate Shizuru's Slot 1. The queue must automatically select the living deployed ally with the lowest HP percentage, including Shizuru herself; equal ratios retain deployed-party order, and the recipient is re-evaluated while queued. The effect remains a visual-only preview: no HP restoration, and its 0 Mana / 0 cooldown values remain temporary placeholders. There must be no Guard / Arcane Nova fallback skill in the Knight / Mage class slots and no retired Guard / Nova Auto Skill activation.
 
