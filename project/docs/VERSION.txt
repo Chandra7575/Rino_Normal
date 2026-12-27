@@ -1,4 +1,14 @@
-CURRENT RINO ARCHER BOSS FIRING-CELL RESERVATION FIX 0.9.9.129 (SOURCE PASS; MZ PLAYTEST PENDING)
+CURRENT BOSS MELEE EDGE-SPACING FIX 0.9.9.130 (SOURCE PASS; MZ PLAYTEST PENDING)
+- `CC_Prototype.js` v0.9.9.130 searches the full legal vertical attack band when Saren / WARRIOR and Shizuru / KNIGHT receive overlapping boss approach points.
+- It prefers full collision separation and searches asymmetric positions, rather than testing only two symmetric points around the boss center.
+- When a top / bottom battlefield edge makes full separation impossible, it selects the widest available spacing while keeping both melee positions inside the attack-valid vertical band; it does not set a hold flag for that edge-constrained case.
+- Boss target identity, approach sides, horizontal standoff, Saren's front-side restriction and actual melee hit-range validation are retained.
+- The v0.9.9.129 Rino / ARCHER boss firing-cell reservation correction and v0.9.9.128 Shizuru alternate-target fallback remain included.
+- Only plugin #1 `CC_Prototype.js` is replaced. No plugin order, other plugin, database, skill, animation-profile, asset or parameter changes.
+- Full core source passes V8 syntax compilation. The actual extracted stabilizer passes centered-boss (112px separation) and top-edge-boss (100px maximum legal separation) geometry checks; both test positions remain inside melee attack reach and neither ally is held. Actual RPG Maker MZ 1.8.0 playtest remains pending.
+- See CHANGELOG_BOSS_MELEE_EDGE_SPACING_0.9.9.130.md and PLAYTEST_BOSS_MELEE_EDGE_SPACING_0.9.9.130.md.
+
+PREVIOUS RINO ARCHER BOSS FIRING-CELL RESERVATION FIX 0.9.9.129 (SOURCE PASS; MZ PLAYTEST PENDING)
 - `CC_Prototype.js` v0.9.9.129 prevents obsolete pending grid destinations of melee allies being reassigned to a boss from reserving Rino / ARCHER's boss-row firing cell.
 - Every ally's current formation cell remains reserved. Only the superseded pending destination of an eligible boss-melee reassignment is omitted before ranged firing-cell selection.
 - Successful boss-melee assignments reset their old grid destination so the later unique-destination guard cannot reclaim a stale cell.
@@ -41,7 +51,7 @@ CURRENT SHIZURU KNIGHT AUTO PURSUIT FALLBACK 0.9.9.128 (PARTIAL MZ IMPROVEMENT C
 CURRENT SHIZURU SAINT HEAL POPUP POSITION 0.8.5 (MZ PLAYTEST COMPLETE)
 - `CC_ActorAnimation.js` v0.9.1.17 retains each animation frame's alpha-cropped visible rectangle and exposes its transformed scene-space bounds.
 - The metadata covers both cropped Rino / Saren frames and Shizuru's fixed-cell renderer.
-- `CC_Prototype.js` v0.9.9.128 anchors the HEAL popup 28px inside the current frame's actual visible top edge.
+- `CC_Prototype.js` v0.9.9.130 anchors the HEAL popup 28px inside the current frame's actual visible top edge.
 - `CC_BattleVFX.js` v0.8.37 tick-72 timing, 84-tick receiver VFX, 120-tick fallback, recovery, resources and popup styling remain unchanged.
 - Both modified JavaScript plugins pass V8 syntax compilation. The user confirmed the corrected popup position and completed the dedicated MZ playtest checklist on 2026-12-28.
 - See CHANGELOG_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md and PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.5.md.
