@@ -19,9 +19,10 @@
  *
  * EXECUTION BOUNDARY
  * - This plugin loads and validates; plugin #18 owns runtime execution.
- * - The current #18 generic handler supports ordered flat damage and literal
- *   timed ATK UP / Physical Crit Rate UP buffs. Status, debuff, protection and
- *   parameter-backed effects still rely on their compatible legacy handlers.
+ * - The current #18 generic handler supports selectedAlly primary targets and
+ *   the bounded visualOnly / castingPreview effect without HP mutation.
+ * - Ordered damage, buffs, statuses, debuffs, protection and parameter-backed
+ *   effect families retain their existing implementation boundaries.
  * - A valid loader state does not mean every schema effect family is generic.
  * - Mapping / configured-kit read failures now fail closed: definitions are
  *   not exposed as ready data when required cross-validation cannot complete.
