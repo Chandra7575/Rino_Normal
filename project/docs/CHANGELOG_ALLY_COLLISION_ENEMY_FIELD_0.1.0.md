@@ -36,7 +36,9 @@ Reviewed the relevant call paths in `CC_Prototype.js`:
 
 - Source edits were applied to the active feature branch.
 - Focused source-path review completed; in-engine behavior is not yet confirmed.
-- A local JavaScript parser / RPG Maker MZ runtime check has not been completed in this environment. Do not treat source review as an in-game pass.
+- The complete 532 KB plugin source compiles successfully in a V8 JavaScript parser.
+- Focused tests executed against the extracted production methods: divider boundary (left / exact / right), clearing enemy-field pursuit offsets, preserving formation-side offsets, retaining formation collision separation, skipping enemy-field pair separation, and ignoring enemy-field allies in overlap gates. All passed.
+- These source-level tests do not replace RPG Maker MZ 1.8.0 in-engine verification. Do not treat them as an in-game pass.
 - Use the accompanying playtest checklist before considering the fix confirmed.
 
 ## Files
