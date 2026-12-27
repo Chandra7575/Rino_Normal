@@ -20,6 +20,10 @@
  *   overlapping boss-approach points, rather than trying only symmetric positions.
  * - Prefer full collision clearance; when a battlefield edge makes that impossible,
  *   use the widest attack-valid separation instead of freezing one melee ally.
+ * - Permit a slight same-boss ally overlap only while both melee units are in strike
+ *   range, preventing collision shoves / the overlap gate from cancelling their hits.
+ * - Restore ordinary collision and attack-overlap handling as soon as either unit
+ *   leaves strike range or changes target.
  * - Preserve each ally's boss target, approach side, horizontal standoff and attack range.
  * - Retain the v0.9.9.129 ARCHER boss firing-cell reservation correction.
  * ---------------------------------------------------------------------------
