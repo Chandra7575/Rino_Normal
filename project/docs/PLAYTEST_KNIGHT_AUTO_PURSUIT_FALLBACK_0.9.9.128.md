@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-28  
 **Target:** RPG Maker MZ 1.8.0  
-**Status:** Source candidate; in-editor validation pending.
+**Status:** Partial MZ feedback received — user reports the Auto Battle behavior is better after this update. Detailed acceptance and regression checks remain pending.
+
+## User playtest feedback
+
+**2026-12-28 — Partial improvement confirmed:** After testing the updated build, the user reported that the behavior is better. This is a positive in-editor result, but it does not yet confirm every target-switching, retry, manual-focus, lock, boss-spacing or regression case below. Keep the remaining checklist open until those cases are individually verified.
 
 ## Installation
 
