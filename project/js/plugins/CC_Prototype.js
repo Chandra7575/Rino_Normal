@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.118 Auto-select lowest-HP ally for Saint Heal (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.119 Select Saint Heal recipient by lowest HP percentage (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -15,8 +15,8 @@
  * @help
  * CC_Prototype.js
  * ---------------------------------------------------------------------------
- * VERSION 0.9.9.118 - SAINT HEAL LOWEST-HP AUTO TARGET
- * - Resolve lowestHpAlly from living deployed allies by lowest HP percentage.
+ * VERSION 0.9.9.119 - SAINT HEAL LOWEST-HP-PERCENTAGE TARGET
+ * - Resolve lowestHpAlly from living deployed allies by current HP / maximum HP.
  * - Include the caster; stable party order breaks equal HP-percentage ties.
  * - Re-evaluate the automatic recipient while the queued skill waits to activate.
  * - Keep manual selectedAlly targeting available for other future skills.
@@ -3951,18 +3951,18 @@
         lowestHpAllyTarget() {
             if (!Array.isArray(this._players)) return null;
             let best = null;
-            let bestHp = Infinity;
+            let bestHpRate = Infinity;
             for (const ally of this._players) {
                 if (!ally || ally.alive !== true || ally.isEntering === true) continue;
                 const hp = Number(ally.hp);
                 const maxHp = Number(ally.maxHp);
                 if (!Number.isFinite(hp) || !Number.isFinite(maxHp) || maxHp <= 0) continue;
-                const currentHp = Math.max(0, hp);
-                // Compare remaining HP points, not HP percentage. Strict
-                // comparison preserves deployed-party order on exact ties.
-                if (currentHp < bestHp) {
+                const hpRate = Math.max(0, Math.min(1, hp / maxHp));
+                // Compare current HP percentage. Strict comparison preserves
+                // deployed-party order when two allies have the same ratio.
+                if (hpRate < bestHpRate) {
                     best = ally;
-                    bestHp = currentHp;
+                    bestHpRate = hpRate;
                 }
             }
             return best;
