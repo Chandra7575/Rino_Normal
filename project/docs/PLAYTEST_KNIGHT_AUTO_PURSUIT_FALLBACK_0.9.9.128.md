@@ -16,6 +16,7 @@
 - [ ] Give Shizuru a blocked approach while another living regular enemy has a clear route.
 - [ ] Confirm she does not switch while she is still making normal movement progress toward her current target.
 - [ ] Confirm a route that repeatedly resolves to her current position triggers an alternate-target search after the blocked-route threshold.
+- [ ] Place Shizuru in strike range but maintain an ally-body overlap that prevents her basic attack from starting; confirm the blocked engagement can trigger the same alternate-target fallback after its threshold. Remove the overlap during the test and confirm she attacks normally when the current target becomes usable.
 - [ ] Confirm the chosen alternative is reachable through the existing obstacle-aware waypoint solver and has a collision-safe approach point.
 - [ ] When Saren is targeting the same enemy as Shizuru, confirm Shizuru prefers a different reachable enemy rather than continuing to wait for Saren's target.
 - [ ] Confirm she retains the alternate target without rapidly switching between enemies.
