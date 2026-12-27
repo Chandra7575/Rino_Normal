@@ -16,7 +16,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.4 | Actor-owned Burn wrapper compatibility; source / M4C8 harness PASS, MZ playtest pending |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.5 | Shared formula / variance / preview; Rino Concentration VFX removed from persistent buff layer; MZ pending |
-| #9 | `CC_ActorAnimation.js` | 0.9.1.12 | Emits generic completed attack / skill frame callbacks while preserving selective projectile release callbacks; syntax PASS, MZ recheck pending |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet atlas cell widths and Shizuru / Actor 3 profile; MZ visual recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.5 | Includes Sword of Phoenix in WARRIOR skill-level progression; MZ pending |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.4 | Registers Elegant Air / Skill 165 and Sword of Phoenix / Skill 166 adapter mappings |
@@ -173,7 +173,7 @@ See [Saren skill AoE design](SAREN_SWORD_OF_PHOENIX_V1.md), [playtest checklist]
 1. Replace `js/plugins/CC_BattleVFX.js` with v0.8.3 and enable it as plugin #20, immediately after CC_LeaderSkill.js (#19).
 2. Copy data/CC_BattleVFXPresets.json into the deployed project's data folder.
 3. Copy img/skill-effects/fire_slash.png and img/skill-effects/fire_cleave.png into the deployed project's matching img/skill-effects/ folder.
-4. Ensure the deployed project uses CC_ActorAnimation.js v0.9.1.12 and CC_BattleSkillDefinitions.js v0.2.9 in their existing positions. No plugin positions #1–#19 are changed.
+4. Ensure the deployed project uses CC_ActorAnimation.js v0.9.1.13 and CC_BattleSkillDefinitions.js v0.2.9 in their existing positions. No plugin positions #1–#19 are changed.
 5. If the earlier CC_SarenFireSlashVFX.js prototype was installed, disable and remove that plugin entry before enabling CC_BattleVFX.js. Do not run both at once.
 
 CC_BattleVFX.js is the single shared renderer for all Actors and skills. Skills opt in through presentation.vfxPreset in data/CC_BattleSkillDefinitions.json; visual components and frame events are defined in data/CC_BattleVFXPresets.json. Fire Slash / Skill 164 references fiery_slash. The preset's spriteSheet component selects the allow-listed fire_slash asset at img/skill-effects/fire_slash.png; the engine preloads the 3072×1536 PNG and crops its 6×3 grid of 512×512 cells with RPG Maker's Sprite frame API. No external animation plugin or additional Plugin Manager parameter is required. Version 0.2.2 removes a timing-sensitive actor-animation-state gate; v0.2.3 resolves `presentation.vfxPreset` from the validated tactical skill definition when the runtime slot config omits it and re-resolves the target after successful activation. Version 0.2.6 corrects PIXI opacity values to the 0–1 range. Version 0.3.1 added source anchoring; v0.4.0 uses the uploaded Fire Slash spritesheet; v0.4.1 fixes the invalid-image-size diagnostic path. Version 0.5.1 introduced the first procedural Sword of Phoenix pass; v0.6.0 temporarily replaced its compact slash with a screen-scale flame wave; v0.7.0 replaces that selected wave with the uploaded target-anchored downward cleave and a horizontal ground shockwave. Diagnostics expose lastActivation, lastAnimationFrame and spriteSheets readiness / dimensions. Keep plugin positions #1–#19 unchanged.
@@ -598,24 +598,24 @@ Both files must come from the same `feature/actor2-sword-melee` branch:
 
 Do not leave an older copy of either plugin enabled. Check Plugin Manager for duplicate entries and make sure each plugin is enabled only once. Keep `CC_CharacterInfo` below `CC_Prototype` and preserve the eight-plugin order above.
 
-## Optional: animated Rino and Saren actors
+## Optional: animated Rino, Saren and Shizuru actors
 
 The animation add-on is optional and does not replace or change the stable eight plugins.
 
 1. Copy `project/js/plugins/CC_ActorAnimation.js` into your game's `js/plugins/` folder.
 2. Copy `project/data/CC_AnimationProfiles.json` into your game's `data/` folder (keep the exact filename).
-3. Copy both complete asset folders, `project/img/actor-animations/actor_01/` and `project/img/actor-animations/actor_02/`, into the matching `img/actor-animations/` folder in your game.
+3. Copy all three complete asset folders, `project/img/actor-animations/actor_01/`, `actor_02/` and `actor_03/`, into the matching `img/actor-animations/` folder in your game.
 4. In Plugin Manager, enable `CC_ActorAnimation` **after** `CC_BuffDebuff` as optional plugin number 9.
 4. Keep the stable eight-plugin order unchanged.
-5. Verify the saved Database Bridge parameters: `ArcherActorId = 1`, `WarriorActorId = 2`, `KnightActorId = 0`, and `MageActorId = 4`. Saved Plugin Manager values can override source defaults. Existing projects must change the old saved values (`KnightActorId = 2`, `WarriorActorId = 3`) manually.
+5. Verify the saved Database Bridge parameters: `ArcherActorId = 1`, `WarriorActorId = 2`, `KnightActorId = 3`, and `MageActorId = 4`. Existing projects may retain saved Plugin Manager values; manually change a saved `KnightActorId = 0` to `3` to assign Shizuru to the KNIGHT prototype slot.
 6. Confirm `Enabled = true`. Normal battle orientation is defined by each profile's `defaultFacing` in `data/CC_AnimationProfiles.json`. For attack / skill art, both profiles use `sourceFacing = left` and `defaultFacing = right`. Idle source art faces right and is displayed left (`idleSourceFacing = right`, `idleFacing = left`); run art faces right and follows horizontal movement. The old `FlipAllAllyAnimations` setting is not used. Only animated artwork is mirrored; vertical-only movement does not change facing and the logical root, UI and projectile direction remain unchanged. Shadows, UI and projectile direction are not mirrored.
-7. Save and run Playtest. Check both actors' idle, run, normal attack, skill, damage, death, and victory animations.
+7. Save and run Playtest. Check Rino, Saren and Shizuru's idle, run, normal attack, all three skill slots, damage, death and victory animations. For Shizuru, verify Slot 3 loads its wider 5790×3200 atlas without clipping or changing display scale.
 
 `CC_ActorAnimation.js` v0.9.1.9 loads Rino and Saren from the existing `data/CC_AnimationProfiles.json` schema v2, respects the core's five-hit melee stun resistance, and protects an active skill clip from nonlethal damage-flinch replacement. The new priority behavior still requires the Playtest documented in [the v0.9.1.9 checklist](PLAYTEST_SKILL_ANIMATION_PRIORITY_0.9.1.9.md).
 
 Grounding is configured through `grounding.defaultMode` and optional `grounding.states` overrides. `perFrame` preserves authored frame placement relative to the fixed pivot. `idleReference` reuses the first visible idle frame's crop reference for a configured state. Supported states are idle, walk, attack, skill, damage, death and result. Intentional per-frame corrections remain in `frameArtOffsetYByState` profile data.
 
-For detailed file maps, see [the Rino atlas notes](../img/actor-animations/actor_01/README.md) and [the Saren atlas notes](../img/actor-animations/actor_02/README.md).
+For detailed file maps, see [the Rino atlas notes](../img/actor-animations/actor_01/README.md), [the Saren atlas notes](../img/actor-animations/actor_02/README.md) and [the Shizuru atlas notes](../img/actor-animations/actor_03/README.md).
 
 ## Animation Quality option
 
@@ -829,7 +829,7 @@ The `CC_ProgressionMenu.js` v0.7.1 header / legend and scrolling layout was conf
 
 ### Actor availability check
 
-The KNIGHT / Rook prototype slot is intentionally unassigned while `KnightActorId = 0`, so that one slot will not show an Actor-owned upgrade screen. The WARRIOR / Priscilla slot must use `WarriorActorId = 2` and should show progression. Existing RPG Maker projects may retain saved Plugin Manager values that override the source defaults. Run the F8 diagnostic in [PLAYTEST_SKILL_PROGRESSION_0.2.1.md](PLAYTEST_SKILL_PROGRESSION_0.2.1.md) if a mapped Actor is missing the UPGRADE screen.
+The KNIGHT prototype slot now defaults to Shizuru / Actor 3. Existing Plugin Manager settings must set `KnightActorId = 3`; Shizuru's actor-owned skill progression remains pending until her three Skill IDs are assigned. The WARRIOR / Priscilla slot must use `WarriorActorId = 2` and should show progression. Existing RPG Maker projects may retain saved Plugin Manager values that override the source defaults. Run the F8 diagnostic in [PLAYTEST_SKILL_PROGRESSION_0.2.1.md](PLAYTEST_SKILL_PROGRESSION_0.2.1.md) if a mapped Actor is missing the UPGRADE screen.
 
 
 ## Out-of-battle progression in Menu > Skills (optional plugin 13)
@@ -906,7 +906,7 @@ CC_CharacterRegistry.getActor(4)
 Expected with the current configured Actor mapping:
 - Registry readiness is true.
 - WARRIOR resolves to Actor 2, ARCHER to Actor 1, and MAGE to Actor 4.
-- KNIGHT remains unassigned while `KnightActorId = 0`.
+- KNIGHT resolves to Shizuru / Actor 3 when `KnightActorId = 3`; her individual Skill IDs remain pending.
 - Existing Class tags resolve the current ARCHER / WARRIOR / MAGE archetypes.
 - Until Attribute / Strategic Role tags are assigned, records report NEUTRAL / UNASSIGNED.
 - Until Actor skill-slot tags are adopted in a later milestone, active Skill IDs remain `[null, null, null]`.
