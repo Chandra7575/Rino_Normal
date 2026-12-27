@@ -13,13 +13,13 @@
 
 - [ ] Confirm `Options > Basic Attack VFX` is present and defaults to ON.
 - [ ] Turn it OFF, leave and reopen Options; confirm OFF persists.
-- [ ] With OFF, Rino's normal arrows still launch and deal damage, but neither release flash nor red trail appears.
+- [ ] With OFF, Rino's normal arrows still launch and deal damage; the bow flash is hidden but the red projectile trail remains visible.
 - [ ] Turn it ON again and confirm it persists after reopening Options.
 
 ## Rino normal attack
 
 - [ ] With the option ON, one pale-cyan / white release flash appears at the bow on successful frame-20 arrow release.
-- [ ] The arrow carries a small, thin red trail behind it while in flight.
+- [ ] The arrow carries a small, thin red trail behind it while in flight, regardless of the Basic Attack VFX option or whether CC_BattleVFX is enabled.
 - [ ] The red trail fades quickly and does not linger after impact or arrow cleanup.
 - [ ] Test targets to the left and right; the trail follows the arrow's actual path.
 - [ ] Repeated attacks create only one trail per successfully launched arrow.
@@ -30,6 +30,7 @@
 - [ ] Break Arrow still has its existing thicker red trail and frame-15 release.
 - [ ] Arrow Rain keeps its pale-cyan trail, frame-11 / 12 / 13 waves and natural arc.
 - [ ] Skill VFX still play when Basic Attack VFX is OFF.
+- [ ] The Rino normal-arrow red trail is still present when Basic Attack VFX is OFF and when CC_BattleVFX is disabled.
 - [ ] Saren, Shizuru and other Archer profiles do not receive Rino's normal-arrow red trail.
 - [ ] Busy Auto Battle shows no stuck trail graphics, accumulation or console errors.
 
