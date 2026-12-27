@@ -1,10 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.29 Adds Shizuru Protection golden caster and recipient barrier VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.30 Adds Shizuru Protection golden VFX with activation-time recipient snapshots (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.29
+ * CC_BattleVFX.js v0.8.30
+ * ---------------------------------------------------------------------------
+ * VERSION 0.8.30 - SNAPSHOT PROTECTION RECIPIENTS AT ACTIVATION
+ * - Preserve the exact allies that received a fresh barrier when Protection
+ *   activates, even if a barrier is depleted before the frame-25 VFX event.
+ * - Keep the golden caster motes, target-following shell and Saint Heal intact.
  * ---------------------------------------------------------------------------
  * VERSION 0.8.29 - SHIZURU PROTECTION GOLDEN BARRIER VFX
  * - Reuse Saint Heal gathering particles with a preset-controlled golden tint.
@@ -91,7 +96,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.29";
+    const VERSION = "0.8.30";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -2780,12 +2785,8 @@
 
         // Use the barriers actually granted by this cast, rather than a fresh
         // radius search at frame 25. This keeps the visuals aligned with gameplay.
-        const recipients = scene._players.filter(ally => {
-            const barrier = ally && ally._ccPhysicalBarrier;
-            return validUnit(ally) && barrier &&
-                Number(barrier.sourceActorId) === sourceActorId &&
-                Number(barrier.remaining) > 0 && Number(barrier.amount) > 0;
-        });
+        const recipients = Array.isArray(sequence.protectionRecipients)
+            ? sequence.protectionRecipients.filter(validUnit) : [];
         const duration = Math.max(1, Math.floor(finite(config.durationTicks, 72)));
         const offsetX = finite(config.offsetX, 0);
         const offsetY = finite(config.offsetY, -85);
@@ -3816,6 +3817,10 @@
             const targetConfig = targetConfigForPresentation(config, presentationResolution);
             let target = requestedPresetId
                 ? resolveTarget(this, unit, chosenTarget, targetConfig) : null;
+            const previousProtectionBarriers = requestedPresetId === "shizuru_protection" &&
+                Array.isArray(this._players)
+                ? new Map(this._players.map(ally => [ally, ally && ally._ccPhysicalBarrier]))
+                : null;
             const result = originalActivateSkill.apply(this, arguments);
             let outcome = !result ? "activation-rejected" : "no-preset";
             let sequenceId = 0;
@@ -3871,6 +3876,16 @@
                         while (this._ccBattleVfxSequences.length >= MAX_ACTIVE_SEQUENCES) {
                             const oldest = this._ccBattleVfxSequences.shift();
                             clearSequence(oldest);
+                        }
+                        if (previousProtectionBarriers && Array.isArray(this._players)) {
+                            const sourceActorId = Math.max(0,
+                                Math.floor(Number(unit && unit.databaseActorId) || 0));
+                            sequence.protectionRecipients = this._players.filter(ally => {
+                                const barrier = ally && ally._ccPhysicalBarrier;
+                                return validUnit(ally) && barrier &&
+                                    barrier !== previousProtectionBarriers.get(ally) &&
+                                    Number(barrier.sourceActorId) === sourceActorId;
+                            });
                         }
                         this._ccBattleVfxSequences.push(sequence);
                         sequenceId = sequence.id;
