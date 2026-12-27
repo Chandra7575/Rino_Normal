@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.12 Actor-ID-owned profiles with generic animation-frame callbacks (MZ 1.8.0).
+ * @plugindesc v0.9.1.13 Actor-ID profiles with per-sheet atlas cell sizes (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,7 +9,13 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.12
+ * CC_ActorAnimation.js v0.9.1.13
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.13 - PER-SHEET ATLAS CELL WIDTHS
+ * - Support optional profile sheetCellWidths for non-standard 6x5 source atlases.
+ * - Preserve the standard 540x640 cell default for Rino and Saren.
+ * - Keep frame sampling, compact atlas extraction, pivot offsets and playback generic.
+ * - Add Shizuru / Actor 3 / KNIGHT without Actor-specific renderer branches.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.1.12 - GENERIC ANIMATION FRAME CALLBACKS
  * - Report every completed attack / skill frame through onActorAnimationFrame.
@@ -48,19 +54,18 @@
  *   9. CC_ActorAnimation
  *
  * ASSET INSTALLATION
- * Copy the complete actor_01 and actor_02 folders from
+ * Copy the complete actor_01, actor_02 and actor_03 folders from
  * project/img/actor-animations/ into the game's img/actor-animations/ folder.
  * Keep all atlas PNG filenames unchanged.
  *
- * ATLAS MAPPING (6 columns x 5 rows, 540x640 cells)
- *   Rino profile (database Actor ID 1): idle, run, attack, skill 1-3,
- *     damage and victory use all 30 cells; death uses cells 0-13 and holds
- *     cell 13. The profile remains attached to Actor ID 1 even if its
- *     RPG Maker Class changes its tactical role.
- *   Saren profile (database Actor ID selected by WarriorActorId): idle,
- *     run, attack, skill 1-3, damage, death and victory use all 30 cells.
- *     The profile remains attached to that Actor ID if its RPG Maker Class
- *     changes its tactical role.
+ * ATLAS MAPPING (6 columns x 5 rows; default cells are 540x640)
+ *   Rino profile (database Actor ID 1): all nine action sheets use 540x640
+ *     cells; death uses cells 0-13 and holds cell 13.
+ *   Saren profile (database Actor ID selected by WarriorActorId): all nine
+ *     action sheets use 540x640 cells and 30 frames.
+ *   Shizuru profile (database Actor ID selected by KnightActorId): eight
+ *     sheets use 540x640 cells; actor_03_skill2 uses six 965x640 cells per
+ *     row (5790x3200 total). The optional per-sheet width is declared in data.
  *   All supported ally profiles share the same
  *     default-facing setting, enabled by default toward the enemy side; the
  *     visible artwork mirrors during backward horizontal movement.
@@ -360,18 +365,11 @@
         }
     }
 
-    // A shared half-scale readback canvas keeps alpha-bound sampling light:
-    // roughly 345 KB per cell instead of 1.38 MB at the source resolution.
-    const BOUNDS_SAMPLE_WIDTH = Math.ceil(FRAME_WIDTH / 2);
+    // A shared half-scale readback canvas keeps alpha-bound sampling light.
+    // It resizes per sheet for optional non-standard source cell widths.
     const BOUNDS_SAMPLE_HEIGHT = Math.ceil(FRAME_HEIGHT / 2);
-    const ATLAS_BOUNDS_SAMPLE_WIDTH = BOUNDS_SAMPLE_WIDTH * FRAME_COLUMNS;
-    const ATLAS_BOUNDS_SAMPLE_HEIGHT = BOUNDS_SAMPLE_HEIGHT * FRAME_ROWS;
     const FRAME_BOUNDS_CANVAS = typeof document !== "undefined"
         ? document.createElement("canvas") : null;
-    if (FRAME_BOUNDS_CANVAS) {
-        FRAME_BOUNDS_CANVAS.width = ATLAS_BOUNDS_SAMPLE_WIDTH;
-        FRAME_BOUNDS_CANVAS.height = ATLAS_BOUNDS_SAMPLE_HEIGHT;
-    }
     const FRAME_BOUNDS_CONTEXT = FRAME_BOUNDS_CANVAS
         ? FRAME_BOUNDS_CANVAS.getContext("2d") : null;
 
@@ -520,6 +518,21 @@
         const damage = createClipDefinition(clips.damage, profileId + " damage");
         const death = createClipDefinition(clips.death, profileId + " death");
         const result = createClipDefinition(clips.result, profileId + " result");
+        const declaredSheetNames = [
+            idle.base, walk.base, attack.base,
+            ...skillSheets, damage.base, death.base, result.base
+        ];
+        const rawSheetCellWidths = data.sheetCellWidths == null ? {} : data.sheetCellWidths;
+        if (!rawSheetCellWidths || typeof rawSheetCellWidths !== "object" || Array.isArray(rawSheetCellWidths)) {
+            throw new Error("Invalid sheetCellWidths for " + profileId);
+        }
+        const sheetCellWidths = Object.create(null);
+        for (const [sheetName, rawWidth] of Object.entries(rawSheetCellWidths)) {
+            if (!declaredSheetNames.includes(sheetName)) throw new Error("sheetCellWidths references an undeclared sheet for " + profileId + ": " + sheetName);
+            const width = Number(rawWidth);
+            if (!Number.isInteger(width) || width < 64 || width > 2048) throw new Error("Invalid source cell width for " + profileId + " / " + sheetName);
+            sheetCellWidths[sheetName] = width;
+        }
         const offsets = createFrameArtOffsetConfig(data.frameArtOffsetYByState, profileId);
         const attackHitFrame = data.attackHitFrame == null ? 0 : Number(data.attackHitFrame);
         const attackAdvanceX = data.attackAdvanceX == null ? 0 : Number(data.attackAdvanceX);
@@ -541,6 +554,7 @@
             grounding,
             attackHitFrame, attackAdvanceX,
             frameArtOffsetYByState: offsets, skillSheets,
+            sheetCellWidths: Object.freeze(sheetCellWidths),
             animations: Object.freeze({ idle, walk, attack, skill, damage, death, result })
         });
     }
@@ -649,101 +663,58 @@
             ? animation.sheetName : (definition ? definition.base : "");
     }
 
-    function atlasCellOrigin(frameIndex) {
-        const index = Math.max(0, Math.min(FRAME_COUNT - 1, Math.floor(Number(frameIndex) || 0)));
-        return {
-            x: (index % FRAME_COLUMNS) * FRAME_WIDTH,
-            y: Math.floor(index / FRAME_COLUMNS) * FRAME_HEIGHT
-        };
+    function atlasCellWidth(profile, bitmapName) {
+        const configured = profile && profile.sheetCellWidths ? Number(profile.sheetCellWidths[bitmapName]) : FRAME_WIDTH;
+        return Number.isInteger(configured) && configured >= 64 && configured <= 2048 ? configured : FRAME_WIDTH;
     }
-
-    function getAtlasFrameBounds(source) {
-        const fallbackBounds = Array.from({ length: FRAME_COUNT }, (_, frameIndex) => {
-            const origin = atlasCellOrigin(frameIndex);
-            return {
-                x: 0, y: 0, width: FRAME_WIDTH, height: FRAME_HEIGHT,
-                cellX: origin.x, cellY: origin.y
-            };
-        });
-        const sourceCanvas = source && (source.canvas || source._canvas);
-        if (!FRAME_BOUNDS_CONTEXT || !sourceCanvas ||
-            sourceCanvas.width < FRAME_COLUMNS * FRAME_WIDTH ||
-            sourceCanvas.height < FRAME_ROWS * FRAME_HEIGHT) {
-            return fallbackBounds;
+    function atlasCellOrigin(frameIndex, frameWidth = FRAME_WIDTH, frameHeight = FRAME_HEIGHT) {
+        const index = Math.max(0, Math.min(FRAME_COUNT - 1, Math.floor(Number(frameIndex) || 0)));
+        return { x:(index % FRAME_COLUMNS)*frameWidth, y:Math.floor(index / FRAME_COLUMNS)*frameHeight };
+    }
+    function getAtlasFrameBounds(source, frameWidth = FRAME_WIDTH, frameHeight = FRAME_HEIGHT) {
+        const sampleWidth=Math.ceil(frameWidth/2), sampleHeight=Math.ceil(frameHeight/2);
+        const atlasSampleWidth=sampleWidth*FRAME_COLUMNS, atlasSampleHeight=sampleHeight*FRAME_ROWS;
+        if(FRAME_BOUNDS_CANVAS && (FRAME_BOUNDS_CANVAS.width!==atlasSampleWidth || FRAME_BOUNDS_CANVAS.height!==atlasSampleHeight)){
+            FRAME_BOUNDS_CANVAS.width=atlasSampleWidth; FRAME_BOUNDS_CANVAS.height=atlasSampleHeight;
         }
-
-        try {
-            // One half-resolution draw and one readback replace 30 per-cell
-            // canvas readbacks. The sampled pixels are then partitioned in JS.
-            FRAME_BOUNDS_CONTEXT.clearRect(
-                0, 0, ATLAS_BOUNDS_SAMPLE_WIDTH, ATLAS_BOUNDS_SAMPLE_HEIGHT
-            );
-            FRAME_BOUNDS_CONTEXT.drawImage(
-                sourceCanvas,
-                0, 0, FRAME_COLUMNS * FRAME_WIDTH, FRAME_ROWS * FRAME_HEIGHT,
-                0, 0, ATLAS_BOUNDS_SAMPLE_WIDTH, ATLAS_BOUNDS_SAMPLE_HEIGHT
-            );
-            const pixels = FRAME_BOUNDS_CONTEXT.getImageData(
-                0, 0, ATLAS_BOUNDS_SAMPLE_WIDTH, ATLAS_BOUNDS_SAMPLE_HEIGHT
-            ).data;
-            const scaleX = FRAME_WIDTH / BOUNDS_SAMPLE_WIDTH;
-            const scaleY = FRAME_HEIGHT / BOUNDS_SAMPLE_HEIGHT;
-            const results = new Array(FRAME_COUNT);
-
-            for (let frameIndex = 0; frameIndex < FRAME_COUNT; frameIndex++) {
-                const origin = atlasCellOrigin(frameIndex);
-                const col = frameIndex % FRAME_COLUMNS;
-                const row = Math.floor(frameIndex / FRAME_COLUMNS);
-                const sampleX = col * BOUNDS_SAMPLE_WIDTH;
-                const sampleY = row * BOUNDS_SAMPLE_HEIGHT;
-                let minX = BOUNDS_SAMPLE_WIDTH;
-                let minY = BOUNDS_SAMPLE_HEIGHT;
-                let maxX = -1;
-                let maxY = -1;
-
-                for (let y = 0; y < BOUNDS_SAMPLE_HEIGHT; y++) {
-                    const rowOffset = ((sampleY + y) * ATLAS_BOUNDS_SAMPLE_WIDTH + sampleX) * 4 + 3;
-                    for (let x = 0; x < BOUNDS_SAMPLE_WIDTH; x++) {
-                        if (pixels[rowOffset + x * 4] > 8) {
-                            if (x < minX) minX = x;
-                            if (x > maxX) maxX = x;
-                            if (y < minY) minY = y;
-                            if (y > maxY) maxY = y;
-                        }
+        const fallbackBounds=Array.from({length:FRAME_COUNT},(_,i)=>{
+            const origin=atlasCellOrigin(i,frameWidth,frameHeight);
+            return {x:0,y:0,width:frameWidth,height:frameHeight,cellX:origin.x,cellY:origin.y};
+        });
+        const sourceCanvas=source && (source.canvas || source._canvas);
+        if(!FRAME_BOUNDS_CONTEXT || !sourceCanvas || sourceCanvas.width<FRAME_COLUMNS*frameWidth || sourceCanvas.height<FRAME_ROWS*frameHeight) return fallbackBounds;
+        try{
+            FRAME_BOUNDS_CONTEXT.clearRect(0,0,atlasSampleWidth,atlasSampleHeight);
+            FRAME_BOUNDS_CONTEXT.drawImage(sourceCanvas,0,0,FRAME_COLUMNS*frameWidth,FRAME_ROWS*frameHeight,0,0,atlasSampleWidth,atlasSampleHeight);
+            const pixels=FRAME_BOUNDS_CONTEXT.getImageData(0,0,atlasSampleWidth,atlasSampleHeight).data;
+            const scaleX=frameWidth/sampleWidth,scaleY=frameHeight/sampleHeight,results=new Array(FRAME_COUNT);
+            for(let i=0;i<FRAME_COUNT;i++){
+                const origin=atlasCellOrigin(i,frameWidth,frameHeight);
+                const col=i%FRAME_COLUMNS,row=Math.floor(i/FRAME_COLUMNS),sx=col*sampleWidth,sy=row*sampleHeight;
+                let minX=sampleWidth,minY=sampleHeight,maxX=-1,maxY=-1;
+                for(let y=0;y<sampleHeight;y++){
+                    const rowOffset=((sy+y)*atlasSampleWidth+sx)*4+3;
+                    for(let x=0;x<sampleWidth;x++) if(pixels[rowOffset+x*4]>8){
+                        if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
                     }
                 }
-
-                if (maxX < minX || maxY < minY) {
-                    results[frameIndex] = { ...fallbackBounds[frameIndex], empty: true };
-                    continue;
-                }
-
-                const padding = 6;
-                minX = Math.max(0, Math.floor(minX * scaleX) - padding);
-                minY = Math.max(0, Math.floor(minY * scaleY) - padding);
-                maxX = Math.min(FRAME_WIDTH - 1, Math.ceil((maxX + 1) * scaleX) - 1 + padding);
-                maxY = Math.min(FRAME_HEIGHT - 1, Math.ceil((maxY + 1) * scaleY) - 1 + padding);
-                results[frameIndex] = {
-                    x: minX, y: minY,
-                    width: maxX - minX + 1,
-                    height: maxY - minY + 1,
-                    cellX: origin.x, cellY: origin.y
-                };
+                if(maxX<minX || maxY<minY){results[i]={...fallbackBounds[i],empty:true};continue;}
+                const pad=6;
+                minX=Math.max(0,Math.floor(minX*scaleX)-pad);minY=Math.max(0,Math.floor(minY*scaleY)-pad);
+                maxX=Math.min(frameWidth-1,Math.ceil((maxX+1)*scaleX)-1+pad);maxY=Math.min(frameHeight-1,Math.ceil((maxY+1)*scaleY)-1+pad);
+                results[i]={x:minX,y:minY,width:maxX-minX+1,height:maxY-minY+1,cellX:origin.x,cellY:origin.y};
             }
             return results;
-        } catch (error) {
-            console.warn(`[${PLUGIN_NAME}] Could not inspect atlas transparency; using full frame bounds.`, error);
-            return fallbackBounds;
-        }
+        }catch(error){console.warn(`[${PLUGIN_NAME}] Could not inspect atlas transparency; using full frame bounds.`,error);return fallbackBounds;}
     }
-
     // Build a compact 6x5 atlas once per action sheet. A single global scale
     // is established from the first atlas for this profile and reused by every action sheet.
     // The compact cells retain the scaled source-cell dimensions, so even a
     // wider attack pose cannot be clipped when it exceeds the reference pose.
     // Cropped frame bounds and center-bottom anchor compensation are preserved.
     function buildCompactAtlas(source, bitmapName, quality, profile) {
-        const frameBounds = getAtlasFrameBounds(source);
+        const frameWidth = atlasCellWidth(profile, bitmapName);
+        const frameBounds = getAtlasFrameBounds(source, frameWidth, FRAME_HEIGHT);
         let maxFrameWidth = 0;
         let maxFrameHeight = 0;
 
@@ -779,7 +750,7 @@
         const textureScale = displayScale * qualityMultiplier;
         // Higher presets add source pixels but are scaled down by the inverse
         // sprite factor, so the battler occupies exactly the same screen area.
-        const cellWidth = Math.max(1, Math.ceil(FRAME_WIDTH * textureScale));
+        const cellWidth = Math.max(1, Math.ceil(frameWidth * textureScale));
         const cellHeight = Math.max(1, Math.ceil(FRAME_HEIGHT * textureScale));
         const compact = new Bitmap(
             FRAME_COLUMNS * cellWidth,
@@ -816,10 +787,12 @@
                 if (!pivot) throw new Error("Profile " + (profile && profile.profileId || "unknown") + " has no fixed pivot.");
                 // Store each trimmed crop's location relative to one invariant
                 // profile pivot, not relative to that frame's alpha-box origin.
+                const pivotX = pivot.normalizedX * frameWidth;
+                const pivotY = pivot.normalizedY * FRAME_HEIGHT;
                 const cropPivotOffsetX =
-                    (bounds.x + bounds.width * 0.5 - pivot.x) * displayScale;
+                    (bounds.x + bounds.width * 0.5 - pivotX) * displayScale;
                 const cropPivotOffsetY =
-                    (bounds.y + bounds.height - pivot.y) * displayScale;
+                    (bounds.y + bounds.height - pivotY) * displayScale;
                 // The declared pivot is the actual positioning origin. The crop
                 // bottom is positioned relative to this point so the same shadow /
                 // ground anchor lands at the battlefield root in every frame.
@@ -1793,7 +1766,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.12",
+        version: "0.9.1.13",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1884,6 +1857,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.12. Generic completed attack / skill frames are exposed through onActorAnimationFrame; selective projectile release callbacks remain unchanged.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.13. Per-sheet atlas cell widths are supported; generic and selective animation-frame callbacks remain unchanged.");
     loadAnimationManifest();
 })();
