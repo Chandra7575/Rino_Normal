@@ -2,7 +2,7 @@
 
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
 **Plugin:** `CC_Prototype.js` v0.9.9.116  
-**Status:** Full-source V8 parse and focused production-method tests pass; RPG Maker MZ 1.8.0 in-engine playtest pending.
+**Status:** User-confirmed fix for the reported Shizuru ally-collision behavior in RPG Maker MZ 1.8.0 on 2026-12-27; full regression checklist remains in progress.
 
 ## Install
 
@@ -14,8 +14,8 @@
 
 - [ ] Deploy Shizuru / KNIGHT together with Saren / WARRIOR and at least one additional ally.
 - [ ] Enable Auto Battle and let Shizuru pursue a regular enemy while Saren is already engaged.
-- [ ] Confirm Shizuru crosses the divider without being pushed into an unintended upper or lower lane by an ally already in the enemy field.
-- [ ] Confirm Shizuru reaches the assigned target and begins attacking at the existing strike threshold.
+- [x] Confirm Shizuru crosses the divider without being pushed into an unintended upper or lower lane by an ally already in the enemy field.
+- [x] Confirm Shizuru reaches the assigned target and begins attacking at the existing strike threshold.
 - [ ] Repeat with Shizuru manually focused on a regular enemy.
 - [ ] Repeat with Shizuru crossing the divider while another ally remains in the player formation area.
 
@@ -53,3 +53,7 @@
 - [ ] Auto Battle test passed.
 - [ ] Boss regression passed.
 - [ ] Any remaining issue recorded with a screenshot / diagnostics before further changes.
+
+## User confirmation
+
+The user reported “its perfect!” after testing the updated build. This confirms that the originally reported Shizuru movement / attacking problem is resolved. It does not mark every additional collision, boss, skill-queue or full-party regression checkbox as passed.
