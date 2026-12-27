@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.4 Actor-owned status definition execution with legacy compatibility (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.5 Actor-owned Poison / Burn definition effects without retired Arcane Nova class fallback (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableStatusEffects
@@ -72,17 +72,13 @@
  * @default 25
  * @desc Per-target chance for SERA's Volley to inflict Poison.
  *
- * @param MageBurnChance
- * @text Mage Arcane Nova Burn Chance (%)
- * @type number
- * @decimals 1
- * @min 0
- * @max 100
- * @default 25
- * @desc Per-target chance for MIRA's Arcane Nova to inflict Burn.
- *
  * @help
  * CC_StatusEffects.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.7.5 - REMOVE RETIRED ARCANE NOVA STATUS WRAPPER
+ * - Remove the MageBurnChance Plugin Manager option and legacy Mage class wrapper.
+ * - Poison / Burn now enter through Actor-owned effect definitions or the public status API.
+ * - Preserve generic status ticking, mitigation, indicators and cleanup.
  * ---------------------------------------------------------------------------
  * VERSION 0.7.4 - ACTOR-OWNED STATUS EXECUTION COMPATIBILITY
  * - Skip the legacy Mage Nova Burn wrapper for configured Actor-owned skills;
@@ -110,7 +106,6 @@
  * DEFAULT EFFECTS
  * - Poison: 3% of maximum HP every 1 second for 5 seconds (5 ticks).
  * - Burn: 4% of maximum HP every 1 second for 4 seconds (4 ticks).
- * - Mage Arcane Nova has a 25% per-target Burn chance.
  * - Each target of an AoE skill rolls independently.
  * - Poison and Burn can coexist. Reapplying the same effect refreshes its
  *   duration; it does not add another damage stack.
@@ -162,7 +157,6 @@
         })
     });
     const ARCHER_POISON_CHANCE = numberParam(params.ArcherPoisonChance, 0, 100, 25);
-    const MAGE_BURN_CHANCE = numberParam(params.MageBurnChance, 0, 100, 25);
     const EPSILON = 1e-7;
 
     const SceneClass = window.Scene_CCPrototype;
@@ -374,58 +368,6 @@
         };
     }
 
-    const originalActivateSkill = proto.activateSkill;
-    proto.activateSkill = function(unit, chosenTarget = null, skillSlot = 0) {
-        if (!ENABLED || this._result || !unit || !unit.alive) {
-            return originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
-        }
-
-        let statusTargets = [];
-        let statusType = "";
-        let statusChance = 0;
-        let statusSource = "";
-        const config = typeof this.getSkillSlotConfig === "function"
-            ? this.getSkillSlotConfig(unit, skillSlot)
-            : (typeof this.skillConfig === "function" ? this.skillConfig(unit.className) : null);
-
-        const skillKey = String(config && (config.legacyBattleKey || config.effect) || "");
-        const actorOwnedDefinition = config && config.actorOwnedDefinition === true;
-        if (skillKey === "mageNova" && !actorOwnedDefinition) {
-            statusType = "burn";
-            statusChance = MAGE_BURN_CHANCE;
-            statusSource = config && config.name ? config.name : "ARCANE NOVA";
-            // Preserve the original 0.9.9.10 burn application band. The
-            // core Mage damage area intentionally remains wider than this
-            // secondary status-effect eligibility band.
-            const inRange = typeof this.enemiesInPlayerRange === "function"
-                ? this.enemiesInPlayerRange(unit) : [];
-            const primary = chosenTarget || inRange[0];
-            if (primary && Array.isArray(this._enemies) &&
-                typeof this.enemyAreaDistance === "function" &&
-                typeof this.enemyRowDistance === "function") {
-                statusTargets = this._enemies.filter(enemy => enemy && enemy.active && enemy.alive &&
-                    !enemy.isEntering && this.enemyAreaDistance(enemy, primary) <= 125 &&
-                    this.enemyRowDistance(enemy, primary) <= 1);
-            }
-        }
-
-        const success = originalActivateSkill.call(this, unit, chosenTarget, skillSlot);
-        if (!success || this._result || !statusType || statusChance <= 0) return success;
-
-        let appliedCount = 0;
-        for (const target of statusTargets) {
-            if (!target || !target.alive || !target.active || target.isEntering) continue;
-            if (Math.random() * 100 < statusChance && this.applyStatusEffect(target, statusType)) {
-                appliedCount++;
-            }
-        }
-        if (appliedCount > 0 && typeof this.showStatusMessage === "function") {
-            const chain = this._ccChainCount > 0 ? `CHAIN ${this._ccChainCount} · ` : "";
-            this.showStatusMessage(`${chain}${statusSource} · ${EFFECTS[statusType].label} APPLIED TO ${appliedCount}`);
-        }
-        return success;
-    };
-
     const originalUpdate = proto.update;
     proto.update = function() {
         originalUpdate.call(this);
@@ -449,7 +391,7 @@
     }
 
     window.CC_StatusEffects = Object.freeze({
-        version: "0.7.4",
+        version: "0.7.5",
         enabled: ENABLED,
         types: Object.freeze(["poison", "burn"]),
         defaults: Object.freeze({
@@ -464,7 +406,7 @@
                 damageRate: EFFECTS.burn.damageRate
             })
         }),
-        chances: Object.freeze({ archerPoison: ARCHER_POISON_CHANCE, mageBurn: MAGE_BURN_CHANCE })
+        chances: Object.freeze({ archerPoison: ARCHER_POISON_CHANCE })
     });
 
     console.info(`[${PLUGIN_NAME}] Installed v0.7.4. Enabled=${ENABLED}; Poison=${EFFECTS.poison.duration}s/${(EFFECTS.poison.damageRate * 100).toFixed(1)}% per tick; Burn=${EFFECTS.burn.duration}s/${(EFFECTS.burn.damageRate * 100).toFixed(1)}% per tick.`);
