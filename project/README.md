@@ -1,12 +1,12 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-## Shizuru KNIGHT fallback stability — CC_Prototype.js v0.9.9.131 (SOURCE PASS; MZ PLAYTEST PENDING)
+## Shizuru KNIGHT fallback stability — CC_Prototype.js v0.9.9.131 (VIBRATION FIX CONFIRMED IN MZ; REMAINING REGRESSION PENDING)
 
 Shizuru's ally-collision sidestep could be larger than the vertical offset saved by her regular melee pursuit. The old 81px cap could therefore pull her back into the same ally after the collision resolver pushed her clear, creating a visible up/down vibration. The fallback search also excluded bosses.
 
 v0.9.9.131 preserves the full collision displacement, with final target Y still clamped to legal battlefield bounds. It adds collision-safe boss fallback using the existing boss approach-slot planner, restores all temporary Actor fields after candidate inspection, and prefers reachable ordinary enemies before considering the boss as a last resort. Boss row / side / offset are retained in the selected order, and Auto Battle replans immediately after a boss switch. The fallback retry stack and current target stability remain in place.
 
-Only plugin #1 `CC_Prototype.js` changes. V8 syntax compilation, extracted boss-slot / state-restoration tests, and fallback-priority tests pass. RPG Maker MZ 1.8.0 playtest is pending. See the [v0.9.9.131 changelog](docs/CHANGELOG_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md) and [playtest checklist](docs/PLAYTEST_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md).
+Only plugin #1 `CC_Prototype.js` changes. V8 syntax compilation, extracted boss-slot / state-restoration tests, and fallback-priority tests pass. The user confirmed in RPG Maker MZ 1.8.0 on 2026-12-28 that the up/down fallback vibration is fixed; boss fallback selection and broader regression are not yet confirmed. See the [v0.9.9.131 changelog](docs/CHANGELOG_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md) and [playtest checklist](docs/PLAYTEST_SHIZURU_KNIGHT_FALLBACK_STABILITY_0.9.9.131.md).
 
 ## Boss melee edge-spacing fix — CC_Prototype.js v0.9.9.130 (SOURCE PASS; MZ PLAYTEST PENDING)
 
