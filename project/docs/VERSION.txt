@@ -1,3 +1,14 @@
+CURRENT ALLY COLLISION BOUNDARY FIX — ENEMY FIELD COMBAT SPACE (2026-12-27)
+
+- Updated CC_Prototype.js to v0.9.9.116.
+- Ally-to-ally body collision separation now applies only while both allies remain in the player formation area. Once either ally crosses the actual battlefield divider into the enemy field, that pair is no longer pushed apart.
+- hasOverlappingAllyBody() ignores enemy-field allies as both acting units and blockers, so ally overlap in combat space no longer prevents basic attacks or offensive skills.
+- Regular melee pursuit collision offsets are cleared on entry to the enemy field, preventing a formation sidestep from persisting into Shizuru / KNIGHT's assigned target approach.
+- Preserved player-grid collision, enemy body collision / obstacle routing, target assignment, strike eligibility, attack cadence, Saren's WARRIOR front-side rules and separate boss target-slot spacing.
+- Complete plugin source parses in V8. Focused production-method tests pass for divider boundary, pursuit offset clearing, formation offset retention, formation collision separation, enemy-field collision bypass and overlap gates.
+- RPG Maker MZ 1.8.0 in-engine playtest remains pending.
+- See CHANGELOG_ALLY_COLLISION_ENEMY_FIELD_0.1.0.md and PLAYTEST_ALLY_COLLISION_ENEMY_FIELD_0.1.0.md.
+
 CURRENT SHIZURU PURSUIT / FRAME-14 BASIC HIT FIX (2026-12-27)
 
 - Updated CC_Prototype.js to v0.9.9.115 after the runtime diagnostic identified a KNIGHT approach point at 46px body gap despite the 42px attack limit.
