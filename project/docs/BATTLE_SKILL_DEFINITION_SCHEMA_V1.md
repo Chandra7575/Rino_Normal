@@ -50,6 +50,7 @@ Primary target modes in schema v1:
 - source: the acting unit itself, for self-targeting effects.
 - frontmostValidInActorStrikeRange: current manual-focus target when valid; otherwise the eligible enemy furthest toward the allied base (greatest leading edge) inside the Actor's strike range. Equal forward progress is broken by Actor-to-enemy distance, then stable enemy-array order.
 - nearestValidInActorStrikeRange: legacy-compatible selector retained for older definitions; current automatic target acquisition uses the frontmost policy.
+- selectedAlly: waits for the player to click a living deployed ally; the queue locks that exact Actor and does not acquire an enemy or silently substitute another ally.
 
 Manual focus and a locked queued command remain higher priority than automatic acquisition. Multi-target effects still receive the complete valid target set; only primary target and projectile assignment order change.
 
@@ -96,6 +97,7 @@ Schema v1 registers these effect families:
 | debuff | Existing supported SPD DOWN effect. |
 | cooldownReduction | Reduce a deployed ally's remaining Ultimate (Slot 3) cooldown by a fixed number of seconds. |
 | protection | Existing same-lane Guard behavior and chain-duration rule. |
+| visualOnly | Presentation-only success action for an explicit `castingPreview`; it does not run a damage / healing operation or mutate HP. |
 
 Effects execute in their declared order in the future executor. skipIfBattleResult: true records existing behavior where a secondary effect is not applied after the damage effect has already ended the battle. rollMode: independentPerTarget records that each eligible target receives its own chance roll.
 
@@ -125,7 +127,7 @@ autoUse is data-owned per skill. Its condition expression supports nested non-em
 
 Conditions are declarative data only. No JSON condition can execute JavaScript or evaluate arbitrary formulas. The loader validates the condition tree and value types; the M4 Auto Skill executor will interpret it.
 
-## Current eight definitions
+## Current nine definitions
 
 These IDs and native names were read from the user's actual RPG Maker database and confirmed during M3:
 
@@ -139,8 +141,9 @@ These IDs and native names were read from the user's actual RPG Maker database a
 | 166 | Sword of Phoenix | warriorSwordOfPhoenix | 2 | 22s |
 | 167 | Arcane Nova | mageNova | 1 | 10s |
 | 168 | Guard | knightGuard | 1 | 12s |
+| 169 | Saint Heal | knightSaintHeal | Preview only | Preview only |
 
-Guard / Skill ID 168 remains defined but unassigned while the KNIGHT prototype has no configured database Actor. Sword of Phoenix / Skill ID 166 is assigned to Saren / Actor 2 / Slot 3 through the checked-in Actor Note.
+Guard / Skill ID 168 remains defined but unassigned. Saint Heal / Skill ID 169 is assigned to Shizuru / Actor 3 / Slot 1 as a **visual-only casting preview**. Its selected living ally is chosen manually; the preview does not restore HP, and its zero Mana / cooldown values are temporary activation-test placeholders. Sword of Phoenix / Skill ID 166 remains assigned to Saren / Actor 2 / Slot 3 through the checked-in Actor Note.
 
 ### Legacy effect contract captured
 
