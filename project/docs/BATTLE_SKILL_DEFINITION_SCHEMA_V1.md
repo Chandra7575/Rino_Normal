@@ -51,6 +51,7 @@ Primary target modes in schema v1:
 - frontmostValidInActorStrikeRange: current manual-focus target when valid; otherwise the eligible enemy furthest toward the allied base (greatest leading edge) inside the Actor's strike range. Equal forward progress is broken by Actor-to-enemy distance, then stable enemy-array order.
 - nearestValidInActorStrikeRange: legacy-compatible selector retained for older definitions; current automatic target acquisition uses the frontmost policy.
 - selectedAlly: waits for the player to click a living deployed ally; the queue locks that exact Actor and does not acquire an enemy or silently substitute another ally.
+- lowestHpAlly: automatically selects the living deployed ally with the lowest current HP percentage (`hp / maxHp`). The acting Actor is included in the candidate set. Equal percentages keep deployed-party order; defeated, entering, or invalid-HP units are ignored. The queue re-evaluates the recipient before activation, so HP changes while queued can change the selected ally.
 
 Manual focus and a locked queued command remain higher priority than automatic acquisition. Multi-target effects still receive the complete valid target set; only primary target and projectile assignment order change.
 
@@ -143,7 +144,7 @@ These IDs and native names were read from the user's actual RPG Maker database a
 | 168 | Guard | knightGuard | 1 | 12s |
 | 169 | Saint Heal | knightSaintHeal | Preview only | Preview only |
 
-Guard / Skill ID 168 remains defined but unassigned. Saint Heal / Skill ID 169 is assigned to Shizuru / Actor 3 / Slot 1 as a **visual-only casting preview**. Its selected living ally is chosen manually; the preview does not restore HP, and its zero Mana / cooldown values are temporary activation-test placeholders. Sword of Phoenix / Skill ID 166 remains assigned to Saren / Actor 2 / Slot 3 through the checked-in Actor Note.
+Guard / Skill ID 168 remains defined but unassigned. Saint Heal / Skill ID 169 is assigned to Shizuru / Actor 3 / Slot 1 as a **visual-only casting preview**. Its recipient is selected automatically with `lowestHpAlly`; the preview does not restore HP, and its zero Mana / cooldown values are temporary activation-test placeholders. Sword of Phoenix / Skill ID 166 remains assigned to Saren / Actor 2 / Slot 3 through the checked-in Actor Note.
 
 ### Legacy effect contract captured
 
