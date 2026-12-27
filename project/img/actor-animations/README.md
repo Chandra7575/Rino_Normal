@@ -1,8 +1,8 @@
 # Actor animation atlases
 
-**Playtest status:** v0.9.0 with manifest schema v2 is confirmed in the user's RPG Maker MZ 1.8.0 project. The user has also tested v0.9.1.1 in MZ 1.8.0 and reports that the lag is gone after compact-atlas LRU eviction was removed. Broader quality-preset / device stress testing remains future work.
+**Playtest status:** Rino / Saren animation integration and the v0.9.1.1 atlas cache-stutter fix are user-confirmed in RPG Maker MZ 1.8.0. Shizuru / Actor 3 profile integration is source-checked; her new per-sheet atlas-width renderer and animation visuals still require MZ 1.8.0 playtest. Broader quality-preset / device stress testing remains future work.
 
-The optional CC_ActorAnimation.js v0.9.1.1 add-on uses manifest schema v2 and one shared, data-driven renderer. No actor-specific JavaScript alignment branches are required. New profiles inherit neutral art-offset defaults X = 0px / bottom = 0px; per-character corrections belong in data/CC_AnimationProfiles.json.
+The optional CC_ActorAnimation.js v0.9.1.13 add-on uses manifest schema v2 and one shared, data-driven renderer with optional profile-level per-sheet cell widths. No actor-specific JavaScript alignment branches are required. New profiles inherit neutral art-offset defaults X = 0px / bottom = 0px; per-character corrections belong in data/CC_AnimationProfiles.json.
 
 - Rino / Actor 1 / ARCHER: shadow pivot (0.5, 0.59375), offset (0, 35), perFrame grounding for every state.
 - Saren / Actor 2 / WARRIOR: ground pivot (0.5, 0.59375) / source-cell (270, 380), offset (-20, 30), perFrame grounding for all states.
