@@ -1,3 +1,13 @@
+CURRENT SHIZURU SAINT HEAL SKILL 169 VISUAL-PREVIEW INTEGRATION (2026-12-27)
+- Registered native RPG Maker Skill ID 169 as Saint Heal in Skills.json with one-living-ally battle scope and unique <CCBattleSkill:knightSaintHeal> adapter key.
+- Assigned Skill 169 to Shizuru / Actor 3 / Slot 1 using <CCBattleSkillSlot1:169> in Actors.json.
+- Added Skill 169 tactical definition with selectedAlly targeting and presentation.vfxPreset: shizuru_saint_heal.
+- Added selected-ally click handling to CC_Prototype.js v0.9.9.117; selectedAlly / visualOnly preview support to CC_BattleSkillDefinitions.js v0.3.0 and CC_ActorSkillExecution.js v0.5.6; registered the adapter key in CC_SkillDatabaseAdapter.js v0.1.5.
+- Click Shizuru Slot 1, then click a living ally to trigger Shizuru skill0, target healing VFX after frame 10, and caster green particles after frame 11 through frame 25.
+- Visual preview only: Mana 0 / cooldown 0 are temporary placeholders, no HP is restored, and final healing amount / Mana / cooldown / target policy remain unapproved.
+- Database JSON, plugin syntax, definition validation and focused selected-ally queue / executor harnesses pass. Actual MZ 1.8.0 visual / click playtest remains pending.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.1.0.md and PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.1.0.md.
+
 CURRENT SHIZURU SAINT HEAL CASTING PARTICLES (2026-12-27)
 - Upgraded optional plugin #20 CC_BattleVFX.js to v0.8.20 and extended shizuru_saint_heal with a source-attached healGather emitter.
 - The emitter begins after completed Shizuru Slot 1 / skill0 frame 11, releases small green-white motes around Shizuru every five scene ticks, and stops after completed frame 25. Existing particles fade naturally after emission stops.
