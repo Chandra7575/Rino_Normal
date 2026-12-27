@@ -1,5 +1,7 @@
 # Playtest — Shizuru Saint Heal HP-ratio target and ground-up VFX 0.3.0
 
+**Recipient-VFX follow-up:** use [the 0.4.0 playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.4.0.md) for the slower receiving-Actor animation. The Shizuru caster-particle checks remain valid.
+
 **Target:** RPG Maker MZ 1.8.0, 1280×720  
 **Status:** Candidate source update. Complete this checklist in the actual MZ project; source checks are not visual acceptance.
 
