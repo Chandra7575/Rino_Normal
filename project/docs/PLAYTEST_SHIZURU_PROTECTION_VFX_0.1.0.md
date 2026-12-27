@@ -6,7 +6,7 @@
 
 ## Installation
 
-- [ ] Replace optional plugin #20 `CC_BattleVFX.js` with v0.8.32.
+- [ ] Replace optional plugin #20 `CC_BattleVFX.js` with v0.8.33.
 - [ ] Replace `data/CC_BattleVFXPresets.json` with the matching branch version.
 - [ ] Replace `data/CC_BattleSkillDefinitions.json` with the matching Skill 168 presentation reference.
 - [ ] Keep Plugin Manager position #20 enabled immediately after `CC_LeaderSkill.js` (#19).
@@ -35,7 +35,7 @@
 - [ ] Multiple recipients display their own effect independently.
 - [ ] Each shell follows its recipient's real movement, lane changes and facing changes.
 - [ ] A defeated / removed recipient does not leave a stuck shell or motes.
-- [ ] If a barrier is depleted or replaced before frame 25 completes, no persistent shell is created for that old barrier.
+- [ ] If a barrier is depleted during the casting animation, its captured recipient still gets a short golden shell / break fade after the cast event.
 
 ## Timing, appearance and cleanup
 
@@ -49,8 +49,11 @@
 - [ ] Natural 12-second expiry removes the shell with a short, smooth fade-out.
 - [ ] Reapplying Protection replaces the barrier object; the old shell fades and the refreshed barrier receives its own shell after the new cast's frame 25.
 - [ ] The shell remains visible after the cast's temporary skill VFX sequence finishes and is not evicted by later skill casts.
-- [ ] `CC_BattleVFX.diagnostics(scene).lastProtectionShell` reports `status: created`, and `activeProtectionShellCount` matches the number of active recipients.
+- [ ] `CC_BattleVFX.diagnostics(scene).lastActivation.protectionCapturedRecipientCount` matches the number of barriers applied.
+- [ ] `CC_BattleVFX.diagnostics(scene).lastProtectionShell` reports `status: created` and a trigger (`frame-25` or animation-end fallback).
+- [ ] `activeProtectionShellCount` matches the number of current / fading recipient shells.
 - [ ] Battle result and scene termination clean up all remaining persistent shells.
+- [ ] If the skill animation ends or is interrupted before frame 25, the shell event runs once at animation end.
 - [ ] Animation interruption does not prematurely remove a shell when its barrier is still active.
 - [ ] No additional VFX appears on Saint Heal, Rino, Saren or unrelated skills.
 
