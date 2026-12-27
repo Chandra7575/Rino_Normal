@@ -365,8 +365,8 @@
     },
     "167": {
       "legacyBattleKey": "knightSaintHeal",
-      "manaCost": 0,
-      "cooldownSeconds": 0,
+      "manaCost": 1,
+      "cooldownSeconds": 10,
       "targeting": {
         "type": "singleAlly",
         "primaryTarget": {
@@ -378,9 +378,14 @@
       },
       "effects": [
         {
-          "type": "visualOnly",
-          "purpose": "castingPreview",
-          "targetSelector": "primaryTarget"
+          "type": "heal",
+          "targetSelector": "primaryTarget",
+          "power": {
+            "mode": "formula",
+            "atkMultiplier": 1,
+            "flatPower": 0,
+            "skillLevelScaling": true
+          }
         }
       ],
       "autoUse": {
@@ -388,7 +393,7 @@
         "priority": 0,
         "when": {
           "type": "manaAtLeast",
-          "value": 0
+          "value": 1
         }
       },
       "presentation": {

@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.8 Actor-owned physical barriers, buffs, damage and support effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.9 Adds ATK-scaled single-ally healing to Actor-owned skill execution (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -12,6 +12,10 @@
  * - Route native skill animation and shared VFX to the selected ally.
  * - Keep unapproved healing amounts, Mana and cooldown values out of this preview.
  * ---------------------------------------------------------------------------
+ * M4C12 - ACTOR-OWNED SINGLE-ALLY HEALING
+ * - Execute validated ATK-scaled healing using the shared Effective ATK resolver.
+ * - Apply current Skill Level scaling, cap recovery at target Max HP, and reject full-HP casts before Mana / cooldown.
+ *
  * M4C11 - REFERENCE-TIMED SWORD OF PHOENIX IMPACT
  * - Align Saren / Skill 166 damage and popup with visible skill frame 29.
  * - Preserve the current-HP damage formula, 125px AoE, Mana and cooldown.
@@ -104,7 +108,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.8";
+    const VERSION = "0.5.9";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -722,8 +726,8 @@
             return null;
         }
 
-        // Generic ordered execution supports damage, timed buffs, status
-        // effects, enemy debuffs, cooldown support and finite-capacity barriers.
+        // Generic ordered execution supports healing, damage, timed buffs,
+        // status effects, enemy debuffs, cooldown support and finite-capacity barriers.
         const supported = effects.every(effect => {
             if (!effect || typeof effect !== "object") return false;
             if (effect.type === "damage") {
@@ -760,6 +764,17 @@
             if (effect.type === "visualOnly") {
                 return effect.purpose === "castingPreview" &&
                     effect.targetSelector === "primaryTarget";
+            }
+            if (effect.type === "heal") {
+                const power = effect.power;
+                return effect.targetSelector === "primaryTarget" &&
+                    power && power.mode === "formula" &&
+                    Number.isFinite(Number(power.atkMultiplier)) &&
+                    Number(power.atkMultiplier) >= 0 && Number(power.atkMultiplier) <= 3 &&
+                    Number.isFinite(Number(power.flatPower)) &&
+                    Number(power.flatPower) >= 0 && Number(power.flatPower) <= 10000 &&
+                    (power.skillLevelScaling === undefined ||
+                        typeof power.skillLevelScaling === "boolean");
             }
             if (effect.type === "status") {
                 return ["poison", "burn"].includes(effect.statusKey) &&
@@ -923,6 +938,39 @@
                 continue;
             }
 
+            if (effect.type === "heal") {
+                const power = effect.power || {};
+                const target = targets.length === 1 ? targets[0] : null;
+                const combatApi = window.CC_BuffDebuff;
+                const atkResolver = combatApi &&
+                    typeof combatApi.getEffectiveActorAttack === "function"
+                    ? combatApi.getEffectiveActorAttack : null;
+                if (effect.targetSelector !== "primaryTarget" ||
+                    !target || !Array.isArray(scene._players) ||
+                    !scene._players.includes(target) ||
+                    target.alive !== true || target.isEntering === true ||
+                    typeof scene.healPlayer !== "function" || !atkResolver) return false;
+
+                const targetHp = Number(target.hp);
+                const targetMaxHp = Number(target.maxHp);
+                const effectiveAtk = Number(atkResolver(unit));
+                const atkMultiplier = Number(power.atkMultiplier);
+                const flatPower = Number(power.flatPower);
+                const level = Math.max(1, Math.min(5,
+                    Math.floor(Number(config.skillLevel) || 1)));
+                const levelFactor = power.skillLevelScaling === false
+                    ? 1 : 1 + (level - 1) * 0.10;
+                if (!Number.isFinite(targetHp) || !Number.isFinite(targetMaxHp) ||
+                    targetMaxHp <= 0 || targetHp >= targetMaxHp ||
+                    !Number.isFinite(effectiveAtk) || effectiveAtk < 0 ||
+                    !Number.isFinite(atkMultiplier) || atkMultiplier < 0 ||
+                    !Number.isFinite(flatPower) || flatPower < 0) return false;
+                const amount = Math.max(1,
+                    Math.floor((effectiveAtk * atkMultiplier + flatPower) * levelFactor));
+                effectActions.push({ type: "heal", targets: [target], amount });
+                continue;
+            }
+
             if (effect.type === "damage") {
                 const power = effect.power || {};
                 const configDamage = Number(config.damage);
@@ -1062,7 +1110,9 @@
             (effectActions.some(action => action.type === "status") &&
                 typeof scene.applyStatusEffect !== "function") ||
             (effectActions.some(action => action.type === "protection") &&
-                typeof scene.applyPhysicalBarrier !== "function")) {
+                typeof scene.applyPhysicalBarrier !== "function") ||
+            (effectActions.some(action => action.type === "heal") &&
+                typeof scene.healPlayer !== "function")) {
             return false;
         }
 
@@ -1075,6 +1125,7 @@
         let damageHitCount = 0;
         let deferredDamageCount = 0;
         let visualOnlyCount = 0;
+        let healCount = 0;
         let buffCount = 0;
         let statusAttemptCount = 0;
         let debuffAttemptCount = 0;
@@ -1121,6 +1172,17 @@
             if (action.type === "visualOnly") {
                 visualOnlyCount += action.targets.length;
                 messages.push("CASTING PREVIEW ONLY · HP RESTORATION PENDING");
+                continue;
+            }
+
+            if (action.type === "heal") {
+                for (const target of action.targets) {
+                    const restored = Number(scene.healPlayer(target, action.amount, unit)) || 0;
+                    if (restored > 0) {
+                        healCount++;
+                        messages.push(String(target.name || "ALLY") + " +" + restored + " HP");
+                    }
+                }
                 continue;
             }
 
@@ -1277,7 +1339,7 @@
         }
 
         if (damageHitCount <= 0 && deferredDamageCount <= 0 && visualOnlyCount <= 0 &&
-            buffCount <= 0 && statusAttemptCount <= 0 && debuffAttemptCount <= 0 &&
+            healCount <= 0 && buffCount <= 0 && statusAttemptCount <= 0 && debuffAttemptCount <= 0 &&
             cooldownReductionCount <= 0 && protectionCount <= 0) {
             const currentMana = Math.max(0, Number(scene._mana) || 0);
             const maxMana = Math.max(0, Number(scene._manaMax) || 0);

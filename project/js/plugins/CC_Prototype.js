@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.121 Add timed physical barrier absorption for Actor-owned Protection (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.122 Add validated HP recovery for Actor-owned healing skills (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,11 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.122 - ACTOR-OWNED HP RECOVERY
+ * - Add healPlayer() for validated recovery of living deployed allies.
+ * - Cap recovery at Max HP, refresh the Actor display and show a HEAL popup when available.
+ * - Do not revive defeated allies or change damage / barrier resolution.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.121 - ACTOR-OWNED PHYSICAL BARRIER PROTECTION
  * - Add finite-capacity physical barriers, depletion, expiry and a visible status indicator.
@@ -3950,6 +3955,34 @@
                 this.refreshUnitSprite(enemy, false);
             }
             return true;
+        }
+
+        healPlayer(player, amount, source = null) {
+            if (!player || !Array.isArray(this._players) ||
+                !this._players.includes(player) ||
+                player.alive !== true || player.isEntering === true) return 0;
+            const maximumHp = Number(player.maxHp);
+            const currentHp = Number(player.hp);
+            const requested = Math.floor(Number(amount));
+            if (!Number.isFinite(maximumHp) || maximumHp <= 0 ||
+                !Number.isFinite(currentHp) || currentHp < 0 ||
+                !Number.isFinite(requested) || requested <= 0) return 0;
+            const restored = Math.max(0, Math.min(requested, maximumHp - currentHp));
+            if (restored <= 0) return 0;
+
+            player.hp = Math.min(maximumHp, currentHp + restored);
+            if (typeof this.refreshUnitSprite === "function" && player.sprite) {
+                this.refreshUnitSprite(player, true);
+            }
+            if (this._ccInfoPanelOpen && this._ccInfoUnit === player &&
+                typeof this.refreshCharacterInfoPanel === "function") {
+                this._ccInfoSignature = "";
+                this.refreshCharacterInfoPanel(true);
+            }
+            if (typeof this.createDamagePopup === "function") {
+                this.createDamagePopup(player, restored, "heal", "HEAL");
+            }
+            return restored;
         }
 
         isLowestHpAllySkill(config) {

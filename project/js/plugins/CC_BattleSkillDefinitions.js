@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.2 Validates Actor-owned physical barrier protection effects (MZ 1.8.0).
+ * @plugindesc v0.3.3 Validates Actor-owned ATK-scaled healing and physical barriers (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -19,8 +19,8 @@
  *
  * EXECUTION BOUNDARY
  * - This plugin loads and validates; plugin #18 owns runtime execution.
- * - The current #18 generic handler supports selectedAlly primary targets and
- *   the bounded visualOnly / castingPreview effect without HP mutation.
+ * - The current #18 generic handler supports lowestHpAlly single-ally recovery,
+ *   formula-scaled heal effects, and the bounded visualOnly / castingPreview effect.
  * - Ordered damage, buffs, statuses, debuffs, protection and parameter-backed
  *   effect families retain their existing implementation boundaries.
  * - A valid loader state does not mean every schema effect family is generic.
@@ -41,7 +41,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.3.2";
+    const VERSION = "0.3.3";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -379,6 +379,21 @@
                     issue("error", "damage-element-invalid",
                         "Only source Attribute attribution is supported in schema v1.",
                         skillId, field + ".element");
+                }
+            } else if (effect.type === "heal") {
+                const power = effect.power;
+                if (effect.targetSelector !== "primaryTarget" ||
+                    !power || typeof power !== "object" || Array.isArray(power) ||
+                    power.mode !== "formula" ||
+                    !finiteNumber(power.atkMultiplier) ||
+                    power.atkMultiplier < 0 || power.atkMultiplier > 3 ||
+                    !finiteNumber(power.flatPower) ||
+                    power.flatPower < 0 || power.flatPower > 10000 ||
+                    (power.skillLevelScaling !== undefined &&
+                        typeof power.skillLevelScaling !== "boolean")) {
+                    issue("error", "heal-power-invalid",
+                        "Heal effects require primaryTarget and a bounded formula with non-negative ATK multiplier / flatPower and optional Skill Level scaling.",
+                        skillId, field);
                 }
             } else if (effect.type === "status") {
                 if (!STATUS_KEYS.includes(effect.statusKey)) {

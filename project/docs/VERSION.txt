@@ -1,3 +1,14 @@
+CURRENT SHIZURU SAINT HEAL SKILL 167 — ATK-SCALED RECOVERY 0.8.0 (SOURCE CANDIDATE)
+- Skill 167 / Shizuru Slot 1 costs 1 Mana and has a 10-second cooldown.
+- Automatically selects the living deployed ally with the lowest HP percentage, including Shizuru; party-order tie-breaking and queued-target re-evaluation are retained.
+- Heal formula: floor(Effective ATK × [1 + 0.10 × (Skill Level − 1)]). Uses live Actor ATK including equipment, ATK passive ranks and active ATK buffs; no DEF / variance / Critical / Skill Chain modifier.
+- Current level-1 Shizuru Effective ATK is 23 (Knight base ATK 18 + Cestus +5); expected healing at Skill Levels 1–5 is 23 / 25 / 27 / 29 / 32 HP.
+- Recovery caps at target Max HP and cannot revive. A full-HP target fails before Mana / cooldown commit. Auto Skill remains disabled.
+- Updated `CC_Prototype.js` v0.9.9.122; `CC_DamagePopup.js` v0.7.4; `CC_BuffDebuff.js` v0.9.3.8; `CC_BattleSkillDefinitions.js` v0.3.3; `CC_ActorSkillExecution.js` v0.5.9; `Skills.json` and `CC_BattleSkillDefinitions.json`.
+- Existing `shizuru_saint_heal` VFX, lower receiver position / stable anchor, 84-tick sequence, caster particle window and subdued brightness are unchanged.
+- Plugin syntax and JSON validation pass; actual RPG Maker MZ 1.8.0 healing gameplay playtest is pending.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.8.0.md and PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.0.md.
+
 CURRENT SHIZURU PROTECTION VFX 0.1.4 — STABLE RECIPIENT GROUND-PIVOT ANCHOR (SOURCE CANDIDATE)
 - Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.34; Skill 168 continues to use `shizuru_protection`.
 - Root cause: the shell and its attached motes used the cropped animation artwork's `art.y`, which includes a per-frame bitmap-crop anchor correction. That is not the stable battlefield floor pivot.

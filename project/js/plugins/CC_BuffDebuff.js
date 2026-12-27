@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.3.7 Preserves incoming attack context for Protection barriers (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.3.8 Exposes live Effective ATK for Actor-owned healing formulas (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnableBuffDebuffs
@@ -98,6 +98,10 @@
  *
  * @help
  * CC_BuffDebuff.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.3.8 - EFFECTIVE ATK READ API FOR HEALING
+ * - Expose getEffectiveActorAttack(source), reusing live Actor ATK, ATK passives and timed ATK buffs.
+ * - Damage calculations and incoming Protection attack-type handling remain unchanged.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.3.7 - PRESERVE INCOMING ATTACK DAMAGE TYPE
  * - Forward attackContext through DEF / DMG RES / variance processing so Protection can absorb physical hits only.
@@ -1266,9 +1270,12 @@
     }
 
     window.CC_BuffDebuff = Object.freeze({
-        version: "0.9.3.6",
+        version: "0.9.3.8",
         damageFormula: Object.freeze({ defenseScale: 300, varianceMin: DAMAGE_VARIANCE_MIN, varianceMax: DAMAGE_VARIANCE_MAX }),
         rollDamageVariance,
+        getEffectiveActorAttack(source) {
+            return effectiveActorAttack(source);
+        },
         previewFormulaDamage(enemy, source, formula) {
             return calculateFormulaDamage(enemy, source,
                 Object.assign({}, formula || {}, { rollVariance: false }));
@@ -1293,5 +1300,5 @@
         }
     });
 
-    console.info(`[${PLUGIN_NAME}] Installed v0.9.3.5. Enabled=${ENABLED}; direct damage formula=ATK / (300 + DEF) with 85%–115% variance; formula-aware preview enabled; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
+    console.info(`[${PLUGIN_NAME}] Installed v0.9.3.8. Enabled=${ENABLED}; direct damage formula=ATK / (300 + DEF) with 85%–115% variance; formula-aware preview enabled; effects=${Object.keys(DEFINITIONS).join(", ")}; battlefield indicators=enabled.`);
 })();

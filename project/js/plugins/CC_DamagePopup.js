@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.7.3 Floating damage numbers retained over battle results after lethal hits (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.7.4 Adds positive green HP-recovery popups (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param EnablePopups
@@ -83,6 +83,10 @@
  * @help
  * CC_DamagePopup.js
  * ---------------------------------------------------------------------------
+ * VERSION 0.7.4 - HEAL POPUP TYPE
+ * - Add a restrained green HEAL number for actual HP restored by Actor-owned recovery.
+ * - Preserve existing normal / skill / critical / chain / status popup behavior.
+ * ---------------------------------------------------------------------------
  * VERSION 0.7.2 - SLOT-AWARE SKILL POPUPS
  * Target engine: RPG Maker MZ 1.8.0 ONLY.
  * Intended resolution: 1280x720 (16:9).
@@ -101,6 +105,7 @@
  * - Skill damage (Chain 1 / x1.00): cyan/blue.
  * - Chain-enhanced skill damage (Chain 2+): mint green.
  * - Status-effect damage: purple.
+ * - Actual HP recovery: restrained green.
  *
  * CHAIN DAMAGE POPUP
  * - The first skill shows SKILL x1.00 in cyan.
@@ -135,7 +140,7 @@
  *   this.damagePlayerWithPopupType(player, amount, "critical", "CRITICAL");
  *   this.damagePlayerWithPopupType(player, amount, "status", "BURN");
  *
- * Supported types: "normal", "critical", "skill", "chain", "status".
+ * Supported types: "normal", "critical", "skill", "chain", "status", "heal".
  * The "chain" type is normally assigned automatically to skill damage when
  * the active Skill Chain multiplier is above x1.00.
  * A typed call only classifies the popup; it does not create a new critical or
@@ -172,7 +177,8 @@
         critical: { color: colorParam(rawParams.CriticalColor, "#FFD166"), label: "CRITICAL" },
         skill:    { color: colorParam(rawParams.SkillColor, "#55D8FF"), label: "SKILL" },
         chain:    { color: colorParam(rawParams.ChainColor, "#64E6B1"), label: "CHAIN" },
-        status:   { color: colorParam(rawParams.StatusColor, "#C58BFF"), label: "STATUS" }
+        status:   { color: colorParam(rawParams.StatusColor, "#C58BFF"), label: "STATUS" },
+        heal:     { color: "#91DFAE", label: "HEAL" }
     });
 
     const SceneClass = window.Scene_CCPrototype;

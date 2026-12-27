@@ -5577,7 +5577,7 @@
       "type": 0,
       "variance": 0
     },
-    "description": "Automatically selects the living ally with the lowest HP percentage (current HP divided by maximum HP) for Saint Heal. The healing amount is not configured in this preview.",
+    "description": "Restores HP to the living ally with the lowest HP percentage. Healing is based on Shizuru's Effective ATK and increases by 10% per Skill Level.",
     "effects": [],
     "hitType": 0,
     "iconIndex": 0,

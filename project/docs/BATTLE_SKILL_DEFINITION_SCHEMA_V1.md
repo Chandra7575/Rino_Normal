@@ -102,10 +102,13 @@ Schema v1 registers these effect families:
 | buff | Existing supported ATK UP effect. |
 | debuff | Existing supported SPD DOWN effect. |
 | cooldownReduction | Reduce a deployed ally's remaining Ultimate (Slot 3) cooldown by a fixed number of seconds. |
-| protection | Existing same-lane Guard behavior and chain-duration rule. |
+| protection | Actor-owned finite-capacity physical barrier with duration and source-Max-HP scaling. |
+| heal | Single-target HP recovery from a bounded Effective-ATK formula, with optional Skill Level scaling. |
 | visualOnly | Presentation-only success action for an explicit `castingPreview`; it does not run a damage / healing operation or mutate HP. |
 
-Effects execute in their declared order in the future executor. skipIfBattleResult: true records existing behavior where a secondary effect is not applied after the damage effect has already ended the battle. rollMode: independentPerTarget records that each eligible target receives its own chance roll.
+A `heal` effect uses `targetSelector: "primaryTarget"` and a `power` object with `mode: "formula"`, bounded `atkMultiplier` (0–3), non-negative `flatPower` (0–10,000), and optional boolean `skillLevelScaling`. The runtime uses the shared Effective ATK calculation; it does not apply enemy DEF, damage variance, Critical or Skill Chain. Recovery caps at target Max HP and cannot revive defeated allies. A target already at Max HP is rejected before Mana / cooldown is committed.
+
+Effects execute in their declared order in the current executor. skipIfBattleResult: true records existing behavior where a secondary effect is not applied after the damage effect has already ended the battle. rollMode: independentPerTarget records that each eligible target receives its own chance roll.
 
 Status damage rates are fractions of maximum HP: 0.03 means 3%. Plugin Manager overrides are preserved using explicit parameter references. A percentToFraction transform converts the existing whole-percent status parameter into the fraction expected by the status API. Other parameter references read their named Plugin Manager setting without changing the stored fallback.
 
@@ -177,7 +180,7 @@ If the file, a database record, a mapping or a configured-slot definition is inv
 
 ## Current Protection implementation boundary
 
-The current definition set contains Skill IDs 161–168. Skill 167 is Saint Heal; Skill 168 is the Actor-owned Protection physical barrier candidate. Loader v0.3.2 validates the `allAlliesWithinRange` protection selector; Actor Skill Execution v0.5.8 calculates source-Max-HP capacity and applies finite barriers. Actual MZ 1.8.0 validation remains pending.
+The current definition set contains Skill IDs 161–168. Skill 167 is Shizuru's Saint Heal; Skill 168 is the Actor-owned Protection physical barrier. Loader v0.3.3 validates the ATK-scaled `heal` effect and `allAlliesWithinRange` protection selector. Actor Skill Execution v0.5.9 executes Saint Heal recovery from Effective ATK and applies finite barriers. Actual MZ 1.8.0 validation of the new healing behavior remains pending.
 
 ## Historical M4A / M4B implementation boundary
 

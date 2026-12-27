@@ -11,25 +11,46 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 
 | Position | Plugin | Version | Current status |
 |---:|---|---:|---|
-| #1 | `CC_Prototype.js` | 0.9.9.121 | Adds physical barrier application, absorption and expiry for Protection; MZ playtest pending. |
+| #1 | `CC_Prototype.js` | 0.9.9.122 | Adds capped HP recovery for Actor-owned healing skills; retains Protection barrier behavior; MZ playtest pending. |
+| #4 | `CC_DamagePopup.js` | 0.7.4 | Adds a subdued green HEAL popup showing actual HP restored. |
 | #3 | `CC_SkillChain.js` | 0.5.3 | Advances successful Actor-owned skills without class-derived Guard activation; source syntax PASS, MZ playtest pending |
 | #5 | `CC_Critical.js` | 0.7.3 | x2.00 base Critical and +0.02x passive ranks; source syntax PASS, MZ playtest pending |
 | #6 | `CC_StatusEffects.js` | 0.7.5 | Removes the retired Arcane Nova class Burn wrapper; generic Poison / Burn API retained |
 | #7 | `CC_DatabaseBridge.js` | 0.8.19 | Shizuru / Actor 3 assigned to KNIGHT; `<CCBattleAttackRange:...>` can tune WARRIOR / KNIGHT basic strike range |
-| #8 | `CC_BuffDebuff.js` | 0.9.3.7 | Removes retired Mage SPD Down wrapper; preserves incoming damage type through DEF / DMG RES for Protection |
+| #8 | `CC_BuffDebuff.js` | 0.9.3.8 | Exposes shared live Effective ATK for Saint Heal; preserves Protection damage-type handling |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.13 | Adds per-sheet atlas cell widths and Shizuru / Actor 3 profile; MZ visual recheck pending |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.7 | Adds Actor-owned Knight Protection barrier ranks; passive progression retained |
 | #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency in Character Info |
 | #13 | `CC_ProgressionMenu.js` | 0.7.5 | Shows Protection's 8% base barrier and level-scaled capacity values |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.7 | Maps eight active skills; `knightSaintHeal` / HEAL maps 167 and `knightProtection` / WARD maps 168 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.3.2 | Validates `allAlliesWithinRange` physical barrier protection and `lowestHpAlly` targeting |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.8 | Executes Actor-owned finite-capacity physical barriers and Saint Heal's visual-only preview |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.3.3 | Validates ATK-scaled healing, physical barrier protection and `lowestHpAlly` targeting |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.9 | Executes ATK-scaled Saint Heal recovery, Protection barriers and ordered Actor-owned effects |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
 | #20 | `CC_BattleVFX.js` | 0.8.34 | Protection ring misalignment fix user-confirmed in MZ 1.8.0 on 2026-12-27; broader VFX lifecycle regression pending |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
+
+## Installing Shizuru Saint Heal — Skill 167 / Slot 1
+
+Replace these plugin files at their existing positions and the two data files below. Do not change Plugin Manager order or Actor skill-slot assignments.
+
+| Position | File | Required version / data |
+|---:|---|---|
+| #1 | `CC_Prototype.js` | v0.9.9.122 — validated capped HP recovery API |
+| #4 | `CC_DamagePopup.js` | v0.7.4 — green HEAL popup |
+| #8 | `CC_BuffDebuff.js` | v0.9.3.8 — shared Effective ATK read API |
+| #17 | `CC_BattleSkillDefinitions.js` | v0.3.3 — validated `heal` effect |
+| #18 | `CC_ActorSkillExecution.js` | v0.5.9 — Actor-owned recovery execution |
+| Data | `data/Skills.json` | Updated Skill 167 description; native MP / TP remain zero |
+| Data | `data/CC_BattleSkillDefinitions.json` | Skill 167: Mana 1, cooldown 10s, lowest-HP target, Effective-ATK heal |
+
+Saint Heal restores `floor(Effective ATK × [1 + 0.10 × (Skill Level − 1)])` HP. Effective ATK uses Shizuru's live MZ Actor ATK, including equipped weapon / armor, ATK passive ranks and active ATK buffs. It does not use enemy DEF, damage variance, Critical or Skill Chain. With the current level-1 loadout (Knight base ATK 18 + Cestus +5 = 23 Effective ATK), expected healing at Skill Levels 1–5 is **23 / 25 / 27 / 29 / 32 HP**.
+
+Saint Heal selects the living deployed ally with the lowest HP percentage, including Shizuru. Party-order tie-breaking and queued-target re-evaluation remain unchanged; no target range is added. Recovery caps at the target's Max HP, cannot revive defeated allies, and a full-HP target fails before Mana / cooldown commit. Auto Skill remains disabled. The existing `shizuru_saint_heal` caster / recipient VFX, anchor, frame timings, lifetime and subdued brightness are unchanged.
+
+Replace all listed files, restart MZ and follow [the Saint Heal 0.8.0 playtest checklist](PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.8.0.md). Source validation is not an MZ gameplay pass.
 
 ## Installing Shizuru Protection — Skill 168 / Slot 2
 
@@ -307,7 +328,7 @@ Back up the deployed project, then replace only these files:
 
 Keep Plugin Manager positions #1–#18 unchanged. Do not replace Actor / Class / Enemy / Skill database files, Actor Notes, saves, animation profiles, projectile assets, unrelated plugin files or existing Plugin Manager parameters. The x2.00 Critical minimum is enforced by the v0.7.3 code even when the deployed Plugin Manager value is older and lower.
 
-The formula conversion covers Rino's Break Arrow / Arrow Rain and Saren's Fire Slash / Sword of Phoenix using ATK-coefficient damage. Saint Heal / Skill 167 is a visual-only ally-target preview, not a formula damage skill. Basic attacks also use live Actor ATK. Enemy database DEF applies through the DEF/300 denominator. Each direct packet rolls 85%–115% variance; Critical and Skill Chain are applied once after formula resolution. Poison / Burn retain their status-specific behavior. Element matchup factors remain neutral until their separate design is approved.
+The formula conversion covers Rino's Break Arrow / Arrow Rain and Saren's Fire Slash / Sword of Phoenix using ATK-coefficient damage. Saint Heal / Skill 167 uses the separate Effective-ATK recovery formula, not the damage formula. Basic attacks also use live Actor ATK. Enemy database DEF applies through the DEF/300 denominator. Each direct packet rolls 85%–115% variance; Critical and Skill Chain are applied once after formula resolution. Poison / Burn retain their status-specific behavior. Element matchup factors remain neutral until their separate design is approved.
 
 Source syntax passed for all six changed plugins; JSON parse and exact-source effect-array validation pass; the formula helper harness passes 16/16 assertions. Actual RPG Maker MZ 1.8.0 Playtest is **pending**. Follow [the Damage Formula v1 checklist](PLAYTEST_DAMAGE_FORMULA_V1.md) and see [the changelog](CHANGELOG_DAMAGE_FORMULA_V1.md). Do not treat this source candidate as MZ-accepted until the checklist is completed.
 
@@ -323,7 +344,7 @@ Replace only these three files in the deployed project's `js/plugins/` folder:
 
 Keep all other plugin files, Plugin Manager parameters, plugin positions, Actor Notes, Skill records, `data/CC_BattleSkillDefinitions.json`, database data, save data, animation profiles and projectile assets unchanged. Do not reorder or disable the legacy plugins.
 
-The generic executor now handles ordered flat damage, timed buffs, Burn / Poison status and supported enemy debuffs. The former Arcane Nova / Skill ID 167 and Guard / Skill ID 168 records have been removed by the 2026-12-27 migration; Skill 167 is now Shizuru's Saint Heal and its definition uses `singleAlly` / `lowestHpAlly` with a `visualOnly` preview effect. No Mage Actor or Mage damage skill is currently assigned. The current playable Power Slash / Skill ID 164 reads the existing Plugin Manager values for ATK UP magnitude and duration. The legacy class wrappers continue to support non-Actor-owned prototype skills. They stand down for every configured Actor-owned skill, so no class-derived secondary effect can be inherited unless it is present in that skill's definition.
+The generic executor now handles ordered flat damage, timed buffs, Burn / Poison status and supported enemy debuffs. The former Arcane Nova / Skill ID 167 and Guard / Skill ID 168 records have been removed by the 2026-12-27 migration; Skill 167 is now Shizuru's Saint Heal and its definition uses `singleAlly` / `lowestHpAlly` with a validated ATK-scaled `heal` effect. No Mage Actor or Mage damage skill is currently assigned. The current playable Power Slash / Skill ID 164 reads the existing Plugin Manager values for ATK UP magnitude and duration. The legacy class wrappers continue to support non-Actor-owned prototype skills. They stand down for every configured Actor-owned skill, so no class-derived secondary effect can be inherited unless it is present in that skill's definition.
 
 Source syntax passed for all three changed plugins and the tactical definition JSON parses. The exact-source executor harnesses passed 17 main assertions, 7 edge assertions and 1 explicit order assertion, covering the historical Arcane Nova targeting and damage → Burn → SPD DOWN effect order, independent per-target chance outcomes, empty secondary areas, plugin parameter overrides / switches, Power Slash buff values, Mana / cooldown accounting and legacy Guard deferral. A separate exact-source legacy-wrapper harness passed 6 assertions for Actor-owned bypass and non-Actor-owned compatibility. Actual RPG Maker MZ 1.8.0 Playtest is **pending**; follow [the M4C8 checklist](PLAYTEST_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md) and see [the changelog](CHANGELOG_M4C8_ACTOR_OWNED_STATUS_DEBUFF_EXECUTION.md).
 
@@ -862,7 +883,7 @@ The old v0.2.3 saved key `def` represented direct damage reduction. The new sche
 - SPD affects basic-attack interval, not movement speed or animation playback.
 - There is still no refund / respec feature.
 
-Current active skills are Rino / ARCHER — Break Arrow (161), Concentration (162), Arrow Rain (163); Saren / WARRIOR — Fire Slash (164), Elegant Air (165), Sword of Phoenix (166); and Shizuru / KNIGHT — Saint Heal (167). Guard / 168 and the former Arcane Nova / 167 have been removed; Skill 169 is an empty placeholder. The active `CC_SkillDatabaseAdapter.js` v0.1.6 maps the seven current native skills to their legacy keys. Native MZ skill-learning / learned-state integration remains a separate later step.
+Current active skills are Rino / ARCHER — Break Arrow (161), Concentration (162), Arrow Rain (163); Saren / WARRIOR — Fire Slash (164), Elegant Air (165), Sword of Phoenix (166); and Shizuru / KNIGHT — Saint Heal (167), Protection (168). Guard / 168 and the former Arcane Nova / 167 have been removed; Skill 169 is an empty placeholder. The active `CC_SkillDatabaseAdapter.js` v0.1.6 maps the seven current native skills to their legacy keys. Native MZ skill-learning / learned-state integration remains a separate later step.
 
 ### Test documentation
 
