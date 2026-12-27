@@ -80,12 +80,11 @@
  * - Poison / Burn now enter through Actor-owned effect definitions or the public status API.
  * - Preserve generic status ticking, mitigation, indicators and cleanup.
  * ---------------------------------------------------------------------------
- * VERSION 0.7.4 - ACTOR-OWNED STATUS EXECUTION COMPATIBILITY
- * - Skip the legacy Mage Nova Burn wrapper for configured Actor-owned skills;
- *   only effects explicitly present in the skill definition are executed.
- * - Keep legacy Mage Nova Burn behavior for non-Actor-owned prototype units.
- * - Preserve all status defaults, Plugin Manager values, tick behavior and
- *   per-target chance semantics.
+ * HISTORICAL VERSION 0.7.4 - ACTOR-OWNED STATUS EXECUTION COMPATIBILITY
+ * - This version bypassed the legacy Mage Nova Burn wrapper for configured
+ *   Actor-owned skills but retained the wrapper for non-Actor-owned MAGE units.
+ * - v0.7.5 subsequently removes that retired Mage class wrapper entirely.
+ * - Generic status defaults, tick behavior and per-target chance semantics remain.
  *
  * VERSION 0.7.3 - REMOVE LEGACY CONCENTRATION POISON
  * - Historical v0.7.3 rule: Burn was eligible for mageNova / Arcane Nova; this
