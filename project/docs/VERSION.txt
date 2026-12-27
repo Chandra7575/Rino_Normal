@@ -1,11 +1,12 @@
-CURRENT SHIZURU PROTECTION VFX 0.1.2 — DEDICATED PERSISTENT SHIELD UPDATER (SOURCE CANDIDATE)
-- Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.32; Skill 168 continues to use the `shizuru_protection` preset.
-- Golden caster motes remain visible during `skill1` frames 12–24; recipient shell still starts after completed frame 25.
-- The persistent shell now has a dedicated scene update loop, independent of the generic animation VFX list and its duration / eviction rules.
-- The shell remains visible while the exact barrier object from that cast is current and has positive HP and remaining time; it follows the ally and fades smoothly on break, expiry, replacement or removal.
-- Runtime diagnostics expose the last shell creation result and active shell count.
-- No Protection gameplay values or Saint Heal behavior changed.
-- V8 syntax and JSON checks pass; RPG Maker MZ 1.8.0 visual / lifecycle playtest remains pending.
+CURRENT SHIZURU PROTECTION VFX 0.1.3 — APPLY-TIME RECIPIENT CAPTURE + ANIMATION-END FALLBACK (SOURCE CANDIDATE)
+- Updated optional plugin #20 `CC_BattleVFX.js` to v0.8.33; Skill 168 continues to use `shizuru_protection`.
+- The renderer now captures recipient + exact barrier-object references inside `applyPhysicalBarrier`, at the moment the successful Protection effect applies them.
+- An ally whose barrier is consumed during Shizuru's casting animation is still shown the short golden shell / break fade rather than being silently excluded.
+- Persistent shells remain only while their exact barrier object is still active; break, expiry, replacement and recipient removal fade them out.
+- If the one-shot animation ends / is interrupted before frame 25, the shell event is dispatched at animation end as a fallback.
+- Diagnostics report captured recipient count, shell trigger source, created count and active shell count.
+- No Protection capacity, targeting, Mana, cooldown, duration or Saint Heal behavior changed.
+- V8 syntax / branch JSON validation pass; RPG Maker MZ 1.8.0 visual and intermittent-cast regression remain pending.
 - See CHANGELOG_SHIZURU_PROTECTION_VFX_0.1.0.md and PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md.
 
 CURRENT SHIZURU PROTECTION SKILL 168 — ACTOR-OWNED PHYSICAL BARRIER (SOURCE CANDIDATE)
