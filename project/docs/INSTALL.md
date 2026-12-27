@@ -38,12 +38,12 @@ Update the following data and plugins in the deployed RPG Maker MZ project:
 | `data/Skills.json` | Skill 169 `Saint Heal`; description states automatic lowest-HP-percentage ally selection |
 | `data/Actors.json` | Shizuru / Actor 3 Note includes `<CCBattleSkillSlot1:169>` |
 | `data/CC_BattleSkillDefinitions.json` | Skill 169 uses `singleAlly` / `lowestHpAlly` and references `shizuru_saint_heal` |
-| `data/CC_BattleVFXPresets.json` | Updated seven-preset library; revised `shizuru_saint_heal` target bloom and caster motes |
+| `data/CC_BattleVFXPresets.json` | Updated seven-preset library; slower staged recipient animation in `shizuru_saint_heal`; Shizuru caster motes unchanged |
 | `js/plugins/CC_Prototype.js` | v0.9.9.119 |
 | `js/plugins/CC_SkillDatabaseAdapter.js` | v0.1.5 |
 | `js/plugins/CC_BattleSkillDefinitions.js` | v0.3.1 |
 | `js/plugins/CC_ActorSkillExecution.js` | v0.5.7 |
-| `js/plugins/CC_BattleVFX.js` | v0.8.22 |
+| `js/plugins/CC_BattleVFX.js` | v0.8.23 |
 
 Keep plugin positions unchanged: Prototype #1, Skill Database Adapter #14, Battle Skill Definitions #17 and Actor Skill Execution #18. Keep optional `CC_BattleVFX.js` #20 enabled after `CC_LeaderSkill.js` #19. No new image assets are required.
 
