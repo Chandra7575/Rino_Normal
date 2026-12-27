@@ -6,7 +6,7 @@
 
 ## Installation
 
-- [ ] Replace optional plugin #20 `CC_BattleVFX.js` with v0.8.29.
+- [ ] Replace optional plugin #20 `CC_BattleVFX.js` with v0.8.30.
 - [ ] Replace `data/CC_BattleVFXPresets.json` with the matching branch version.
 - [ ] Replace `data/CC_BattleSkillDefinitions.json` with the matching Skill 168 presentation reference.
 - [ ] Keep Plugin Manager position #20 enabled immediately after `CC_LeaderSkill.js` (#19).
@@ -26,7 +26,7 @@
 
 ## Receiving allies
 
-- [ ] After Shizuru's visible `skill1` frame 25 completes, each ally with a newly applied Shizuru barrier receives the golden shell.
+- [ ] After Shizuru's visible `skill1` frame 25 completes, each ally that received a fresh barrier from this cast receives the golden shell, even if its barrier was depleted during the animation.
 - [ ] Shizuru herself receives the effect when she receives her own barrier.
 - [ ] Allies who did not receive the barrier show no protection shell.
 - [ ] The shell surrounds the character without hiding the actor artwork.
