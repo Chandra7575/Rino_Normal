@@ -1,3 +1,10 @@
+CURRENT SHIZURU SAINT HEAL RECEIVING-ACTOR SLOWDOWN 0.4.0 (2026-12-27)
+- Revised only the receiving Actor side in `CC_BattleVFX.js` v0.8.23. The foot bloom holds during the opening; the narrower vertical column takes 48 ticks to build; the upper-body glow waits 28 ticks and fades in over 30 ticks.
+- Recipient motes reduced to 16, staggered across 32 ticks, with 82-tick lifetimes and slower upward drift. The receiving-Actor sequence lasts 116 ticks with a 30-tick fade.
+- Shizuru's caster particle emitter is explicitly unchanged: source ground anchor, scale 0.62, interval 2 ticks, life 38 ticks, frame 11–25 window.
+- Saint Heal targeting remains lowest HP percentage; no gameplay healing, HP, Mana or cooldown behavior changed. Actual MZ 1.8.0 visual retest is required.
+- See `CHANGELOG_SHIZURU_SAINT_HEAL_SKILL_0.4.0.md` and `PLAYTEST_SHIZURU_SAINT_HEAL_SKILL_0.4.0.md`.
+
 CURRENT SHIZURU SAINT HEAL SKILL 169 HP-RATIO TARGET AND GROUND-UP VFX 0.3.0 (2026-12-27)
 - Skill 169 `lowestHpAlly` compares each eligible ally's current HP / maximum HP ratio. Shizuru is included; entering / defeated units are ignored; equal ratios preserve deployed-party order. The queue recalculates the recipient while waiting to activate.
 - `CC_Prototype.js` v0.9.9.119 restores lowest-HP-percentage selection. Native Skill 169 description states current HP divided by maximum HP.
