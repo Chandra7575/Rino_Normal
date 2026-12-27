@@ -61,8 +61,13 @@ Effect target modes:
 - allValidInActorStrikeRange: all legal targets returned by the Actor's existing strike-range query. Optional manualFocusPolicy can preserve the current behavior of restricting the set to a valid manual-focus target; the Volley definition uses restrictToFocusedTargetWhenValid.
 - areaAroundPrimary: a geometric area around the selected primary enemy. maxDistancePx is measured in battlefield pixels; optional maxRowDistance constrains row distance.
 - allAlliesInSameLane: every living ally in the acting unit's lane, including the source.
+- allAlliesWithinRange: every living, non-entering deployed ally within the effect's `rangePx` of the acting unit; includes the source if in range.
 
 An effect may use a selector independent of the general damage selector. Mage Nova demonstrates this: its damage area uses a 125-pixel radius without a row restriction, while Burn and SPD DOWN use the same radius with a one-row restriction. This records the existing difference between the damage and secondary-effect geometry. Sword of Phoenix / Skill ID 166 now uses that same 125 px `areaAroundPrimary` damage geometry; its primary target must still be acquired through Saren's WARRIOR strike range.
+
+### Protection / physical barrier effect
+
+Schema v1 supports the `protection` effect for Shizuru's finite-capacity `physicalBarrier` mode. It uses `targetSelector: "allAlliesWithinRange"`, a positive `rangePx`, `durationSeconds`, and `barrier: { mode: "sourceMaxHpPercent", basePercent, skillLevelBonusPercent }`. Capacity is `source Max HP × basePercent × [1 + (Skill Level − 1) × skillLevelBonusPercent / 100]`. Each target stores its own capacity and remaining duration. Reapplication replaces / refreshes rather than stacks. Physical hits consume capacity after DEF / DMG RES processing; magical hits and Poison / Burn ticks bypass it. Skill Chain does not change barrier capacity or duration.
 
 ## Projectile impact areas
 
@@ -128,7 +133,7 @@ autoUse is data-owned per skill. Its condition expression supports nested non-em
 
 Conditions are declarative data only. No JSON condition can execute JavaScript or evaluate arbitrary formulas. The loader validates the condition tree and value types; the M4 Auto Skill executor will interpret it.
 
-## Current nine definitions
+## Historical initial definition set — superseded by the current Actor-owned mappings
 
 These IDs and native names were read from the user's actual RPG Maker database and confirmed during M3:
 
@@ -144,7 +149,7 @@ These IDs and native names were read from the user's actual RPG Maker database a
 | 168 | Guard | knightGuard | 1 | 12s |
 | 169 | Saint Heal | knightSaintHeal | Preview only | Preview only |
 
-Guard / Skill ID 168 remains defined but unassigned. Saint Heal / Skill ID 169 is assigned to Shizuru / Actor 3 / Slot 1 as a **visual-only casting preview**. Its recipient is selected automatically with `lowestHpAlly`; the preview does not restore HP, and its zero Mana / cooldown values are temporary activation-test placeholders. Sword of Phoenix / Skill ID 166 remains assigned to Saren / Actor 2 / Slot 3 through the checked-in Actor Note.
+Historical state only: Guard / Skill ID 168 and Saint Heal / Skill ID 169 were the initial assignments. The accepted Skill ID migration moved Saint Heal to 167; the current Protection candidate now uses Skill 168. Its recipient is selected automatically with `lowestHpAlly`; the preview does not restore HP, and its zero Mana / cooldown values are temporary activation-test placeholders. Sword of Phoenix / Skill ID 166 remains assigned to Saren / Actor 2 / Slot 3 through the checked-in Actor Note.
 
 ### Legacy effect contract captured
 
@@ -170,6 +175,10 @@ Validation includes schema version, canonical ID keys, native $dataSkills record
 
 If the file, a database record, a mapping or a configured-slot definition is invalid, the loader reports errors and exposes no ready definition set. It does not block boot or modify current battle execution.
 
-## Current implementation boundary
+## Current Protection implementation boundary
+
+The current definition set contains Skill IDs 161–168. Skill 167 is Saint Heal; Skill 168 is the Actor-owned Protection physical barrier candidate. Loader v0.3.2 validates the `allAlliesWithinRange` protection selector; Actor Skill Execution v0.5.8 calculates source-Max-HP capacity and applies finite barriers. Actual MZ 1.8.0 validation remains pending.
+
+## Historical M4A / M4B implementation boundary
 
 M4A definitions and M4B loader/validator are implemented in source. The focused harness passed valid loading and fail-closed cases. Actual RPG Maker MZ 1.8.0 Playtest remains pending. The new file is not connected to CC_Prototype.activateSkill() yet; the old class-based execution continues to run until M4C is separately implemented and tested.
