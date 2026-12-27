@@ -8,7 +8,7 @@
  * ---------------------------------------------------------------------------
  * VERSION 0.3.7 - KNIGHT PROTECTION SKILL RANKS
  * - Add the Actor-owned KNIGHT Protection skill branch, scaling barrier potency by 10% relative per level.
- * - Migrate a saved knightGuard rank to knightProtection once when present.
+ * - Do not transfer the old Guard reduction rank into the new barrier-capacity progression; any legacy key remains unused in the save.
  * - Preserve the Actor Skill Point economy and all existing non-Knight rank data.
  * ---------------------------------------------------------------------------
  * VERSION 0.3.5 - BUFF SKILL LEVEL PROGRESSION
@@ -191,16 +191,6 @@
             typeof actor._ccSkillProgressionSkillLevels !== "object") {
             actor._ccSkillProgressionSkillLevels = {};
         }
-        if (actor._ccSkillProgressionSkillLevels.knightProtection === undefined &&
-            actor._ccSkillProgressionSkillLevels.knightGuard !== undefined) {
-            const oldRank = Number(actor._ccSkillProgressionSkillLevels.knightGuard);
-            if (Number.isInteger(oldRank) && oldRank >= 1) {
-                actor._ccSkillProgressionSkillLevels.knightProtection =
-                    clamp(oldRank, 1, MAX_SKILL_LEVEL);
-            }
-            delete actor._ccSkillProgressionSkillLevels.knightGuard;
-        }
-
         for (const role of Object.keys(SKILLS_BY_ROLE)) {
             for (const skill of SKILLS_BY_ROLE[role]) {
                 const current = Number(actor._ccSkillProgressionSkillLevels[skill.key]);
