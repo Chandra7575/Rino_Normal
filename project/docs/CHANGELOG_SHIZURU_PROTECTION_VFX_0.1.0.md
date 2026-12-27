@@ -3,7 +3,7 @@
 **Date:** 2026-12-27  
 **Branch:** `feature/rpgmaker-class-role-integration`  
 **Target:** RPG Maker MZ 1.8.0 / 1280×720  
-**Status:** Source-integrated candidate; visual playtest pending
+**Status:** v0.1.1 current; persistent shell source-integrated; visual / lifecycle playtest pending
 
 ## Visual design
 
@@ -46,3 +46,20 @@ Already-emitted caster particles fade naturally after the emitter stops.
 - The user previously smoke-tested the underlying Protection skill in RPG Maker MZ 1.8.0 and reported no runtime errors. This does not establish visual acceptance of this VFX revision.
 
 See `PLAYTEST_SHIZURU_PROTECTION_VFX_0.1.0.md` for in-game checks.
+
+
+## 0.1.1 — Persistent recipient shield (2026-12-27)
+
+**Renderer:** `CC_BattleVFX.js` v0.8.31  
+**Status:** Source-integrated candidate; MZ visual / lifecycle playtest pending
+
+- Recipient shell and foot ring are moved into a scene-owned persistent VFX collection, independent of the temporary skill-animation sequence and its active-sequence cap.
+- The shell stores the exact barrier object granted by this Protection activation. It remains visible while that object is still the ally's current `_ccPhysicalBarrier` and has positive capacity and remaining duration.
+- Physical hits keep the shell visible while capacity remains. Full depletion, duration expiry, reapplication / replacement, or recipient removal starts a short smooth fade-out.
+- If a recipient's barrier is already depleted or replaced before completed `skill1` frame 25, no persistent shell is spawned for that recipient.
+- The shell follows the live art-ground anchor. Four formation motes remain one-shot particles; the translucent shell, geometric facets and foot ring persist for the active barrier.
+- Battle result and scene termination explicitly clear the persistent shell collection.
+- The caster particle timing (visible frames 12–24), recipient start timing (after completed frame 25), Saint Heal presentation and all Protection gameplay values remain unchanged.
+- Diagnostics now report the number of active persistent Protection shells.
+
+Validation: V8 syntax parsing and the preset / skill-definition JSON checks pass. Actual RPG Maker MZ 1.8.0 rendering, depletion / expiry / replacement timing and scene cleanup remain pending user playtest.
