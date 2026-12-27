@@ -2,11 +2,11 @@
 
 **Date:** 2026-12-28  
 **Target:** RPG Maker MZ 1.8.0  
-**Status:** Source candidate; verify popup placement and timing in MZ.
+**Status:** Timing / artwork anchor candidate; vertical offset is refined by [popup position 0.8.4](PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.4.md).
 
 ## Files
 
-- [ ] Replace `CC_Prototype.js` with v0.9.9.125 at plugin #1.
+- [ ] Replace `CC_Prototype.js` with v0.9.9.126 at plugin #1.
 - [ ] Replace `CC_BattleVFX.js` with v0.8.36 at optional plugin #20 and ensure it is enabled.
 - [ ] Keep `CC_DamagePopup.js` v0.7.4 and existing plugin order.
 - [ ] Keep `CC_BattleVFXPresets.json` unchanged.
@@ -15,7 +15,7 @@
 
 1. HP recovery still applies on activation.
 2. The existing Saint Heal receiver VFX plays as before.
-3. The HEAL popup appears just above the receiving Actor's visible custom-animation artwork, not over the compact party-card sprite / unit proxy.
+3. The HEAL popup follows the receiving Actor's visible custom-animation artwork, with the refined vertical anchor 28px inside the visible top bound (see the 0.8.4 positioning test).
 4. The popup appears at tick 72 of the existing 84-tick receiver effect, immediately after the final convergence sparkles finish fading. This is six simulation ticks earlier than v0.8.35.
 5. The popup displays the actual HP restored after Max-HP capping.
 

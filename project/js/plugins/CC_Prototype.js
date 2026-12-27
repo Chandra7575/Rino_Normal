@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.9.125 Anchors delayed Saint Heal popup to the receiving Actor artwork (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.9.9.126 Lowers the delayed Saint Heal popup closer to the receiver's upper body (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @param VictoryResultDelay
@@ -14,6 +14,11 @@
  *
  * @help
  * CC_Prototype.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.9.126 - SAINT HEAL POPUP VERTICAL OFFSET REFINEMENT
+ * - Move the receiver-art popup anchor 28px inside the visible artwork's top bound.
+ * - Keep the floating HEAL number closer to the Actor's head / upper body.
+ * - Preserve receiver tracking, horizontal centering and delayed VFX timing.
  * ---------------------------------------------------------------------------
  * VERSION 0.9.9.125 - SAINT HEAL POPUP RECEIVER ART ANCHOR
  * - Resolve the delayed heal-popup point from the receiving Actor's visible
@@ -4027,7 +4032,7 @@
                         const width = Number(bounds && bounds.width);
                         const height = Number(bounds && bounds.height);
                         const x = Number(bounds && bounds.x) + width * 0.5;
-                        const y = Number(bounds && bounds.y) - 8;
+                        const y = Number(bounds && bounds.y) + 28;
                         if ([x, y, width, height].every(Number.isFinite) &&
                             width > 0 && height > 0) return { x, y };
                     } catch (error) {
@@ -4043,7 +4048,7 @@
                 const anchorX = Number.isFinite(rawAnchorX) ? rawAnchorX : 0.5;
                 const anchorY = Number.isFinite(rawAnchorY) ? rawAnchorY : 1;
                 const x = artX + artWidth * (0.5 - anchorX);
-                const y = artY - artHeight * anchorY - 8;
+                const y = artY - artHeight * anchorY + 28;
                 if ([x, y, artWidth, artHeight].every(Number.isFinite) &&
                     artWidth > 0 && artHeight > 0) return { x, y };
             }

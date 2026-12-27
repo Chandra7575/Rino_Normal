@@ -1,3 +1,11 @@
+CURRENT SHIZURU SAINT HEAL POPUP VERTICAL POSITION 0.8.4 (SOURCE CANDIDATE)
+- `CC_Prototype.js` v0.9.9.126 moves the delayed HEAL popup anchor from 8px above the receiver artwork's top bound to 28px inside it (36px down).
+- The point is calculated from the receiving Actor's live custom-art bounds; the same offset is used in the sprite-local fallback.
+- This places the 58px bottom-anchored popup closer to the character's head / upper body.
+- Horizontal centering, tick-72 timing, VFX frames, receiver/caster effects, VFX lifetime, opacity, brightness, healing behavior and normal damage popups are unchanged.
+- V8 syntax passes; actual RPG Maker MZ positioning retest remains pending.
+- See CHANGELOG_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.4.md and PLAYTEST_SHIZURU_SAINT_HEAL_POPUP_TIMING_0.8.4.md.
+
 CURRENT SHIZURU SAINT HEAL POPUP ANCHOR + TIMING 0.8.3 (SOURCE CANDIDATE)
 - `CC_Prototype.js` v0.9.9.125 adds `healPopupPointFor()`, resolving the receiving Actor's visible custom animation sprite bounds rather than the compact party-card sprite.
 - `CC_BattleVFX.js` v0.8.36 passes this art-aware point to the existing popup API and moves the popup from tick 78 to tick 72 of the existing 84-tick receiver effect.
