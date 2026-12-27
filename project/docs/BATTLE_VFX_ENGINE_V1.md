@@ -2,9 +2,9 @@
 
 **Engine:** RPG Maker MZ 1.8.0  
 **Branch:** feature/rpgmaker-class-role-integration  
-**Implementation:** CC_BattleVFX.js v0.8.20, optional plugin #20  
+**Implementation:** CC_BattleVFX.js v0.8.22, optional plugin #20  
 **Preset data:** data/CC_BattleVFXPresets.json, schema v1  
-**Status:** v0.8.20 adds the source-only `healGather` emitter to `shizuru_saint_heal`. Shizuru emits small green-white motes from completed `skill0` frame 11 through frame 25; the target-only `healRise` still follows the selected ally from completed frame 10. The preset is prepared but not yet linked to Saint Heal's gameplay definition or Actor 3 Slot 1 assignment; MZ visual testing remains pending. The user-confirmed v0.8.17 skill-VFX restoration remains the baseline.
+**Status:** v0.8.22 upgrades `shizuru_saint_heal`: `healRise` begins with a short foot-level bloom and builds its vertical column upward from the target's live ground anchor, with staggered motes rising through the recipient. `healGather` emits larger green-white motes from Shizuru's live ground point and sends them upward past her body from completed `skill0` frames 11–25. The preset is linked to Saint Heal / Skill 169 / Shizuru Slot 1. MZ visual testing remains pending; the user-confirmed v0.8.17 skill-VFX restoration remains the baseline.
 
 ## Ownership
 
@@ -53,10 +53,10 @@ Current and retained component renderers are:
 | groundBurst | Flattened target-ground flare, sparks and dust | play |
 | ultimatePulse | Subtle source-attached pale ring identifying the Actor activating Slot 3 | play |
 | buffRise | One-shot source-attached spirit wisps that weave upward with small sparkle motes | play |
-| healRise | Target-grounded healing glow, rising green-white wisps and pale light motes | play |
-| healGather | Small source-attached green-white motes emitted only during the configured casting-frame window | start / stop |
+| healRise | Target-grounded foot bloom, upward-building vertical column and staggered rising green-white motes | play |
+| healGather | Larger source-attached green-white motes emitted at the caster's ground point and drifting upward during the casting-frame window | start / stop |
 
-`healRise` is target-only: its anchor must be `target`, and its sprites follow the selected target's live `CC_ActorAnimation` art-bottom point instead of the caster or the target's sprite center. `shizuru_saint_heal` is the first preset using it. The target cue begins after completed `skill0` frame 10, uses a restrained green / white glow with three short rising wisps and 14 small motes, and expires automatically. A separate source-anchored `healGather` emitter starts after completed frame 11 and stops after completed frame 25, emitting small green-white particles around Shizuru only during that casting window; particles already emitted fade out naturally. Neither component creates a persistent aura, screen-wide dim, flash or floor ring. The preset is visual data only and does not apply HP restoration.
+`healRise` is target-only: its anchor must be `target`, and its sprites follow the selected target's live `CC_ActorAnimation` art-bottom point instead of the caster or the target's sprite center. `shizuru_saint_heal` is the first preset using it. After completed `skill0` frame 10, a diffuse foot-level bloom marks the recipient's ground contact; the vertical column then grows from the feet toward the head while its lower edge stays pinned to the live ground point. Staggered green-white motes rise from the same ground anchor through the recipient. A separate source-anchored `healGather` emitter starts after completed frame 11 and stops after completed frame 25, spawning larger particles at Shizuru's live ground point and sending them upward past her body; particles already emitted fade out naturally. The effect uses no persistent aura, screen-wide dim, flash or hard-edged floor ring. The preset is visual data only and does not apply HP restoration.
 
 Each component supports validated anchors and bounded numeric tuning. No arbitrary JavaScript, eval, function strings, or runtime asset path is accepted in preset data.
 
