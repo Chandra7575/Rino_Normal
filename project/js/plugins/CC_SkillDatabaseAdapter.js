@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.4 Maps RPG Maker database skill names, icons and descriptions to custom battle skills (MZ 1.8.0).
+ * @plugindesc v0.1.5 Maps RPG Maker database skill names, icons and descriptions to custom battle skills (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -57,7 +57,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillDatabaseAdapter";
-    const VERSION = "0.1.4";
+    const VERSION = "0.1.5";
     const PROGRESSION = window.CC_SkillProgression;
     const SCENE = window.Scene_CCPrototype;
 
@@ -66,6 +66,7 @@
         "warriorElegantAir",
         "warriorSwordOfPhoenix",
         "knightGuard",
+        "knightSaintHeal",
         "archerVolley",
         "archerPiercingShot",
         "archerArrowStorm",
@@ -79,6 +80,7 @@
         warriorElegantAir: "AIR",
         warriorSwordOfPhoenix: "PHOENIX",
         knightGuard: "GUARD",
+        knightSaintHeal: "HEAL",
         archerVolley: "CONC",
         archerPiercingShot: "RAIN",
         archerArrowStorm: "BREAK",
