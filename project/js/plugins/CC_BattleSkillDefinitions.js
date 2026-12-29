@@ -488,7 +488,7 @@
                     !finiteNumber(barrier.skillLevelBonusPercent) ||
                     barrier.skillLevelBonusPercent < 0 || barrier.skillLevelBonusPercent > 100) {
                     issue("error", "protection-effect-invalid",
-                        "Protection requires a physical barrier, living-allies range, duration, and source-MHP scaling.",
+                        "Protection requires a physical barrier, a supported source / living-allies selector, duration, and source-MHP scaling.",
                         skillId, field);
                 }
             } else {
