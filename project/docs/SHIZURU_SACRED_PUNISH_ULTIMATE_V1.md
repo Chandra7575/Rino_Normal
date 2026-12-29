@@ -217,3 +217,9 @@ The gameplay barrier is still applied at frame 8 so the damage and barrier remai
 For a positioning test, `CC_AnimationProfiles.json` now gives Shizuru a 24px forward X art offset for one-based skill slot 3. `CC_ActorAnimation.js` v0.9.1.18 resolves the direction from the profile's source-facing plus current flip state. The correction moves only the rendered actor artwork while Sacred Punish is playing; it does not move the logical battlefield anchor, party card, collision footprint, targeting, projectiles, popup anchors, or any other animation. The offset disappears automatically when the clip returns to idle.
 
 The original frame-10 / frame-11 timing in source integration 0.1.0 is superseded by this 0.1.1 test. The new visible-frame assignments and 24px visual offset are not yet accepted in-engine; validate them with the dedicated 0.1.1 playtest checklist.
+
+## 11. Forward offset adjustment 0.1.2
+
+The positioning test is increased from +24px to **+100px forward** for Shizuru's one-based skill slot 3 in `CC_AnimationProfiles.json`. The `CC_ActorAnimation.js` v0.9.1.18 implementation is unchanged; it applies the profile value along the current facing direction while that skill clip is active.
+
+This is a data-only visual adjustment. It does not move the tactical root, movement path, collision footprint, target queries, damage popup anchors, projectile anchors, or any other Shizuru action. The frame-8 impact / damage and frame-18 personal-shell presentation remain unchanged. The +100px position is a test candidate and still requires MZ visual acceptance.
