@@ -232,3 +232,22 @@ The Shizuru Slot 3 profile value is increased from +100px to **+300px forward**.
 The offset is resolved only while the actor animation state is `skill` and the active one-based slot is 3. When Sacred Punish completes or the animation changes to idle, walk, damage, death, or another state, the slot-specific correction resolves to zero and the artwork returns to its normal profile position. It does not move the logical battlefield root, collision footprint, movement, target selection, damage popup / VFX anchors, or any other skill / animation state.
 
 This +300px value is a visual test candidate only. Confirm the forward shift and automatic return in RPG Maker MZ 1.8.0 before acceptance.
+
+
+## 13. Slot 3 source-facing correction 0.1.4
+
+The +300px candidate in 0.1.3 moved in the wrong visual direction because the renderer used Shizuru's profile-wide `sourceFacing: "left"` for all attack / skill atlases. Inspection of `actor_03_skill2.png` shows that this Slot 3 sheet is authored facing right. Mirroring it as if it were left-facing caused the visual orientation and the perceived forward shift to be reversed.
+
+The profile now declares:
+
+```json
+"skillSourceFacingBySlot": {
+  "3": "right"
+}
+```
+
+`CC_ActorAnimation.js` v0.9.1.20 validates optional per-slot source-facing overrides and uses the selected slot's source orientation when deciding whether to mirror its atlas. The +300px art offset is calculated from the profile's configured `defaultFacing` (the Actor's combat-forward direction), not from the atlas source orientation. These are separate concepts: the source-facing override determines mirroring; `defaultFacing` determines which direction is forward in the battle scene.
+
+The correction is limited to Shizuru's Slot 3. Slot 1 / Slot 2, normal attacks, idle / walk / damage / death and other Actors retain their prior orientation rules. The offset is still active only while Slot 3's skill animation is active and returns to zero when the animation changes state or ends. The logical battlefield root, movement, collision, targeting, damage popup / VFX anchors and combat values are unchanged.
+
+This fixes the source-level orientation mismatch; confirm the visible forward direction, +300px position and automatic reset in RPG Maker MZ 1.8.0 before marking the visual test accepted.
