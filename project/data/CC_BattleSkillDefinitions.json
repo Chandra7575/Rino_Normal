@@ -456,7 +456,7 @@
       },
       "executionTiming": {
         "mode": "skillFrame",
-        "frame": 10
+        "frame": 8
       },
       "effects": [
         {
