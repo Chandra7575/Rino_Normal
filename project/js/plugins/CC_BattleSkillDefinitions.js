@@ -4,7 +4,7 @@
  * @author OpenAI
  *
  * @help
- * CC_BattleSkillDefinitions.js v0.3.2
+ * CC_BattleSkillDefinitions.js v0.3.4
  * ---------------------------------------------------------------------------
  * OPTIONAL PLUGIN #17. Load immediately after CC_ActorSkillKit.js (#16).
  *
@@ -20,9 +20,10 @@
  * EXECUTION BOUNDARY
  * - This plugin loads and validates; plugin #18 owns runtime execution.
  * - The current #18 generic handler supports lowestHpAlly single-ally recovery,
- *   formula-scaled heal effects, and the bounded visualOnly / castingPreview effect.
- * - Ordered damage, buffs, statuses, debuffs, protection and parameter-backed
- *   effect families retain their existing implementation boundaries.
+ *   formula-scaled healing, Actor-owned damage / protection, and the bounded
+ *   visualOnly / castingPreview effect.
+ * - Optional executionTiming metadata can group damage and protection at a
+ *   configured Actor skill animation frame. The frame callback is executed by #18.
  * - A valid loader state does not mean every schema effect family is generic.
  * - Mapping / configured-kit read failures now fail closed: definitions are
  *   not exposed as ready data when required cross-validation cannot complete.
