@@ -15,7 +15,7 @@
 - [ ] Confirm `CC_BattleSkillDefinitions.version === "0.3.4"`, ready state, nine definitions and zero issues.
 - [ ] Confirm `CC_SkillDatabaseAdapter.version === "0.1.8"`, with `knightSacredPunish` mapped to Skill 169 and compact label `PUNISH`.
 - [ ] Confirm `CC_SkillProgression.version === "0.3.8"` and Sacred Punish appears in Knight skill progression.
-- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.39`, preset state `ready`, and `shizuru_sacred_punish` in the preset list.
+- [ ] Confirm `CC_BattleVFX.diagnostics(SceneManager._scene)` reports version `0.8.40`, preset state `ready`, and `shizuru_sacred_punish` in the preset list.
 - [ ] Confirm Actor 3 assignments are Slot 1 = 167, Slot 2 = 168, Slot 3 = 169. Skills 167 / 168 keep their existing names and definitions.
 
 ## Activation and targeting
@@ -33,7 +33,7 @@
 
 - [ ] Observe the full 30-frame Shizuru Slot 3 clip at its existing 20 FPS.
 - [ ] Confirm the current candidate callback (visible frame 10) aligns with the strike contact / impact artwork.
-- [ ] Confirm the damage popup appears on the same impact beat, not at cast activation or after the recovery pose.
+- [ ] Confirm the gold target-grounded impact burst and damage popup appear together on visible frame 10, not at cast activation or after the recovery pose.
 - [ ] Confirm the personal barrier is applied after the damage action and the golden shell appears just after the impact.
 - [ ] If visible frame 10 is early / late, record the correct frame and update `executionTiming.frame` before acceptance.
 - [ ] Interrupt the animation before the impact callback. Confirm no damage and no barrier are applied; the already committed Mana / cooldown are not refunded.
