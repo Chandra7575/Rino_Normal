@@ -53,7 +53,7 @@ The existing Shizuru Slot 3 clip is reused: `actor_03_skill2.png`, 30 frames, 20
 
 ## Validation
 
-- V8 syntax compilation: PASS for `CC_ActorSkillExecution.js`, `CC_BattleSkillDefinitions.js`, `CC_BattleVFX.js`, `CC_SkillDatabaseAdapter.js` and `CC_SkillProgression.js`.
+- V8 syntax compilation: PASS for `CC_ActorSkillExecution.js`, `CC_BattleSkillDefinitions.js`, `CC_BattleVFX.js`, `CC_SkillDatabaseAdapter.js`, `CC_SkillProgression.js` and `CC_ProgressionMenu.js`.
 - Data consistency assertions: PASS for Actor 3 slots 167 / 168 / 169, native Skill 169, nine tactical definitions, damage / barrier values, the VFX preset, adapter key and progression key.
 - Extracted frame-queue / callback helper harness: **13/13 PASS**, covering visible-frame mapping (frame 10 → callback 9), ordered damage-before-barrier execution, queue consumption, exact barrier application, and invalid-target behavior (skip damage but still grant the self-barrier).
 - Plugin order and Shizuru animation atlas / profile remain unchanged.
