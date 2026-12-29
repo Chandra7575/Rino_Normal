@@ -202,3 +202,18 @@ A first implementation candidate is now committed on `feature/shizuru-sacred-pun
 - The adapter, Knight progression table, progression-menu rank details and golden VFX preset are updated. The progression menu shows both the damage coefficient and personal barrier percentage at each Skill Level. `CC_BattleVFX.js` v0.8.40 adds an optional tint to the shared `groundBurst` renderer for Sacred Punish's localized target impact. Existing plugin positions and Shizuru animation assets are unchanged.
 
 Source validation: the six modified JavaScript plugins pass V8 syntax compilation; Actor / Skill / definition / preset consistency assertions pass; the extracted frame queue / callback helper harness passes 13/13 checks. These checks do not establish an RPG Maker MZ playtest result. The frame-10 hit, damage / popup, barrier behavior, persistent shell, interruption behavior and cross-skill regression remain pending the accompanying playtest checklist.
+
+## 10. Timing and visual offset test 0.1.1
+
+The user inspected the Slot 3 clip and assigned these visible-frame cues:
+
+| Visible frame | Expected event |
+|---:|---|
+| 8 | Damage popup / hit result; the ordered damage effect and following self-barrier gameplay effect are committed by the callback immediately before this frame. The localized target-grounded impact cue also fires on this frame. |
+| 18 | Shizuru's persistent personal golden barrier shell becomes visible. |
+
+The gameplay barrier is still applied at frame 8 so the damage and barrier remain one atomic ordered effect group. Only the shell presentation is delayed until frame 18. The VFX sequence captures the exact barrier object when the gameplay effect applies and retains it until the authored shell event.
+
+For a positioning test, `CC_AnimationProfiles.json` now gives Shizuru a 24px forward X art offset for one-based skill slot 3. `CC_ActorAnimation.js` v0.9.1.18 resolves the direction from the profile's source-facing plus current flip state. The correction moves only the rendered actor artwork while Sacred Punish is playing; it does not move the logical battlefield anchor, party card, collision footprint, targeting, projectiles, popup anchors, or any other animation. The offset disappears automatically when the clip returns to idle.
+
+The original frame-10 / frame-11 timing in source integration 0.1.0 is superseded by this 0.1.1 test. The new visible-frame assignments and 24px visual offset are not yet accepted in-engine; validate them with the dedicated 0.1.1 playtest checklist.
