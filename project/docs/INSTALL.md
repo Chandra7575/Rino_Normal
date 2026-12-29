@@ -27,7 +27,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.4 | Validates source-only barriers, ranged barriers and frame-timed damage / protection metadata |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.10 | Executes Actor-owned healing / damage / barriers and frame-timed ordered impact groups |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.39 | Captures deferred Sacred Punish self-barriers and renders exact-object persistent shells; Protection capture remains compatible. |
+| #20 | `CC_BattleVFX.js` | 0.8.40 | Adds the localized gold Sacred Punish target impact on the strike frame and captures the delayed self-barrier shell; Protection remains compatible. |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
 
@@ -42,7 +42,7 @@ Install this coordinated Sacred Punish update from `feature/shizuru-sacred-punis
 | #14 | `js/plugins/CC_SkillDatabaseAdapter.js` | [v0.1.8 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_SkillDatabaseAdapter.js) |
 | #17 | `js/plugins/CC_BattleSkillDefinitions.js` | [v0.3.4 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_BattleSkillDefinitions.js) |
 | #18 | `js/plugins/CC_ActorSkillExecution.js` | [v0.5.10 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ActorSkillExecution.js) |
-| #20 | `js/plugins/CC_BattleVFX.js` | [v0.8.39 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_BattleVFX.js) |
+| #20 | `js/plugins/CC_BattleVFX.js` | [v0.8.40 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_BattleVFX.js) |
 | Data | `data/Actors.json` | Actor 3 gains `<CCBattleSkillSlot3:169>` |
 | Data | `data/Skills.json` | Skill 169 becomes Sacred Punish; Skills 167 / 168 remain Saint Heal / Protection |
 | Data | `data/CC_BattleSkillDefinitions.json` | Adds Skill 169 `knightSacredPunish` |
@@ -50,7 +50,7 @@ Install this coordinated Sacred Punish update from `feature/shizuru-sacred-punis
 
 Copy the four updated data files from the branch's `project/data/` folder. Keep plugin positions #1–#19 unchanged and keep optional #20 `CC_BattleVFX.js` enabled immediately after #19 `CC_LeaderSkill.js`. Do not replace the animation profile or any actor atlas; Sacred Punish uses the existing `actor_03_skill2.png` Slot 3 clip. No new image asset, native MP / TP cost, or plugin parameter is required.
 
-After restarting MZ, verify the Skill Definition loader and Actor Skill Kit both report nine definitions / nine mappings with no errors or duplicate IDs. Actor 3 must resolve Slot 1 = 167, Slot 2 = 168 and Slot 3 = 169. The database adapter must report `knightSacredPunish` with the compact `PUNISH` label. VFX diagnostics must report version `0.8.39`, preset state `ready`, and include `shizuru_sacred_punish`.
+After restarting MZ, verify the Skill Definition loader and Actor Skill Kit both report nine definitions / nine mappings with no errors or duplicate IDs. Actor 3 must resolve Slot 1 = 167, Slot 2 = 168 and Slot 3 = 169. The database adapter must report `knightSacredPunish` with the compact `PUNISH` label. VFX diagnostics must report version `0.8.40`, preset state `ready`, and include `shizuru_sacred_punish`.
 
 Sacred Punish currently costs 2 Mana, starts a 20-second Slot 3 cooldown, deals 2.20 × Effective ATK Physical damage to one frontmost valid enemy in Shizuru's existing strike range, then grants Shizuru a 12%-of-Max-HP personal Physical barrier for 10 seconds. Both damage and barrier grow by +10% relative per Skill Level above Level 1. The barrier replaces Shizuru's current barrier and does not modify other allies' Protection barriers. Auto Skill remains disabled.
 
