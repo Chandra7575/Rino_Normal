@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.39 Supports Sacred Punish self-barrier capture and persistent shield VFX (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.40 Adds a localized gold Sacred Punish target impact while preserving self-barrier VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.39
+ * CC_BattleVFX.js v0.8.40
  * ---------------------------------------------------------------------------
  * VERSION 0.8.39 - DATA-DRIVEN SELF-BARRIER CAPTURE
  * - Capture Actor-owned physical barriers that are applied on a delayed skill
@@ -140,7 +140,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.39";
+    const VERSION = "0.8.40";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -2491,9 +2491,12 @@
     function playGroundBurst(scene, sequence, config) {
         const point = anchorPoint(sequence, "target");
         const groundY = point.y + finite(config.offsetY, 5);
+        const tint = Number(config.tint);
+        const hasTint = Number.isSafeInteger(tint) && tint >= 0 && tint <= 0xffffff;
         const burst = addSprite(scene, sequence, textures().groundBurst,
             point.x, groundY, "groundBurst", finite(config.durationTicks, 40), config);
         if (burst) {
+            if (hasTint) burst.sprite.tint = tint;
             burst.sprite.scale.set(
                 finite(config.initialScaleX, 0.34),
                 finite(config.initialScaleY, 0.44)
@@ -2511,9 +2514,10 @@
             const speed = 1.0 + (i % 3) * 0.38;
             const vx = Math.cos(angle) * speed;
             const vy = Math.sin(angle) * (1.35 + (i % 2) * 0.42);
-            addParticle(scene, sequence, point.x, groundY - 5, vx, vy,
+            const particle = addParticle(scene, sequence, point.x, groundY - 5, vx, vy,
                 finite(config.particleLifeTicks, 30),
                 finite(config.particleScale, 0.24), angle);
+            if (particle && hasTint) particle.sprite.tint = tint;
         }
     }
 
