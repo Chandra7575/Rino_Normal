@@ -82,18 +82,17 @@ The Shizuru Slot 3 forward art offset is +300px. This 0.1.3 entry is superseded 
 
 See the [0.1.3 changelog](CHANGELOG_SHIZURU_SACRED_PUNISH_FORWARD_OFFSET_0.1.3.md) and [playtest checklist](PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.3.md).
 
-## Correcting Sacred Punish forward direction — 0.1.4
+## Correcting Sacred Punish sprite orientation — 0.1.5
 
-For a project already on Sacred Punish offset 0.1.3, replace these two files:
+For a project already on Sacred Punish offset / facing test 0.1.4, replace **only** this file:
 
 | Destination | Source |
 |---|---|
-| `js/plugins/CC_ActorAnimation.js` | [v0.9.1.20 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ActorAnimation.js) |
 | `data/CC_AnimationProfiles.json` | [Latest raw JSON](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/data/CC_AnimationProfiles.json) |
 
-The Slot 3 atlas is authored facing right, unlike Shizuru's general attack / skill source-facing setting. Version 0.9.1.20 reads the new `skillSourceFacingBySlot["3"] = "right"` profile override to stop mirroring this sheet incorrectly. The +300px offset now follows Shizuru's configured combat-facing direction (`defaultFacing`), independent of the atlas's source orientation. Slot 1 / Slot 2, normal attacks and other animation states retain their existing source-facing rules. The offset still resets automatically when Slot 3 exits its skill state.
+The Slot 3 source-facing override is now `skillSourceFacingBySlot["3"] = "left"`, restoring the previous unflipped Sacred Punish sprite orientation. The +300px offset remains positive and follows Shizuru's configured combat-forward direction (`defaultFacing`, right). The atlas source-facing value controls mirroring; `defaultFacing` controls the offset direction. Keep `CC_ActorAnimation.js` v0.9.1.20 installed. No Plugin Manager order / parameter change or image replacement is needed. The offset still resets when Slot 3 leaves its skill state.
 
-Keep Plugin Manager positions and parameters unchanged. No atlas replacement is required. See the [0.1.4 changelog](CHANGELOG_SHIZURU_SACRED_PUNISH_FORWARD_DIRECTION_0.1.4.md) and [playtest checklist](PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.4.md).
+See the [0.1.5 changelog](CHANGELOG_SHIZURU_SACRED_PUNISH_ORIENTATION_0.1.5.md) and [playtest checklist](PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.5.md).
 
 ## Installing Shizuru KNIGHT fallback stability — v0.9.9.131
 
