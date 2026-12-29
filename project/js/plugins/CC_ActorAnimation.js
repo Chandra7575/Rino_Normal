@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.17 Exposes live visible bounds for the current animation frame (MZ 1.8.0).
+ * @plugindesc v0.9.1.18 Supports skill-slot-only forward art offsets (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,9 +9,15 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.17
+ * CC_ActorAnimation.js v0.9.1.18
  * ---------------------------------------------------------------------------
- * VERSION 0.9.1.17 - CURRENT FRAME VISIBLE ART BOUNDS
+ * VERSION 0.9.1.18 - SKILL-SLOT ART OFFSETS
+ * - Support optional profile skillArtOffsetXBySlot values (1-based skill slots).
+ * - Apply the configured X offset along the actor's current facing direction.
+ * - Limit the correction to that skill clip; logical roots, movement, collision,
+ *   targeting, popups and every other action keep their existing positions.
+ * ---------------------------------------------------------------------------
+ * VERSION 0.9.1.18 - CURRENT FRAME VISIBLE ART BOUNDS
  * - Retain each frame's alpha-cropped visible rectangle in compact-atlas metadata.
  * - Expose scene-space bounds that account for scale and facing flip.
  * - Support Shizuru's fixed-cell renderer without changing its authored pivots.
@@ -470,6 +476,23 @@
         return Object.freeze(result);
     }
 
+    function createSkillArtOffsetConfig(raw, profileId) {
+        if (raw == null) return Object.freeze({});
+        if (typeof raw !== "object" || Array.isArray(raw)) {
+            throw new Error("Invalid skillArtOffsetXBySlot for " + profileId);
+        }
+        const result = {};
+        for (const [slot, value] of Object.entries(raw)) {
+            const slotNumber = Number(slot);
+            const offset = Number(value);
+            if (!/^[1-3]$/.test(slot) || !Number.isFinite(offset) || Math.abs(offset) > 120) {
+                throw new Error("Invalid skill art offset for " + profileId + " slot " + slot);
+            }
+            result[slotNumber - 1] = offset;
+        }
+        return Object.freeze(result);
+    }
+
     function createGroundingConfig(profileData, defaultData, profileId) {
         const profileConfig = profileData && typeof profileData === "object" ? profileData : {};
         const defaultsConfig = defaultData && typeof defaultData === "object" ? defaultData : {};
@@ -555,6 +578,7 @@
             sheetCellWidths[sheetName] = width;
         }
         const offsets = createFrameArtOffsetConfig(data.frameArtOffsetYByState, profileId);
+        const skillArtOffsets = createSkillArtOffsetConfig(data.skillArtOffsetXBySlot, profileId);
         const attackHitFrame = data.attackHitFrame == null ? 0 : Number(data.attackHitFrame);
         const attackAdvanceX = data.attackAdvanceX == null ? 0 : Number(data.attackAdvanceX);
         if (!Number.isInteger(attackHitFrame) || attackHitFrame < 0 ||
@@ -574,7 +598,7 @@
             artBottomOffset: artOffsetBottom,
             grounding,
             attackHitFrame, attackAdvanceX,
-            frameArtOffsetYByState: offsets, skillSheets,
+            frameArtOffsetYByState: offsets, skillArtOffsetXBySlot: skillArtOffsets, skillSheets,
             sheetCellWidths: Object.freeze(sheetCellWidths),
             animations: Object.freeze({ idle, walk, attack, skill, damage, death, result })
         });
@@ -1237,7 +1261,7 @@
             currentAtlasKey: "",
             lastSyncedFrameAnchor: null,
             lastSyncedFacingFlip: null,
-            lastSyncedAttackAdvanceX: null,
+            lastSyncedActionOffsetX: null,
             facingFlip: profile.idleFacingFlip,
             lastSyncedGroundingMode: null,
             lastSyncedFrameArtOffsetY: null,
@@ -1348,10 +1372,19 @@
             ? animation.attackAdvanceDirection
             : (flipHorizontally ? -1 : 1);
         const attackAdvanceX = attackAdvanceMagnitude * attackAdvanceDirection;
+        const configuredSkillOffset = animation.state === "skill" && profile && profile.skillArtOffsetXBySlot
+            ? Number(profile.skillArtOffsetXBySlot[animation.skillSlot]) : 0;
+        // Source-facing plus the flip flag identifies the direction the artwork faces.
+        // Apply the profile correction along that direction, and only for that skill slot.
+        const facesRight = profile
+            ? ((profile.sourceFacing === "right") !== flipHorizontally) : true;
+        const skillArtOffsetX = Number.isFinite(configuredSkillOffset)
+            ? configuredSkillOffset * (facesRight ? 1 : -1) : 0;
+        const visualActionOffsetX = attackAdvanceX + skillArtOffsetX;
         const rootX = cardX + ART_OFFSET_X;
         const rootY = cardY;
 
-        syncGroundGuides(animation, rootX, rootY, artOffsetX + attackAdvanceX, artBottomOffset,
+        syncGroundGuides(animation, rootX, rootY, artOffsetX + visualActionOffsetX, artBottomOffset,
             frameArtOffsetY, opacity, alive);
 
         const positionChanged = !animation.hasSyncedPosition || cardX !== animation.lastX || cardY !== animation.lastY;
@@ -1359,7 +1392,7 @@
         const groundingModeChanged = groundingMode !== animation.lastSyncedGroundingMode;
         const frameArtOffsetChanged = frameArtOffsetY !== animation.lastSyncedFrameArtOffsetY;
         const facingChanged = flipHorizontally !== animation.lastSyncedFacingFlip;
-        const attackAdvanceChanged = attackAdvanceX !== animation.lastSyncedAttackAdvanceX;
+        const attackAdvanceChanged = visualActionOffsetX !== animation.lastSyncedActionOffsetX;
         const opacityChanged = opacity !== animation.lastCardOpacity;
         const lifeStateChanged = alive !== animation.lastAliveState;
         if (!positionChanged && !frameChanged && !groundingModeChanged &&
@@ -1372,7 +1405,7 @@
         animation.lastAliveState = alive;
         animation.lastSyncedFrameAnchor = frameAnchor;
         animation.lastSyncedFacingFlip = flipHorizontally;
-        animation.lastSyncedAttackAdvanceX = attackAdvanceX;
+        animation.lastSyncedActionOffsetX = attackAdvanceX;
         animation.lastSyncedGroundingMode = groundingMode;
         animation.lastSyncedFrameArtOffsetY = frameArtOffsetY;
         animation.hasSyncedPosition = true;
@@ -1386,7 +1419,7 @@
         animation.backdrop.x = rootX;
         animation.backdrop.y = rootY;
         animation.backdrop.opacity = alive ? opacity : 0;
-        animation.art.x = rootX + artOffsetX + attackAdvanceX +
+        animation.art.x = rootX + artOffsetX + visualActionOffsetX +
             (flipHorizontally ? -anchorX : anchorX);
         animation.art.y = rootY + artBottomOffset + anchorY + frameArtOffsetY;
         const qualityMultiplier = animation.qualityMultiplier || 1;
@@ -1839,7 +1872,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.17",
+        version: "0.9.1.18",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -1997,6 +2030,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.17. Current-frame visible-art bounds are available; animation behavior is unchanged.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.18. Current-frame visible-art bounds are available; animation behavior is unchanged.");
     loadAnimationManifest();
 })();
