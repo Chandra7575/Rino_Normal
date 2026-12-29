@@ -6,7 +6,7 @@
  * @help
  * CC_SkillDatabaseAdapter.js
  * ---------------------------------------------------------------------------
- * VERSION 0.1.7 - SHIZURU PROTECTION SKILL 168
+ * VERSION 0.1.8 - SHIZURU PROTECTION SKILL 168
  * - Map the unique knightSaintHeal key and compact HEAL label to native Skill 167.
  * - Retire native database adapter keys for the removed Guard / Arcane Nova records.
  * - Keep native Skill metadata read-only; tactical behavior remains owned by plugins #17 / #18.
@@ -62,7 +62,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillDatabaseAdapter";
-    const VERSION = "0.1.7";
+    const VERSION = "0.1.8";
     const PROGRESSION = window.CC_SkillProgression;
     const SCENE = window.Scene_CCPrototype;
 
@@ -72,6 +72,7 @@
         "warriorSwordOfPhoenix",
         "knightSaintHeal",
         "knightProtection",
+        "knightSacredPunish",
         "archerVolley",
         "archerPiercingShot",
         "archerArrowStorm"
@@ -85,6 +86,7 @@
         warriorSwordOfPhoenix: "PHOENIX",
         knightSaintHeal: "HEAL",
         knightProtection: "WARD",
+        knightSacredPunish: "PUNISH",
         archerVolley: "CONC",
         archerPiercingShot: "RAIN",
         archerArrowStorm: "BREAK"
