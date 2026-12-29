@@ -8,7 +8,7 @@
 ## Installation and loader
 
 - [ ] Back up the project before replacing files.
-- [ ] For an existing 0.1.1 project, replace `js/plugins/CC_ActorAnimation.js` and `data/CC_AnimationProfiles.json`; for a fresh install, follow the complete file list in `INSTALL.md`.
+- [ ] For an existing 0.1.2 project, replace `js/plugins/CC_ActorAnimation.js` and `data/CC_AnimationProfiles.json`; for a fresh install, follow the complete file list in `INSTALL.md`.
 - [ ] Keep plugin positions #1–#19 unchanged; keep optional `CC_BattleVFX.js` enabled at #20.
 - [ ] Restart MZ and confirm no plugin-load errors.
 - [ ] Confirm `CC_ActorSkillExecution.version === "0.5.10"`.
