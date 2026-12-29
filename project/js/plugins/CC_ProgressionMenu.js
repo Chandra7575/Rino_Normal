@@ -333,7 +333,7 @@
                     "% of Shizuru MHP as barrier";
             }
             if (e.key === "knightSacredPunish") {
-                const levelFactor = 1 + (rank - 1) * 0.10;
+                const levelFactor = 1 + (Math.max(1, Number(rank) || 1) - 1) * 0.10;
                 const damageMultiplier = SACRED_PUNISH_BASE_ATK_MULTIPLIER * levelFactor;
                 const barrierPercent = SACRED_PUNISH_BASE_BARRIER_PERCENT * levelFactor;
                 return "Lv " + rank + ": " + damageMultiplier.toFixed(2) +
