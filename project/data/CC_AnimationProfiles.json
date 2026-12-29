@@ -282,6 +282,9 @@
       "grounding": {
         "defaultMode": "perFrame",
         "states": {}
+      },
+      "skillArtOffsetXBySlot": {
+        "3": 24
       }
     }
   }
