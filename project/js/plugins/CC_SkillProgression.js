@@ -1,10 +1,15 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.7 Adds Actor-owned Knight Protection barrier progression (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.3.8 Adds Shizuru's Sacred Punish Knight Ultimate progression (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillProgression.js
+ * ---------------------------------------------------------------------------
+ * VERSION 0.3.8 - KNIGHT SACRED PUNISH ULTIMATE RANKS
+ * - Add Sacred Punish to KNIGHT active-skill progression alongside Protection.
+ * - Use the shared +10% relative Skill Level growth for its damage and barrier.
+ * - Keep Skill Points, existing Protection ranks and all non-Knight branches.
  * ---------------------------------------------------------------------------
  * VERSION 0.3.7 - KNIGHT PROTECTION SKILL RANKS
  * - Add the Actor-owned KNIGHT Protection skill branch, scaling barrier potency by 10% relative per level.
@@ -39,7 +44,7 @@
  * CURRENT ACTIVE SKILL-LEVEL PROGRESSION
  * - WARRIOR: Power Slash, Sword of Phoenix.
  * - ARCHER: Concentration, Break Arrow, Arrow Rain.
- * - KNIGHT: Protection (physical barrier capacity).
+ * - KNIGHT: Protection (physical barrier capacity), Sacred Punish (damage / barrier).
  * - MAGE: no active native skill ranks are assigned in the current roster.
  *
  * SKILL UPGRADE EFFECT
