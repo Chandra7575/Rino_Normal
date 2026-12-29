@@ -18,7 +18,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #6 | `CC_StatusEffects.js` | 0.7.5 | Removes the retired Arcane Nova class Burn wrapper; generic Poison / Burn API retained |
 | #7 | `CC_DatabaseBridge.js` | 0.8.19 | Shizuru / Actor 3 assigned to KNIGHT; `<CCBattleAttackRange:...>` can tune WARRIOR / KNIGHT basic strike range |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.8 | Exposes shared live Effective ATK for Saint Heal; preserves Protection damage-type handling |
-| #9 | `CC_ActorAnimation.js` | 0.9.1.18 | Exposes current-frame visible-art bounds and slot-scoped visual X offsets without moving tactical anchors. |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.19 | Exposes current-frame visible-art bounds and slot-scoped visual X offsets up to ±400px without moving tactical anchors. |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.8 | Adds Knight Sacred Punish alongside Protection; passive progression retained |
 | #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency in Character Info |
@@ -37,7 +37,7 @@ Install this coordinated Sacred Punish update from `feature/shizuru-sacred-punis
 
 | Position / data | Destination | Source |
 |---|---|---|
-| #9 | `js/plugins/CC_ActorAnimation.js` | [v0.9.1.18 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ActorAnimation.js) |
+| #9 | `js/plugins/CC_ActorAnimation.js` | [v0.9.1.19 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ActorAnimation.js) |
 | #11 | `js/plugins/CC_SkillProgression.js` | [v0.3.8 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_SkillProgression.js) |
 | #13 | `js/plugins/CC_ProgressionMenu.js` | [v0.7.6 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ProgressionMenu.js) |
 | #14 | `js/plugins/CC_SkillDatabaseAdapter.js` | [v0.1.8 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_SkillDatabaseAdapter.js) |
@@ -48,15 +48,15 @@ Install this coordinated Sacred Punish update from `feature/shizuru-sacred-punis
 | Data | `data/Skills.json` | Skill 169 becomes Sacred Punish; Skills 167 / 168 remain Saint Heal / Protection |
 | Data | `data/CC_BattleSkillDefinitions.json` | Adds Skill 169 `knightSacredPunish` |
 | Data | `data/CC_BattleVFXPresets.json` | Adds `shizuru_sacred_punish`; impact frame 8 and personal shell frame 18 |
-| Data | `data/CC_AnimationProfiles.json` | Sets Shizuru Slot 3-only forward visual offset to +100px |
+| Data | `data/CC_AnimationProfiles.json` | Sets Shizuru Slot 3-only forward visual offset to +300px |
 
-Copy the five updated data files from the branch's `project/data/` folder. Keep plugin positions #1–#19 unchanged and keep optional #20 `CC_BattleVFX.js` enabled immediately after #19 `CC_LeaderSkill.js`. Replace `data/CC_AnimationProfiles.json` with the included profile update; it sets Shizuru's Slot 3 artwork to a +100px forward offset. Sacred Punish still uses the existing `actor_03_skill2.png` clip, and no actor atlas is replaced. No new image asset, native MP / TP cost, or Plugin Manager parameter is required.
+Copy the five updated data files from the branch's `project/data/` folder. Keep plugin positions #1–#19 unchanged and keep optional #20 `CC_BattleVFX.js` enabled immediately after #19 `CC_LeaderSkill.js`. Replace `data/CC_AnimationProfiles.json` with the included profile update; it sets Shizuru's Slot 3 artwork to a +300px forward offset. Sacred Punish still uses the existing `actor_03_skill2.png` clip, and no actor atlas is replaced. No new image asset, native MP / TP cost, or Plugin Manager parameter is required.
 
 After restarting MZ, verify the Skill Definition loader and Actor Skill Kit both report nine definitions / nine mappings with no errors or duplicate IDs. Actor 3 must resolve Slot 1 = 167, Slot 2 = 168 and Slot 3 = 169. The database adapter must report `knightSacredPunish` with the compact `PUNISH` label. VFX diagnostics must report version `0.8.40`, preset state `ready`, and include `shizuru_sacred_punish`.
 
 Sacred Punish currently costs 2 Mana, starts a 20-second Slot 3 cooldown, deals 2.20 × Effective ATK Physical damage to one frontmost valid enemy in Shizuru's existing strike range, then grants Shizuru a 12%-of-Max-HP personal Physical barrier for 10 seconds. Both damage and barrier grow by +10% relative per Skill Level above Level 1. The barrier replaces Shizuru's current barrier and does not modify other allies' Protection barriers. Auto Skill remains disabled.
 
-**Current timing test:** the user identified visible Slot 3 frame 8 for the damage popup and frame 18 for the personal shield VFX. Damage and the ordered self-barrier are applied by the callback immediately before visible frame 8; the localized ground impact uses completed-frame callback 7 so it appears as visible frame 8. The captured personal barrier shell uses callback 17 so it appears as visible frame 18. Shizuru's Slot 3 artwork receives a +100px forward offset; her logical battlefield anchor is unchanged. Confirm all three visual timings / positions in MZ before acceptance. Mana and cooldown commit on successful activation; if the animation ends / is interrupted before the frame-8 callback, pending damage and barrier are discarded without refund. Follow the [Sacred Punish 0.1.1 playtest checklist](PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.1.md), the [design document](SHIZURU_SACRED_PUNISH_ULTIMATE_V1.md), and the [timing / offset changelog](CHANGELOG_SHIZURU_SACRED_PUNISH_TIMING_OFFSET_0.1.1.md).
+**Current timing test:** the user identified visible Slot 3 frame 8 for the damage popup and frame 18 for the personal shield VFX. Damage and the ordered self-barrier are applied by the callback immediately before visible frame 8; the localized ground impact uses completed-frame callback 7 so it appears as visible frame 8. The captured personal barrier shell uses callback 17 so it appears as visible frame 18. Shizuru's Slot 3 artwork receives a +300px forward offset; her logical battlefield anchor is unchanged. Confirm all three visual timings / positions in MZ before acceptance. Mana and cooldown commit on successful activation; if the animation ends / is interrupted before the frame-8 callback, pending damage and barrier are discarded without refund. Follow the [Sacred Punish 0.1.1 playtest checklist](PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.1.md), the [design document](SHIZURU_SACRED_PUNISH_ULTIMATE_V1.md), and the [timing / offset changelog](CHANGELOG_SHIZURU_SACRED_PUNISH_TIMING_OFFSET_0.1.1.md).
 
 
 ## Updating the Sacred Punish forward offset — 0.1.2
@@ -68,6 +68,19 @@ For projects already updated to Sacred Punish timing / offset 0.1.1, this adjust
 | `data/CC_AnimationProfiles.json` | [Latest raw JSON](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/data/CC_AnimationProfiles.json) |
 
 The Shizuru Slot 3 forward art offset is now +100px instead of +24px. No JavaScript plugin, other JSON file, animation atlas, Plugin Manager order, or Plugin Manager parameter changes are required. Keep `CC_ActorAnimation.js` v0.9.1.18 installed. The offset remains limited to Sacred Punish / Slot 3 and does not move Shizuru's logical battlefield position, collision, targeting, or popup anchors.
+
+## Updating the Sacred Punish forward offset — 0.1.3 (+300px test)
+
+For a project already on Sacred Punish offset 0.1.2, replace these two files:
+
+| Destination | Source |
+|---|---|
+| `js/plugins/CC_ActorAnimation.js` | [v0.9.1.19 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ActorAnimation.js) |
+| `data/CC_AnimationProfiles.json` | [Latest raw JSON](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/data/CC_AnimationProfiles.json) |
+
+The Shizuru Slot 3 forward art offset is now +300px. The animation plugin's validated profile range is ±400px, allowing a subsequent +400px test. The offset remains active only while Slot 3's skill artwork is playing; when the clip ends or changes to idle, walk, damage, or another state, the correction returns to zero automatically. Only the rendered artwork moves: tactical position, movement, collision, target selection, popups, and all other animation states remain unchanged. No Plugin Manager order or parameter change is required.
+
+See the [0.1.3 changelog](CHANGELOG_SHIZURU_SACRED_PUNISH_FORWARD_OFFSET_0.1.3.md) and [playtest checklist](PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.3.md).
 
 ## Installing Shizuru KNIGHT fallback stability — v0.9.9.131
 
