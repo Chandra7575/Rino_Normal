@@ -27,7 +27,7 @@
 - [ ] With no legal enemy in Shizuru's strike range, activation is rejected without Mana / cooldown loss.
 - [ ] A valid manual-focus enemy is selected; otherwise the frontmost valid enemy in Shizuru's current strike range is selected.
 - [ ] Once queued, the target remains locked through the animation even if manual focus changes.
-- [ ] If the target becomes invalid before impact, no damage is applied; verify the intended self-barrier behavior and message.
+- [ ] If the target becomes invalid before impact, no damage is applied, but the second ordered effect still grants Shizuru her personal barrier.
 
 ## Animation impact timing
 
