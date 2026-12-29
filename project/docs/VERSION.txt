@@ -1,3 +1,15 @@
+CURRENT SHIZURU SACRED PUNISH ULTIMATE 0.1.0 (SOURCE PASS; MZ PLAYTEST PENDING)
+- Native Skill 169 is Sacred Punish and Shizuru / Actor 3 now assigns it to Slot 3. Skill 167 Saint Heal and Skill 168 Protection remain unchanged.
+- Skill 169 costs 2 Mana, has a 20-second Slot 3 cooldown, and targets one frontmost valid enemy in Shizuru's existing KNIGHT strike range.
+- Physical damage uses 2.20 × Effective ATK with the shared +10% relative Skill Level growth. After the hit, Shizuru receives a personal physical barrier for 10 seconds at 12% of her live Max HP at Level 1, with +10% relative capacity per level.
+- The personal barrier replaces Shizuru's current barrier; other allies' Protection barriers are unchanged. Magic and Poison / Burn ticks bypass the physical barrier.
+- The initial animation impact candidate is visible Slot 3 frame 10. Damage and barrier are queued as ordered effects; Mana / cooldown commit at activation. The frame number requires actual MZ visual confirmation.
+- `CC_ActorSkillExecution.js` v0.5.10 adds reusable frame-timed ordered damage / protection execution; `CC_BattleSkillDefinitions.js` v0.3.4 validates frame timing and self-only physical barriers.
+- `CC_SkillProgression.js` v0.3.8 adds Sacred Punish to KNIGHT skill levels; `CC_SkillDatabaseAdapter.js` v0.1.8 maps `knightSacredPunish` / PUNISH to native Skill 169.
+- `CC_BattleVFX.js` v0.8.39 generalizes exact-object barrier capture for delayed frame effects; `CC_BattleVFXPresets.json` adds the golden `shizuru_sacred_punish` preset.
+- JavaScript syntax checks pass for all five modified plugins. Native Actor / Skill / definition / preset consistency checks pass (nine definitions / mappings; Actor 3 slots 167 / 168 / 169). Actual RPG Maker MZ 1.8.0 impact timing, damage, barrier, VFX and regression playtests remain pending.
+- See SHIZURU_SACRED_PUNISH_ULTIMATE_V1.md, CHANGELOG_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.0.md and PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.0.md.
+
 CURRENT SHIZURU KNIGHT FALLBACK STABILITY 0.9.9.131 (VIBRATION FIX CONFIRMED IN MZ; REMAINING REGRESSION PENDING)
 - `CC_Prototype.js` v0.9.9.131 preserves the complete vertical ally-collision displacement in Shizuru's regular melee pursuit offset. The prior 81px cap could be smaller than the 110px clearance required by two animated Actors, causing Shizuru to move back into the same collision after being pushed clear.
 - The pursuit target remains clamped to legal battlefield bounds; only the recorded collision offset cap changes.
