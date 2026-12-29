@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.9 Adds ATK-scaled single-ally healing to Actor-owned skill execution (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.10 Adds data-driven animation-frame ordered skill effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -108,7 +108,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_ActorSkillExecution";
-    const VERSION = "0.5.9";
+    const VERSION = "0.5.10";
     const kitApi = window.CC_ActorSkillKit;
     const definitionApi = window.CC_BattleSkillDefinitions;
     // The prototype battle engine is Scene_CCPrototype (Scene_Base child),
@@ -460,6 +460,44 @@
         return rule;
     }
 
+    function queueActorSkillFrameEffects(scene, unit, primaryTarget, slotIndex,
+        config, actions, timing) {
+        const animation = unit && unit._ccActorAnimation;
+        const visibleFrame = Math.floor(Number(timing && timing.frame));
+        if (!scene || !animation || !Array.isArray(animation.frames) ||
+            !Number.isSafeInteger(visibleFrame) || visibleFrame < 1 ||
+            visibleFrame > animation.frames.length ||
+            typeof scene.onActorAnimationFrame !== "function" ||
+            !Array.isArray(actions) || actions.length === 0 ||
+            !actions.every(action => action &&
+                ["damage", "protection"].includes(action.type) &&
+                Array.isArray(action.targets) && action.targets.length > 0)) {
+            return false;
+        }
+
+        if (!Array.isArray(scene._ccPendingActorSkillImpacts)) {
+            scene._ccPendingActorSkillImpacts = [];
+        }
+        scene._ccPendingActorSkillImpacts =
+            scene._ccPendingActorSkillImpacts.filter(entry => entry && entry.unit !== unit);
+        scene._ccPendingActorSkillImpacts.push({
+            unit,
+            actorId: positiveId(unit && unit.databaseActorId),
+            skillId: positiveId(config && config.skillId),
+            slotIndex,
+            visibleFrame,
+            callbackFrame: visibleFrame - 1,
+            skillName: String(config.name || "SKILL"),
+            primaryTarget: primaryTarget || null,
+            timedActions: actions.map(action => Object.assign({}, action, {
+                targets: action.targets.slice(),
+                formulaContext: action.formulaContext
+                    ? Object.assign({}, action.formulaContext) : null
+            }))
+        });
+        return true;
+    }
+
     function queueSarenFrameDamage(scene, unit, primaryTarget, slotIndex,
         config, action, definition, rule) {
         const animation = unit && unit._ccActorAnimation;
@@ -661,6 +699,77 @@
         return hitCount > 0;
     }
 
+    function applyActorSkillFrameEffects(scene, pending) {
+        if (!scene || !pending || !pending.unit || !pending.unit.alive ||
+            !Array.isArray(pending.timedActions)) return false;
+
+        let hitCount = 0;
+        let totalDamage = 0;
+        let singleTargetName = "";
+        let barrierCount = 0;
+        let barrierAmount = 0;
+        let barrierDuration = 0;
+
+        for (const action of pending.timedActions) {
+            if (action.type === "damage") {
+                for (const target of action.targets) {
+                    if (!target || !Array.isArray(scene._enemies) ||
+                        !scene._enemies.includes(target) || !target.active ||
+                        !target.alive || target.isEntering) continue;
+                    const beforeHp = Number(target.hp);
+                    const applyDamage = () => scene.damageEnemy(target, action.damage);
+                    const result = action.formulaContext &&
+                        typeof scene.withDamageFormulaContext === "function"
+                        ? scene.withDamageFormulaContext(pending.unit,
+                            action.formulaContext, applyDamage)
+                        : applyDamage();
+                    if (result === false) continue;
+                    hitCount++;
+                    if (hitCount === 1) singleTargetName = String(target.name || "TARGET");
+                    const afterHp = Number(target.hp);
+                    if (Number.isFinite(beforeHp) && Number.isFinite(afterHp)) {
+                        totalDamage += Math.max(0, beforeHp - afterHp);
+                    }
+                }
+            } else if (action.type === "protection") {
+                for (const target of action.targets) {
+                    if (!target || !Array.isArray(scene._players) ||
+                        !scene._players.includes(target) || target.alive !== true ||
+                        target.isEntering === true ||
+                        typeof scene.applyPhysicalBarrier !== "function") continue;
+                    if (scene.applyPhysicalBarrier(
+                        target, action.amount, action.duration, pending.unit
+                    )) {
+                        barrierCount++;
+                        barrierAmount = action.amount;
+                        barrierDuration = action.duration;
+                    }
+                }
+            }
+        }
+
+        const details = [];
+        if (hitCount > 0) {
+            details.push(hitCount === 1
+                ? singleTargetName + " -" + Math.round(totalDamage) + " HP"
+                : hitCount + " ENEMY(IES) HIT");
+        } else {
+            details.push("NO VALID TARGET AT IMPACT");
+        }
+        if (barrierCount > 0) {
+            details.push("PERSONAL BARRIER " + barrierAmount + " HP · " +
+                barrierDuration + "s");
+        }
+        if (typeof scene.showStatusMessage === "function") {
+            scene.showStatusMessage(pending.skillName + "! " + details.join(" · "));
+        }
+        scene._skillUiSignature = "";
+        if (typeof scene.refreshSkillButtons === "function") scene.refreshSkillButtons();
+        if (typeof scene.refreshHud === "function") scene.refreshHud();
+        if (typeof scene.checkBattleResult === "function") scene.checkBattleResult();
+        return hitCount > 0 || barrierCount > 0;
+    }
+
     function resolveSarenFrameDamageCallback(scene, unit, state, frameNumber, slotIndex) {
         const pendingList = scene && scene._ccPendingActorSkillImpacts;
         if (!Array.isArray(pendingList) || !unit) return;
@@ -677,7 +786,11 @@
             }
             if (frame < pending.callbackFrame) continue;
             pendingList.splice(index, 1);
-            applySarenFrameDamage(scene, pending);
+            if (Array.isArray(pending.timedActions)) {
+                applyActorSkillFrameEffects(scene, pending);
+            } else {
+                applySarenFrameDamage(scene, pending);
+            }
         }
     }
 
@@ -1151,6 +1264,7 @@
             typeof scene.queueBreakArrowSkillProjectile === "function";
 
         const damageActions = effectActions.filter(action => action.type === "damage");
+        const executionTiming = definition.executionTiming;
         const isArrowRainBarrage =
             Number(unit && unit.databaseActorId) === 1 &&
             slotIndex === 2 &&
@@ -1163,6 +1277,23 @@
             effects.filter(effect => effect && effect.type === "damage")[0].targetSelector === "effectTargets" &&
             damageActions[0].targets.length > 0 &&
             typeof scene.queueArrowRainSkillBarrage === "function";
+
+        if (executionTiming && executionTiming.mode === "skillFrame" &&
+            queueActorSkillFrameEffects(
+                scene, unit, resolvedPrimary, slotIndex, config,
+                effectActions, executionTiming
+            )) {
+            cooldowns[slotIndex] = cooldown;
+            unit.skillCooldown = cooldowns[0] || 0;
+            if (typeof scene.showStatusMessage === "function") {
+                scene.showStatusMessage(String(config.name || "SKILL") +
+                    "! IMPACT AT FRAME " + executionTiming.frame);
+            }
+            scene._skillUiSignature = "";
+            if (typeof scene.refreshSkillButtons === "function") scene.refreshSkillButtons();
+            if (typeof scene.refreshHud === "function") scene.refreshHud();
+            return true;
+        }
 
         for (const action of effectActions) {
             if (action.skipIfBattleResult && (scene._result || scene._pendingBattleResult)) {
