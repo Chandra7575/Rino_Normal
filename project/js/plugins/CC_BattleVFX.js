@@ -2927,10 +2927,12 @@
 
         let createdCount = 0;
         for (const ally of recipients) {
-            const expectedBarrier = barrierRefs && barrierRefs.get(ally);
-            const barrier = ally._ccPhysicalBarrier;
-            if (!expectedBarrier || barrier !== expectedBarrier ||
-                Number(barrier.amount) <= 0 || Number(barrier.remaining) <= 0) continue;
+            // Keep the exact object granted by this cast even if it was consumed
+            // or replaced before the shell event. The persistent updater will
+            // immediately run its ordinary dismissal fade for a non-current
+            // barrier, preserving Protection's early-break confirmation.
+            const barrier = barrierRefs && barrierRefs.get(ally);
+            if (!barrier || Number(barrier.sourceActorId) !== sourceActorId) continue;
             const ground = protectionGroundPoint(ally);
             if (!ground || !Number.isFinite(ground.x) || !Number.isFinite(ground.y)) continue;
             const entry = addSprite(scene, sequence, textures().protectionShell,
