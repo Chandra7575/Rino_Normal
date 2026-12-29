@@ -384,6 +384,11 @@
           "component": "castMotes"
         },
         {
+          "frame": 9,
+          "action": "play",
+          "component": "impact"
+        },
+        {
           "frame": 11,
           "action": "play",
           "component": "personalShell"
@@ -417,6 +422,21 @@
           "initialScaleY": 0.76,
           "finalScaleX": 1,
           "finalScaleY": 1
+        },
+        "impact": {
+          "type": "groundBurst",
+          "anchor": "target",
+          "offsetY": 18,
+          "durationTicks": 24,
+          "dustDurationTicks": 16,
+          "particleCount": 6,
+          "particleLifeTicks": 17,
+          "particleScale": 0.16,
+          "initialScaleX": 0.16,
+          "initialScaleY": 0.12,
+          "finalScaleX": 1.08,
+          "finalScaleY": 0.28,
+          "tint": 16768930
         }
       }
     }
