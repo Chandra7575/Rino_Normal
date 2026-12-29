@@ -440,6 +440,59 @@
         "actionCue": "skill",
         "vfxPreset": "shizuru_protection"
       }
+    },
+    "169": {
+      "legacyBattleKey": "knightSacredPunish",
+      "manaCost": 2,
+      "cooldownSeconds": 20,
+      "targeting": {
+        "type": "singleEnemy",
+        "primaryTarget": {
+          "mode": "frontmostValidInActorStrikeRange"
+        },
+        "effectTargets": {
+          "mode": "primaryTarget"
+        }
+      },
+      "executionTiming": {
+        "mode": "skillFrame",
+        "frame": 10
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "targetSelector": "primaryTarget",
+          "power": {
+            "mode": "formula",
+            "atkMultiplier": 2.2,
+            "flatPower": 0
+          },
+          "element": "source"
+        },
+        {
+          "type": "protection",
+          "protectionKey": "physicalBarrier",
+          "targetSelector": "source",
+          "durationSeconds": 10,
+          "barrier": {
+            "mode": "sourceMaxHpPercent",
+            "basePercent": 12,
+            "skillLevelBonusPercent": 10
+          }
+        }
+      ],
+      "autoUse": {
+        "enabled": false,
+        "priority": 0,
+        "when": {
+          "type": "manaAtLeast",
+          "value": 2
+        }
+      },
+      "presentation": {
+        "actionCue": "skill",
+        "vfxPreset": "shizuru_sacred_punish"
+      }
     }
   }
 }
