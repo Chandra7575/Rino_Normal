@@ -379,17 +379,17 @@
           "component": "castMotes"
         },
         {
-          "frame": 9,
+          "frame": 8,
           "action": "stop",
           "component": "castMotes"
         },
         {
-          "frame": 9,
+          "frame": 8,
           "action": "play",
           "component": "impact"
         },
         {
-          "frame": 11,
+          "frame": 18,
           "action": "play",
           "component": "personalShell"
         }
