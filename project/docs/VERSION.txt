@@ -1,12 +1,15 @@
+CURRENT SHIZURU SACRED PUNISH ORIENTATION CORRECTION 0.1.5 (+300PX; SOURCE PASS; MZ VISUAL TEST PENDING)
+- Corrected the Slot 3 `skillSourceFacingBySlot["3"]` value from `"right"` back to `"left"` after the 0.1.4 MZ test showed that forcing right mirrored Shizuru's Sacred Punish artwork.
+- Retained the +300px positive visual offset. Plugin v0.9.1.20 applies that translation along the Actor's configured `defaultFacing` (right / enemy-facing), independently from atlas source-facing / mirroring.
+- The profile source-facing value controls sprite mirroring; the combat-facing value controls which way the offset moves.
+- The offset remains Slot 3-skill-only and resets automatically when the skill leaves its skill animation state. Tactical root, movement, collision, targeting, popups and other skill / animation states remain unchanged.
+- Projects already on 0.1.4 replace only `data/CC_AnimationProfiles.json`; keep `CC_ActorAnimation.js` v0.9.1.20 and Plugin Manager order / parameters unchanged.
+- JSON configuration checks pass; actual RPG Maker MZ 1.8.0 visual orientation and forward-movement confirmation remains pending.
+- See CHANGELOG_SHIZURU_SACRED_PUNISH_ORIENTATION_0.1.5.md and PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.5.md.
+
 CURRENT SHIZURU SACRED PUNISH FORWARD-DIRECTION FIX 0.1.4 (+300PX; SOURCE PASS; MZ VISUAL TEST PENDING)
-- Corrected Shizuru's Slot 3 source orientation: `actor_03_skill2.png` is authored facing right, so the profile now sets `skillSourceFacingBySlot["3"] = "right"` instead of inheriting the generic left-facing attack / skill orientation.
-- Updated `CC_ActorAnimation.js` to v0.9.1.20. It supports per-slot skill source-facing overrides and applies the skill art offset along the Actor's configured `defaultFacing`, independently of the atlas's source direction.
-- Retained Shizuru Slot 3's +300px forward art offset. The renderer no longer mirrors the Slot 3 sheet as if it were left-facing.
-- Offset application remains scoped to Slot 3's active skill animation and resolves to zero when the state changes or the skill ends.
-- Slot 1 / Slot 2, normal attack, idle / walk / damage / death, logical root, movement, collision, targeting and popup anchors remain unchanged.
-- Existing 0.1.3 projects must replace `js/plugins/CC_ActorAnimation.js` and `data/CC_AnimationProfiles.json`. No Plugin Manager order / parameter changes or new assets.
-- Source JSON / profile checks pass; actual RPG Maker MZ 1.8.0 forward-direction, facing and automatic-reset playtest remains pending.
-- See CHANGELOG_SHIZURU_SACRED_PUNISH_FORWARD_DIRECTION_0.1.4.md and PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.4.md.
+- 0.1.4 introduced `skillSourceFacingBySlot["3"] = "right"`; the user reported that this made the sprite appear flipped. This value is superseded by the corrected `"left"` override in 0.1.5.
+- The per-slot facing parser and +300px combat-forward offset logic in `CC_ActorAnimation.js` v0.9.1.20 are retained.
 
 CURRENT SHIZURU SACRED PUNISH FORWARD OFFSET 0.1.3 (+300PX TEST; SOURCE PASS; MZ VISUAL TEST PENDING)
 - Increased `profiles.shizuru.skillArtOffsetXBySlot["3"]` in `CC_AnimationProfiles.json` from +100px to +300px forward.
