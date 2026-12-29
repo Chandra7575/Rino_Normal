@@ -1,11 +1,11 @@
 # Installation — Chain Chronicle MZ Prototype integration branch
 
-**Source branch:** [`feature/rpgmaker-class-role-integration`](https://github.com/Chandra7575/Rino_Normal/tree/feature/rpgmaker-class-role-integration)  
+**Source branch:** [`feature/shizuru-sacred-punish-ultimate`](https://github.com/Chandra7575/Rino_Normal/tree/feature/shizuru-sacred-punish-ultimate)  
 **Target:** RPG Maker MZ 1.8.0  
 **Resolution baseline:** 1280×720 (16:9)  
 **Platforms in scope:** Windows / Android
 
-## Current branch install state — 2026-12-28
+## Current branch install state — 2026-12-30
 
 Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](VERSION.txt) as the source of truth. The current runtime candidates relevant to the latest work are:
 
@@ -20,16 +20,40 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #8 | `CC_BuffDebuff.js` | 0.9.3.8 | Exposes shared live Effective ATK for Saint Heal; preserves Protection damage-type handling |
 | #9 | `CC_ActorAnimation.js` | 0.9.1.17 | Exposes current-frame alpha-cropped visible-art bounds in scene coordinates. |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
-| #11 | `CC_SkillProgression.js` | 0.3.7 | Adds Actor-owned Knight Protection barrier ranks; passive progression retained |
+| #11 | `CC_SkillProgression.js` | 0.3.8 | Adds Knight Sacred Punish alongside Protection; passive progression retained |
 | #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency in Character Info |
 | #13 | `CC_ProgressionMenu.js` | 0.7.5 | Shows Protection's 8% base barrier and level-scaled capacity values |
-| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.7 | Maps eight active skills; `knightSaintHeal` / HEAL maps 167 and `knightProtection` / WARD maps 168 |
-| #17 | `CC_BattleSkillDefinitions.js` | 0.3.3 | Validates ATK-scaled healing, physical barrier protection and `lowestHpAlly` targeting |
-| #18 | `CC_ActorSkillExecution.js` | 0.5.9 | Executes ATK-scaled Saint Heal recovery, Protection barriers and ordered Actor-owned effects |
+| #14 | `CC_SkillDatabaseAdapter.js` | 0.1.8 | Maps nine active skills, including `knightSacredPunish` / PUNISH at Skill 169 |
+| #17 | `CC_BattleSkillDefinitions.js` | 0.3.4 | Validates source-only barriers, ranged barriers and frame-timed damage / protection metadata |
+| #18 | `CC_ActorSkillExecution.js` | 0.5.10 | Executes Actor-owned healing / damage / barriers and frame-timed ordered impact groups |
 | #19 | `CC_LeaderSkill.js` | 0.1.2 | Leader Skill effects user-confirmed MZ pass; persistent top-HUD row source-checked, MZ playtest pending |
-| #20 | `CC_BattleVFX.js` | 0.8.38 | Adds live Protection barrier durability color (saturation / brightness) while preserving the v0.8.37 stable anchors and existing shell alpha / fade behavior. |
+| #20 | `CC_BattleVFX.js` | 0.8.39 | Captures deferred Sacred Punish self-barriers and renders exact-object persistent shells; Protection capture remains compatible. |
 
 The remaining plugins are listed in the README manifest. Preserve plugin positions #1–#19 and add optional `CC_BattleVFX.js` as plugin #20 immediately after `CC_LeaderSkill.js` (#19). **The VFX plugin must be present in `js/plugins/` and enabled (ON) in Plugin Manager; merely copying its JavaScript file does not load it.** Copy `data/CC_BattleVFXPresets.json` and `data/CC_BattleSkillDefinitions.json` into the deployed project's data folder. Existing `img/skill-effects/fire_slash.png` and `img/skill-effects/fire_cleave.png` remain required for the existing Saren presets; Break Arrow uses its procedural precision-charge effect. Arrow Rain no longer uses a custom bow-side VFX preset.
+
+## Installing Shizuru Sacred Punish Ultimate — Skill 169 / Slot 3
+
+Install this coordinated Sacred Punish update from `feature/shizuru-sacred-punish-ultimate`. Back up the project first. Replace these files:
+
+| Position / data | Destination | Source |
+|---|---|---|
+| #11 | `js/plugins/CC_SkillProgression.js` | [v0.3.8 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_SkillProgression.js) |
+| #14 | `js/plugins/CC_SkillDatabaseAdapter.js` | [v0.1.8 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_SkillDatabaseAdapter.js) |
+| #17 | `js/plugins/CC_BattleSkillDefinitions.js` | [v0.3.4 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_BattleSkillDefinitions.js) |
+| #18 | `js/plugins/CC_ActorSkillExecution.js` | [v0.5.10 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ActorSkillExecution.js) |
+| #20 | `js/plugins/CC_BattleVFX.js` | [v0.8.39 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_BattleVFX.js) |
+| Data | `data/Actors.json` | Actor 3 gains `<CCBattleSkillSlot3:169>` |
+| Data | `data/Skills.json` | Skill 169 becomes Sacred Punish; Skills 167 / 168 remain Saint Heal / Protection |
+| Data | `data/CC_BattleSkillDefinitions.json` | Adds Skill 169 `knightSacredPunish` |
+| Data | `data/CC_BattleVFXPresets.json` | Adds `shizuru_sacred_punish` |
+
+Copy the four updated data files from the branch's `project/data/` folder. Keep plugin positions #1–#19 unchanged and keep optional #20 `CC_BattleVFX.js` enabled immediately after #19 `CC_LeaderSkill.js`. Do not replace the animation profile or any actor atlas; Sacred Punish uses the existing `actor_03_skill2.png` Slot 3 clip. No new image asset, native MP / TP cost, or plugin parameter is required.
+
+After restarting MZ, verify the Skill Definition loader and Actor Skill Kit both report nine definitions / nine mappings with no errors or duplicate IDs. Actor 3 must resolve Slot 1 = 167, Slot 2 = 168 and Slot 3 = 169. The database adapter must report `knightSacredPunish` with the compact `PUNISH` label. VFX diagnostics must report version `0.8.39`, preset state `ready`, and include `shizuru_sacred_punish`.
+
+Sacred Punish currently costs 2 Mana, starts a 20-second Slot 3 cooldown, deals 2.20 × Effective ATK Physical damage to one frontmost valid enemy in Shizuru's existing strike range, then grants Shizuru a 12%-of-Max-HP personal Physical barrier for 10 seconds. Both damage and barrier grow by +10% relative per Skill Level above Level 1. The barrier replaces Shizuru's current barrier and does not modify other allies' Protection barriers. Auto Skill remains disabled.
+
+**Impact timing is provisional:** the source definition currently uses visible Slot 3 frame 10, with the callback immediately before that frame. Confirm this against the Shizuru animation in the actual MZ project before accepting the skill. Mana and cooldown commit on successful activation; if the animation ends / is interrupted before the impact callback, pending damage and barrier are discarded without refund. Follow the [Sacred Punish playtest checklist](PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.0.md) and see the [design document](SHIZURU_SACRED_PUNISH_ULTIMATE_V1.md) and [changelog](CHANGELOG_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.0.md).
 
 ## Installing Shizuru KNIGHT fallback stability — v0.9.9.131
 
