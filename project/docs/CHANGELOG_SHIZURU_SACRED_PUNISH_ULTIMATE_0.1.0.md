@@ -42,8 +42,8 @@ At the current 130 Max HP baseline, the self-barrier capacity is 15 / 17 / 18 / 
 - Damage reuses the current Effective ATK / DEF formula, variance, Critical, Skill Chain, popup and defeat path. The definition's 50.6 raw reference is a Level 1 display / compatibility baseline for 23 Effective ATK; the actual damage packet is resolved from the 2.20× formula.
 - The protection validator and executor now accept `targetSelector: "source"` without a range. The existing `allAlliesWithinRange` Protection behavior remains unchanged.
 - `CC_BattleSkillDefinitions.js` v0.3.4 validates source-only barriers and the optional skill-frame timing object.
-- `CC_BattleVFX.js` v0.8.39 generalizes exact-barrier capture to deferred Actor-owned effects. The persistent shell follows the same stable ground-pivot and durability-color path as Protection.
-- `CC_BattleVFXPresets.json` adds `shizuru_sacred_punish`: short golden caster motes followed by Shizuru's personal golden shell. Existing Saint Heal / Protection presets are retained.
+- `CC_BattleVFX.js` v0.8.40 generalizes exact-barrier capture to deferred Actor-owned effects and adds a tinted ground-burst target impact on the damage callback. The persistent self-shell follows the same stable ground-pivot and durability-color path as Protection.
+- `CC_BattleVFXPresets.json` adds `shizuru_sacred_punish`: short golden caster motes, a localized gold impact on frame 9 (the same callback that applies the hit before visible frame 10), then Shizuru's personal golden shell after frame 11. Existing Saint Heal / Protection presets are retained.
 
 ## Animation timing
 
