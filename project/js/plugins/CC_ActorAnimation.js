@@ -14,7 +14,7 @@
  * VERSION 0.9.1.20 - PER-SLOT SKILL FACING
  * - Support skillSourceFacingBySlot overrides for differently oriented skill atlases.
  * - Apply skill art offsets along defaultFacing, independent of atlas mirroring.
- * - Retain the ±400px validated per-slot offset range.
+ * - Retain the ±400px validated per-slot offset range and cache the combined visual shift.
  * - Support optional profile skillArtOffsetXBySlot values (1-based skill slots).
  * - Apply the configured X offset along the actor's current facing direction.
  * - Limit the correction to that skill clip; logical roots, movement, collision,
@@ -1398,8 +1398,6 @@
         const attackAdvanceX = attackAdvanceMagnitude * attackAdvanceDirection;
         const configuredSkillOffset = animation.state === "skill" && profile && profile.skillArtOffsetXBySlot
             ? Number(profile.skillArtOffsetXBySlot[animation.skillSlot]) : 0;
-        // Source-facing plus the flip flag identifies the direction the artwork faces.
-        // Apply the profile correction along that direction, and only for that skill slot.
         // A skill's visual correction follows the actor's configured combat
         // facing, not the source orientation of its atlas. Those are separate:
         // skillSourceFacingBySlot controls mirroring; defaultFacing controls
@@ -1432,7 +1430,7 @@
         animation.lastAliveState = alive;
         animation.lastSyncedFrameAnchor = frameAnchor;
         animation.lastSyncedFacingFlip = flipHorizontally;
-        animation.lastSyncedActionOffsetX = attackAdvanceX;
+        animation.lastSyncedActionOffsetX = visualActionOffsetX;
         animation.lastSyncedGroundingMode = groundingMode;
         animation.lastSyncedFrameArtOffsetY = frameArtOffsetY;
         animation.hasSyncedPosition = true;
