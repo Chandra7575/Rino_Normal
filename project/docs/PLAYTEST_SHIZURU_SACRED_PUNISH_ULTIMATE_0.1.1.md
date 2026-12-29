@@ -8,7 +8,7 @@
 ## Installation and loader
 
 - [ ] Back up the project before replacing files.
-- [ ] Replace the six plugin files and four data files listed in `INSTALL.md`.
+- [ ] Replace the seven plugin files and five data files listed in `INSTALL.md`.
 - [ ] Keep plugin positions #1–#19 unchanged; keep optional `CC_BattleVFX.js` enabled at #20.
 - [ ] Restart MZ and confirm no plugin-load errors.
 - [ ] Confirm `CC_ActorSkillExecution.version === "0.5.10"`.
@@ -37,6 +37,7 @@
 - [ ] Confirm damage and the damage popup appear on visible frame 8, with the localized gold target-grounded impact burst on the same frame.
 - [ ] Confirm the gameplay barrier is applied immediately after the damage action in the same frame-8 ordered callback.
 - [ ] Confirm Shizuru's personal golden shell first appears on visible frame 18, not immediately on frame 8.
+- [ ] Confirm VFX preset callbacks are frame 7 for the visible-frame-8 impact and frame 17 for the visible-frame-18 shell; do not set those callback counters to 8 / 18.
 - [ ] Confirm the 24px forward shift is visible only during Sacred Punish and restores to the normal position on return to idle.
 - [ ] If frame 8 or frame 18 is early / late, record the corrected visible frame and update the corresponding JSON event / `executionTiming.frame` before acceptance.
 - [ ] Interrupt the animation before the impact callback. Confirm no damage and no barrier are applied; the already committed Mana / cooldown are not refunded.
