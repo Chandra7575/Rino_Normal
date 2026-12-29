@@ -215,7 +215,7 @@ Stable positions #1–#8 and existing optional positions #9–#19 remain unchang
 | #6 | `CC_StatusEffects.js` | 0.7.5 | Removes retired Arcane Nova Burn wrapper; generic status API and Actor-owned status effects retained; syntax PASS, MZ pending |
 | #7 | `CC_DatabaseBridge.js` | 0.8.19 | `<CCBattleAttackRange:...>` now applies to WARRIOR and KNIGHT; Shizuru defaults to 42px |
 | #8 | `CC_BuffDebuff.js` | 0.9.3.8 | Exposes shared Effective ATK for Saint Heal; retains incoming damage type for Protection barriers |
-| #9 | `CC_ActorAnimation.js` | 0.9.1.18 | Exposes alpha-cropped visible bounds and applies optional skill-slot-only visual X offsets; tactical roots remain unchanged |
+| #9 | `CC_ActorAnimation.js` | 0.9.1.19 | Exposes alpha-cropped visible bounds and applies optional skill-slot-only visual X offsets up to ±400px; tactical roots remain unchanged |
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Retains the user-confirmed Break Arrow continuation fix; adds Arrow Rain-only 0.16s pale-cyan airborne trail; MZ visual / regression test pending |
 | #11 | `CC_SkillProgression.js` | 0.3.8 | Adds Knight Sacred Punish alongside Protection; existing progression retained |
 | #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency; MZ validation pending |
