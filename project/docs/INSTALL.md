@@ -22,7 +22,7 @@ Use the current branch manifest in [README.md](../README.md) and [VERSION.txt](V
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Preserves Break Arrow's confirmed continuation fix and adds Arrow Rain-only pale-cyan airborne trail; source PASS, MZ playtest pending |
 | #11 | `CC_SkillProgression.js` | 0.3.8 | Adds Knight Sacred Punish alongside Protection; passive progression retained |
 | #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency in Character Info |
-| #13 | `CC_ProgressionMenu.js` | 0.7.5 | Shows Protection's 8% base barrier and level-scaled capacity values |
+| #13 | `CC_ProgressionMenu.js` | 0.7.6 | Shows Sacred Punish damage coefficient and self-barrier scaling per Skill Level; retains Protection capacity display |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.8 | Maps nine active skills, including `knightSacredPunish` / PUNISH at Skill 169 |
 | #17 | `CC_BattleSkillDefinitions.js` | 0.3.4 | Validates source-only barriers, ranged barriers and frame-timed damage / protection metadata |
 | #18 | `CC_ActorSkillExecution.js` | 0.5.10 | Executes Actor-owned healing / damage / barriers and frame-timed ordered impact groups |
