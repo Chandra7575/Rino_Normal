@@ -8,7 +8,7 @@
 ## Installation and loader
 
 - [ ] Back up the project before replacing files.
-- [ ] Replace the five plugin files and four data files listed in `INSTALL.md`.
+- [ ] Replace the six plugin files and four data files listed in `INSTALL.md`.
 - [ ] Keep plugin positions #1–#19 unchanged; keep optional `CC_BattleVFX.js` enabled at #20.
 - [ ] Restart MZ and confirm no plugin-load errors.
 - [ ] Confirm `CC_ActorSkillExecution.version === "0.5.10"`.
