@@ -1,16 +1,16 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-## Sacred Punish facing correction — 0.1.4 (+300px forward; MZ PLAYTEST PENDING)
+## Sacred Punish orientation correction — 0.1.5 (+300px forward; MZ PLAYTEST PENDING)
 
-The Shizuru Slot 3 atlas is authored facing right, while the general profile's attack / skill source-facing is left. The prior renderer applied that profile-wide facing to Slot 3, mirroring the sheet in the wrong direction; this made the supposedly forward offset appear to shift backward. Version `CC_ActorAnimation.js` v0.9.1.20 adds `skillSourceFacingBySlot` so the Slot 3 atlas can declare its own source orientation. Shizuru Slot 3 now declares source-facing `right`, and the +300px offset is calculated from the actor's configured `defaultFacing`, not from the atlas's source orientation.
+The 0.1.4 test forced Slot 3 source-facing to `right`, but the user's MZ test showed that this mirrored the artwork. The per-slot source-facing override is corrected to **`left`**, restoring the original unflipped appearance of Shizuru's Sacred Punish sheet. The +300px art translation continues to use the Actor's configured `defaultFacing` (right / enemy-facing), independent of atlas mirroring. Thus the artwork's source orientation controls whether it is flipped, while the positive offset still moves the visible art forward.
 
 The offset remains active only during Slot 3 skill artwork and returns to zero when the animation ends or changes state. The correction does not move Shizuru's tactical root, movement, collision, targeting, popups, or other animation states. Slot 1 / Slot 2 and normal attack orientation rules remain unchanged.
 
-For a project already on 0.1.3, replace [CC_ActorAnimation.js](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ActorAnimation.js) and [CC_AnimationProfiles.json](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/data/CC_AnimationProfiles.json). See the [0.1.4 changelog](docs/CHANGELOG_SHIZURU_SACRED_PUNISH_FORWARD_DIRECTION_0.1.4.md) and [playtest checklist](docs/PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.4.md).
+For a project already on 0.1.4, replace only [CC_AnimationProfiles.json](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/data/CC_AnimationProfiles.json). Keep `CC_ActorAnimation.js` v0.9.1.20. No Plugin Manager order or parameter change is required. See the [0.1.5 changelog](docs/CHANGELOG_SHIZURU_SACRED_PUNISH_ORIENTATION_0.1.5.md) and [playtest checklist](docs/PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.5.md).
 
-## Previous Sacred Punish forward offset adjustment — 0.1.3 (+300px; facing bug)
+## Previous Sacred Punish facing correction — 0.1.4 (superseded)
 
-This prior 0.1.3 candidate increased the offset to +300px but retained the profile-wide source-facing assumption for Slot 3. It is superseded by the per-slot orientation correction in 0.1.4.
+The 0.1.4 profile override set Slot 3 source-facing to `right`, which the user tested and found caused the sprite to appear flipped. Version 0.1.5 changes only that profile value back to `left`, retaining the combat-forward +300px translation logic in plugin v0.9.1.20.
 
 ## Previous Sacred Punish timing / forward-offset test — 0.1.1
 
