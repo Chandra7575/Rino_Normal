@@ -223,3 +223,12 @@ The original frame-10 / frame-11 timing in source integration 0.1.0 is supersede
 The positioning test is increased from +24px to **+100px forward** for Shizuru's one-based skill slot 3 in `CC_AnimationProfiles.json`. The `CC_ActorAnimation.js` v0.9.1.18 implementation is unchanged; it applies the profile value along the current facing direction while that skill clip is active.
 
 This is a data-only visual adjustment. It does not move the tactical root, movement path, collision footprint, target queries, damage popup anchors, projectile anchors, or any other Shizuru action. The frame-8 impact / damage and frame-18 personal-shell presentation remain unchanged. The +100px position is a test candidate and still requires MZ visual acceptance.
+
+
+## 12. Forward offset adjustment 0.1.3 — +300px test
+
+The Shizuru Slot 3 profile value is increased from +100px to **+300px forward**. `CC_ActorAnimation.js` v0.9.1.19 raises validation for `skillArtOffsetXBySlot` from ±120px to ±400px. The profile schema and facing-relative application remain unchanged.
+
+The offset is resolved only while the actor animation state is `skill` and the active one-based slot is 3. When Sacred Punish completes or the animation changes to idle, walk, damage, death, or another state, the slot-specific correction resolves to zero and the artwork returns to its normal profile position. It does not move the logical battlefield root, collision footprint, movement, target selection, damage popup / VFX anchors, or any other skill / animation state.
+
+This +300px value is a visual test candidate only. Confirm the forward shift and automatic return in RPG Maker MZ 1.8.0 before acceptance.
