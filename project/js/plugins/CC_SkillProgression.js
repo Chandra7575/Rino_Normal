@@ -84,7 +84,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_SkillProgression";
-    const VERSION = "0.3.7";
+    const VERSION = "0.3.8";
     const POINTS_PER_LEVEL = 1;
     const MAX_SKILL_LEVEL = 5;
     const MAX_PASSIVE_RANK = 5;
@@ -99,7 +99,8 @@
 
     const SKILLS_BY_ROLE = Object.freeze({
         KNIGHT: Object.freeze([
-            Object.freeze({ key: "knightProtection", name: "PROTECTION", kind: "barrier" })
+            Object.freeze({ key: "knightProtection", name: "PROTECTION", kind: "barrier" }),
+            Object.freeze({ key: "knightSacredPunish", name: "SACRED PUNISH", kind: "damage" })
         ]),
         WARRIOR: Object.freeze([
             Object.freeze({ key: "warriorPowerSlash", name: "POWER SLASH", kind: "damage" }),
