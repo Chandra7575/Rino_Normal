@@ -1,3 +1,12 @@
+CURRENT SHIZURU SACRED PUNISH TIMING / FORWARD-OFFSET TEST 0.1.1 (SOURCE PASS; MZ PLAYTEST PENDING)
+- User-selected visible Slot 3 timing: damage popup / ordered damage + personal-barrier gameplay effects on frame 8; target-grounded impact cue also on frame 8; the persistent personal barrier shell appears on frame 18.
+- `CC_ActorAnimation.js` v0.9.1.18 adds optional `skillArtOffsetXBySlot` profile offsets, measured in screen pixels and applied along the current facing direction only during the selected skill slot.
+- `CC_AnimationProfiles.json` gives Shizuru Slot 3 a 24px forward visual offset. Her battlefield root, movement, collision, targeting, damage popup anchor and other animations remain unchanged.
+- `CC_BattleSkillDefinitions.json` moves Sacred Punish Skill 169's frame-timed ordered effects from provisional frame 10 to frame 8. `CC_BattleVFXPresets.json` moves the localized impact cue to frame 8 and the personal shell to frame 18.
+- Existing Sacred Punish damage / barrier values, Skill IDs, Mana, cooldown, target rules, other Shizuru skills and other Actors remain unchanged.
+- JavaScript syntax and JSON parsing / cross-file assertions pass. Actual RPG Maker MZ 1.8.0 visual frame and forward-offset playtest remains pending.
+- See CHANGELOG_SHIZURU_SACRED_PUNISH_TIMING_OFFSET_0.1.1.md and PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.1.md.
+
 CURRENT SHIZURU SACRED PUNISH ULTIMATE 0.1.0 (SOURCE PASS; MZ PLAYTEST PENDING)
 - Native Skill 169 is Sacred Punish and Shizuru / Actor 3 now assigns it to Slot 3. Skill 167 Saint Heal and Skill 168 Protection remain unchanged.
 - Skill 169 costs 2 Mana, has a 20-second Slot 3 cooldown, and targets one frontmost valid enemy in Shizuru's existing KNIGHT strike range.
