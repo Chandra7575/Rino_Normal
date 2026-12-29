@@ -1,10 +1,16 @@
 # Chain Chronicle-inspired RPG Maker MZ prototype
 
-## Sacred Punish timing / forward-offset test — 0.1.1 (MZ PLAYTEST PENDING)
+## Sacred Punish forward offset adjustment — 0.1.2 (MZ PLAYTEST PENDING)
+
+The Shizuru Slot 3 artwork offset is increased from +24px to **+100px forward** for the current Sacred Punish positioning test. This is a profile-only data change in `CC_AnimationProfiles.json`; `CC_ActorAnimation.js` v0.9.1.18 already supports it. Only the rendered Shizuru artwork moves during Slot 3. Her tactical root, movement, collision, targeting, damage popup anchors and other animations remain unchanged.
+
+For a project already on 0.1.1, replace only [CC_AnimationProfiles.json](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/data/CC_AnimationProfiles.json). No JS plugin replacement is needed. See the [0.1.2 changelog](docs/CHANGELOG_SHIZURU_SACRED_PUNISH_FORWARD_OFFSET_0.1.2.md) and [playtest checklist](docs/PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.2.md).
+
+## Previous Sacred Punish timing / forward-offset test — 0.1.1
 
 Shizuru's Slot 3 Sacred Punish now queues its damage popup on visible animation frame 8, with the localized target impact cue on the same frame. The personal golden barrier shell is delayed until visible frame 18. The physical barrier itself is still applied in the ordered gameplay effect group on frame 8; only its shell presentation is delayed.
 
-`CC_AnimationProfiles.json` gives Shizuru's Slot 3 a 24px forward X offset. It moves the rendered artwork only. Her battlefield anchor, formation position, collision, targeting, damage popup anchors and other animations do not move. `CC_ActorAnimation.js` v0.9.1.18 applies the optional profile field generically.
+The original 0.1.1 profile used a 24px forward X offset; current 0.1.2 increases it to +100px. It moves the rendered artwork only. Her battlefield anchor, formation position, collision, targeting, damage popup anchors and other animations do not move. `CC_ActorAnimation.js` v0.9.1.18 applies the optional profile field generically.
 
 This is a visual test candidate; actual MZ frame alignment and position still need confirmation. See the [0.1.1 changelog](docs/CHANGELOG_SHIZURU_SACRED_PUNISH_TIMING_OFFSET_0.1.1.md) and [playtest checklist](docs/PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.1.md).
 
