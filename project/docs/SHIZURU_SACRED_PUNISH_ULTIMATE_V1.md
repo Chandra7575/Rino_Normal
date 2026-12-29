@@ -1,6 +1,6 @@
 # Shizuru — Sacred Punish Ultimate v1
 
-**Status:** Design draft / implementation not yet started  
+**Status:** Source implementation candidate 0.1.0 / RPG Maker MZ 1.8.0 playtest pending  
 **Development branch:** `feature/shizuru-sacred-punish-ultimate`  
 **Base:** `feature/rpgmaker-class-role-integration` @ `a0ff52909b55bf9c1b3565492aa589d018f448df`  
 **Engine:** RPG Maker MZ 1.8.0  
@@ -190,3 +190,15 @@ No plugin positions should change. Native MP / TP, PriConne Union Burst behavior
 - PriConne Shizuru skill reference: https://priconne.arcticpasserine.com/characters/shizuru/
 - The original Sacred Punish identity is used as a design reference only. Its raw numerical values and PriConne battle loop are not copied.
 - Repository baseline: `feature/rpgmaker-class-role-integration` at `a0ff529`.
+
+## 9. Source integration 0.1.0
+
+A first implementation candidate is now committed on `feature/shizuru-sacred-punish-ultimate`.
+
+- Actor 3 assigns Skill 169 to Slot 3; native Skill 169 is Sacred Punish and retains the current 167 / 168 records.
+- The Actor-owned definition contains ordered damage and self-barrier effects, 2 Mana, 20-second cooldown, 2.20× Effective ATK, 12% source-Max-HP barrier and 10-second duration.
+- The shared executor now supports reusable `executionTiming: { mode: "skillFrame", frame: N }` groups for damage / protection actions. Sacred Punish currently uses frame 10 as a provisional impact candidate.
+- The self-barrier uses the existing physical-barrier API, with replacement semantics. The VFX engine now captures barriers applied after activation and binds the shell to the exact barrier object.
+- The adapter, Knight progression table and golden VFX preset are updated. Existing plugin positions and Shizuru animation assets are unchanged.
+
+Source validation: the five modified JavaScript plugins pass V8 syntax compilation; Actor / Skill / definition / preset consistency assertions pass. These checks do not establish an RPG Maker MZ playtest result. The frame-10 hit, damage / popup, barrier behavior, persistent shell, interruption behavior and cross-skill regression remain pending the accompanying playtest checklist.
