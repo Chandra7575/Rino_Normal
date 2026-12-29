@@ -1,10 +1,10 @@
 /*:
  * @target MZ
- * @plugindesc v0.8.38 Shows Protection shield durability through color saturation and brightness (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.8.39 Supports Sacred Punish self-barrier capture and persistent shield VFX (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
- * CC_BattleVFX.js v0.8.38
+ * CC_BattleVFX.js v0.8.39
  * ---------------------------------------------------------------------------
  * VERSION 0.8.38 - PROTECTION SHIELD DURABILITY COLOR
  * - Gradually reduce the golden Protection shell's saturation and brightness
@@ -133,7 +133,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleVFX";
-    const VERSION = "0.8.38";
+    const VERSION = "0.8.39";
     const PRESET_FILE = "data/CC_BattleVFXPresets.json";
     const MAX_ACTIVE_SEQUENCES = 8;
     const MAX_ACTIVE_BASIC_ATTACK_SEQUENCES = 12;
@@ -2887,6 +2887,7 @@
 
     function playProtectionShell(scene, sequence, config) {
         sequence.protectionShellEventFired = true;
+        sequence.protectionCapturePending = false;
         const sourceActorId = Math.max(0,
             Math.floor(Number(sequence.unit && sequence.unit.databaseActorId) || 0));
         if (!scene || sourceActorId <= 0 || !Array.isArray(scene._players)) return;
@@ -2919,7 +2920,10 @@
 
         let createdCount = 0;
         for (const ally of recipients) {
+            const expectedBarrier = barrierRefs && barrierRefs.get(ally);
             const barrier = ally._ccPhysicalBarrier;
+            if (!expectedBarrier || barrier !== expectedBarrier ||
+                Number(barrier.amount) <= 0 || Number(barrier.remaining) <= 0) continue;
             const ground = protectionGroundPoint(ally);
             if (!ground || !Number.isFinite(ground.x) || !Number.isFinite(ground.y)) continue;
             const entry = addSprite(scene, sequence, textures().protectionShell,
@@ -3866,7 +3870,7 @@
 
     function dispatchProtectionShellOnAnimationEnd(scene, sequence, interrupted) {
         if (!scene || scene._result || !sequence ||
-            sequence.presetId !== "shizuru_protection" ||
+            sequence.protectionCapturePending !== true ||
             sequence.protectionShellEventFired) return;
 
         const event = sequence.preset && Array.isArray(sequence.preset.events)
@@ -3878,9 +3882,9 @@
             }) : null;
         if (!event) return;
 
-        // This cast succeeded and already applied its barriers. If the one-shot
-        // clip ends before the authored frame-25 callback, still create the
-        // recipient visuals at animation end instead of silently losing them.
+        // A barrier may be applied at activation or at a data-driven skill
+        // impact frame. If the one-shot clip ends before its authored shell
+        // event, still create the captured recipient visuals at animation end.
         sequence.protectionShellTrigger = interrupted
             ? "animation-interrupted-fallback" : "animation-complete-fallback";
         fireEvent(scene, sequence, event);
@@ -4171,10 +4175,34 @@
             !proto._ccBattleVfxProtectionCaptureInstalled) {
             proto.applyPhysicalBarrier = function(ally, amount, duration, source = null) {
                 const result = originalApplyPhysicalBarrier.apply(this, arguments);
+                if (!result || !ally || !source) return result;
+                const barrier = ally._ccPhysicalBarrier || null;
                 const capture = this._ccBattleVfxProtectionCapture;
-                if (result && capture && capture.sourceUnit === source &&
-                    capture.barriers instanceof Map && ally) {
-                    capture.barriers.set(ally, ally._ccPhysicalBarrier || null);
+                if (capture && capture.sourceUnit === source &&
+                    capture.barriers instanceof Map) {
+                    capture.barriers.set(ally, barrier);
+                }
+
+                // Frame-timed effects execute after activateSkill has returned.
+                // Keep the already-created VFX sequence linked to the exact
+                // barrier object that arrives on the impact callback.
+                const sequences = this._ccBattleVfxSequences;
+                if (Array.isArray(sequences)) {
+                    for (const sequence of sequences) {
+                        if (!sequence || sequence.unit !== source ||
+                            sequence.protectionCapturePending !== true ||
+                            !(sequence.protectionBarrierRefs instanceof Map)) continue;
+                        sequence.protectionBarrierRefs.set(ally, barrier);
+                        if (!Array.isArray(sequence.protectionRecipients)) {
+                            sequence.protectionRecipients = [];
+                        }
+                        if (!sequence.protectionRecipients.includes(ally)) {
+                            sequence.protectionRecipients.push(ally);
+                        }
+                        sequence.protectionCapturedRecipientCount =
+                            sequence.protectionRecipients.length;
+                        break;
+                    }
                 }
                 return result;
             };
@@ -4194,7 +4222,14 @@
             const targetConfig = targetConfigForPresentation(config, presentationResolution);
             let target = requestedPresetId
                 ? resolveTarget(this, unit, chosenTarget, targetConfig) : null;
-            const protectionCapture = requestedPresetId === "shizuru_protection"
+            const hasPhysicalBarrierEffect = !!(config &&
+                config.actorOwnedDefinition === true &&
+                Array.isArray(config.effects) &&
+                config.effects.some(effect => effect &&
+                    effect.type === "protection" &&
+                    effect.protectionKey === "physicalBarrier"));
+            const protectionCapture = hasPhysicalBarrierEffect ||
+                requestedPresetId === "shizuru_protection"
                 ? { sourceUnit: unit, barriers: new Map() } : null;
             const previousProtectionCapture = this._ccBattleVfxProtectionCapture || null;
             if (protectionCapture) this._ccBattleVfxProtectionCapture = protectionCapture;
@@ -4269,11 +4304,10 @@
                             sequence.protectionRecipients = Array.from(
                                 protectionCapture.barriers.keys()
                             ).filter(validUnit);
-                            sequence.protectionBarrierRefs = new Map(
-                                sequence.protectionRecipients.map(ally =>
-                                    [ally, protectionCapture.barriers.get(ally)]
-                                )
-                            );
+                            // Keep the same Map: a deferred skill effect can
+                            // add its barrier after this activation wrapper exits.
+                            sequence.protectionBarrierRefs = protectionCapture.barriers;
+                            sequence.protectionCapturePending = true;
                             sequence.protectionShellEventFired = false;
                             sequence.protectionCapturedRecipientCount =
                                 sequence.protectionRecipients.length;
