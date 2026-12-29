@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.3.3 Validates Actor-owned ATK-scaled healing and physical barriers (MZ 1.8.0).
+ * @plugindesc v0.3.4 Validates self barriers and animation-frame skill timing (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -41,7 +41,7 @@
     "use strict";
 
     const PLUGIN_NAME = "CC_BattleSkillDefinitions";
-    const VERSION = "0.3.3";
+    const VERSION = "0.3.4";
     const SCHEMA_VERSION = 1;
     const DATA_FILE = "data/CC_BattleSkillDefinitions.json";
     const TARGET_TYPES = ["self", "singleEnemy", "multipleEnemies", "singleAlly", "allAllies"];
@@ -474,9 +474,13 @@
                 }
             } else if (effect.type === "protection") {
                 const barrier = effect.barrier;
+                const validTargetSelector = effect.targetSelector === "source" ||
+                    effect.targetSelector === "allAlliesWithinRange";
+                const validRange = effect.targetSelector === "source"
+                    ? effect.rangePx === undefined
+                    : positiveNumber(effect.rangePx) && effect.rangePx <= 1000;
                 if (effect.protectionKey !== "physicalBarrier" ||
-                    effect.targetSelector !== "allAlliesWithinRange" ||
-                    !positiveNumber(effect.rangePx) || effect.rangePx > 1000 ||
+                    !validTargetSelector || !validRange ||
                     !positiveNumber(effect.durationSeconds) ||
                     !barrier || barrier.mode !== "sourceMaxHpPercent" ||
                     !positiveNumber(barrier.basePercent) || barrier.basePercent > 100 ||
@@ -617,6 +621,23 @@
         validateTargeting(definition.targeting, skillId);
         validateImpactArea(definition.impactArea, skillId);
         validateEffects(definition.effects, skillId);
+
+        if (definition.executionTiming !== undefined) {
+            const timing = definition.executionTiming;
+            if (!timing || typeof timing !== "object" || Array.isArray(timing) ||
+                timing.mode !== "skillFrame" ||
+                !Number.isSafeInteger(timing.frame) || timing.frame < 1 || timing.frame > 60) {
+                issue("error", "execution-timing-invalid",
+                    "executionTiming requires mode skillFrame and an integer frame from 1 to 60.",
+                    skillId, "executionTiming");
+            } else if (!Array.isArray(definition.effects) ||
+                !definition.effects.every(effect => effect &&
+                    ["damage", "protection"].includes(effect.type))) {
+                issue("error", "execution-timing-effect-unsupported",
+                    "skillFrame timing currently supports ordered damage and protection effects only.",
+                    skillId, "executionTiming");
+            }
+        }
 
         if (!definition.autoUse || typeof definition.autoUse !== "object" ||
             typeof definition.autoUse.enabled !== "boolean" ||
