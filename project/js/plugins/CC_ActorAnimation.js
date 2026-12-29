@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.18 Supports skill-slot-only forward art offsets (MZ 1.8.0).
+ * @plugindesc v0.9.1.19 Supports skill-slot art offsets up to 400px (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,9 +9,10 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.18
+ * CC_ActorAnimation.js v0.9.1.19
  * ---------------------------------------------------------------------------
- * VERSION 0.9.1.18 - SKILL-SLOT ART OFFSETS
+ * VERSION 0.9.1.19 - SKILL-SLOT ART OFFSETS
+ * - Raise the validated profile offset limit from 120px to 400px.
  * - Support optional profile skillArtOffsetXBySlot values (1-based skill slots).
  * - Apply the configured X offset along the actor's current facing direction.
  * - Limit the correction to that skill clip; logical roots, movement, collision,
@@ -485,7 +486,7 @@
         for (const [slot, value] of Object.entries(raw)) {
             const slotNumber = Number(slot);
             const offset = Number(value);
-            if (!/^[1-3]$/.test(slot) || !Number.isFinite(offset) || Math.abs(offset) > 120) {
+            if (!/^[1-3]$/.test(slot) || !Number.isFinite(offset) || Math.abs(offset) > 400) {
                 throw new Error("Invalid skill art offset for " + profileId + " slot " + slot);
             }
             result[slotNumber - 1] = offset;
@@ -1872,7 +1873,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.18",
+        version: "0.9.1.19",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -2030,6 +2031,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.18. Current-frame visible-art bounds are available; animation behavior is unchanged.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.19. Current-frame visible-art bounds are available; animation behavior is unchanged.");
     loadAnimationManifest();
 })();
