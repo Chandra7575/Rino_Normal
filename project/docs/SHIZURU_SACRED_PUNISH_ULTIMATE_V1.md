@@ -212,7 +212,7 @@ The user inspected the Slot 3 clip and assigned these visible-frame cues:
 | 8 | Damage popup / hit result; the ordered damage effect and following self-barrier gameplay effect are committed by the callback immediately before this frame. The localized target-grounded impact cue also fires on this frame. |
 | 18 | Shizuru's persistent personal golden barrier shell becomes visible. |
 
-The gameplay barrier is still applied at frame 8 so the damage and barrier remain one atomic ordered effect group. Only the shell presentation is delayed until frame 18. The VFX sequence captures the exact barrier object when the gameplay effect applies and retains it until the authored shell event.
+The gameplay barrier is still applied at frame 8 so the damage and barrier remain one atomic ordered effect group. Only the shell presentation is delayed until frame 18. The VFX sequence captures the exact barrier object when the gameplay effect applies and retains it until the authored shell event. Preset event counters represent completed-frame callbacks: callback 7 fires as visible frame 8 begins, and callback 17 fires as visible frame 18 begins.
 
 For a positioning test, `CC_AnimationProfiles.json` now gives Shizuru a 24px forward X art offset for one-based skill slot 3. `CC_ActorAnimation.js` v0.9.1.18 resolves the direction from the profile's source-facing plus current flip state. The correction moves only the rendered actor artwork while Sacred Punish is playing; it does not move the logical battlefield anchor, party card, collision footprint, targeting, projectiles, popup anchors, or any other animation. The offset disappears automatically when the clip returns to idle.
 
