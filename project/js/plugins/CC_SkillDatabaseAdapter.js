@@ -1,14 +1,14 @@
 /*:
  * @target MZ
- * @plugindesc v0.1.7 Maps Shizuru's Protection Skill 168 into custom battle metadata (MZ 1.8.0).
+ * @plugindesc v0.1.8 Maps Shizuru's Sacred Punish Skill 169 into custom battle metadata (MZ 1.8.0).
  * @author OpenAI
  *
  * @help
  * CC_SkillDatabaseAdapter.js
  * ---------------------------------------------------------------------------
- * VERSION 0.1.8 - SHIZURU PROTECTION SKILL 168
- * - Map the unique knightSaintHeal key and compact HEAL label to native Skill 167.
- * - Retire native database adapter keys for the removed Guard / Arcane Nova records.
+ * VERSION 0.1.8 - SHIZURU SACRED PUNISH SKILL 169
+ * - Add the knightSacredPunish metadata key and compact PUNISH label for native Skill 169.
+ * - Retain the existing Saint Heal 167 and Protection 168 mappings.
  * - Keep native Skill metadata read-only; tactical behavior remains owned by plugins #17 / #18.
  * ---------------------------------------------------------------------------
  * VERSION 0.1.2 - READ-ONLY DATABASE SKILL METADATA
