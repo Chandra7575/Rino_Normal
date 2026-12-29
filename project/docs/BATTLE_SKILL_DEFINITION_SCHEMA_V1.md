@@ -27,6 +27,7 @@ schemaVersion is currently 1. definitionSet must be cc-battle-skill-definitions.
 - cooldownSeconds: non-negative seconds, independently tracked by Actor slot.
 - targeting: target type, primary-target acquisition and effect-target geometry.
 - impactArea: optional projectile impact behavior (spreadOnly or damageArea); this does not replace targeting or direct-effect AoE selection.
+- executionTiming: optional ordered-effect callback timing. Schema v1 currently accepts `{ mode: "skillFrame", frame: integer }` for damage / protection effect sequences.
 - effects: ordered list of registered effect types.
 - autoUse: enable flag, priority and a validated condition expression.
 - presentation: optional action cue plus an optional vfxPreset identifier. The VFX engine resolves the identifier against data/CC_BattleVFXPresets.json; presentation changes are visual-only and do not alter ordered gameplay effects.
@@ -67,7 +68,12 @@ An effect may use a selector independent of the general damage selector. Mage No
 
 ### Protection / physical barrier effect
 
-Schema v1 supports the `protection` effect for Shizuru's finite-capacity `physicalBarrier` mode. It uses `targetSelector: "allAlliesWithinRange"`, a positive `rangePx`, `durationSeconds`, and `barrier: { mode: "sourceMaxHpPercent", basePercent, skillLevelBonusPercent }`. Capacity is `source Max HP × basePercent × [1 + (Skill Level − 1) × skillLevelBonusPercent / 100]`. Each target stores its own capacity and remaining duration. Reapplication replaces / refreshes rather than stacks. Physical hits consume capacity after DEF / DMG RES processing; magical hits and Poison / Burn ticks bypass it. Skill Chain does not change barrier capacity or duration.
+Schema v1 supports the `protection` effect for Shizuru's finite-capacity `physicalBarrier` mode. The target selector may be either:
+
+- `allAlliesWithinRange` with a positive `rangePx`: every living deployed ally inside the source's range, including the source if in range. This is used by Protection / Skill 168.
+- `source` without `rangePx`: only the acting Actor. This is used by Sacred Punish / Skill 169.
+
+Both forms require `durationSeconds` and `barrier: { mode: "sourceMaxHpPercent", basePercent, skillLevelBonusPercent }`. Capacity is `source Max HP × basePercent × [1 + (Skill Level − 1) × skillLevelBonusPercent / 100]`. Each target stores its own capacity and remaining duration. Reapplication replaces / refreshes rather than stacks. Physical hits consume capacity after DEF / DMG RES processing; magical hits and Poison / Burn ticks bypass it. Skill Chain does not change barrier capacity or duration.
 
 ## Projectile impact areas
 
@@ -178,9 +184,23 @@ Validation includes schema version, canonical ID keys, native $dataSkills record
 
 If the file, a database record, a mapping or a configured-slot definition is invalid, the loader reports errors and exposes no ready definition set. It does not block boot or modify current battle execution.
 
-## Current Protection implementation boundary
+## Frame-timed ordered effects
 
-The current definition set contains Skill IDs 161–168. Skill 167 is Shizuru's Saint Heal; Skill 168 is the Actor-owned Protection physical barrier. Loader v0.3.3 validates the ATK-scaled `heal` effect and `allAlliesWithinRange` protection selector. Actor Skill Execution v0.5.9 executes Saint Heal recovery from Effective ATK and applies finite barriers. Actual MZ 1.8.0 validation of the new healing behavior remains pending.
+An optional `executionTiming` object supports `{ mode: "skillFrame", frame: N }`, where `N` is a one-based Actor skill animation frame (1–60). The executor queues the skill's validated damage and protection actions as one ordered impact group, then dispatches them through the shared completed-frame callback. The configured frame is the visible frame associated with the hit; the callback threshold is the preceding completed frame, so damage is committed immediately before the configured frame appears. Mana and the slot cooldown are committed once on activation. If the skill clip completes or is interrupted before the callback, the pending group is discarded and the committed resources are not refunded. If an Actor animation queue cannot be established, the executor retains its immediate-effect compatibility path. VFX frame events remain separate from gameplay timing.
+
+## Current Shizuru definitions
+
+| Skill ID | Actor / Slot | Name | Mana | Cooldown | Ordered effect contract |
+|---:|---|---|---:|---:|---|
+| 167 | Shizuru / Slot 1 | Saint Heal | 1 | 10s | ATK-scaled healing to the living deployed ally with the lowest HP percentage |
+| 168 | Shizuru / Slot 2 | Protection | 1 | 12s | 8% source Max HP physical barriers to living allies within 150px for 12s; +10% relative potency per level |
+| 169 | Shizuru / Slot 3 | Sacred Punish | 2 | 20s | 2.20× Effective ATK physical damage to one frontmost valid enemy, then a 12% source Max HP barrier on Shizuru for 10s; +10% relative growth per level |
+
+Sacred Punish uses `executionTiming: { mode: "skillFrame", frame: 10 }` as the initial source candidate. Its Slot 3 atlas has 30 frames; frame 10 must be confirmed as the correct impact frame in RPG Maker MZ 1.8.0. Its personal barrier uses `targetSelector: "source"` and replaces Shizuru's current barrier; Protection barriers on other allies remain untouched.
+
+## Current implementation boundary
+
+The current definition set contains Skill IDs 161–169 (nine definitions). Loader v0.3.4 validates source-only and ranged physical barriers plus the optional `executionTiming` metadata. Actor Skill Execution v0.5.10 supports frame-timed ordered damage / protection actions. Actual RPG Maker MZ 1.8.0 visual, timing, damage, barrier lifecycle and regression acceptance remains pending.
 
 ## Historical M4A / M4B implementation boundary
 
