@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.5.10 Adds data-driven animation-frame ordered skill effects (RPG Maker MZ 1.8.0).
+ * @plugindesc v0.5.10 Executes data-driven animation-frame ordered skill effects (RPG Maker MZ 1.8.0).
  * @author OpenAI
  *
  * @help
@@ -918,9 +918,13 @@
             }
             if (effect.type === "protection") {
                 const barrier = effect.barrier;
+                const validTargetSelector = effect.targetSelector === "source" ||
+                    effect.targetSelector === "allAlliesWithinRange";
+                const validRange = effect.targetSelector === "source"
+                    ? effect.rangePx === undefined
+                    : Number.isFinite(Number(effect.rangePx)) && Number(effect.rangePx) > 0;
                 return effect.protectionKey === "physicalBarrier" &&
-                    effect.targetSelector === "allAlliesWithinRange" &&
-                    Number.isFinite(Number(effect.rangePx)) && Number(effect.rangePx) > 0 &&
+                    validTargetSelector && validRange &&
                     Number.isFinite(Number(effect.durationSeconds)) && Number(effect.durationSeconds) > 0 &&
                     barrier && barrier.mode === "sourceMaxHpPercent" &&
                     Number.isFinite(Number(barrier.basePercent)) && Number(barrier.basePercent) > 0 &&
