@@ -6,6 +6,13 @@
  * @help
  * CC_BattleVFX.js v0.8.39
  * ---------------------------------------------------------------------------
+ * VERSION 0.8.39 - DATA-DRIVEN SELF-BARRIER CAPTURE
+ * - Capture Actor-owned physical barriers that are applied on a delayed skill
+ *   impact frame, then bind the persistent shell to that exact barrier object.
+ * - Keep Shizuru's Sacred Punish personal shell and existing Protection's
+ *   multi-recipient shells on the same stable ground-pivot / durability renderer.
+ * - Preserve the existing Protection fallback event and all other presets.
+ * ---------------------------------------------------------------------------
  * VERSION 0.8.38 - PROTECTION SHIELD DURABILITY COLOR
  * - Gradually reduce the golden Protection shell's saturation and brightness
  *   as its exact barrier loses capacity; full capacity keeps the original look.
