@@ -38,6 +38,7 @@ Install this coordinated Sacred Punish update from `feature/shizuru-sacred-punis
 | Position / data | Destination | Source |
 |---|---|---|
 | #11 | `js/plugins/CC_SkillProgression.js` | [v0.3.8 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_SkillProgression.js) |
+| #13 | `js/plugins/CC_ProgressionMenu.js` | [v0.7.6 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ProgressionMenu.js) |
 | #14 | `js/plugins/CC_SkillDatabaseAdapter.js` | [v0.1.8 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_SkillDatabaseAdapter.js) |
 | #17 | `js/plugins/CC_BattleSkillDefinitions.js` | [v0.3.4 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_BattleSkillDefinitions.js) |
 | #18 | `js/plugins/CC_ActorSkillExecution.js` | [v0.5.10 raw](https://raw.githubusercontent.com/Chandra7575/Rino_Normal/feature/shizuru-sacred-punish-ultimate/project/js/plugins/CC_ActorSkillExecution.js) |
