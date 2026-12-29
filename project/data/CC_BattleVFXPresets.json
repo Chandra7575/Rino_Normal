@@ -370,6 +370,55 @@
           "finalScaleY": 1
         }
       }
+    },
+    "shizuru_sacred_punish": {
+      "events": [
+        {
+          "frame": 3,
+          "action": "start",
+          "component": "castMotes"
+        },
+        {
+          "frame": 9,
+          "action": "stop",
+          "component": "castMotes"
+        },
+        {
+          "frame": 11,
+          "action": "play",
+          "component": "personalShell"
+        }
+      ],
+      "components": {
+        "castMotes": {
+          "type": "healGather",
+          "anchor": "source",
+          "offsetX": 0,
+          "offsetY": -72,
+          "emitEveryTicks": 2,
+          "particleScale": 0.62,
+          "particleLifeTicks": 38,
+          "opacity": 0.96,
+          "fadeTicks": 8,
+          "tint": 16766826
+        },
+        "personalShell": {
+          "type": "protectionShell",
+          "anchor": "target",
+          "offsetX": 0,
+          "offsetY": -85,
+          "scaleX": 1,
+          "scaleY": 1,
+          "opacity": 0.52,
+          "fadeInTicks": 8,
+          "fadeOutTicks": 22,
+          "growTicks": 16,
+          "initialScaleX": 0.7,
+          "initialScaleY": 0.76,
+          "finalScaleX": 1,
+          "finalScaleY": 1
+        }
+      }
     }
   }
 }
