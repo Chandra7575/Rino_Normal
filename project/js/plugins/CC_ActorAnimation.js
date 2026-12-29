@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v0.9.1.19 Supports skill-slot art offsets up to 400px (MZ 1.8.0).
+ * @plugindesc v0.9.1.20 Supports per-slot source-facing and forward art offsets (MZ 1.8.0).
  * @author OpenAI
  *
  * @param Enabled
@@ -9,10 +9,12 @@
  * @default true
  *
  * @help
- * CC_ActorAnimation.js v0.9.1.19
+ * CC_ActorAnimation.js v0.9.1.20
  * ---------------------------------------------------------------------------
- * VERSION 0.9.1.19 - SKILL-SLOT ART OFFSETS
- * - Raise the validated profile offset limit from 120px to 400px.
+ * VERSION 0.9.1.20 - PER-SLOT SKILL FACING
+ * - Support skillSourceFacingBySlot overrides for differently oriented skill atlases.
+ * - Apply skill art offsets along defaultFacing, independent of atlas mirroring.
+ * - Retain the ±400px validated per-slot offset range.
  * - Support optional profile skillArtOffsetXBySlot values (1-based skill slots).
  * - Apply the configured X offset along the actor's current facing direction.
  * - Limit the correction to that skill clip; logical roots, movement, collision,
@@ -494,6 +496,23 @@
         return Object.freeze(result);
     }
 
+    function createSkillSourceFacingConfig(raw, profileId) {
+        if (raw == null) return Object.freeze({});
+        if (typeof raw !== "object" || Array.isArray(raw)) {
+            throw new Error("Invalid skillSourceFacingBySlot for " + profileId);
+        }
+        const result = {};
+        for (const [slot, value] of Object.entries(raw)) {
+            const slotNumber = Number(slot);
+            const facing = String(value || "").trim().toLowerCase();
+            if (!/^[1-3]$/.test(slot) || (facing !== "left" && facing !== "right")) {
+                throw new Error("Invalid skill source facing for " + profileId + " slot " + slot);
+            }
+            result[slotNumber - 1] = facing;
+        }
+        return Object.freeze(result);
+    }
+
     function createGroundingConfig(profileData, defaultData, profileId) {
         const profileConfig = profileData && typeof profileData === "object" ? profileData : {};
         const defaultsConfig = defaultData && typeof defaultData === "object" ? defaultData : {};
@@ -580,6 +599,7 @@
         }
         const offsets = createFrameArtOffsetConfig(data.frameArtOffsetYByState, profileId);
         const skillArtOffsets = createSkillArtOffsetConfig(data.skillArtOffsetXBySlot, profileId);
+        const skillSourceFacings = createSkillSourceFacingConfig(data.skillSourceFacingBySlot, profileId);
         const attackHitFrame = data.attackHitFrame == null ? 0 : Number(data.attackHitFrame);
         const attackAdvanceX = data.attackAdvanceX == null ? 0 : Number(data.attackAdvanceX);
         if (!Number.isInteger(attackHitFrame) || attackHitFrame < 0 ||
@@ -599,7 +619,10 @@
             artBottomOffset: artOffsetBottom,
             grounding,
             attackHitFrame, attackAdvanceX,
-            frameArtOffsetYByState: offsets, skillArtOffsetXBySlot: skillArtOffsets, skillSheets,
+            frameArtOffsetYByState: offsets,
+            skillArtOffsetXBySlot: skillArtOffsets,
+            skillSourceFacingBySlot: skillSourceFacings,
+            skillSheets,
             sheetCellWidths: Object.freeze(sheetCellWidths),
             animations: Object.freeze({ idle, walk, attack, skill, damage, death, result })
         });
@@ -1377,10 +1400,13 @@
             ? Number(profile.skillArtOffsetXBySlot[animation.skillSlot]) : 0;
         // Source-facing plus the flip flag identifies the direction the artwork faces.
         // Apply the profile correction along that direction, and only for that skill slot.
-        const facesRight = profile
-            ? ((profile.sourceFacing === "right") !== flipHorizontally) : true;
+        // A skill's visual correction follows the actor's configured combat
+        // facing, not the source orientation of its atlas. Those are separate:
+        // skillSourceFacingBySlot controls mirroring; defaultFacing controls
+        // which side is forward in the battlefield.
+        const skillFacesRight = profile ? profile.defaultFacing === "right" : true;
         const skillArtOffsetX = Number.isFinite(configuredSkillOffset)
-            ? configuredSkillOffset * (facesRight ? 1 : -1) : 0;
+            ? configuredSkillOffset * (skillFacesRight ? 1 : -1) : 0;
         const visualActionOffsetX = attackAdvanceX + skillArtOffsetX;
         const rootX = cardX + ART_OFFSET_X;
         const rootY = cardY;
@@ -1478,12 +1504,19 @@
         const definition = profile && profile.animations[state];
         if (!animation || !profile || !definition) return;
         if (animation.state === "death" && state !== "death") return;
-        // Idle always returns to the source artwork's left-facing direction.
-        // Attacks and skills use the normal enemy-facing combat direction.
+        const safeSkillSlot = Math.max(0, Math.min(profile.skillSheets.length - 1,
+            Math.floor(Number(skillSlot) || 0)));
+        // Idle retains its dedicated source-facing rule. Attacks use the
+        // profile-wide source direction; skills may override source facing
+        // per slot when an atlas was authored in the opposite direction.
         if (state === "idle") {
             animation.facingFlip = profile.idleFacingFlip;
-        } else if (state === "attack" || state === "skill") {
+        } else if (state === "attack") {
             animation.facingFlip = profile.defaultFacingFlip;
+        } else if (state === "skill") {
+            const skillSourceFacing = profile.skillSourceFacingBySlot
+                ? profile.skillSourceFacingBySlot[safeSkillSlot] : null;
+            animation.facingFlip = (skillSourceFacing || profile.sourceFacing) !== profile.defaultFacing;
         }
         if (animation.state === "attack" && state !== "attack") {
             animation.pendingBasicAttack = null;
@@ -1497,8 +1530,6 @@
                 unit, animation.state, state
             );
         }
-        const safeSkillSlot = Math.max(0, Math.min(profile.skillSheets.length - 1,
-            Math.floor(Number(skillSlot) || 0)));
         const nextSheet = state === "skill"
             ? profile.skillSheets[safeSkillSlot] : definition.base;
         const sameAction = animation.state === state &&
@@ -1873,7 +1904,7 @@
 
     function mappedRoleValues(selector) { const result = {}; for (const [role, profile] of Object.entries(ACTOR_PROFILES)) result[role] = selector(profile); return Object.freeze(result); }
     window.CC_ActorAnimation = Object.freeze({
-        version: "0.9.1.19",
+        version: "0.9.1.20",
         get actorArtHorizontalOffsets() { return mappedRoleValues(profile => profile.artOffsetX); },
         get actorArtBottomOffsets() { return mappedRoleValues(profile => profile.artBottomOffset); },
         get defaultAllyArtOffsets() { return DEFAULT_ART_OFFSETS; },
@@ -2031,6 +2062,6 @@
         play(unit, state, skillSlot = 0) { const profile = actorProfileForUnit(unit); if (!profile || !profile.animations[state]) return false; playAction(unit, state, skillSlot); return !!unit._ccActorAnimation; },
         profileForUnit(unit) { const profile = actorProfileForUnit(unit); return profile ? Object.freeze({ profileId: profile.profileId, actorId: profile.actorId, archetype: profile.archetype, pivot: profile.pivot, sourceFacing: profile.sourceFacing, walkSourceFacing: profile.walkSourceFacing, defaultFacing: profile.defaultFacing, attackHitFrame: profile.attackHitFrame, attackAdvanceX: profile.attackAdvanceX, allowMovementFlip: profile.allowMovementFlip }) : null; }
     });
-    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.19. Current-frame visible-art bounds are available; animation behavior is unchanged.");
+    console.info("[" + PLUGIN_NAME + "] Installed v0.9.1.20. Current-frame visible-art bounds are available; animation behavior is unchanged.");
     loadAnimationManifest();
 })();
