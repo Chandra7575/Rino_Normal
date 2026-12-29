@@ -205,7 +205,7 @@ Stable positions #1–#8 and existing optional positions #9–#19 remain unchang
 | #10 | `CC_ArrowProjectile.js` | 0.3.23 | Retains the user-confirmed Break Arrow continuation fix; adds Arrow Rain-only 0.16s pale-cyan airborne trail; MZ visual / regression test pending |
 | #11 | `CC_SkillProgression.js` | 0.3.8 | Adds Knight Sacred Punish alongside Protection; existing progression retained |
 | #12 | `CC_ProgressionUI.js` | 0.2.2 | Displays Protection barrier potency; MZ validation pending |
-| #13 | `CC_ProgressionMenu.js` | 0.7.5 | Shows Protection's 8% base barrier and level-scaled capacity values |
+| #13 | `CC_ProgressionMenu.js` | 0.7.6 | Shows Sacred Punish damage coefficient and self-barrier scaling per Skill Level; retains Protection capacity display |
 | #14 | `CC_SkillDatabaseAdapter.js` | 0.1.8 | Maps nine active native skills, including `knightSacredPunish` / PUNISH at Skill 169 |
 | #15 | `CC_CharacterRegistry.js` | 0.1.0 | Registry confirmed in MZ 1.8.0 |
 | #16 | `CC_ActorSkillKit.js` | 0.1.0 | Actor-owned kit resolver confirmed in MZ 1.8.0 |
