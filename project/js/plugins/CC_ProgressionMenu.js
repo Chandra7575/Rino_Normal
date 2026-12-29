@@ -174,7 +174,7 @@
 
     const skillDescriptions = {
         knightProtection: `Grants living allies within 150 tactical pixels a physical barrier for 12 seconds. Capacity starts at ${PROTECTION_BASE_PERCENT}% of Shizuru's Max HP and grows by 10% relative per level (11.2% at Level 5). Reapplication refreshes rather than stacks; magical hits and status ticks bypass it.`,
-        knightSacredPunish: `Ultimate: deals ${SACRED_PUNISH_BASE_ATK_MULTIPLIER.toFixed(2)}x Effective ATK Physical damage to one enemy, then grants Shizuru a personal Physical barrier equal to ${SACRED_PUNISH_BASE_BARRIER_PERCENT}% of her Max HP for 10 seconds. Damage and barrier capacity both gain 10% relative potency per Skill Level. The barrier replaces her current barrier; Magic and status ticks bypass it.`,
+        knightSacredPunish: `One enemy: ${SACRED_PUNISH_BASE_ATK_MULTIPLIER.toFixed(2)}x Effective ATK Physical damage. Shizuru then gains a ${SACRED_PUNISH_BASE_BARRIER_PERCENT}% Max HP personal barrier for 10s. Both scale +10% relative per Skill Level.`,
         warriorPowerSlash: "Direct melee attack. Each skill level adds 10% of its configured base damage.",
         archerVolley: "Self-buff: raises Physical ATK and Physical Crit Rate. Each skill level increases both buff magnitudes by 10% of their base values.",
         archerArrowStorm: "Break Arrow: damages one enemy in front. Skill levels increase configured base damage.",
@@ -337,7 +337,7 @@
                 const damageMultiplier = SACRED_PUNISH_BASE_ATK_MULTIPLIER * levelFactor;
                 const barrierPercent = SACRED_PUNISH_BASE_BARRIER_PERCENT * levelFactor;
                 return "Lv " + rank + ": " + damageMultiplier.toFixed(2) +
-                    "x ATK + " + barrierPercent.toFixed(2) + "% Shizuru MHP barrier";
+                    "x / " + barrierPercent.toFixed(2) + "% MHP";
             }
             const bonus = Math.max(0, rank - 1) * Number(e.bonusPerLevelPercent || 10);
             if (e.kind === "buff") {
@@ -366,8 +366,8 @@
             }
             if (e.key === "knightSacredPunish") {
                 return selectedRank <= 1
-                    ? "BASE · 2.20x ATK + 12% MHP BARRIER"
-                    : "+10% RELATIVE DAMAGE AND BARRIER";
+                    ? "BASE · 2.20x ATK / 12% MHP"
+                    : "+10% RELATIVE DAMAGE / BARRIER";
             }
             if (e.kind === "buff") {
                 return selectedRank <= 1
