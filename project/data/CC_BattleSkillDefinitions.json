@@ -465,7 +465,8 @@
           "power": {
             "mode": "formula",
             "atkMultiplier": 2.2,
-            "flatPower": 0
+            "flatPower": 0,
+            "referenceDamage": 50.6
           },
           "element": "source"
         },
