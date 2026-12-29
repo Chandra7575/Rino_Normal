@@ -1,3 +1,12 @@
+CURRENT SHIZURU SACRED PUNISH FORWARD OFFSET 0.1.2 (SOURCE PASS; MZ VISUAL TEST PENDING)
+- Increased `profiles.shizuru.skillArtOffsetXBySlot["3"]` in `CC_AnimationProfiles.json` from +24px to +100px forward.
+- No JavaScript plugin change: `CC_ActorAnimation.js` v0.9.1.18 already applies the profile offset only during the configured skill slot, along the current facing direction.
+- Sacred Punish visible frame 8 damage / impact and visible frame 18 personal-shell timing are unchanged. Gameplay barrier is still applied in the ordered frame-8 effect group; only its shell appears at frame 18.
+- Shizuru's logical root, movement, collision, targeting, damage popup anchors, other skills / animations, other Actors, Mana, cooldown, damage and barrier values are unchanged.
+- Existing 0.1.1 projects need only `data/CC_AnimationProfiles.json` replaced. No Plugin Manager order / parameter changes or new assets.
+- JSON parse and profile-offset assertions pass. Actual RPG Maker MZ 1.8.0 visual check of the +100px position remains pending.
+- See CHANGELOG_SHIZURU_SACRED_PUNISH_FORWARD_OFFSET_0.1.2.md and PLAYTEST_SHIZURU_SACRED_PUNISH_ULTIMATE_0.1.2.md.
+
 CURRENT SHIZURU SACRED PUNISH TIMING / FORWARD-OFFSET TEST 0.1.1 (SOURCE PASS; MZ PLAYTEST PENDING)
 - User-selected visible Slot 3 timing: damage popup / ordered damage + personal-barrier gameplay effects on frame 8; target-grounded impact cue also on frame 8; the persistent personal barrier shell appears on frame 18.
 - `CC_ActorAnimation.js` v0.9.1.18 adds optional `skillArtOffsetXBySlot` profile offsets, measured in screen pixels and applied along the current facing direction only during the selected skill slot.
