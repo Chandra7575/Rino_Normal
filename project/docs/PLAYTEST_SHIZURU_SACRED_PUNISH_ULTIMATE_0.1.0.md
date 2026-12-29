@@ -39,6 +39,14 @@
 - [ ] Interrupt the animation before the impact callback. Confirm no damage and no barrier are applied; the already committed Mana / cooldown are not refunded.
 - [ ] Interrupt after the impact callback. Confirm the completed damage and barrier remain, and the persistent shell is still created or uses the animation-end fallback.
 
+## Progression display
+
+- [ ] Menu > Skills > Progression lists Sacred Punish under KNIGHT skills.
+- [ ] The rank details show 2.20× ATK and 12.00% Shizuru MHP barrier at Level 1.
+- [ ] Levels 2–5 show 2.42× / 2.64× / 2.86× / 3.08× ATK and 13.20% / 14.40% / 15.60% / 16.80% barrier capacity.
+- [ ] Rank gain at Level 1 states the base damage and barrier; later ranks indicate +10% relative growth to both.
+- [ ] Existing Protection progression remains 8.00% / 8.80% / 9.60% / 10.40% / 11.20%.
+
 ## Damage
 
 - [ ] At Level 1, the damage packet uses 2.20 × Shizuru's current Effective ATK, not a hardcoded flat 50.6.
