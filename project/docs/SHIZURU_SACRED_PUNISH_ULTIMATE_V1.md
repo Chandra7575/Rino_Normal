@@ -122,7 +122,7 @@ Mana and cooldown commit on successful activation, matching the existing deferre
 Use a restrained golden / warm-white presentation consistent with the current Protection identity:
 
 - A short, source-anchored charge cue during Shizuru's preparation.
-- A localized target-side impact cue aligned with the actual damage callback.
+- A localized gold-tinted, target-grounded impact burst on the same callback as the damage, immediately before visible Slot 3 frame 10.
 - A personal golden barrier shell around Shizuru after the barrier is granted.
 - The persistent shell follows Shizuru's stable profile-based ground pivot and is linked to the exact barrier object. Depletion, expiry, replacement, recipient removal, and battle-end cleanup must use the existing shell lifecycle.
 - No screen-wide flash, screen dim, camera shake, or excessive pulsing.
@@ -199,6 +199,6 @@ A first implementation candidate is now committed on `feature/shizuru-sacred-pun
 - The Actor-owned definition contains ordered damage and self-barrier effects, 2 Mana, 20-second cooldown, 2.20× Effective ATK, 12% source-Max-HP barrier and 10-second duration.
 - The shared executor now supports reusable `executionTiming: { mode: "skillFrame", frame: N }` groups for damage / protection actions. Sacred Punish currently uses frame 10 as a provisional impact candidate.
 - The self-barrier uses the existing physical-barrier API, with replacement semantics. The VFX engine now captures barriers applied after activation and binds the shell to the exact barrier object.
-- The adapter, Knight progression table, progression-menu rank details and golden VFX preset are updated. The progression menu shows both the damage coefficient and personal barrier percentage at each Skill Level. Existing plugin positions and Shizuru animation assets are unchanged.
+- The adapter, Knight progression table, progression-menu rank details and golden VFX preset are updated. The progression menu shows both the damage coefficient and personal barrier percentage at each Skill Level. `CC_BattleVFX.js` v0.8.40 adds an optional tint to the shared `groundBurst` renderer for Sacred Punish's localized target impact. Existing plugin positions and Shizuru animation assets are unchanged.
 
 Source validation: the five modified JavaScript plugins pass V8 syntax compilation; Actor / Skill / definition / preset consistency assertions pass; the extracted frame queue / callback helper harness passes 13/13 checks. These checks do not establish an RPG Maker MZ playtest result. The frame-10 hit, damage / popup, barrier behavior, persistent shell, interruption behavior and cross-skill regression remain pending the accompanying playtest checklist.
