@@ -285,6 +285,9 @@
       },
       "skillArtOffsetXBySlot": {
         "3": 300
+      },
+      "skillSourceFacingBySlot": {
+        "3": "right"
       }
     }
   }
