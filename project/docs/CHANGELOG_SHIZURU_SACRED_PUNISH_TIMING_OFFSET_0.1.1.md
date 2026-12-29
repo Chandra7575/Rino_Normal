@@ -12,7 +12,7 @@
 | 8 | Damage popup / hit result |
 | 18 | Personal shield VFX appears |
 
-The ordered gameplay action group (damage followed by Shizuru's self-barrier) is now queued immediately before visible frame 8. The target-grounded gold impact burst also triggers on frame 8. The persistent personal shell event is delayed until frame 18; it uses the exact barrier object captured when the frame-8 gameplay effect applies.
+The ordered gameplay action group (damage followed by Shizuru's self-barrier) is now queued immediately before visible frame 8. The target-grounded gold impact burst uses completed-frame callback 7, so it appears as visible frame 8. The persistent personal shell event uses callback 17, so it appears as visible frame 18; it uses the exact barrier object captured when the frame-8 gameplay effect applies.
 
 ## Forward offset test
 
@@ -26,7 +26,7 @@ The ordered gameplay action group (damage followed by Shizuru's self-barrier) is
 - `CC_ActorAnimation.js` v0.9.1.18 — optional `skillArtOffsetXBySlot` support.
 - `CC_AnimationProfiles.json` — Shizuru Slot 3 offset +24px.
 - `CC_BattleSkillDefinitions.json` — Skill 169 `executionTiming.frame` 10 → 8.
-- `CC_BattleVFXPresets.json` — cast motes stop / target impact move to frame 8; personal shell event moves to frame 18.
+- `CC_BattleVFXPresets.json` — cast motes stop / target impact use callback 7 (visible frame 8); personal shell uses callback 17 (visible frame 18).
 - `INSTALL.md`, `README.md`, `VERSION.txt` and Sacred Punish design / playtest documents updated.
 
 ## Preserved behavior
