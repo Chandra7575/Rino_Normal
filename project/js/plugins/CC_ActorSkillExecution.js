@@ -4,7 +4,14 @@
  * @author OpenAI
  *
  * @help
- * CC_ActorSkillExecution.js v0.5.8
+ * CC_ActorSkillExecution.js v0.5.10
+ * ---------------------------------------------------------------------------
+ * M4C13 - DATA-DRIVEN FRAME-TIMED ORDERED EFFECTS
+ * - Queue ordered damage / physical-barrier effects on a definition-owned
+ *   skill animation frame instead of applying those effects at activation.
+ * - Commit Mana and Slot cooldown once; discard pending effects if the clip is
+ *   interrupted or ends before its configured impact callback.
+ * - Reuse the shared damage formula, Critical, Skill Chain, popup and barrier APIs.
  * ---------------------------------------------------------------------------
  * M4C12 - SELECTED-ALLY VISUAL-ONLY CASTING PREVIEW
  * - Resolve singleAlly primary targets from the living Actor selected by the player.
@@ -82,7 +89,8 @@
  * - The generic executor handles ordered flat / formula damage, timed ally buffs,
  *   status effects, enemy debuffs and fixed-time ally Ultimate cooldown
  *   reduction, including Plugin Manager parameter overrides and per-effect
- *   enable switches. Protection / Guard remains on its established handler.
+ *   enable switches. Protection barriers retain their established application
+ *   API and can also be grouped with damage in frame-timed ordered effects.
  * - Generic damage calls Scene_CCPrototype.damageEnemy, preserving Critical,
  *   Skill Chain, popups, Mana-on-kill, defeat handling and Actor context.
  * - Slot identity is universal: slots 1-2 are normal skills, slot 3 is the
