@@ -34,6 +34,7 @@ At the current 130 Max HP baseline, the self-barrier capacity is 15 / 17 / 18 / 
 - `CC_BattleSkillDefinitions.json`: adds the `knightSacredPunish` definition with ordered damage then self-barrier effects, formula power, Auto Skill disabled, and `executionTiming: { mode: "skillFrame", frame: 10 }`.
 - `CC_SkillDatabaseAdapter.js` v0.1.8: adds the `knightSacredPunish` metadata mapping and compact `PUNISH` label.
 - `CC_SkillProgression.js` v0.3.8: adds Sacred Punish to KNIGHT active-skill progression.
+- `CC_ProgressionMenu.js` v0.7.6: shows the rank-by-rank damage coefficient and self-barrier percentage for Sacred Punish; the Protection 8% capacity display remains unchanged.
 
 ## Runtime changes
 
