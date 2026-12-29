@@ -251,3 +251,16 @@ The profile now declares:
 The correction is limited to Shizuru's Slot 3. Slot 1 / Slot 2, normal attacks, idle / walk / damage / death and other Actors retain their prior orientation rules. The offset is still active only while Slot 3's skill animation is active and returns to zero when the animation changes state or ends. The logical battlefield root, movement, collision, targeting, damage popup / VFX anchors and combat values are unchanged.
 
 This fixes the source-level orientation mismatch; confirm the visible forward direction, +300px position and automatic reset in RPG Maker MZ 1.8.0 before marking the visual test accepted.
+
+
+## 14. Slot 3 sprite orientation correction 0.1.5
+
+The 0.1.4 test set `skillSourceFacingBySlot["3"] = "right"`. The user tested this in RPG Maker MZ and reported that Shizuru's Slot 3 artwork became flipped. The 0.1.5 profile changes this override to `"left"`, restoring the prior unflipped sprite appearance.
+
+The +300px offset remains positive. In plugin v0.9.1.20, two independent choices are used:
+- `skillSourceFacingBySlot["3"]` determines whether the selected skill atlas needs horizontal mirroring to face the Actor's combat direction.
+- `defaultFacing` determines which screen direction is forward for the art translation.
+
+For Shizuru, Slot 3 source-facing is now left and default combat-facing is right. The sprite should therefore return to its previous orientation, while the +300px visual translation still moves toward the enemy side. Do not change the atlas-facing assumption again without an MZ screenshot / playtest.
+
+Only the profile JSON value changes from 0.1.4. The plugin, logical battlefield root, movement, collision, target selection, popups, other animation states and combat values remain unchanged. Confirm the expected orientation and forward translation in MZ 1.8.0.
